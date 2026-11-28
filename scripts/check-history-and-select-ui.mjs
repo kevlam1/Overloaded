@@ -135,11 +135,17 @@ try {
   const key = (type, name, modifiers) => browser.send('Input.dispatchKeyEvent', { type, key: name, code: name + 'Left', windowsVirtualKeyCode: name === 'Alt' ? 18 : 16, modifiers });
   const p0 = await raise(1);
   if (process.argv.includes('--screenshot')) await browser.screenshot('scratch-foil.png');
-  const pressAlt = async () => { await key('rawKeyDown', 'Alt', 1); await key('keyUp', 'Alt', 0); await sleep(150); };
-  await pressAlt(); await browser.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: p0.x + 1, y: p0.y }); await sleep(250);
+  await key('rawKeyDown', 'Alt', 1); await browser.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: p0.x + 1, y: p0.y }); await sleep(250);
   const shown = await ev("(() => { const b = document.getElementById('card-hover'); return Boolean(b) && !b.hidden && b.getBoundingClientRect().width > 100; })()");
-  await pressAlt();
-  check('a press of Alt turns the larger picture on over a card of the hand (it stays after Alt is let go), and a second press turns it off (2026-11-26 feedback)', shown && (await ev("document.getElementById('card-hover').hidden")));
+  await key('keyUp', 'Alt', 0); await sleep(150);
+  check('holding Alt over a card of the hand shows the larger picture, and letting go hides it', shown && (await ev("document.getElementById('card-hover').hidden")));
+  // the Toggle choice in Settings (Kevin, 2026-11-28): a press turns it on and it stays, the next turns it off
+  await ev("(() => { const s = document.getElementById('alt-mode-pick'); s.value = 'toggle'; s.dispatchEvent(new Event('change')); })()");
+  await key('rawKeyDown', 'Alt', 1); await key('keyUp', 'Alt', 0); await sleep(150); await browser.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: p0.x + 2, y: p0.y }); await sleep(250);
+  const toggled = await ev("!document.getElementById('card-hover').hidden");
+  await key('rawKeyDown', 'Alt', 1); await key('keyUp', 'Alt', 0); await sleep(150);
+  check('with Toggle chosen, a press of Alt turns it on and it stays, and a second press turns it off', toggled && (await ev("document.getElementById('card-hover').hidden")));
+  await ev("(() => { const s = document.getElementById('alt-mode-pick'); s.value = 'hold'; s.dispatchEvent(new Event('change')); })()");
 
   const q = await raise(2);
   await mouse('mouseMoved', q.x, q.y); await mouse('mousePressed', q.x, q.y, 1); await mouse('mouseReleased', q.x, q.y); await sleep(150);
@@ -172,7 +178,7 @@ try {
   await mouse('mousePressed', foilFrom.x, foilFrom.y, 1);
   for (let n = 1; n <= 8; n++) await mouse('mouseMoved', foilFrom.x, foilFrom.y - n * 25, 1);
   const carriedFoil = await waitFor(async () => (await ev("Boolean(document.querySelector('.drag-ghost .foil-full'))")) || null, 3000, 50);
-  check('a foil card carried by the pointer is still foil (its picture has the foil layer)', Boolean(carriedFoil));
+  check('a foil card carried by the pointer is still foil (its picture has the foil layer)', Boolean(carriedFoil), JSON.stringify({ foilAt, foilFrom, ghost: await ev("Boolean(document.querySelector('.drag-ghost'))"), dragging: await ev("document.body.classList.contains('dragging-card')"), under: await ev(`document.elementFromPoint(${foilFrom?.x}, ${foilFrom?.y})?.className ?? null`), hover: await ev("!document.getElementById('card-hover')?.hidden") }));
   await mouse('mouseReleased', foilFrom.x, foilFrom.y - 200); await sleep(300);
   const foilPlaces = await ev(`(async () => {
     const piles = await import('/src/pile-stack.js'); const orders = await import('/src/order-window.js');
@@ -196,9 +202,9 @@ try {
     await ev(`(() => { const c = [...document.querySelectorAll('#hand > .card')][${index}]; const r = c.getBoundingClientRect(); c.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: r.x + r.width / 2, clientY: Math.min(r.y + 20, innerHeight - 20) })); })()`); await sleep(200);
     await ev(`[...document.querySelectorAll('.card-menu [role="menuitem"]')].find((x) => x.textContent.trim() === 'Play')?.click()`); await sleep(400); // (on the battlefield nothing overlaps it)
     const p = await ev(`(() => { const c = [...document.querySelectorAll('#battlefield > .card')].find((x) => /^Serra Angel/.test(x.getAttribute('aria-label'))); const r = c.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; })()`);
-    await pressAlt(); await browser.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: p.x + 1, y: p.y }); await sleep(300);
+    await key('rawKeyDown', 'Alt', 1); await browser.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: p.x + 1, y: p.y }); await sleep(300); // (Alt held while the pointer is on the card)
     const notes = await ev("[...document.querySelectorAll('#card-hover-notes .hover-note')].map((r) => [r.querySelector('strong').textContent, r.querySelector('p')?.textContent ?? '', Boolean(r.querySelector('.mana-icon'))])");
-    await pressAlt();
+    await key('keyUp', 'Alt', 0); await sleep(150);
     check('the larger picture of Serra Angel shows what Flying and Vigilance mean, each with its icon', index >= 0 && notes.some(([n, t, i]) => n === 'Flying' && /flying or reach/.test(t) && i) && notes.some(([n, t, i]) => n === 'Vigilance' && /tap/.test(t) && i), JSON.stringify(notes));
   }
   // ---- docking the control bar under the stack (Kevin, 2026-11-26: it was hard): drag it out onto the battlefield, then let go just left of the rail near the

@@ -72,7 +72,11 @@ export function mountHand({ container, costOf = () => '', restHidden = () => 0.5
     if (!show) return;
     countNote.textContent = `Hand: ${total}`;
     const z = zone();
-    bar.style.left = `${(z.left + z.right) / 2 - section.getBoundingClientRect().left}px`;
+    // centred under the cards, but kept inside the hand's own box (Kevin, 2026-11-28: in a four-player area the bar ran off the left edge and "Hand" was cut)
+    const box = section.getBoundingClientRect();
+    const half = bar.offsetWidth / 2 + 4;
+    const middle = (z.left + z.right) / 2 - box.left;
+    bar.style.left = `${box.width > 2 * half ? Math.min(box.width - half, Math.max(half, middle)) : box.width / 2}px`;
   }
 
   // The height a card of the hand has: from the first card, or, with no cards, the height one would have (style.css: the height of the box inside its padding, less 2.8 rem).

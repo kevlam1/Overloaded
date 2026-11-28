@@ -112,9 +112,14 @@ await ok('Bob sets Alice’s life', set(ref(bob, 'tables/SHARE1/public/alice/lif
 await denied('...but not to junk', set(ref(bob, 'tables/SHARE1/public/alice/life'), 'lots'));
 await denied('Bob cannot write anything else of Alice’s', set(ref(bob, 'tables/SHARE1/public/alice/battlefield/0/n'), 'Mox'));
 await denied('a stranger cannot tap it', set(ref(carol, 'tables/SHARE1/public/alice/battlefield/0/x'), 1));
+await ok('Bob sets the commander damage Alice took from seat 2', set(ref(bob, 'tables/SHARE1/public/alice/cd/2'), 3));
+await ok('...and takes it back to none', set(ref(bob, 'tables/SHARE1/public/alice/cd/2'), null));
+await denied('...but not to 0 (none is stored as nothing)', set(ref(bob, 'tables/SHARE1/public/alice/cd/2'), 0));
+await denied('a stranger cannot change it', set(ref(carol, 'tables/SHARE1/public/alice/cd/2'), 3));
 await sharedTable('SHARE2', 'grid');
 await denied('in Grid view Bob cannot tap Alice’s card', set(ref(bob, 'tables/SHARE2/public/alice/battlefield/0/x'), 1));
 await denied('...nor change her life', set(ref(bob, 'tables/SHARE2/public/alice/life'), 37));
+await denied('...nor her commander damage', set(ref(bob, 'tables/SHARE2/public/alice/cd/2'), 3));
 await env.withSecurityRulesDisabled(async (ctx) => { await set(ref(ctx.database(), 'tables/SHARE1/meta/view'), 'shared'); });
 await ok('a card can be placed in the far right column, 229, of the wider table', set(ref(bob, 'tables/SHARE1/plane/1/c1'), { x: 229, y: 60, z: 1, by: 'bob', m: 1 }));
 

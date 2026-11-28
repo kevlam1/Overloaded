@@ -5,7 +5,7 @@ import { makeSafeStore } from './safe-store.js';
 export const FACING_KEY = 'overloaded.facing';
 // 'turned-all' (2026-11-26 feedback): their hand and piles turn with their board, as if the whole of their side of the table sat across from you (their name strip stays upright).
 export const FACINGS = [['turned', 'Turned to face you'], ['turned-all', 'Turned, with hand and piles'], ['upright', 'Upright']];
-export const readFacing = (text) => (text === 'upright' || text === 'turned-all' ? text : 'turned');
+export const readFacing = (text) => (text === 'upright' || text === 'turned' ? text : 'turned-all'); // (the default is the whole side turned, like the Shared view: Kevin, 2026-11-28)
 
 export function mountFacing(host, { store = makeSafeStore(), body = document.body } = {}) {
   let facing = readFacing(store.get(FACING_KEY));

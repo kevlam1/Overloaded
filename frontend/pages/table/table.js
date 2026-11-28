@@ -24,7 +24,7 @@ import { mountPileStack } from '../../src/pile-stack.js';
 import { mountCommandZone, drawEmblemCounts, drawOtherSlots } from '../../src/command-zone.js';
 import { taxAction, taxEntries, otherCommandSlots, COMMANDER_TAX_PUBLISHED, TAX_PER_CAST } from '../../../shared/commander-zone.mjs';
 import { pileMenuItems, pileAction } from '../../../shared/pile-menu.mjs';
-import { mountCardHover } from '../../src/card-hover.js';
+import { mountAltModeSetting, mountCardHover } from '../../src/card-hover.js';
 import { cardNotes } from '../../../shared/card-notes.mjs';
 import { mountBoardDrag } from '../../src/board-drag.js';
 import { mountHand } from '../../src/hand-view.js';
@@ -58,6 +58,7 @@ import { mountPhaseStrip } from '../../src/phase-strip.js';
 import { mountTurnPiece } from '../../src/turn-piece.js';
 import { showHelpOnce, mountHelpSettings } from '../../src/view-help.js';
 import { showFirstReveal } from '../../src/first-reveal.js';
+import { askNumber } from '../../src/number-box.js';
 import { openCardAdder } from '../../src/card-adder.js';
 import { mountPlayersPanel } from '../../src/players-panel.js';
 import { packStack, readStack } from '../../../shared/stack-sync.mjs';
@@ -84,7 +85,7 @@ import { openCardDetails } from '../../src/card-details.js';
 import { makeRulesLoader } from '../../src/card-rules.js';
 import { makeRulingsLoader } from '../../src/card-rulings.js';
 import { friendlyMessage } from '../../../shared/friendly-error.mjs';
-import { addCard, setFaceDown, makeGame, draw, moveCard, shuffleLibrary, mulligan, setTapped, turnOver, untapAll, beginTurn, adjustLife, boardCells, settleBoard, isLandCard, placeCard, placeStack, placeGroup, arrangeBoard, zoneCounts, reorderHand, createToken, createEmblem } from '../../../shared/zones.mjs';
+import { addCard, changeCommanderDamage, setFaceDown, makeGame, draw, moveCard, shuffleLibrary, mulligan, setTapped, turnOver, untapAll, beginTurn, adjustLife, boardCells, settleBoard, isLandCard, placeCard, placeStack, placeGroup, arrangeBoard, zoneCounts, reorderHand, createToken, createEmblem } from '../../../shared/zones.mjs';
 import { gameWrites, joinGame, readPublic, SERVER_TIME, taxToStore } from '../../../shared/game-sync.mjs';
 import { placeAll, stepFrom, setBoardSize, CARD_COLS, CARD_ROWS } from '../../../shared/board-grid.mjs';
 
@@ -1116,6 +1117,11 @@ function adoptRemoteChanges() {
   let changed = false;
   let next = game;
   if (Number.isSafeInteger(mine.life) && mine.life !== game.life) { next = { ...next, life: mine.life }; changed = true; }
+  // commander damage someone else set for me (stored as { seat: damage }, none for 0)
+  const storedCd = mine.cd && typeof mine.cd === 'object' ? mine.cd : {};
+  const cdNow = Object.fromEntries(Object.entries(storedCd).filter(([, v]) => Number.isSafeInteger(v) && v > 0));
+  const cdMine = Object.fromEntries(Object.entries(game.cd ?? {}).filter(([, v]) => v > 0));
+  if (JSON.stringify(cdNow) !== JSON.stringify(cdMine)) { next = { ...next, cd: cdNow }; changed = true; }
   const stored = Object.values(mine.battlefield && typeof mine.battlefield === 'object' ? mine.battlefield : {});
   const battlefield = next.zones.battlefield.map((card) => {
     const there = stored.find((each) => each?.u === card.uid);
@@ -1162,43 +1168,89 @@ function returnPlanePiles() {
   for (const [, entry] of planePileWraps) { const next = entry.next && entry.next.parentElement === entry.parent ? entry.next : null; entry.parent.insertBefore(entry.element, next); entry.wrap.remove(); }
   planePileWraps.clear();
 }
-// A player's life pill (Kevin, 2026-11-28): their color and life only, - and + when the pointer is on it, and beside it the commander damage they have taken, one chip per
-// commander in that commander's player's color. The pills sit in a cluster in the middle of the table, about 4 cells apart, each toward its player's corner and turned to face them.
-const PILL_GAP_PX = 32; // half of the 4 cells between two pills
-function planePill(uid, member, life, home, seats) {
-  const pill = make('div', `plane-pill${uid === myUid ? ' mine' : ''}`);
+// The life pills (Kevin, 2026-11-28): a cluster in the middle of the table, each toward its player's corner and turned to face them. A pill shows the player's color and
+// life, and beside it, on the side away from the middle of the table, the commander damage they have taken from every other player (0 too), each chip in that player's color.
+// ANY player changes anyone's life and commander damage (a shared table): - and + on a pill (shown under the pointer), a click on a chip adds 1 and a right click takes 1 away,
+// Shift makes it 5, and holding the number or a chip for half a second asks for a number. The pills are kept between drawings (a click no longer rebuilds them under the pointer).
+const planePills = new Map(); // uid -> { pill, number, chipBox, chips: Map(seat -> chip) }
+const HOLD_TO_TYPE_MS = 500;
+function holdToType(element, ask) {
+  let timer = null;
+  element.addEventListener('pointerdown', (event) => { if (event.button !== 0) return; clearTimeout(timer); timer = setTimeout(() => { timer = null; element.dataset.held = '1'; ask(event); }, HOLD_TO_TYPE_MS); });
+  for (const type of ['pointerup', 'pointerleave', 'pointercancel']) element.addEventListener(type, () => { clearTimeout(timer); timer = null; });
+}
+// a change of a life total or of the commander damage a player took from a seat: yours changes your game, another player's writes theirs (the rules allow it in the Shared view)
+function changeLife(uid, toValue) {
+  if (uid === myUid) { if (game) apply(() => adjustLife(game, toValue - game.life), ''); return; }
+  writeShared(tableCode, { [`public/${uid}/life`]: toValue }).catch((error) => say(`Not changed (${friendlyMessage(error)}).`, true));
+}
+function changeDamage(uid, seat, toValue) {
+  const value = Math.max(0, Math.min(999, toValue));
+  if (uid === myUid) { if (game) apply(() => changeCommanderDamage(game, seat, value - (Number(game.cd?.[seat]) || 0)), ''); return; }
+  writeShared(tableCode, { [`public/${uid}/cd/${seat}`]: value > 0 ? value : null }).catch((error) => say(`Not changed (${friendlyMessage(error)}).`, true));
+}
+const lifeOf = (uid) => (uid === myUid ? game?.life : opponents.get(uid)?.view?.life);
+const damageOf = (uid, seat) => Number((uid === myUid ? game?.cd : opponents.get(uid)?.view?.cd)?.[seat]) || 0;
+function planePill(uid, member, home, seats) {
+  let entry = planePills.get(uid);
+  if (!entry) {
+    const pill = make('div', `plane-pill${uid === myUid ? ' mine' : ''}`);
+    const lifeBox = make('span', 'plane-pill-lifebox');
+    const number = make('span', 'plane-pill-life num');
+    for (const sign of [-1, 1]) {
+      const button = make('button', 'plane-life-step', sign < 0 ? '−' : '+');
+      button.type = 'button';
+      button.addEventListener('click', (event) => { const life = lifeOf(uid); if (Number.isSafeInteger(life)) changeLife(uid, life + sign * (event.shiftKey ? 5 : 1)); });
+      lifeBox.append(button);
+    }
+    lifeBox.insertBefore(number, lifeBox.lastChild);
+    holdToType(number, async (event) => {
+      const value = await askNumber({ title: `${members[uid]?.name ?? 'Life'}: life`, x: event.clientX, y: event.clientY, min: 0, max: 9999 });
+      if (Number.isSafeInteger(value)) changeLife(uid, value);
+    });
+    const chipBox = make('span', 'plane-cds');
+    pill.append(make('span', 'plate-dot'), lifeBox, chipBox);
+    entry = { pill, number, chipBox, chips: new Map() };
+    planePills.set(uid, entry);
+  }
+  const { pill, number, chipBox } = entry;
   pill.dataset.name = member.name;
   pill.style.setProperty('--seat-color', playerColor(uid));
   const facing = facingOf(String(member.seat), seats);
   const right = home.x + HOME_COLS / 2 > PLANE_COLS / 2 + 1; const left = home.x + HOME_COLS / 2 < PLANE_COLS / 2 - 1;
-  pill.dataset.side = `${home.y === 0 ? 'top' : 'bottom'}-${right ? 'right' : left ? 'left' : 'middle'}`;
+  const top = home.y === 0;
+  pill.dataset.side = `${top ? 'top' : 'bottom'}-${right ? 'right' : left ? 'left' : 'middle'}`;
   pill.dataset.facing = String(facing);
-  const lifeBox = make('span', 'plane-pill-lifebox');
-  for (const [sign, words] of [[-1, '−'], [1, '+']]) {
-    const button = make('button', 'plane-life-step', words);
-    button.type = 'button';
-    button.setAttribute('aria-label', `${sign < 0 ? 'Lose' : 'Gain'} 1 life${uid === myUid ? '' : ` for ${member.name}`} (Shift: 5)`);
-    button.addEventListener('click', (event) => {
-      const step = sign * (event.shiftKey ? 5 : 1);
-      if (uid === myUid) { if (game) apply(() => adjustLife(game, step), ''); } else changeOthersLife(uid, step);
-    });
-    lifeBox.append(button);
-  }
-  const number = make('span', 'plane-pill-life num', String(life ?? ''));
-  number.title = `${member.name}: ${life ?? ''} life`;
-  lifeBox.insertBefore(number, lifeBox.lastChild);
-  pill.append(make('span', 'plate-dot'), lifeBox);
-  // commander damage taken: game.cd / view.cd is { seat: damage }; every commander that could deal it is shown, at 0 too (Kevin, 2026-11-28)
-  const cd = (uid === myUid ? game?.cd : opponents.get(uid)?.view?.cd) ?? {};
-  for (const { seat } of commanderDamageSeatsFor(members, cd, meta?.format)) {
-    if (String(seat) === String(member.seat)) continue; // (not your own commander)
-    const damage = Number(cd?.[seat]) || 0;
-    const from = Object.entries(members).find(([, m]) => String(m.seat) === String(seat));
-    const chip = make('span', 'plane-cd num', String(damage));
-    chip.style.setProperty('--cd-color', from ? playerColor(from[0]) : 'var(--muted)');
-    chip.title = `Commander damage from ${from ? from[1].name : `seat ${seat}`}: ${damage}`;
-    if (Number(damage) >= 21) chip.classList.add('lethal');
-    pill.append(chip);
+  // the chips on the side away from the middle of the table, after the pill is turned to face its player
+  pill.dataset.chipsOut = (right && !top) || (left && top) || (!left && !right && !top) ? 'end' : 'start';
+  const life = lifeOf(uid);
+  number.textContent = String(life ?? '');
+  number.title = `${member.name}: ${life ?? ''} life. Hold to type a number.`;
+  for (const button of pill.querySelectorAll('.plane-life-step')) button.setAttribute('aria-label', `${button.textContent === '+' ? 'Gain' : 'Lose'} 1 life for ${member.name} (Shift: 5)`);
+  // a chip for every other player at the table, at 0 too
+  const others = Object.entries(members).filter(([other, m]) => other !== uid && ['1', '2', '3', '4'].includes(String(m?.seat))).sort((a, b) => Number(a[1].seat) - Number(b[1].seat));
+  const wanted = new Set(others.map(([, m]) => String(m.seat)));
+  for (const [seat, chip] of entry.chips) if (!wanted.has(seat)) { chip.remove(); entry.chips.delete(seat); }
+  for (const [other, m] of others) {
+    const seat = String(m.seat);
+    let chip = entry.chips.get(seat);
+    if (!chip) {
+      chip = make('button', 'plane-cd num');
+      chip.type = 'button';
+      chip.addEventListener('click', (event) => { if (chip.dataset.held) { delete chip.dataset.held; return; } changeDamage(uid, seat, damageOf(uid, seat) + (event.shiftKey ? 5 : 1)); });
+      chip.addEventListener('contextmenu', (event) => { event.preventDefault(); changeDamage(uid, seat, damageOf(uid, seat) - (event.shiftKey ? 5 : 1)); });
+      holdToType(chip, async (event) => {
+        const value = await askNumber({ title: `Commander damage from ${members[other]?.name ?? `seat ${seat}`}`, x: event.clientX, y: event.clientY, min: 0, max: 999 });
+        if (Number.isSafeInteger(value)) changeDamage(uid, seat, value);
+      });
+      entry.chips.set(seat, chip);
+      chipBox.append(chip);
+    }
+    const damage = damageOf(uid, seat);
+    chip.textContent = String(damage);
+    chip.style.setProperty('--cd-color', playerColor(other));
+    chip.classList.toggle('lethal', damage >= 21);
+    chip.title = `${member.name}: commander damage from ${m.name}: ${damage}. Click +1, right-click -1, Shift 5, hold to type.`;
   }
   return pill;
 }
@@ -1227,12 +1279,14 @@ function renderPlane() {
     for (let n = 0; n < Math.min(Number(hand) || 0, 15); n++) backs.append(make('span', 'plane-back'));
     if (hand !== undefined) backs.append(make('span', 'plane-hand-count num', String(hand)));
     frame.append(backs);
-    pills.push(planePill(uid, member, life, home, seats));
+    pills.push(planePill(uid, member, home, seats));
     return frame;
   }).filter(Boolean);
-  const centre = make('div', 'plane-centre'); // (the life pills, all together in the middle of the table)
-  centre.append(...pills);
-  homes.replaceChildren(commons, ...frames, centre);
+  homes.replaceChildren(commons, ...frames);
+  let centre = board.querySelector(':scope > .plane-centre'); // (the life pills, all together in the middle of the table; kept, so a pill under the pointer is not rebuilt)
+  if (!centre) { centre = make('div', 'plane-centre plane-keep'); board.append(centre); }
+  for (const pill of pills) if (pill.parentElement !== centre) centre.append(pill);
+  for (const [uid, entry] of planePills) if (!members[uid]) { entry.pill.remove(); planePills.delete(uid); }
   board.dataset.facing = String(facingOf(mySeatNow(), seats)); // (your own cards face your edge of the table)
   // (Kevin, 2026-11-28) every player's piles on the table, in a column at their outer edge: yours are your real piles (the same elements, so clicks, menus and drops work)
   placePlanePiles('me', $('piles-section'), mySeatNow(), seats);
@@ -1281,7 +1335,7 @@ function setShared(on) {
   document.body.classList.toggle('plane-on', on);
   if (on && !planeWatching && tableCode) { planeWatching = true; watchPlane(tableCode, (value) => { planeRaw = value && typeof value === 'object' ? value : {}; if (sharedOn && game) render(); }); watchCarry(tableCode, (value) => { carryRaw = value && typeof value === 'object' ? value : {}; if (sharedOn) renderCarries(); }); }
   if (on && !carryArmed && tableCode) { carryArmed = true; armCarry(tableCode).catch(() => { carryArmed = false; }); }
-  if (!on) { returnPlanePiles(); for (const element of $('battlefield').querySelectorAll(':scope > .plane-keep')) element.remove(); planeLayers.clear(); delete $('battlefield').dataset.facing; }
+  if (!on) { returnPlanePiles(); for (const element of $('battlefield').querySelectorAll(':scope > .plane-keep')) element.remove(); planeLayers.clear(); planePills.clear(); delete $('battlefield').dataset.facing; }
   fitBoard($('battlefield'), true);
   planeCamera?.setActive(on);
   if (game) render();
@@ -1749,6 +1803,7 @@ function showStoredStack() { stackWindow.replace(readStack(storedStack, lookup ?
 mountFacing($('facing-settings'), { store });
 mountHandRestSetting($('hand-rest-settings'), { onChange: () => handView.arrange() });
 mountHandSizeSetting($('hand-rest-settings'), { onChange: () => handView.arrange() });
+mountAltModeSetting($('alt-mode-settings'));
 mountHelpSettings($('help-settings'), { views: ['grid', 'sidebar', 'shared'] });
 mountKeybindSettings($('keybind-settings'), { keybinds, page: 'table' });
 $('pile-sideboard').addEventListener('click', () => settings.close()); // the viewer opens over the table; the Settings panel would only be in the way
@@ -2071,7 +2126,8 @@ function dropOnPile({ uid, from, to, slot = null, element = null, flying = null,
   apply(() => moveCard(game, uid, to, to === 'command' ? {} : { position: 'top' }), `Moved ${name} to ${ZONE_WORDS[to]}.`);
 }
 // Your hand as a fan: the page draws the cards, the hand view places them and shows their mana costs; a card of the hand dragged within it opens a gap and is put there when let go.
-const handView = mountHand({ container: $('hand'), restHidden, raiseFloor: () => ($('hand-section').classList.contains('docked') ? null : $('battlefield').getBoundingClientRect().bottom), costOf: (uid) => { const card = game?.zones.hand.find((c) => c.uid === uid); const known = card ? lookup?.(card) : null; return known?.m ?? ''; } });
+// (in the Shared view the table reaches under the hand, so the hand rises wherever it is pointed at: raiseFloor null, Kevin 2026-11-28)
+const handView = mountHand({ container: $('hand'), restHidden, raiseFloor: () => ($('hand-section').classList.contains('docked') || sharedOn ? null : $('battlefield').getBoundingClientRect().bottom), costOf: (uid) => { const card = game?.zones.hand.find((c) => c.uid === uid); const known = card ? lookup?.(card) : null; return known?.m ?? ''; } });
 function reorderInHand({ uid, x, picture }) {
   if (!game || !game.zones.hand.some((c) => c.uid === uid)) return;
   const to = handView.holeFor(uid, x); // the place it was last shown over

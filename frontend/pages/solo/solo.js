@@ -34,7 +34,7 @@ import { makeRulesLoader } from '../../src/card-rules.js';
 import { makeRulingsLoader } from '../../src/card-rulings.js';
 import { applyScry, topCards } from '../../../shared/scry.mjs';
 import { openScryWindow } from '../../src/scry-window.js';
-import { mountCardHover } from '../../src/card-hover.js';
+import { mountAltModeSetting, mountCardHover } from '../../src/card-hover.js';
 import { cardNotes } from '../../../shared/card-notes.mjs';
 import { mountBoardDrag } from '../../src/board-drag.js';
 import { mountHand } from '../../src/hand-view.js';
@@ -639,6 +639,7 @@ const stackWindow = stackWindowRef = mountStackWindow({ root: $('stack-window'),
 floatingBars.push(stackWindow); // (Kevin, 2026-11-17: a window that slides out from the left with copies of cards, text boxes and arrows; a visual aid, the game is not touched)
 mountHandRestSetting($('hand-rest-settings'), { onChange: () => { handView.arrange(); if (fitBoard() && game) render(); } }); // (the hand is made further down, but the slider only works after it is)
 mountHandSizeSetting($('hand-rest-settings'), { onChange: () => handView.arrange() });
+mountAltModeSetting($('alt-mode-settings'));
 mountHelpSettings($('help-settings'), { views: ['solo'] });
 const viewer = mountPileViewer({ root: $('viewer'), nodeFor: (card) => cardNodes.nodeFor(card, false), onClose: () => { viewing = null; viewTop = null; viewBottom = false; viewReveal = false; if (game) render(); } });
 for (const tab of document.querySelectorAll('#viewer .viewer-tab')) tab.addEventListener('click', () => { if (game) openPile(tab.dataset.view); });

@@ -37,6 +37,7 @@ const FILL = (opponents) => `(() => {
   const list = document.getElementById('opponent-list');
   list.replaceChildren();
   if (${opponents} === 3) document.getElementById('seat-me').dataset.corner = 'br'; else delete document.getElementById('seat-me').dataset.corner;
+  document.body.dataset.facing = 'turned'; // (this check measures where things are in each area, so only the battlefields are turned, not whole areas: the default since 2026-11-28 turns the areas across from you)
   for (let n = 1; n <= ${opponents}; n++) {
     const section = make('section', 'opponent seat-area' + (n === 1 ? ' active' : ''));
     section.dataset.slot = 'o' + n;

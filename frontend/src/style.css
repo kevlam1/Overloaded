@@ -2050,11 +2050,11 @@ body.playing.seats :is(#my-board, .opp-field) > .battlefield { --rows: 30; grid-
 body.playing.seats .battlefield > .cell-highlight { justify-self: start; align-self: end; width: var(--card-w); height: var(--card-ph); }
 body.playing.seats .battlefield > .cell-highlight[data-tapped] { width: var(--card-ph); height: var(--card-w); }
 body.playing.seats :is(#my-board, .opp-field) > .battlefield { outline: 0; box-shadow: 0 1px 0 color-mix(in srgb, var(--text) 22%, transparent); } /* (one faint line under the grid, where the hand and the piles begin) */
-body[data-facing="turned"].playing.seats:not([data-view="sidebar"]) .opp-field > .battlefield { rotate: 180deg; } /* as if they sat across from you: their lands along the far edge (Grid view only: in Sidebar view every board is upright, Kevin 2026-11-21) */
+body[data-facing="turned"].playing.seats:not([data-view="sidebar"]) .opponent:not([data-corner^="b"]) .opp-field > .battlefield { rotate: 180deg; } /* as if they sat across from you: their lands along the far edge (Grid view only: in Sidebar view every board is upright, Kevin 2026-11-21) */
 /* (2026-11-26 feedback) "Turned, with hand and piles": the whole of their area turned, as their side of the table across from you (their hand along the top, their piles at the top left);
    the name strip and the lines of words are turned back upright (the parts of .opp-body are placed one by one in the area, so the area itself is what turns) */
-body[data-facing="turned-all"].playing.seats:not([data-view="sidebar"]):not([data-view="shared"]) .opponent.seat-area { rotate: 180deg; }
-body[data-facing="turned-all"].playing.seats:not([data-view="sidebar"]):not([data-view="shared"]) .opponent.seat-area :is(.seat-head, .opp-stats, .opp-waiting) { rotate: 180deg; }
+body[data-facing="turned-all"].playing.seats:not([data-view="sidebar"]):not([data-view="shared"]) .opponent.seat-area:not([data-corner^="b"]) { rotate: 180deg; } /* (only the players across from you: the one beside you in a four-player game sits on your side, upright) */
+body[data-facing="turned-all"].playing.seats:not([data-view="sidebar"]):not([data-view="shared"]) .opponent.seat-area:not([data-corner^="b"]) :is(.seat-head, .opp-stats, .opp-waiting) { rotate: 180deg; }
 
 /* the piles at the bottom right, small (Alt shows any card large): library, graveyard, exile and the command zone in one row */
 body.playing.seats .side-panels { position: absolute; z-index: 4; inset: auto; right: var(--pad); bottom: var(--pad); display: block; }
@@ -2180,3 +2180,8 @@ body.plane-on #battlefield[data-facing="2"] > .card, .plane-layer[data-facing="2
 .seat-action.seat-remove { color: var(--danger); }
 /* a slider's value beside it (the Volume slider shows its percentage) */
 .slider-value { min-width: 2.8rem; text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); }
+/* (Kevin, 2026-11-28) the lobby's segmented choices are centred in their pill ("Any" was not); other players' hands in Grid and Sidebar view a size closer to your own
+   resting hand; their hand count centred under their hand */
+.segmented button { display: inline-flex; align-items: center; justify-content: center; text-align: center; }
+body.playing.seats .opp-backs { --bh: calc((var(--hh) - 2.8rem) * 0.68); }
+body.playing.seats .opp-hand-pill { right: auto; left: calc(var(--bl) + var(--hw) / 2); translate: -50% 0; }

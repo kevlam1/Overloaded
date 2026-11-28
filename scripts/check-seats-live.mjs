@@ -84,6 +84,7 @@ try {
       record('4 seats: the host picks Sidebar view in the lobby; Bob sees it and cannot change it', Boolean(seen) && bobCannot, JSON.stringify({ seen, bobCannot }));
     }
     await waitFor(async () => (await alice.eval(`!document.getElementById('start').disabled`)) || null, 20000, 250);
+    await alice.eval(`document.querySelector('#first-switch button[data-first="1"]').click()`); await sleep(400); // (Alice goes first: Random is the default since 2026-11-27)
     await click(alice, 'start');
     await waitFor(async () => ((await alice.eval(`document.querySelectorAll('#hand .card').length`)) === 7) || null, 40000, 300);
     await waitFor(async () => ((await bob.eval(`document.querySelectorAll('#hand .card').length`)) === 7) || null, 40000, 300);
@@ -110,7 +111,7 @@ try {
       const side = await alice.eval(`({ view: document.body.dataset.view, cards: [...document.querySelectorAll('#players-panel .pp-row')].map((r) => r.querySelector('.pp-name').textContent), inRail: Boolean(document.querySelector('.tool-dock[data-dock="rail"] #players-panel')), mineLarge: document.getElementById('seat-me').classList.contains('focused'), hidden: document.querySelectorAll('.seat-area.offstage').length, toggle: Boolean(document.getElementById('view-toggle')) })`);
       record('4 seats: the match opens in Sidebar view: her area large, a seat card for every player in the rail with hers first (Kevin, 2026-11-26: her own row always shows), no view button on the table', side.view === 'sidebar' && side.cards.length === 4 && /^Alice/.test(side.cards[0]) && side.inRail && side.mineLarge && side.hidden === 3 && !side.toggle, JSON.stringify(side));
       const turns = await alice.eval(`({ facing: document.body.dataset.facing, rotations: [...document.querySelectorAll('.opponent .battlefield')].map((b) => getComputedStyle(b).rotate) })`);
-      record('...every other board is upright in Sidebar view, though her setting is Turned to face you', turns.facing === 'turned' && turns.rotations.length === 3 && turns.rotations.every((r) => r === 'none'), JSON.stringify(turns));
+      record('...every other board is upright in Sidebar view, though her setting turns them to face her', turns.facing === 'turned-all' && turns.rotations.length === 3 && turns.rotations.every((r) => r === 'none'), JSON.stringify(turns));
       const bars = await alice.eval(`(() => { const rail = document.querySelector('.tool-dock[data-dock="rail"]'); return ['history-bar', 'stack-window'].map((id) => rail.contains(document.getElementById(id))).concat(rail.contains(document.querySelector('.actions-panel'))); })()`);
       record('...the history, the stack and her console are in the rail (her console is no longer over her hand, 2026-11-25)', bars.every(Boolean), JSON.stringify(bars));
       const reach = await alice.eval(`(() => { const b = document.getElementById('battlefield').getBoundingClientRect(); const p = document.getElementById('piles-section').getBoundingClientRect(); const a = document.getElementById('seat-me').getBoundingClientRect(); return { boardLeft: Math.round(b.left - a.left), boardRightGap: Math.round(a.right - b.right), boardBottom: Math.round(b.bottom), pilesTop: Math.round(p.top) }; })()`);
@@ -132,7 +133,8 @@ try {
     record(`${seats} seats: each other player shows a fan of card backs for their hand (Bob holds 6)`, (await alice.eval(`document.querySelector('#opponent-list .opponent .opp-backs').children.length`)) === 6 && /Hand 6/.test(await alice.eval(`document.querySelector('#opponent-list .opponent .opp-hand-pill').textContent`)));
     if (seats === 2) {
       const facing = () => alice.eval(`getComputedStyle(document.querySelector('#opponent-list .opponent .battlefield')).rotate`);
-      record("Bob's battlefield is turned to face her by default", (await facing()) === '180deg', await facing());
+      const areaTurn = () => alice.eval(`getComputedStyle(document.querySelector('#opponent-list .opponent')).rotate`);
+      record("Bob, across from her, has his whole side turned to face her by default (2026-11-28)", (await areaTurn()) === '180deg', await areaTurn());
       await alice.eval(`(() => { const s = document.getElementById('facing-pick'); s.value = 'upright'; s.dispatchEvent(new Event('change')); })()`);
       record('...and upright when she chooses Upright in Settings (kept in her browser)', (await facing()) === 'none' && (await alice.eval(`localStorage.getItem('overloaded.facing')`)) === 'upright', await facing());
       await alice.eval(`(() => { const s = document.getElementById('facing-pick'); s.value = 'turned-all'; s.dispatchEvent(new Event('change')); })()`);

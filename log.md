@@ -6510,6 +6510,33 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - The quick suites (97) and `check-lobby-ui` 66.
 - **Not checked:** the flip animation itself (the checks run with reduced motion, so they see the instant swap), Next step pressing Untap all and Draw in a browser, the home page without a card, and a bot's commander damage chip (a bot has no commander on its seat in the lobby).
 
+## 314. Hold Alt again, the Grid view turned like the table, life and commander damage for anyone (2026-11-28)
+
+**What I asked for**
+- The lobby's bracket "Any" was not centred; other players' hands in Grid view were too big next to mine; "Hand" was cut off in a four-player area; their hand count should be centred on their hand.
+- Pressing Alt broke: holding Alt should show the big picture, with a Settings option to make it a toggle.
+- The stack window could get stuck in the top left corner under the top bar; with the stack out of the rail the game history should grow, not my console.
+- In Grid view the players across from me should have their hand and piles turned like in the Shared view.
+- The life pills in the Shared view: every pill shows the commander damage from all the other players, at 0 too, on the side away from the middle; anyone can change anyone's life and commander damage; Shift with - and + is 5, but clicking + made the buttons collapse; the - and + were off centre; holding the number for half a second should let me type one; the pills should not grow when zoomed out.
+- In the Shared view my hand did not rise and fan out when the pointer was over it.
+
+**What changed**
+- **Alt:** holding it shows the big picture again (the default); Settings > Card picture has "Press Alt to toggle" (`mountAltModeSetting` in `frontend/src/card-hover.js`, kept as `overloaded.altMode`).
+- **Grid view:** the default for "Other players' boards" turns the whole side of the players across from me (hand, piles and battlefield), and the one beside me in a four-player game stays upright (`frontend/src/facing.js`, `data-corner`). Their card backs are about two thirds as tall, their hand count is centred on their hand, and the hand bar is kept inside its area (`frontend/src/hand-view.js`). The lobby's switches are centred.
+- **The stack window** floats above the top bar and is shorter, so its handle can always be grabbed; with the stack out of the rail the game history takes the spare height and the console keeps its own.
+- **The life pills** are kept between drawings, so - and + no longer collapse after a click; their signs are centred; a chip for every other player (0 too) sits on the side away from the middle, in that player's color: a click adds 1, a right click takes 1 away, Shift makes it 5, and holding a chip or the life number for half a second asks for a number. They no longer grow when zoomed out.
+- **Anyone changes anyone's commander damage** on the shared table (`writeShared` allows `cd`, the owner's page takes it in, and the rules allow it in the Shared view: needs my paste).
+- **My hand** rises and fans out over the shared table again.
+
+**What I checked**
+- `check-seats-live` 43 against the real project, with screenshots looked at (the players across from Alice turned as a whole in Grid view); `check-shared-live --seats=4` 11, with a screenshot of the pills and chips on the outer sides; `check-table-layout` 165; `check-token-ui` 23 and `check-history-and-select-ui` 38 (holding Alt, and the Toggle choice); `backend/test-rules-batch2` 58 and `test-rules-game` 2,409; the quick suites (97).
+- **Not checked in a browser:** the stack window let go near the top left, the rail's heights, the hand bar in a four-player area, the centred "Any", holding a number to type, clicking + twice in a row on a pill, a chip's click, and the hand rising in the Shared view.
+
+**Claude's mistakes this step**
+- I had made Alt a toggle for everyone instead of adding a choice.
+- One edit put a `//` note in the middle of a one-line call and commented out the rest of the line; `node --check` caught it.
+- Three checks needed updating for the new defaults (the turned sides and Random first player); one of them failed on a run where Bob happened to go first.
+
 ## Where AI misread me, or I had to correct course
 - (2026-11-24, entry 277) Claude told me the tool docks remembered their layout (entries 273 and 276) when the code stored "[object Object]"; the audit for the spec found it.
 - (2026-11-23, entry 273) I said "commit and push after every big change" and meant every big prompt; Claude pushed after each of three changes.

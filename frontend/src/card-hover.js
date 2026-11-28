@@ -143,8 +143,8 @@ export function mountCardHover(doc = document, { notesFor = null } = {}) {
     box.hidden = false;
     if (hasNotes) placeNotes(rect, spot, boxWidth, boxHeight); else notes.hidden = true;
   };
-  // The box is for the card under the pointer, while the picture is turned on. Alt TOGGLES it (Kevin's friends, 2026-11-26: a key that turns it on and off, instead of
-  // holding Alt): one press turns it on, the next turns it off; letting go of Alt does nothing. (altHeld is the name from when it was held.)
+  // The box is for the card under the pointer, while the picture is turned on. Holding Alt shows it (the usual way); Settings has a Toggle choice instead (Kevin, 2026-11-28:
+  // his friends asked for a key that turns it on and off; a press turns it on, the next turns it off, and letting go does nothing). The choice is altMode() ('hold' or 'toggle').
   const sync = () => {
     if (!altHeld || !over || over === suppressed) { if (current) hide(); return; }
     if (over !== current) { hide(); show(over); }
@@ -171,7 +171,7 @@ export function mountCardHover(doc = document, { notesFor = null } = {}) {
   // Alt alone must not reach the browser: pressed and let go on its own it opens the browser's menu (and a held Alt can open it on release), so both its keydown and its keyup are
   // cancelled whenever no other key is part of the press.
   const onKeyDown = (event) => {
-    if (event.key === 'Alt') { event.preventDefault(); if (!event.repeat) altAlone = true; } // (it toggles when let go, if no other key was pressed with it: Alt and an arrow nudge a card)
+    if (event.key === 'Alt') { event.preventDefault(); if (!event.repeat) altAlone = true; if (altMode() === 'hold') setAlt(true); } // (held: shown while it is down; toggle: it toggles when let go, if no other key was pressed with it: Alt and an arrow nudge a card)
     else if (event.altKey) altAlone = false;
     if (event.key === 'Alt') return;
     else if (event.key === 'Escape') onAway();
@@ -185,7 +185,8 @@ export function mountCardHover(doc = document, { notesFor = null } = {}) {
   const onKeyUp = (event) => {
     if (event.key !== 'Alt') return;
     event.preventDefault(); // (kept from the browser, which would open its menu)
-    if (altAlone) setAlt(!altHeld); // Alt pressed and let go on its own: the picture on or off
+    if (altMode() === 'hold') setAlt(false); // (held: letting go hides it)
+    else if (altAlone) setAlt(!altHeld); // (toggle: Alt pressed and let go on its own turns the picture on or off)
     altAlone = false;
   };
   const onBlur = () => { altHeld = false; suppressed = null; hide(); };
@@ -231,3 +232,22 @@ export function mountCardHover(doc = document, { notesFor = null } = {}) {
     },
   };
 }
+
+// The Alt choice (Kevin, 2026-11-28): Hold (the default: the big picture shows while Alt is held) or Toggle (a press turns it on, the next off), kept in this browser.
+const ALT_MODE_KEY = 'overloaded.altMode';
+function altMode() { try { return localStorage.getItem(ALT_MODE_KEY) === 'toggle' ? 'toggle' : 'hold'; } catch { return 'hold'; } }
+export function mountAltModeSetting(host) {
+  if (!host) return;
+  const label = document.createElement('label');
+  const select = document.createElement('select');
+  select.id = 'alt-mode-pick';
+  for (const [value, words] of [['hold', 'Hold Alt'], ['toggle', 'Press Alt to toggle']]) {
+    const option = document.createElement('option');
+    option.value = value; option.textContent = words; option.selected = value === altMode();
+    select.append(option);
+  }
+  select.addEventListener('change', () => { try { localStorage.setItem(ALT_MODE_KEY, select.value === 'toggle' ? 'toggle' : 'hold'); } catch { /* (kept for this visit only) */ } });
+  label.append('Big card picture ', select);
+  host.append(label);
+}
+

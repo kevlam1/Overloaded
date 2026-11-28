@@ -610,11 +610,11 @@ export function createTableOps({ sdk, db, getUid, makeCode = makeTableCode }) {
 
   // The Shared view (2026-11-26 feedback): another player's life, or the tapped mark of a card on their battlefield. Only those two paths, nothing of your own and
   // nothing hidden; the rules allow them only in the Shared view during a match.
-  const SHARED_PATH = /^public\/[^/]+\/(life|battlefield\/(\d{1,3})\/x)$/;
+  const SHARED_PATH = /^public\/[^/]+\/(life|battlefield\/(\d{1,3})\/x|cd\/[1-4])$/; // (and commander damage taken from a seat: Kevin, 2026-11-28)
   async function writeShared(code, writes) {
     if (!isValidCode(code)) throw new FlowRefusedError('That does not look like a table code.');
     const paths = Object.keys(writes ?? {});
-    if (!paths.length || !paths.every((path) => SHARED_PATH.test(path))) throw new FlowRefusedError('Only a life total or a tapped card can be changed for another player.');
+    if (!paths.length || !paths.every((path) => SHARED_PATH.test(path))) throw new FlowRefusedError('Only a life total, a tapped card or commander damage can be changed for another player.');
     await update(ref(db), Object.fromEntries(paths.map((path) => [`tables/${code}/${path}`, writes[path]])));
   }
 
