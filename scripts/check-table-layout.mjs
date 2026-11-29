@@ -5,7 +5,7 @@
 // in each area the battlefield is under the head and nothing of the area rests on it (piles, the resting hand), and the cards are big enough to see.
 // Run from the repo root: node scripts/check-table-layout.mjs [--screenshot]
 import { createServer } from 'vite';
-import { openBrowser, closeAllBrowsers, sleep } from './lib/browser.mjs';
+import { openBrowser, closeAllBrowsers, sleep, waitFor } from './lib/browser.mjs';
 
 const PORT = 5203;
 const ORIGIN = `http://127.0.0.1:${PORT}`;
@@ -98,6 +98,7 @@ try {
     for (const opponents of [1, 2, 3]) {
       const label = `${w}x${h}, ${opponents + 1} players`;
       await browser.goto(`${ORIGIN}/table/ABCDEF`);
+      await waitFor(async () => (await browser.eval("Boolean(document.querySelector('.tool-dock[data-dock=\"rail\"]'))")) || null, 10000, 50); // (the page makes its rail when its script has run: about 300 ms on a cold load, so a fixed wait was a race)
       await browser.eval(FILL(opponents));
       await sleep(250);
       const m = await browser.eval(RECTS);
@@ -120,6 +121,7 @@ try {
     {
       const label = `${w}x${h}, Sidebar view`;
       await browser.goto(`${ORIGIN}/table/ABCDEF`);
+      await waitFor(async () => (await browser.eval("Boolean(document.querySelector('.tool-dock[data-dock=\"rail\"]'))")) || null, 10000, 50); // (the page makes its rail when its script has run: about 300 ms on a cold load, so a fixed wait was a race)
       await browser.eval(FILL(3));
       await browser.eval(`(() => { document.body.dataset.view = 'sidebar'; document.getElementById('seat-me').classList.add('focused'); document.querySelectorAll('#opponent-list .opponent').forEach((o) => o.classList.add('offstage')); window.dispatchEvent(new Event('resize')); })()`);
       await sleep(300);

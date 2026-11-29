@@ -68,6 +68,8 @@ export function mountSettingsMenu({ button, panel }) {
     peekPill.addEventListener('click', () => { peekPill.hidden = true; setOpen(true); eye.focus(); });
   }
   panel.querySelector('#settings-close')?.addEventListener('click', () => { setOpen(false); button.focus(); });
+  // (Kevin, 2026-11-28) the words of a checkbox setting do not change it, only the box does
+  panel.addEventListener('click', (event) => { const label = event.target.closest?.('label'); if (label && panel.contains(label) && label.querySelector(':scope > input[type="checkbox"]') && !event.target.matches('input')) event.preventDefault(); });
   // The Settings key opens and closes Settings and does nothing else (Kevin, 2026-11-13): it never moves the focus to a button or a card. In a box you type text in, it is left alone.
   document.addEventListener('keydown', (event) => {
     if (choosingKey()) return;

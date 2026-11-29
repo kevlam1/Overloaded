@@ -7,6 +7,12 @@ import { askNumber } from './number-box.js';
 import { manaIcon } from './mana-icon.js';
 import { parseCount, startingCount } from '../../shared/number-input.mjs';
 import { makeSafeStore } from './safe-store.js';
+import { keybinds } from './keybinds.js';
+
+// (Kevin, 2026-11-28: rework the menus) a line whose action has a key shows the key at its right (drawn from data-key by the style sheet, so the line's words stay its text),
+// and the lines are in groups with a thin line between them: what the card does, where it moves, then the stack, pings and details.
+const KEYED = { tap: 'tap', flip: 'flip', 'move:command': 'toCommand', draw: 'draw', shuffle: 'shuffle', mulligan: 'mulligan' };
+const groupOf = (id) => (id !== 'move:battlefield' && /^(move|moveall|movetop|intolibrary|shuffleinto|discard)/.test(String(id)) ? 'move' : ['stack', 'details', 'ping', 'peek'].includes(String(id)) ? 'more' : 'act');
 
 // The number in a line that has its own box (Scry [1], Mill [1]) is remembered per line (Kevin, 2026-11-15), in this browser.
 const NUMBERS_KEY = 'overloaded.menuNumbers';
@@ -94,10 +100,11 @@ export function openCardMenu({ title, items, x, y, onPick, returnFocus = null, o
   const placeFly = (head, sub) => { // beside the heading (on the right, or on the left when there is no room), kept inside the window
     const room = document.documentElement;
     const at = head.getBoundingClientRect();
+    const edge = menu.getBoundingClientRect(); // (beside the menu's outer edge, not the line's: the lines sit inside the menu's padding, 2026-11-28)
     const box = sub.getBoundingClientRect();
-    const right = at.right - 2;
-    const onLeft = right + box.width > room.clientWidth - 8 && at.left - box.width + 2 >= 8;
-    sub.style.left = `${Math.max(8, onLeft ? at.left - box.width + 2 : Math.min(right, room.clientWidth - box.width - 8))}px`;
+    const right = edge.right + 2;
+    const onLeft = right + box.width > room.clientWidth - 8 && edge.left - box.width - 2 >= 8;
+    sub.style.left = `${Math.max(8, onLeft ? edge.left - box.width - 2 : Math.min(right, room.clientWidth - box.width - 8))}px`;
     sub.style.top = `${Math.max(8, Math.min(at.top - 4, room.clientHeight - box.height - 8))}px`;
     sub.dataset.side = onLeft ? 'left' : 'right';
     head.dataset.side = sub.dataset.side;
@@ -110,7 +117,15 @@ export function openCardMenu({ title, items, x, y, onPick, returnFocus = null, o
   };
   const closeFlyouts = () => { for (const other of flyouts) if (!other.sub.hidden) expand(other.head, other.sub, false); };
 
+  let lastGroup = null;
+  const groupLine = (item) => { // a thin line where the group changes
+    const group = groupOf(item.id);
+    if (lastGroup !== null && group !== lastGroup) { const line = make('div', 'card-menu-sep'); line.setAttribute('role', 'separator'); menu.append(line); }
+    lastGroup = group;
+  };
+  const keyHint = (button, item) => { const action = KEYED[item.id]; const label = action ? keybinds.labels(action)?.[0] : null; if (label) button.dataset.key = label; };
   for (const item of items) {
+    groupLine(item);
     if (Array.isArray(item.items)) {
       const head = itemButton(item.label, 'card-menu-item has-sub');
       head.setAttribute('aria-haspopup', 'menu');
@@ -190,6 +205,7 @@ export function openCardMenu({ title, items, x, y, onPick, returnFocus = null, o
       menu.append(row);
     } else {
       const button = itemButton(item.label, 'card-menu-item');
+      keyHint(button, item);
       bindChoice(button, item);
       button.addEventListener('pointerenter', closeFlyouts);
       menu.append(button);

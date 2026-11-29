@@ -6568,6 +6568,48 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - A check label with an apostrophe in a quoted string broke the check script once.
 - My first fix for the pill also stopped taking the cards out and back in, which changed how a card keeps its focus: the solo check found a creature's power and toughness box still showing after Deselect. I narrowed it to leave only the kept pieces alone.
 
+## 316. Docking the stack above the bar, Settings tidied, new help, menus and tooltips, a table that keeps turning, sharper cards and upright hand counts (2026-11-28)
+
+**What I asked for**
+- Putting the stack window back into the right column above the control bar was very hard.
+- The Settings eye button was off centre and oval.
+- Settings > Hand sorting was cramped and its number pills did not match.
+- In General, the Effects line was backwards and clicking its words changed the box; checkboxes should be to the right of the words; the volume percentage was grey while the rest was white.
+- Fix the first-time help's text and organization.
+- Rework the right-click menus and the hover tooltips.
+- In the Shared view, the fourth Ctrl+E or Ctrl+Q should keep turning the same way instead of spinning back.
+- A card flip left a blank space behind the card.
+- Sharper card pictures everywhere, the Shared view especially.
+- The hand count of a player across from me should face me and turn with me.
+
+**What changed**
+- **Docking:** the bottom 35% of the rail always meant "under everything", which covered the control bar, so there was almost no place that meant "above the bar". A tool now goes before whichever tool's middle it is above (`frontend/src/tool-dock.js`).
+- **Settings:** the eye is a 32 px circle like the close button; a checkbox setting reads words then box, and only the box changes it (`settings-menu.js`); the volume number is white; Hand sorting's columns wrap instead of squeezing, titles stay on one line, and every number is the same circle.
+- **Help** (`shared/view-help.mjs`, `frontend/src/view-help.js`): a one-line intro, then short sections (This view, Cards, Turn) with the keys drawn as key caps; it now names F (flip), P (next step) and Z (undo) too.
+- **Menus** (`frontend/src/card-menu.js`, `styles/components.css`): rounded lines in a padded box with a soft tint under the pointer, the card name as a plain title, thin lines between groups (what the card does, where it moves, then the stack, ping and details), and a line's key at its right (Tap E, Flip F, Draw D...).
+- **Tooltips** (`frontend/src/tooltip.js`, new): a styled bubble after a short rest in place of the browser's grey one, on every page; the words stay in `title`. The test browser turns it off (`window.__overloadedNoTips`), since the checks read `title`.
+- **Turning the shared table:** it is drawn by the running count of quarter turns, so the fourth Ctrl+E goes on to 360°; turning to a player takes the shortest way.
+- **Card flip:** the whole face turns, and the card's own box is hidden while it does.
+- **Pictures** (`frontend/src/card-nodes.js`): a picture remembers the size it was asked for, so a flipped or turned card no longer drops back to the small picture; every card on the shared table, command zones included, uses Scryfall's large picture (672 px); other players' commanders are sharp in the other views too.
+- **Hand counts** on the shared table undo their hand's half turn and the camera's turn, so they always read upright for me; in Grid view the count of a player across from me is turned back upright.
+
+**What I checked**
+- `check-history-and-select-ui` 41 of 41, with a new check that the stack let go over the top of the docked control bar lands right above it.
+- `check-shared-live --seats=4` 16 of 16, with a new check that four Ctrl+E presses reach 360° and every hand count reads upright, and with two players 17 of 17, with a check that every card on the shared table asks for the large picture.
+- `check-seats-live` 43 of 43, and a screenshot of Bob's upright "Hand 6" across from me in Grid view.
+- Screenshots looked at: Settings General and Hand sorting, the new help, a card menu, a tooltip, and a card mid-flip (no box behind it).
+- `test-view-help` with the new sections and the default keys it names.
+- `npm test`: 107 of 110 suites passed in the full run; the three that failed then pass alone after fixes (layout 165, solo 470) or as they were (the deck page, 292; it had timed out while I ran another browser check beside the suite). Afterwards `check-history-and-select-ui` 41, `check-token-ui` 23, `check-settings-ui` 19 and `check-view-help-ui` 5.
+- **Not checked:** how sharp the large pictures look on a real screen (the live checks use stand-in pictures), a tooltip on the lobby and deck pages, and the menus on the lobby and deck pages.
+
+**Claude's mistakes this step**
+- A blur behind the new menus made the menu the box its fixed submenus were placed in, so "Move all to" opened inside the menu and was clipped; a check caught it and the blur is gone.
+- A regular expression lost its backslashes on the way into a file and broke `card-nodes.js` until the syntax check.
+- My first key presses in the new check were dispatched on the document, which the page's other key handlers saw first; real key presses work. My first reading of the turn in that check was a mangled regular expression.
+- Other players' pile labels and counts in Grid view are still upside down; only the hand count was asked for.
+- The padding of the new menus put a submenu over the menu's own edge; the solo check caught it, and submenus now open beside the menu's outer edge.
+- `check-table-layout` filled the page 250 ms after loading it, a race that passed by luck before (the rail takes about 300 ms on a cold load, measured the same with and without this step); it now waits for the rail.
+
 ## Where AI misread me, or I had to correct course
 - (2026-11-24, entry 277) Claude told me the tool docks remembered their layout (entries 273 and 276) when the code stored "[object Object]"; the audit for the spec found it.
 - (2026-11-23, entry 273) I said "commit and push after every big change" and meant every big prompt; Claude pushed after each of three changes.

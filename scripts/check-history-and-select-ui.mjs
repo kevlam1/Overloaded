@@ -270,7 +270,13 @@ try {
     const rail = await rectOf('.tool-dock[data-dock="rail"]');
     await drag(await rectOf('#stack-window .stack-grip'), { x: rail.cx, y: rail.y + 60 });
     const redocked = await stackState();
-    check('the stack dragged by its title floats out of the rail, and dropped on the rail it docks again', !floated.docked && floated.listShown && floated.left < rail.x && redocked.docked, JSON.stringify({ floated, redocked })); }
+    check('the stack dragged by its title floats out of the rail, and dropped on the rail it docks again', !floated.docked && floated.listShown && floated.left < rail.x && redocked.docked, JSON.stringify({ floated, redocked }));
+    // (Kevin, 2026-11-28: very hard to put the stack back above the control bar) let go over the top half of the bar: it docks right above it
+    await drag(await rectOf('#stack-window .stack-grip'), { x: 450, y: 300 });
+    const barBox = await rectOf('.tool-dock[data-dock="rail"] > .actions-panel');
+    if (barBox) await drag(await rectOf('#stack-window .stack-grip'), { x: barBox.cx, y: barBox.y + 6 });
+    const order = await ev("[...document.querySelector('.tool-dock[data-dock=\"rail\"]').children].filter((c) => c.classList.contains('tool-docked')).map((c) => c.id || c.className.split(' ')[0])");
+    check('let go over the top of the docked control bar, the stack docks right above it', Boolean(barBox) && order.indexOf('stack-window') === order.length - 2 && /actions-panel/.test(order.at(-1)), JSON.stringify(order)); }
   // (Kevin, 2026-11-28) the handle along the bottom of a docked tool sets its height; a double click gives it back its own
   { const height = () => ev("Math.round(document.getElementById('history-bar').getBoundingClientRect().height)");
     if (!(await ev("document.getElementById('history-bar').classList.contains('tool-docked')"))) { const rail = await rectOf('.tool-dock[data-dock="rail"]'); await drag(await rectOf('.history-head'), { x: rail.cx, y: rail.y + 8 }); } // (it floats since an earlier check: back into the rail, at the top)

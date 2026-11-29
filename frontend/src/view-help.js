@@ -22,8 +22,21 @@ export function showHelpOnce(view) {
   box.setAttribute('aria-labelledby', 'view-help-title');
   const title = make('h2', 'view-help-title', help.title);
   title.id = 'view-help-title';
-  const list = make('dl', 'view-help-list');
-  for (const [what, does] of help.lines) list.append(make('dt', '', what), make('dd', '', does));
+  const intro = make('p', 'view-help-intro', help.intro);
+  const list = make('div', 'view-help-sections');
+  const joiners = { then: '+', plus: '+' }; // (keys pressed together or in turn; several keys otherwise mean any of them)
+  for (const section of help.sections) {
+    const block = make('section', 'view-help-section');
+    block.append(make('h3', 'view-help-heading', section.heading));
+    const rows = make('dl', 'view-help-list');
+    for (const [keys, words, join] of section.lines) {
+      const dt = make('dt');
+      keys.forEach((key, index) => { if (index) dt.append(make('span', 'view-help-join', joiners[join] ?? 'or')); dt.append(make('kbd', 'view-help-key', key)); });
+      rows.append(dt, make('dd', '', words));
+    }
+    block.append(rows);
+    list.append(block);
+  }
   const row = make('div', 'confirm-buttons view-help-buttons');
   const never = make('button', 'secondary', "Don't show again");
   never.type = 'button';
@@ -32,7 +45,7 @@ export function showHelpOnce(view) {
   ok.type = 'button';
   ok.id = 'view-help-ok';
   row.append(never, ok);
-  box.append(title, list, row);
+  box.append(title, intro, list, row);
   overlay.append(box);
   const before = document.activeElement;
   const close = (forGood) => {

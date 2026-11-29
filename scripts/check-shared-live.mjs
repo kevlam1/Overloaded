@@ -151,6 +151,16 @@ try {
   await drag(alice, { x: barBefore.x, y: barBefore.y }, { x: 400, y: 300 });
   const barAfter = await barNow();
   record('no grip on the control bar in the Shared view, and a press on the bar beside its buttons drags it out of the rail', barBefore.grip === 'none' && barBefore.docked && !barAfter.docked, JSON.stringify({ barBefore, barAfter }));
+  // (Kevin, 2026-11-28) Ctrl+E four times keeps turning the same way (the fourth turn is 360 degrees, not a spin back to 0), and every hand count reads upright
+  const turnOf = () => alice.eval("parseFloat(document.getElementById('battlefield').style.transform.split('rotate(')[1])");
+  const startTurn = Number(await turnOf());
+  await mouse(alice, 'mouseMoved', 500, 400);
+  for (let n = 0; n < 4; n += 1) { await alice.send('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: 'e', code: 'KeyE', windowsVirtualKeyCode: 69, modifiers: 2 }); await alice.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'e', code: 'KeyE', windowsVirtualKeyCode: 69, modifiers: 2 }); await sleep(450); }
+  const endTurn = Number(await turnOf());
+  const counts = await alice.eval("[...document.querySelectorAll('#battlefield .plane-hand-count')].map((c) => { const m = new DOMMatrix(getComputedStyle(c).transform); let e = c; let deg = 0; while (e && e !== document.body) { const r = getComputedStyle(e).rotate; if (r && r !== 'none') deg += parseFloat(r); const t = getComputedStyle(e).transform; if (t && t !== 'none') { const mm = new DOMMatrix(t); deg += Math.round(Math.atan2(mm.b, mm.a) * 180 / Math.PI); } e = e.parentElement; } return ((Math.round(deg) % 360) + 360) % 360; })");
+  record('Ctrl+E four times turns the table a whole turn the same way, and every hand count reads upright', endTurn - startTurn === 360 && counts.length > 0 && counts.every((d) => d === 0), JSON.stringify({ startTurn, endTurn, counts }));
+  const sizes = await bob.eval("[...document.querySelectorAll('#battlefield .card .face img')].map((i) => (i.getAttribute('src') ?? '').split('/')[3] + ':' + (i.closest('.card').parentElement.className))");
+  record('every card on the shared table asks for the large picture (sharp when zoomed in)', sizes.length > 0 && sizes.every((size) => size.startsWith('large')), JSON.stringify(sizes));
   record('no page errors', ![alice, bob].some((b) => b.logs.some((l) => /^exception:/.test(l))), [alice, bob].flatMap((b) => b.logs).filter((l) => /^exception:/.test(l)).join(' | ').slice(0, 300));
   accounts.push(...(await accountsOf(alice)), ...(await accountsOf(bob)));
   await closeAllBrowsers();

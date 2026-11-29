@@ -28,7 +28,7 @@ export function mountPlaneCamera({ viewport, plane, controls, key, mine = () => 
     const { w, h } = size();
     plane.style.transformOrigin = '0 0';
     plane.style.transition = glide && !reduced() ? 'transform 0.35s ease' : 'none';
-    plane.style.transform = `translate(${Math.round(view.x)}px, ${Math.round(view.y)}px) scale(${view.scale}) translate(${w / 2}px, ${h / 2}px) rotate(${quarter() * 90}deg) translate(${-w / 2}px, ${-h / 2}px)`;
+    plane.style.transform = `translate(${Math.round(view.x)}px, ${Math.round(view.y)}px) scale(${view.scale}) translate(${w / 2}px, ${h / 2}px) rotate(${view.turn * 90}deg) translate(${-w / 2}px, ${-h / 2}px)`;
     plane.dataset.turn = String(quarter());
     plane.style.setProperty('--zoom', String(view.scale)); // (the nameplates grow as the plane gets smaller, so they stay readable)
     zoomLabel.textContent = `${Math.round(view.scale * 100)}%`;
@@ -142,7 +142,8 @@ export function mountPlaneCamera({ viewport, plane, controls, key, mine = () => 
     show, fit, showMine, turnBy,
     // the quarter turns now, and a new turn (with a box of the plane to show, in cells), as for a seat card in the rail: the table turned to that player
     turn: () => quarter(),
-    turnTo(q, box, cellPx) { view = { ...view, turn: q }; if (box) show({ x: box.x * cellPx, y: box.y * cellPx, w: box.w * cellPx, h: box.h * cellPx }); else apply({ glide: true }); },
+    turnTo(q, box, cellPx) { view = { ...view, turn: view.turn + ((((q - quarter()) % 4) + 5) % 4) - 1 }; // (the shortest way round: never more than half a turn)
+      if (box) show({ x: box.x * cellPx, y: box.y * cellPx, w: box.w * cellPx, h: box.h * cellPx }); else apply({ glide: true }); },
     // For the drags: a point on the screen as the point it would be on the plane NOT turned, and the plane's box on the screen as if it were not turned. With no turn both are
     // the plain screen ones, so the drags' pointer-to-cell math needs no other change.
     flatten(x, y) {

@@ -135,7 +135,9 @@ function showToast(button, toast) {
 // one. A card turned over shows the back face's picture of the same printing (Scryfall keeps both under the one id).
 // A card flipped face down shows the sleeve (the card back), whatever its faces are; otherwise the front, or the back face of a two-sided card turned over.
 const sideShown = (card) => (card.faceDown === true ? 'sleeve' : card.turned === true ? 'back' : 'front');
-const pictureAddress = (card, side, tried) => side === 'sleeve' ? cardBackUrl('small') : imageUrl(tried ? card.i : (card.p ?? card.i), 'small', side);
+const pictureAddress = (card, side, tried, size = 'small') => side === 'sleeve' ? cardBackUrl(size === 'large' ? 'large' : size) : imageUrl(tried ? card.i : (card.p ?? card.i), size, side);
+// The size a picture was asked for (data-size: small, normal or large) is kept on it, so a card turned over or flipped keeps it (2026-11-28: a flip went back to the blurry small one).
+const sizeOf = (picture) => (['normal', 'large'].includes(picture?.dataset.size) ? picture.dataset.size : 'small');
 
 // Shows the face the card has now. A card button is built once and reused, so a turn changes the picture in place.
 function showFace(button, card) {
@@ -149,17 +151,20 @@ function showFace(button, card) {
   const before = picture.dataset.side; // (none the first time the card is drawn: no turn then)
   picture.dataset.side = side;
   picture.dataset.tried = '';
-  picture.dataset.sharp = ''; // (the small picture again: the hand asks for the normal size when it needs it)
   button.classList.remove('noimage'); // the other face may have a picture even if this one had none
-  const next = pictureAddress(card, side, false) ?? '';
+  const next = pictureAddress(card, side, false, sizeOf(picture)) ?? '';
   // A card turned over or flipped face down turns like the card on the home page (Kevin, 2026-11-28): edge on, the other face, and back; at once under reduced motion.
   const still = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (!before || still || typeof picture.animate !== 'function') { picture.src = next; return; }
-  const away = picture.animate([{ transform: 'perspective(700px) rotateY(0deg)' }, { transform: 'perspective(700px) rotateY(90deg)' }], { duration: 140, easing: 'ease-in' });
+  // the whole face turns, and the card's own box is hidden meanwhile (2026-11-28: it stayed behind the turning picture as a blank card)
+  const turning = picture.closest('.face') ?? picture;
+  button.classList.add('flipping');
+  const away = turning.animate([{ transform: 'perspective(700px) rotateY(0deg)' }, { transform: 'perspective(700px) rotateY(90deg)' }], { duration: 140, easing: 'ease-in' });
   away.onfinish = () => {
     if (picture.dataset.side !== side) return; // (turned again meanwhile: the newer turn shows)
     picture.src = next;
-    picture.animate([{ transform: 'perspective(700px) rotateY(-90deg)' }, { transform: 'perspective(700px) rotateY(0deg)' }], { duration: 200, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' });
+    const back = turning.animate([{ transform: 'perspective(700px) rotateY(-90deg)' }, { transform: 'perspective(700px) rotateY(0deg)' }], { duration: 200, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' });
+    back.onfinish = () => button.classList.remove('flipping'); back.oncancel = back.onfinish;
   };
 }
 
@@ -188,7 +193,7 @@ export function makeCardNodes({ onSelect = () => {}, isSelected = () => false, r
         picture.addEventListener('error', () => {
           // The printing has no picture (or a damaged id): try the card's default picture once, then show the name.
           let fallback = card.p && !picture.dataset.tried ? pictureAddress(card, picture.dataset.side, true) : null;
-          if (fallback && picture.dataset.sharp === '1') fallback = fallback.replace('/small/', '/normal/'); // (a card of the hand stays sharp)
+          if (fallback && sizeOf(picture) !== 'small') fallback = fallback.replace('/small/', `/${sizeOf(picture)}/`); // (a sharp picture stays sharp)
           picture.dataset.tried = '1';
           if (fallback) { picture.src = fallback; return; }
           button.classList.add('noimage');
@@ -261,7 +266,7 @@ export function makeCardNodes({ onSelect = () => {}, isSelected = () => false, r
       const stacks = battlefield && cells ? stackInfo(cards, cells) : null;
       const kept = [...container.children].filter((child) => child.classList.contains('plane-keep')); // (the Shared view's homes and other players' layers stay under your cards)
       const wanted = [...kept, ...cards.map((card) => {
-        const button = nodeFor(card, battlefield); if (sharp) sharpenPicture(button);
+        const button = nodeFor(card, battlefield); if (sharp) sharpenPicture(button, sharp === 'large' ? 'large' : 'normal');
         const cell = battlefield ? cells?.get(card.uid) : null;
         // (the place in the grid is also set on the card itself: the style sheet's rules per column stop at the solo table's 112, and the table page's grid can be wider, shared/board-grid.mjs setBoardSize)
         if (cell) { button.dataset.col = String(cell.col); button.dataset.row = String(cell.row); button.style.gridColumnStart = String(cell.col + 1); button.style.gridRowStart = String(cell.row + 1); } else { delete button.dataset.col; delete button.dataset.row; button.style.gridColumnStart = ''; button.style.gridRowStart = ''; }
@@ -299,9 +304,13 @@ export function makeCardNodes({ onSelect = () => {}, isSelected = () => false, r
 
 // A card button shown large (a pile window) asks for the NORMAL size of its picture, not the small one it was made with: the small one is 146 px wide and looks blurry at 160 px and more (Kevin, 2026-11-15). Safe to call
 // more than once; a picture that fails keeps the usual fallback.
-export function sharpenPicture(button) {
+export function sharpenPicture(button, size = 'normal') {
   const picture = button?.querySelector?.('.face img');
-  const src = picture?.getAttribute('src') ?? '';
-  if (picture && src.includes('/small/') && picture.dataset.sharp !== '1') { picture.dataset.sharp = '1'; picture.src = src.replace('/small/', '/normal/'); }
+  if (!picture) return button;
+  const want = size === 'large' || sizeOf(picture) === 'large' ? 'large' : 'normal'; // (never smaller than it was)
+  picture.dataset.size = want; picture.dataset.sharp = '1';
+  const src = picture.getAttribute('src') ?? '';
+  const next = src.replace(/\/(small|normal)\//, `/${want}/`);
+  if (next !== src) picture.src = next;
   return button;
 }

@@ -3,6 +3,7 @@
 // (shared/game-sync.mjs): your hand and library in your private branch (nobody else can read it), the rest in your public one.
 // A refresh puts you back at the game you left. Other players' boards are shown beside it, live and read-only (their public
 // zones only: shared/game-sync.mjs readPublic). All database calls live in ../../src/db.js.
+import '../../src/tooltip.js'; // (styled hover tips in place of the browser's own)
 import { mountLookSettings } from '../../src/look-settings.js';
 import { showClosedTable } from '../../src/closed-table.js';
 import { setMyColor } from '../../src/accent.js';
@@ -32,7 +33,7 @@ import { createSpotlight } from '../../src/spotlight.js';
 import { canPing, makePing, newPings, pingSentence, readPing, closedPing, seenBy } from '../../../shared/ping.mjs';
 import { createDealer, SHUFFLE_PAUSE_MS } from '../../../shared/deal-sequence.mjs';
 import { loadCardList } from '../../src/card-list.js';
-import { makeCardNodes } from '../../src/card-nodes.js';
+import { makeCardNodes, sharpenPicture } from '../../src/card-nodes.js';
 import { mountMarksPanel } from '../../src/marks-panel.js';
 import { openCardMenu, closeCardMenu } from '../../src/card-menu.js';
 import { mountFacing } from '../../src/facing.js';
@@ -303,13 +304,14 @@ function render() {
   renderCounters();
   $('life').textContent = String(game.life);
   $('my-plate-life').textContent = String(game.life); // (the nameplate on your area)
-  if (sharedOn) { const cells = myPlaneCells(); place($('battlefield'), byPlaneZ(game.zones.battlefield, mySeatNow()), { battlefield: true, cells, sharp: true }); renderPlane(); }
+  if (sharedOn) { const cells = myPlaneCells(); place($('battlefield'), byPlaneZ(game.zones.battlefield, mySeatNow()), { battlefield: true, cells, sharp: 'large' }); renderPlane(); }
   else place($('battlefield'), game.zones.battlefield, { battlefield: true, cells: boardCells(game), sharp: true });
   place($('hand'), shownHand());
   handView.arrange();
   commandZone.update(game, { slotOf: (uid) => commandSlots.get(uid) ?? null });
+  if (sharedOn) for (const card of $('command').querySelectorAll('.card')) sharpenPicture(card, 'large'); // (on the shared table it can be zoomed in on)
   for (const picture of $('command').querySelectorAll('.card .face img')) { // the command zone cards are larger than a battlefield card: the normal size, so they stay sharp
-    if (picture.dataset.sharp !== '1' && (picture.getAttribute('src') ?? '').includes('/small/')) { picture.dataset.sharp = '1'; picture.src = picture.getAttribute('src').replace('/small/', '/normal/'); }
+    if ((picture.getAttribute('src') ?? '').includes('/small/')) { picture.dataset.sharp = '1'; picture.dataset.size = 'normal'; picture.src = picture.getAttribute('src').replace('/small/', '/normal/'); }
   }
   $('hand-count').textContent = String(dealer.visible(game.zones.hand).length);
   $('hand').classList.toggle('is-empty', game.zones.hand.length === 0);
@@ -964,7 +966,7 @@ async function renderOpponents() {
       if (theirCols) for (const [uid, cell] of cells) if (cell.col > theirCols - CARD_COLS) cells.set(uid, { ...cell, col: theirCols - CARD_COLS });
       panel.nodes.place(panel.board, view.zones.battlefield, { battlefield: true, cells, sharp: true }); // their battlefield on the same kind of grid, each card on the cell they stored
       watchBoardSize(panel.board);
-      panel.nodes.place(panel.command, view.zones.command);
+      panel.nodes.place(panel.command, view.zones.command, { sharp: sharedOn ? 'large' : true }); // (their commanders sharp too, large on the shared table, 2026-11-28)
       drawEmblemCounts(panel.command, view.zones.command);
       drawOtherSlots(panel.command, otherCommandSlots(view)); // (two slots, each commander with its own tax, also once it is out: Kevin's friends, 2026-11-26)
       panel.piles.library.stack.update({ count: view.counts.library });
@@ -1310,7 +1312,7 @@ function renderPlane() {
     const cells = new Map(view.zones.battlefield.map((card) => [card.uid, planeCell(base.get(card.uid), planeEntry(seat, card.uid), home)]));
     entry.layer.style.setProperty('--seat-color', playerColor(uid));
     entry.layer.dataset.facing = String(facingOf(seat, seats)); // (their cards face them: 2026-11-26 feedback)
-    entry.nodes.place(entry.layer, byPlaneZ(view.zones.battlefield, seat), { battlefield: true, cells, sharp: true });
+    entry.nodes.place(entry.layer, byPlaneZ(view.zones.battlefield, seat), { battlefield: true, cells, sharp: 'large' });
     for (const button of entry.layer.children) { button.disabled = false; button.tabIndex = -1; button.title = `${member.name}'s. Drag to move it, double-click to tap it.`; } // (another player's card: it can be moved and tapped, nothing else)
   }
   for (const [uid, entry] of planeLayers) if (!opponents.has(uid)) { entry.layer.remove(); planeLayers.delete(uid); }

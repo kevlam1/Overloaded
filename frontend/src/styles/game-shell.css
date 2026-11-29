@@ -429,3 +429,16 @@ body.playing:is(.solo, .seats) .tool-dock > .history-panel.tool-docked.dock-size
 .dock-resize[hidden] { display: none; }
 .dock-resize::after { content: ""; position: absolute; left: 50%; bottom: 2px; width: 36px; height: 2px; translate: -50% 0; border-radius: 2px; background: var(--line-strong, var(--line)); opacity: 0; transition: opacity 0.12s; }
 .dock-resize:hover::after, .dock-resize.dragging::after { opacity: 1; background: var(--ring); }
+
+/* (Kevin, 2026-11-28) a hand count always reads upright for you: it undoes its hand's half turn (the players across) and the camera's turn (data-turn on the table) */
+.plane-hand-count { display: inline-block; }
+#battlefield[data-turn="0"] .plane-home:not([data-facing="2"]) .plane-hand-count { rotate: 0deg; }
+#battlefield[data-turn="1"] .plane-home:not([data-facing="2"]) .plane-hand-count { rotate: -90deg; }
+#battlefield[data-turn="2"] .plane-home:not([data-facing="2"]) .plane-hand-count { rotate: -180deg; }
+#battlefield[data-turn="3"] .plane-home:not([data-facing="2"]) .plane-hand-count { rotate: -270deg; }
+#battlefield[data-turn="0"] .plane-home[data-facing="2"] .plane-hand-count { rotate: -180deg; }
+#battlefield[data-turn="1"] .plane-home[data-facing="2"] .plane-hand-count { rotate: -270deg; }
+#battlefield[data-turn="2"] .plane-home[data-facing="2"] .plane-hand-count { rotate: -360deg; }
+#battlefield[data-turn="3"] .plane-home[data-facing="2"] .plane-hand-count { rotate: -450deg; }
+/* ...and in Grid view, the hand count of a player across from you (whose whole area is turned) reads upright too */
+body[data-facing="turned-all"].playing.seats:not([data-view="sidebar"]):not([data-view="shared"]) .opponent.seat-area:not([data-corner^="b"]) .opp-hand-pill { rotate: 180deg; }

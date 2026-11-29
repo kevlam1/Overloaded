@@ -2,6 +2,7 @@
 // and moves, tested in Node); this file reads the buttons and draws the result. Pictures come from Scryfall's picture server
 // (shared/card-image.mjs) and are only requested when a card is on the page. Card names go into the page as text, never as
 // markup. Nothing here is saved: a refresh deals a new game.
+import '../../src/tooltip.js'; // (styled hover tips in place of the browser's own)
 import { mountLookSettings } from '../../src/look-settings.js';
 import { commanderBurst, sortHop, mountEffectSettings } from '../../src/vfx.js';
 import { commanderArrivals } from '../../../shared/effects.mjs';
@@ -200,7 +201,7 @@ function render() {
   handView.arrange();
   commandZone.update(game, { slotOf: (uid) => commandSlots.get(uid) ?? null });
   for (const picture of $('command').querySelectorAll('.card .face img')) { // the command zone cards are larger than a battlefield card: the normal size, so they stay sharp
-    if (picture.dataset.sharp !== '1' && (picture.getAttribute('src') ?? '').includes('/small/')) { picture.dataset.sharp = '1'; picture.src = picture.getAttribute('src').replace('/small/', '/normal/'); }
+    if ((picture.getAttribute('src') ?? '').includes('/small/')) { picture.dataset.sharp = '1'; picture.dataset.size = 'normal'; picture.src = picture.getAttribute('src').replace('/small/', '/normal/'); }
   }
   $('hand-count').textContent = String(dealer.visible(game.zones.hand).length);
   $('hand').classList.toggle('is-empty', game.zones.hand.length === 0); // (the hint "Your hand is empty" is for a hand that really is empty, not for one that is being dealt or gathered)

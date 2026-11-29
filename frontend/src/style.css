@@ -2185,3 +2185,6 @@ body.plane-on #battlefield[data-facing="2"] > .card, .plane-layer[data-facing="2
 .segmented button { display: inline-flex; align-items: center; justify-content: center; text-align: center; }
 body.playing.seats .opp-backs { --bh: calc((var(--hh) - 2.8rem) * 0.68); }
 body.playing.seats .opp-hand-pill { right: auto; left: calc(var(--bl) + var(--hw) / 2); translate: -50% 0; }
+/* (Kevin, 2026-11-28) while a card flips, its own box is hidden so only the turning face shows (frontend/src/card-nodes.js showFace) */
+.card.flipping { background: transparent !important; border-color: transparent !important; box-shadow: none !important; outline-color: transparent !important; }
+.card.flipping::before, .card.flipping::after { opacity: 0 !important; }

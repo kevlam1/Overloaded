@@ -105,10 +105,10 @@ export function mountHand({ container, costOf = () => '', restHidden = () => 0.5
   // address with normal in place of small). The card keeps it when it is played (it has been loaded, and is sharper). A picture that cannot be loaded falls back as before (card-nodes.js).
   function sharpen(button) {
     const picture = button.querySelector(':scope > .face img');
-    if (!picture || picture.dataset.sharp === '1') return;
+    if (!picture) return;
     const src = picture.getAttribute('src') ?? '';
     if (!src.includes('/small/')) return;
-    picture.dataset.sharp = '1';
+    picture.dataset.sharp = '1'; if (picture.dataset.size !== 'large') picture.dataset.size = 'normal'; // (kept through a flip: card-nodes.js)
     picture.src = src.replace('/small/', '/normal/');
   }
 
