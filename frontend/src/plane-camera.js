@@ -24,11 +24,32 @@ export function mountPlaneCamera({ viewport, plane, controls, key, mine = () => 
     const [rx, ry] = [[dx, dy], [-dy, dx], [-dx, -dy], [dy, -dx]][((q % 4) + 4) % 4];
     return { x: cx + rx, y: cy + ry };
   };
-  function apply({ glide = false } = {}) {
+  // The glide is drawn here, frame by frame, from the numbers on screen to the new view (2026-11-28, Kevin: a quick Ctrl+Q or Ctrl+E could spin the table the wrong way or
+  // the whole way round). A CSS transition interrupted by the next press restarted from a flattened snapshot of the table and turned it by the shortest or an odd path.
+  let shown = null; // { x, y, scale, deg }: what is drawn now
+  let glideFrame = 0;
+  const GLIDE_MS = 350;
+  const ease = (t) => 1 - (1 - t) ** 3;
+  function draw(at) {
     const { w, h } = size();
+    shown = at;
+    plane.style.transform = `translate(${Math.round(at.x)}px, ${Math.round(at.y)}px) scale(${at.scale}) translate(${w / 2}px, ${h / 2}px) rotate(${at.deg}deg) translate(${-w / 2}px, ${-h / 2}px)`;
+  }
+  function apply({ glide = false } = {}) {
     plane.style.transformOrigin = '0 0';
-    plane.style.transition = glide && !reduced() ? 'transform 0.35s ease' : 'none';
-    plane.style.transform = `translate(${Math.round(view.x)}px, ${Math.round(view.y)}px) scale(${view.scale}) translate(${w / 2}px, ${h / 2}px) rotate(${view.turn * 90}deg) translate(${-w / 2}px, ${-h / 2}px)`;
+    plane.style.transition = 'none';
+    const target = { x: view.x, y: view.y, scale: view.scale, deg: view.turn * 90 };
+    cancelAnimationFrame(glideFrame);
+    if (!glide || reduced() || !shown) draw(target);
+    else {
+      const from = shown; const start = performance.now();
+      const step = (now) => {
+        const t = Math.min(1, (now - start) / GLIDE_MS); const k = ease(t);
+        draw({ x: from.x + (target.x - from.x) * k, y: from.y + (target.y - from.y) * k, scale: from.scale + (target.scale - from.scale) * k, deg: from.deg + (target.deg - from.deg) * k });
+        if (t < 1) glideFrame = requestAnimationFrame(step);
+      };
+      glideFrame = requestAnimationFrame(step);
+    }
     plane.dataset.turn = String(quarter());
     plane.style.setProperty('--zoom', String(view.scale)); // (the nameplates grow as the plane gets smaller, so they stay readable)
     zoomLabel.textContent = `${Math.round(view.scale * 100)}%`;
@@ -105,7 +126,7 @@ export function mountPlaneCamera({ viewport, plane, controls, key, mine = () => 
   function turnBy(steps) {
     const vw = viewport.clientWidth; const vh = viewport.clientHeight;
     const under = untouched({ x: vw / 2, y: vh / 2 }); // the point of the plane in the middle of the window stays there
-    view = { ...view, turn: quarter() + steps };
+    view = { ...view, turn: view.turn + steps }; // (the running count, never wrapped: from 360 degrees the next turn is 450, not 90, 2026-11-28)
     const moved = turnPoint(under);
     view = { ...view, x: vw / 2 - moved.x * view.scale, y: vh / 2 - moved.y * view.scale };
     apply({ glide: true });
@@ -129,7 +150,7 @@ export function mountPlaneCamera({ viewport, plane, controls, key, mine = () => 
       if (on === active) return;
       active = on;
       controls.hidden = !on;
-      if (!on) { plane.style.transform = ''; plane.style.transition = ''; return; }
+      if (!on) { cancelAnimationFrame(glideFrame); shown = null; plane.style.transform = ''; plane.style.transition = ''; return; }
       let kept = null;
       try { kept = JSON.parse(store.get(key()) ?? 'null'); } catch { kept = null; }
       if (kept && [kept.scale, kept.x, kept.y].every(Number.isFinite)) { view = { scale: clamp(kept.scale, MIN, MAX), x: kept.x, y: kept.y, turn: Number.isInteger(kept.turn) ? kept.turn : baseTurn() }; apply(); } else {

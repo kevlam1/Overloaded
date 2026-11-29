@@ -13,8 +13,8 @@
 <header class="top">
   <div class="wrap">
     <p class="crumb"><a href="/">Overloaded</a> / build log</p>
-    <h1>Build log <span class="version">Version 0.316</span></h1>
-    <p class="lede">316 entries, Oct 25 to Nov 28, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
+    <h1>Build log <span class="version">Version 0.317</span></h1>
+    <p class="lede">317 entries, Oct 25 to Nov 28, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
   </div>
 </header>
 
@@ -25,7 +25,7 @@
 <a class="week-link" href="#week-0" data-target="week-0"><span class="wl-name">Week 0</span><span class="wl-range">Nov 2 to Nov 8</span><span class="wl-count">26</span></a>
 <a class="week-link" href="#week-1" data-target="week-1"><span class="wl-name">Week 1</span><span class="wl-range">Nov 9 to Nov 15</span><span class="wl-count">103</span></a>
 <a class="week-link" href="#week-2" data-target="week-2"><span class="wl-name">Week 2</span><span class="wl-range">Nov 16 to Nov 22</span><span class="wl-count">56</span></a>
-<a class="week-link" href="#week-3" data-target="week-3"><span class="wl-name">Week 3</span><span class="wl-range">Nov 23 to Nov 29</span><span class="wl-count">47</span></a>
+<a class="week-link" href="#week-3" data-target="week-3"><span class="wl-name">Week 3</span><span class="wl-range">Nov 23 to Nov 29</span><span class="wl-count">48</span></a>
 <a class="week-link" href="#reflection" data-target="reflection"><span class="wl-name">Reflection</span><span class="wl-range">misreads and decisions</span></a>
 <a class="week-link" href="#feedback" data-target="feedback"><span class="wl-name">Feedback</span><span class="wl-range">75 things friends asked for</span></a>
 <a class="week-link" href="#todo" data-target="todo"><span class="wl-name">To-do list</span><span class="wl-range">33 open, 73 done</span></a>
@@ -4572,7 +4572,7 @@
 </div>
 </section>
 <section class="week collapsed" id="week-3" aria-labelledby="week-3-title">
-<h2 class="week-head" id="week-3-title"><button type="button" aria-expanded="false" aria-controls="week-3-days"><span class="wname">Week 3</span><span class="range">Nov 23 to Nov 29</span><span class="week-count">47 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
+<h2 class="week-head" id="week-3-title"><button type="button" aria-expanded="false" aria-controls="week-3-days"><span class="wname">Week 3</span><span class="range">Nov 23 to Nov 29</span><span class="week-count">48 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
 <div class="days" id="week-3-days">
 <div class="day">
 <h3 class="day-title">Monday 23 November <span class="day-count">6</span></h3>
@@ -5229,7 +5229,7 @@
 </div>
 </div>
 <div class="day">
-<h3 class="day-title">Saturday 28 November <span class="day-count">8</span></h3>
+<h3 class="day-title">Saturday 28 November <span class="day-count">9</span></h3>
 <div class="entries">
 <article class="entry" id="entry-309" data-n="309">
   <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-309-body">
@@ -5361,6 +5361,23 @@
 <ul><li><code>check-history-and-select-ui</code> 41 of 41, with a new check that the stack let go over the top of the docked control bar lands right above it.</li><li><code>check-shared-live --seats=4</code> 16 of 16, with a new check that four Ctrl+E presses reach 360° and every hand count reads upright, and with two players 17 of 17, with a check that every card on the shared table asks for the large picture.</li><li><code>check-seats-live</code> 43 of 43, and a screenshot of Bob's upright &quot;Hand 6&quot; across from me in Grid view.</li><li>Screenshots looked at: Settings General and Hand sorting, the new help, a card menu, a tooltip, and a card mid-flip (no box behind it).</li><li><code>test-view-help</code> with the new sections and the default keys it names.</li><li><code>npm test</code>: 107 of 110 suites passed in the full run; the three that failed then pass alone after fixes (layout 165, solo 470) or as they were (the deck page, 292; it had timed out while I ran another browser check beside the suite). Afterwards <code>check-history-and-select-ui</code> 41, <code>check-token-ui</code> 23, <code>check-settings-ui</code> 19 and <code>check-view-help-ui</code> 5.</li><li><strong>Not checked:</strong> how sharp the large pictures look on a real screen (the live checks use stand-in pictures), a tooltip on the lobby and deck pages, and the menus on the lobby and deck pages.</li></ul>
 <p class="sub"><strong>Claude's mistakes this step</strong></p>
 <ul><li>A blur behind the new menus made the menu the box its fixed submenus were placed in, so &quot;Move all to&quot; opened inside the menu and was clipped; a check caught it and the blur is gone.</li><li>A regular expression lost its backslashes on the way into a file and broke <code>card-nodes.js</code> until the syntax check.</li><li>My first key presses in the new check were dispatched on the document, which the page's other key handlers saw first; real key presses work. My first reading of the turn in that check was a mangled regular expression.</li><li>Other players' pile labels and counts in Grid view are still upside down; only the hand count was asked for.</li><li>The padding of the new menus put a submenu over the menu's own edge; the solo check caught it, and submenus now open beside the menu's outer edge.</li><li><code>check-table-layout</code> filled the page 250 ms after loading it, a race that passed by luck before (the rail takes about 300 ms on a cold load, measured the same with and without this step); it now waits for the rail.</li></ul>
+  </div></div></div>
+</article>
+<article class="entry" id="entry-317" data-n="317">
+  <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-317-body">
+    <span class="num">317</span>
+    <span class="head-text"><span class="title">The shared table really keeps turning, and the piles across from me read upright</span><span class="sum">The Ctrl+E / Ctrl+Q problem was still there: the press that brought the table back to where it started spun it the whole way round the other way.</span></span>
+    <span class="caret" aria-hidden="true"></span>
+  </button></h4>
+  <div class="body" id="entry-317-body"><div class="body-in"><div class="body-pad">
+<p class="sub"><strong>What I asked for</strong></p>
+<ul><li>The Ctrl+E / Ctrl+Q problem was still there: the press that brought the table back to where it started spun it the whole way round the other way.</li><li>Turn the pile labels and counts of the players across from me upright too.</li></ul>
+<p class="sub"><strong>What changed</strong></p>
+<ul><li><strong>Turning:</strong> Ctrl+Q and Ctrl+E added one quarter to the quarter the table was at (0 to 3), not to the running count, so after a whole turn (360°) the next press went to 90° and the table unwound 270° the wrong way; after Ctrl+E, a Ctrl+Q first jumped up past 360° and then swung back. They now add to the running count (<code>turnBy</code> in <code>frontend/src/plane-camera.js</code>).</li><li><strong>The glide</strong> is drawn frame by frame from what is on screen to the new view, instead of a CSS transition. A transition interrupted by a quick second press restarted from a flattened snapshot of the table and could take an odd path.</li><li><strong>Piles across from me</strong> in Grid view: each pile (library, graveyard, exile, command zone) of a player whose area is turned is turned back, so its count and label read upright like mine.</li></ul>
+<p class="sub"><strong>What I checked</strong></p>
+<ul><li>A scratch page with only the camera, sampled frame by frame: six quick Ctrl+E presses go steadily up to 540°, and six quick Ctrl+Q presses go steadily back down to 0°.</li><li><code>check-shared-live --seats=4</code> 17 of 17; its turning check now presses Ctrl+E five times and expects 450°.</li><li><code>check-seats-live</code> 43 of 43, with a screenshot of Bob's piles upright across from me.</li></ul>
+<p class="sub"><strong>Claude's mistakes this step</strong></p>
+<ul><li>In entry 316 I said the turning was fixed. I had changed how the turn was drawn but not how a press counts it, and my check stopped at four presses (360°), the one place both ways agree. I should have pressed past a whole turn.</li></ul>
   </div></div></div>
 </article>
 </div>

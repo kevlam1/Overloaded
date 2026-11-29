@@ -6610,6 +6610,25 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - The padding of the new menus put a submenu over the menu's own edge; the solo check caught it, and submenus now open beside the menu's outer edge.
 - `check-table-layout` filled the page 250 ms after loading it, a race that passed by luck before (the rail takes about 300 ms on a cold load, measured the same with and without this step); it now waits for the rail.
 
+## 317. The shared table really keeps turning, and the piles across from me read upright (2026-11-28)
+
+**What I asked for**
+- The Ctrl+E / Ctrl+Q problem was still there: the press that brought the table back to where it started spun it the whole way round the other way.
+- Turn the pile labels and counts of the players across from me upright too.
+
+**What changed**
+- **Turning:** Ctrl+Q and Ctrl+E added one quarter to the quarter the table was at (0 to 3), not to the running count, so after a whole turn (360°) the next press went to 90° and the table unwound 270° the wrong way; after Ctrl+E, a Ctrl+Q first jumped up past 360° and then swung back. They now add to the running count (`turnBy` in `frontend/src/plane-camera.js`).
+- **The glide** is drawn frame by frame from what is on screen to the new view, instead of a CSS transition. A transition interrupted by a quick second press restarted from a flattened snapshot of the table and could take an odd path.
+- **Piles across from me** in Grid view: each pile (library, graveyard, exile, command zone) of a player whose area is turned is turned back, so its count and label read upright like mine.
+
+**What I checked**
+- A scratch page with only the camera, sampled frame by frame: six quick Ctrl+E presses go steadily up to 540°, and six quick Ctrl+Q presses go steadily back down to 0°.
+- `check-shared-live --seats=4` 17 of 17; its turning check now presses Ctrl+E five times and expects 450°.
+- `check-seats-live` 43 of 43, with a screenshot of Bob's piles upright across from me.
+
+**Claude's mistakes this step**
+- In entry 316 I said the turning was fixed. I had changed how the turn was drawn but not how a press counts it, and my check stopped at four presses (360°), the one place both ways agree. I should have pressed past a whole turn.
+
 ## Where AI misread me, or I had to correct course
 - (2026-11-24, entry 277) Claude told me the tool docks remembered their layout (entries 273 and 276) when the code stored "[object Object]"; the audit for the spec found it.
 - (2026-11-23, entry 273) I said "commit and push after every big change" and meant every big prompt; Claude pushed after each of three changes.
