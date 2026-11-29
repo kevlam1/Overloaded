@@ -163,6 +163,10 @@ M.push(
 // same writes. Each reason was checked by reading the rules (and, for the first, by a test run).
 // A mutation listed here that survives is reported as "equivalent"; any other survivor fails the run.
 const EQUIVALENT = {
+  'batch2 seat: the host changes a seat that does not exist yet': 'a seat written for someone not at the table makes a member entry with no name, and a member entry needs both a name and a seat (the test for Dave is refused with it)',
+  'batch2 ack: may be text': 'the arithmetic checks after it fail on text, so text is still refused',
+  'batch2 shared life: may be text': 'the arithmetic checks after it fail on text, so text is still refused',
+  'batch2 shared tap: a card that is not there': 'a tap at an empty place makes a card with no u, i and n, which the card rule refuses',
   'game ping: k need not be a number': 'the next checks use % 1 and comparisons, which a text or a boolean cannot satisfy in the rules language, so the write is refused anyway (the tests for "5" and true pass with the check removed)',
   'game public: life need not be a number': 'the next checks use % 1 and comparisons, which a text or a boolean cannot satisfy in the rules language, so the write is refused anyway (the tests for "40" and true pass with the check removed)',
   'game public: pass seat need not be text': 'the seat is then compared with the strings 1 to 4 using strict equality, which a number or boolean never satisfies (the test for a numeric seat passes with the check removed)',
@@ -205,7 +209,9 @@ const EQUIVALENT = {
 };
 
 // The start of the free-a-seat branch: the owner, or the host when the holder has no member entry (changed 2026-10-28).
-const OWNER_OR_HOST_FREES = `!newData.exists() && (data.val() === auth.uid || (${T}.child('meta').child('host').val() === auth.uid && !${T}.child('members').child(data.val()).exists())`;
+// (2026-11-29: the seat rule reads the members after the write since the second batched rules change, so a move or a kick and the freed seat can be one write)
+const NEW_MEMBERS = "newData.parent().parent().child('members')";
+const OWNER_OR_HOST_FREES = `!newData.exists() && (data.val() === auth.uid || (${T}.child('meta').child('host').val() === auth.uid && !${NEW_MEMBERS}.child(data.val()).exists())`;
 // The four seat rules differ only in the seat number and the other seats they check.
 for (const n of ['1', '2', '3', '4']) {
   const path = at('seats', n, '.write');
@@ -220,8 +226,8 @@ for (const n of ['1', '2', '3', '4']) {
     [`${label}: freeing a seat allowed after the game starts`, path, `${OWNER_OR_HOST_FREES}) && ${T}.child('meta').child('status').val() === 'lobby' && `, `${OWNER_OR_HOST_FREES}) && `],
     [`${label}: anyone can free anyone's seat`, path, OWNER_OR_HOST_FREES, '(true'],
     [`${label}: the owner cannot free their own seat`, path, 'data.val() === auth.uid || ', ''],
-    [`${label}: the host can free the seat of someone still at the table`, path, ` && !${T}.child('members').child(data.val()).exists())`, ')'],
-    [`${label}: anyone can free the seat of someone who left`, path, `${T}.child('meta').child('host').val() === auth.uid && !${T}.child('members')`, `!${T}.child('members')`],
+    [`${label}: the host can free the seat of someone still at the table`, path, ` && !${NEW_MEMBERS}.child(data.val()).exists())`, ')'],
+    [`${label}: anyone can free the seat of someone who left`, path, `${T}.child('meta').child('host').val() === auth.uid && !${NEW_MEMBERS}`, `!${NEW_MEMBERS}`],
     [`${label}: taking a seat ignores the 8-hour limit`, path, `${A} && `, ''],
     [`${label}: taking a seat ignores the idle limit`, path, ` && ${B}`, ''],
     [`${label}: table-creation branch needs no host check`, path, "newData.parent().parent().child('meta').child('host').val() === auth.uid", 'true'],
@@ -359,7 +365,7 @@ for (const n of ['1', '2', '3', '4']) {
     g('tok may be any value', f('tok'), 'newData.val() === 1 &&', 'true &&');
     g('tt may be empty', f('tt'), '>= 1', '>= 0');
     g('tt limit is 61', f('tt'), '<= 60', '<= 61');
-    g('tt allowed on a card that is not a token', f('tt'), " && newData.parent().child('tok').val() === 1", '');
+    g('tt allowed on a card that is not a token', f('tt'), " && (newData.parent().child('tok').val() === 1 || ", ' && (true || '); // (2026-11-29: an emblem may carry one too since log entry 250)
     g('pt: no start anchor', f('pt'), '/^[0-9*+-]', '/[0-9*+-]');
     g('pt: no end anchor', f('pt'), '{1,3}$/', '{1,3}/');
     g('pt: four characters before the slash', f('pt'), '{1,3}', '{1,4}');
@@ -480,6 +486,44 @@ for (const n of ['1', '2', '3', '4']) {
   );
 }
 
+// The second batched rules change (2026-11-27, log entries 303 and 304) and the Shared view's writes to other players (log entries 311 to 315): each one broken on its own.
+// Run them alone, against their own tests: ONLY_TESTS=test-rules-batch2.mjs node mutate-rules.mjs batch2
+{
+  const card = (...p) => at('public', '$uid', 'battlefield', '$i', ...p);
+  const member = "root.child('tables').child($code).child('members').child(auth.uid).exists() && ";
+  M.push(
+    ['batch2 card: foil may be true', card('fo', '.validate'), 'newData.val() === 1', 'true'],
+    ['batch2 card: foil kind may be any text', card('lk', '.validate'), "newData.isString() && newData.val().matches(/^[a-z][a-z-]{0,23}$/)", 'newData.isString()'],
+    ['batch2 card: rotation may be 4', card('rt', '.validate'), '|| newData.val() === 3', '|| newData.val() === 3 || newData.val() === 4'],
+    ['batch2 ping: closed may be any value', at('public', '$uid', 'ping', 'x', '.validate'), 'newData.val() === 1', 'true'],
+    ['batch2 ack: for someone not at the table', at('public', '$uid', 'ack', '$pinger', '.validate'), " && root.child('tables').child($code).child('members').child($pinger).exists()", ''],
+    ['batch2 ack: may be text', at('public', '$uid', 'ack', '$pinger', '.validate'), 'newData.isNumber() && ', ''],
+    ['batch2 first: Random refused', at('meta', 'first', '.validate'), "newData.val() === 'random' || ", ''],
+    ['batch2 opener: may be Random', at('meta', 'opener', '.validate'), "(newData.val() === '1'", "(newData.val() === 'random' || newData.val() === '1'"],
+    ['batch2 seat: the host changes a seat that does not exist yet', at('members', '$uid', 'seat', '.write'), ' && data.exists()', ''],
+    ['batch2 seat: the host changes seats during a match', at('members', '$uid', 'seat', '.write'), "=== 'lobby'", "!== 'none'"],
+    ['batch2 kick: anyone may remove a player', at('kicked', '$uid', '.write'), "root.child('tables').child($code).child('meta').child('host').val() === auth.uid && ", ''],
+    ['batch2 kick: the host may mark himself', at('kicked', '$uid', '.write'), ' && $uid !== auth.uid', ''],
+    ['batch2 kick: during a match', at('kicked', '$uid', '.write'), "=== 'lobby'", "!== 'none'"],
+    ['batch2 kick: the mark may be any value', at('kicked', '$uid', '.validate'), 'newData.val() === true', 'true'],
+    ['batch2 kick: a removed player cannot read his own mark', at('kicked', '$uid', '.read'), 'auth.uid === $uid', 'false'],
+    ["batch2 kick: anyone signed in reads another's mark", at('kicked', '$uid', '.read'), 'auth.uid === $uid', 'true'],
+    ['batch2 nudge: anyone may ask', at('nudge', '$uid', '.write'), "root.child('tables').child($code).child('meta').child('host').val() === auth.uid && ", ''],
+    ['batch2 nudge: for someone not at the table', at('nudge', '$uid', '.write'), " && root.child('tables').child($code).child('members').child($uid).exists()", ''],
+    ['batch2 nudge: a stranger reads it', at('nudge', '.read'), member.slice(0, -4), 'true'],
+    ['batch2 shared life: in any view', at('public', '$uid', 'life', '.write'), "=== 'shared'", "!== 'none'"],
+    ['batch2 shared life: a stranger may change it', at('public', '$uid', 'life', '.write'), member, ''],
+    ['batch2 shared life: may be text', at('public', '$uid', 'life', '.validate'), 'newData.isNumber() && ', ''],
+    ['batch2 shared tap: in any view', card('x', '.write'), "=== 'shared'", "!== 'none'"],
+    ['batch2 shared tap: a card that is not there', card('x', '.write'), ' && data.parent().exists()', ''],
+    ['batch2 shared tap: a stranger may tap', card('x', '.write'), member, ''],
+    ['batch2 shared tap: any value', card('x', '.validate'), 'newData.val() === 1', 'true'],
+    ['batch2 shared damage: in any view', at('public', '$uid', 'cd', '2', '.write'), "=== 'shared'", "!== 'none'"],
+    ['batch2 shared damage: a stranger may change it', at('public', '$uid', 'cd', '2', '.write'), member, ''],
+    ['batch2 plane: the wider table refused', at('plane', '$seat', '$card', 'x', '.validate'), '<= 400', '<= 228'],
+  );
+}
+
 const getRule = (rules, path) => path.slice(0, -1).reduce((o, k) => o[k], rules);
 function mutate([name, path, from, to, nth = 1]) {
   const rules = JSON.parse(original);
@@ -516,7 +560,7 @@ try {
     const out = `${r.stdout}\n${r.stderr}`;
     if (r.status === 0 && EQUIVALENT[m[0]]) { console.log('equivalent', m[0], '(' + EQUIVALENT[m[0]] + ')'); equivalent++; }
     else if (r.status === 0) { console.log('SURVIVED  ', m[0]); survived++; }
-    else if (/Expected request to (fail|succeed)|PERMISSION_DENIED|Check failed/.test(out)) {
+    else if (/Expected request to (fail|succeed)|PERMISSION_DENIED|Check failed|FAILED CHECK/.test(out)) {
       // The failing check names itself; a kill with no named check, or one that looks unrelated, is worth a second look.
       const failed = /FAILED CHECK[^\n]*?: ([^\n]*)/.exec(out);
       console.log('killed    ', m[0], failed ? `  <- ${failed[1].trim()}` : '  <- (no named check)'); killed++;

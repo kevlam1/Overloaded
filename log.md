@@ -6691,6 +6691,28 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 **Claude's mistakes this step**
 - My first life order in the standing bar was + then - then the number; the screenshot showed it.
 
+## 321. View hand checked on the table page, and a mutation run for the newest rules (2026-11-29)
+
+**What I asked for**
+- "Continue": Claude picked two pieces of work that change nothing players see: checking View hand on the multiplayer table page (left unchecked in entry 320), and the mutation run for the second batched rules change, open on `docs/todo.md` since entry 304.
+
+**What changed**
+- **A View hand check** in `scripts/check-seats-live.mjs`: on the table page the hand opens in the pile window with every card, the hand keeps them, and there is no Top mark.
+- **29 new broken copies of the rules** in `backend/mutate-rules.mjs`, named `batch2 ...` (foil, its kind and the rotation of a stored card, a ping closed for everyone and "Seen", who goes first, the host's seat moves, kick and "Ready?", and the Shared view's writes to other players' life, taps and commander damage, and the wider table). Run them alone with `ONLY_TESTS=test-rules-batch2.mjs node mutate-rules.mjs batch2`.
+- **7 new tests** in `backend/test-rules-batch2.mjs` (65 now), each for a hole the run found, where the old test was refused by another rule first: the host rewriting a seat during a match, a seat for someone not at the table, a player who is not the host marking someone removed, the removed mark only true, a kick mark alone during a match, a stranger changing someone's life, a tap other than 1.
+- **17 stale copies brought up to date:** the seat-freeing ones (16) and the token type line (1) no longer applied, because the second batch reads the members after the write and lets an emblem carry a type line. The script refuses to start when any copy does not apply, so the whole list could not run.
+- The script now also counts a kill named by the tests' own "FAILED CHECK" line (one kill was reported as suspicious for that).
+
+**What I checked**
+- `check-seats-live` 47 of 47.
+- The batch-2 copies against their own tests: 25 killed, 4 equivalent (text where a number is checked: the arithmetic after it refuses text anyway, twice; a tap at an empty place makes a card the card rule refuses; a seat for someone not at the table makes a member entry without a name, which is refused), 0 survived. Before the new tests: 18 killed, 10 survived, 1 suspicious.
+- The 17 updated copies: 20 seat copies killed (the "free" filter takes in four more), the type line killed.
+- Every rule test passes against the real rules (578, 2,409 game, 65 batch-2, 282 table logic, 3,349 flow steps), and the rules file's checksum was the same before and after every run.
+- **Not run:** the whole list of 475 end to end (about an hour).
+
+**Decisions**
+- No rules changed, so nothing needs pasting.
+
 ## Where AI misread me, or I had to correct course
 - (2026-11-24, entry 277) Claude told me the tool docks remembered their layout (entries 273 and 276) when the code stored "[object Object]"; the audit for the spec found it.
 - (2026-11-23, entry 273) I said "commit and push after every big change" and meant every big prompt; Claude pushed after each of three changes.

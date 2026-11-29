@@ -61,6 +61,7 @@ await denied('Bob cannot change his seat without the seat slot', set(ref(bob, 't
 await denied('Bob cannot keep his old slot while taking a new one', update(ref(bob), { 'tables/SEAT01/seats/3': 'bob', 'tables/SEAT01/members/bob/seat': '3' }));
 await seed('SEAT02', { status: 'playing' });
 await denied('nobody moves during a match', update(ref(bob), { 'tables/SEAT02/seats/2': null, 'tables/SEAT02/seats/4': 'bob', 'tables/SEAT02/members/bob/seat': '4' }));
+await denied('...not even the host, rewriting a seat as it is', set(ref(alice, 'tables/SEAT02/members/bob/seat'), '2')); // (2026-11-29, from the mutation run)
 
 console.log('the host swaps two players');
 await seed('SWAP01', { members: [['alice', '1'], ['bob', '2'], ['carol', '3']] });
@@ -70,6 +71,7 @@ await ok('the host swaps Bob and Carol', swap(alice));
 await denied('the host cannot put one player in two seats', update(ref(alice), { 'tables/SWAP01/seats/2': 'bob', 'tables/SWAP01/members/carol/seat': '3' }));
 await denied('the host cannot change a seat to one whose slot names someone else', set(ref(alice, 'tables/SWAP01/members/bob/seat'), '2'));
 await denied('the host cannot change a name', set(ref(alice, 'tables/SWAP01/members/bob/name'), 'Robert'));
+await denied('the host cannot give a seat to someone not at the table', set(ref(alice, 'tables/SWAP01/members/dave/seat'), '4')); // (2026-11-29, from the mutation run)
 await ok('the host moves Carol into the empty seat 4', update(ref(alice), { 'tables/SWAP01/seats/2': null, 'tables/SWAP01/seats/4': 'carol', 'tables/SWAP01/members/carol/seat': '4' }));
 await denied('the host cannot free a seat whose player still sits there', set(ref(alice, 'tables/SWAP01/seats/3'), null));
 
@@ -77,6 +79,8 @@ console.log('the host removes a player');
 await seed('KICK01');
 const kick = (db) => update(ref(db), { 'tables/KICK01/members/bob': null, 'tables/KICK01/seats/2': null, 'tables/KICK01/kicked/bob': true });
 await denied('a player who is not the host cannot remove anyone', update(ref(bob), { 'tables/KICK01/members/alice': null, 'tables/KICK01/seats/1': null }));
+await denied('a player who is not the host cannot mark anyone removed', set(ref(bob, 'tables/KICK01/kicked/carol'), true)); // (2026-11-29, from the mutation run: the write alone)
+await denied('the removed mark is only true', set(ref(alice, 'tables/KICK01/kicked/carol'), 'yes'));
 await ok('the host removes Bob, frees his seat and keeps him out', kick(alice));
 await denied('Bob, removed, can no longer read the members (his page shows he was removed)', get(ref(bob, 'tables/KICK01/members')));
 await ok('Bob can read his own removed mark (his page says he was removed, not that the table closed)', get(ref(bob, 'tables/KICK01/kicked/bob')));
@@ -86,6 +90,7 @@ await ok('someone else can take the seat', update(ref(dave), { 'tables/KICK01/me
 await denied('the host cannot remove himself this way', set(ref(alice, 'tables/KICK01/kicked/alice'), true));
 await seed('KICK02', { status: 'playing' });
 await denied('nobody is removed during a match', update(ref(alice), { 'tables/KICK02/members/bob': null, 'tables/KICK02/seats/2': null, 'tables/KICK02/kicked/bob': true }));
+await denied('...not even the mark alone', set(ref(alice, 'tables/KICK02/kicked/bob'), true)); // (2026-11-29, from the mutation run)
 
 console.log('"Ready?"');
 await seed('NUDGE1');
@@ -107,9 +112,11 @@ async function sharedTable(code, view) {
 await sharedTable('SHARE1', 'shared');
 await ok('Bob taps Alice’s card', set(ref(bob, 'tables/SHARE1/public/alice/battlefield/0/x'), 1));
 await ok('...and untaps it', set(ref(bob, 'tables/SHARE1/public/alice/battlefield/0/x'), null));
+await denied('a tap is only 1', set(ref(bob, 'tables/SHARE1/public/alice/battlefield/0/x'), 2)); // (2026-11-29, from the mutation run)
 await denied('Bob cannot tap a card that is not there', set(ref(bob, 'tables/SHARE1/public/alice/battlefield/5/x'), 1));
 await ok('Bob sets Alice’s life', set(ref(bob, 'tables/SHARE1/public/alice/life'), 37));
 await denied('...but not to junk', set(ref(bob, 'tables/SHARE1/public/alice/life'), 'lots'));
+await denied('a stranger cannot change her life', set(ref(carol, 'tables/SHARE1/public/alice/life'), 30)); // (2026-11-29, from the mutation run)
 await denied('Bob cannot write anything else of Alice’s', set(ref(bob, 'tables/SHARE1/public/alice/battlefield/0/n'), 'Mox'));
 await denied('a stranger cannot tap it', set(ref(carol, 'tables/SHARE1/public/alice/battlefield/0/x'), 1));
 await ok('Bob sets the commander damage Alice took from seat 2', set(ref(bob, 'tables/SHARE1/public/alice/cd/2'), 3));

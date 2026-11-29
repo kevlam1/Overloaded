@@ -225,6 +225,12 @@ try {
       const handMenu = await alice.eval(`[...document.querySelectorAll('.card-menu [role="menuitem"]')].map((x) => x.textContent.trim())`);
       await alice.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 }); await alice.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 }); await sleep(200);
       record('the hand has the sort buttons and its menu (Mulligan, Discard hand and the rest)', tools.sorts >= 4 && tools.caret && handMenu.includes('Mulligan') && handMenu.some((t) => t.startsWith('Discard hand')), JSON.stringify({ tools, handMenu }));
+      // (Kevin, 2026-11-28) View hand opens the hand in the pile window, and the hand keeps its cards
+      await alice.eval(`document.getElementById('hand-caret').click()`); await sleep(250);
+      await alice.eval(`[...document.querySelectorAll('.card-menu [role="menuitem"]')].find((x) => x.textContent.trim() === 'View hand')?.click()`); await sleep(500);
+      const handView = await alice.eval(`({ open: !document.getElementById('viewer').hidden, inWindow: document.querySelectorAll('#viewer .card').length, inHand: document.querySelectorAll('#hand > .card').length, ends: document.querySelectorAll('#viewer .viewer-end').length })`);
+      await alice.eval(`document.getElementById('viewer-close')?.click()`); await sleep(200);
+      record('View hand opens her hand in the pile window, every card there and still in her hand, with no Top mark', handView.open && handView.inWindow > 0 && handView.inWindow === handView.inHand && handView.ends === 0, JSON.stringify(handView));
       await alice.eval(`document.getElementById('pile-graveyard').click()`);
       await sleep(400);
       const win = await alice.eval(`({ shown: !document.getElementById('viewer').hidden, filters: document.querySelectorAll('#viewer-filters button, #viewer-filters select, #viewer-filters details').length, tabs: !document.getElementById('viewer-tabs').hidden, cards: document.querySelectorAll('#viewer-list .card').length })`);
