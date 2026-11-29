@@ -6629,6 +6629,18 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 **Claude's mistakes this step**
 - In entry 316 I said the turning was fixed. I had changed how the turn was drawn but not how a press counts it, and my check stopped at four presses (360°), the one place both ways agree. I should have pressed past a whole turn.
 
+## 318. Close beside the card's name in the details window (2026-11-28)
+
+**What I asked for**
+- In the card details window, bring the Close button in so there is no dead space (the rest looked great).
+
+**What changed**
+- The card's name and Close are on one line at the top of the text column (`details-head` in `frontend/src/card-details.js`). The column kept 4.5 rem free on its right so its text never ran under the Close button floating in the corner; that strip is gone and the text uses the whole width.
+
+**What I checked**
+- A screenshot of Sol Ring's details window: Close at the right of the name, the type, values, legality and rulings across the full column.
+- `check-solo-ui` 470 of 470 (it opens and closes the window several times).
+
 ## Where AI misread me, or I had to correct course
 - (2026-11-24, entry 277) Claude told me the tool docks remembered their layout (entries 273 and 276) when the code stored "[object Object]"; the audit for the spec found it.
 - (2026-11-23, entry 273) I said "commit and push after every big change" and meant every big prompt; Claude pushed after each of three changes.

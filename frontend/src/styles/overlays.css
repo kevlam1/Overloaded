@@ -206,3 +206,8 @@
 .view-help-section .view-help-list dd { color: var(--text-2, var(--text)); font-size: var(--text-sm); }
 .view-help-key { display: inline-block; min-width: 1.6em; padding: 1px 7px; border: 1px solid var(--line-strong); border-bottom-width: 2px; border-radius: 5px; background: var(--surface-2); color: var(--text); font-family: inherit; font-size: 12px; font-weight: 600; line-height: 1.5; text-align: center; white-space: nowrap; }
 .view-help-join { color: var(--muted); font-size: var(--text-xs); }
+/* (Kevin, 2026-11-28) the details window: the card's name and Close on one line, and the text column uses its whole width */
+.details-window .details-side { padding-right: 0; }
+.details-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin: 0 0 0.5rem; }
+.details-head .details-title { margin: 0; }
+.details-window .details-close { position: static; flex: none; }

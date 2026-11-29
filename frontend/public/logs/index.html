@@ -13,8 +13,8 @@
 <header class="top">
   <div class="wrap">
     <p class="crumb"><a href="/">Overloaded</a> / build log</p>
-    <h1>Build log <span class="version">Version 0.317</span></h1>
-    <p class="lede">317 entries, Oct 25 to Nov 28, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
+    <h1>Build log <span class="version">Version 0.318</span></h1>
+    <p class="lede">318 entries, Oct 25 to Nov 28, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
   </div>
 </header>
 
@@ -25,7 +25,7 @@
 <a class="week-link" href="#week-0" data-target="week-0"><span class="wl-name">Week 0</span><span class="wl-range">Nov 2 to Nov 8</span><span class="wl-count">26</span></a>
 <a class="week-link" href="#week-1" data-target="week-1"><span class="wl-name">Week 1</span><span class="wl-range">Nov 9 to Nov 15</span><span class="wl-count">103</span></a>
 <a class="week-link" href="#week-2" data-target="week-2"><span class="wl-name">Week 2</span><span class="wl-range">Nov 16 to Nov 22</span><span class="wl-count">56</span></a>
-<a class="week-link" href="#week-3" data-target="week-3"><span class="wl-name">Week 3</span><span class="wl-range">Nov 23 to Nov 29</span><span class="wl-count">48</span></a>
+<a class="week-link" href="#week-3" data-target="week-3"><span class="wl-name">Week 3</span><span class="wl-range">Nov 23 to Nov 29</span><span class="wl-count">49</span></a>
 <a class="week-link" href="#reflection" data-target="reflection"><span class="wl-name">Reflection</span><span class="wl-range">misreads and decisions</span></a>
 <a class="week-link" href="#feedback" data-target="feedback"><span class="wl-name">Feedback</span><span class="wl-range">75 things friends asked for</span></a>
 <a class="week-link" href="#todo" data-target="todo"><span class="wl-name">To-do list</span><span class="wl-range">33 open, 73 done</span></a>
@@ -4572,7 +4572,7 @@
 </div>
 </section>
 <section class="week collapsed" id="week-3" aria-labelledby="week-3-title">
-<h2 class="week-head" id="week-3-title"><button type="button" aria-expanded="false" aria-controls="week-3-days"><span class="wname">Week 3</span><span class="range">Nov 23 to Nov 29</span><span class="week-count">48 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
+<h2 class="week-head" id="week-3-title"><button type="button" aria-expanded="false" aria-controls="week-3-days"><span class="wname">Week 3</span><span class="range">Nov 23 to Nov 29</span><span class="week-count">49 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
 <div class="days" id="week-3-days">
 <div class="day">
 <h3 class="day-title">Monday 23 November <span class="day-count">6</span></h3>
@@ -5229,7 +5229,7 @@
 </div>
 </div>
 <div class="day">
-<h3 class="day-title">Saturday 28 November <span class="day-count">9</span></h3>
+<h3 class="day-title">Saturday 28 November <span class="day-count">10</span></h3>
 <div class="entries">
 <article class="entry" id="entry-309" data-n="309">
   <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-309-body">
@@ -5378,6 +5378,21 @@
 <ul><li>A scratch page with only the camera, sampled frame by frame: six quick Ctrl+E presses go steadily up to 540°, and six quick Ctrl+Q presses go steadily back down to 0°.</li><li><code>check-shared-live --seats=4</code> 17 of 17; its turning check now presses Ctrl+E five times and expects 450°.</li><li><code>check-seats-live</code> 43 of 43, with a screenshot of Bob's piles upright across from me.</li></ul>
 <p class="sub"><strong>Claude's mistakes this step</strong></p>
 <ul><li>In entry 316 I said the turning was fixed. I had changed how the turn was drawn but not how a press counts it, and my check stopped at four presses (360°), the one place both ways agree. I should have pressed past a whole turn.</li></ul>
+  </div></div></div>
+</article>
+<article class="entry" id="entry-318" data-n="318">
+  <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-318-body">
+    <span class="num">318</span>
+    <span class="head-text"><span class="title">Close beside the card's name in the details window</span><span class="sum">In the card details window, bring the Close button in so there is no dead space (the rest looked great).</span></span>
+    <span class="caret" aria-hidden="true"></span>
+  </button></h4>
+  <div class="body" id="entry-318-body"><div class="body-in"><div class="body-pad">
+<p class="sub"><strong>What I asked for</strong></p>
+<ul><li>In the card details window, bring the Close button in so there is no dead space (the rest looked great).</li></ul>
+<p class="sub"><strong>What changed</strong></p>
+<ul><li>The card's name and Close are on one line at the top of the text column (<code>details-head</code> in <code>frontend/src/card-details.js</code>). The column kept 4.5 rem free on its right so its text never ran under the Close button floating in the corner; that strip is gone and the text uses the whole width.</li></ul>
+<p class="sub"><strong>What I checked</strong></p>
+<ul><li>A screenshot of Sol Ring's details window: Close at the right of the name, the type, values, legality and rulings across the full column.</li><li><code>check-solo-ui</code> 470 of 470 (it opens and closes the window several times).</li></ul>
   </div></div></div>
 </article>
 </div>

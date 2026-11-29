@@ -46,8 +46,10 @@ export function openCardDetails({ card, info = null, loader, rulingsLoader = nul
   const close = make('button', 'details-close secondary', 'Close'); close.type = 'button';
   const heading = make('h2', 'details-title', name);
   const body = make('div', 'details-body');
-  side.append(heading, body);
-  panel.append(picture, side, close);
+  const head = make('div', 'details-head'); // (the name and Close on one line, so the text column needs no room kept free for the button: Kevin, 2026-11-28)
+  head.append(heading, close);
+  side.append(head, body);
+  panel.append(picture, side);
   overlay.append(panel);
   document.body.append(overlay);
 
