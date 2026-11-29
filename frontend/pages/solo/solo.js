@@ -127,7 +127,9 @@ $('life-area').addEventListener('contextmenu', (event) => {
   });
 }
 
-const cardNodes = makeCardNodes({ onSelect: (uid, event) => { if (!marqueeEnded) select(uid, event); }, isSelected: (uid) => uid === selected || multi.has(uid), onMark: (uid, hit) => markOnCard(uid, hit), onMenu: (uid, where) => openMenuFor(uid, where), onBadge: (uid, kind) => clearBadge(uid, kind), printedStats: (card) => printedOf(card, lookup) });
+const cardNodeOptions = { onSelect: (uid, event) => { if (!marqueeEnded) select(uid, event); }, isSelected: (uid) => uid === selected || multi.has(uid), onMark: (uid, hit) => markOnCard(uid, hit), onMenu: (uid, where) => openMenuFor(uid, where), onBadge: (uid, kind) => clearBadge(uid, kind), printedStats: (card) => printedOf(card, lookup) };
+const cardNodes = makeCardNodes(cardNodeOptions);
+const handViewNodes = makeCardNodes(cardNodeOptions); // (the cards of the hand as the pile window shows them, "View hand": copies, so the hand keeps its own, Kevin 2026-11-28)
 const place = cardNodes.place;
 // The piles as stacks of cards (src/pile-stack.js) and the command zone with its two outlined slots and the commander tax (src/command-zone.js).
 const stacks = Object.fromEntries([['library', 'Library'], ['graveyard', 'Graveyard'], ['exile', 'Exile']].map(([zone, label]) => [zone, mountPileStack($(`pile-${zone}`), { zone, label })]));
@@ -230,6 +232,7 @@ function renderViewer() {
     total: all.length,
     from: viewBottom ? 'bottom' : 'top',
     offset: viewBottom ? all.length - cards.length : 0,
+    ends: viewing !== 'hand',
     noteText: viewing === 'library' ? 'Top card first. Right-click a card to move it.' : viewing === 'graveyard' ? 'Newest first. Right-click a card to move it.' : 'Right-click a card to move it.', // (short: Kevin, 2026-11-25)
   });
 }
@@ -642,7 +645,7 @@ mountHandRestSetting($('hand-rest-settings'), { onChange: () => { handView.arran
 mountHandSizeSetting($('hand-rest-settings'), { onChange: () => handView.arrange() });
 mountAltModeSetting($('alt-mode-settings'));
 mountHelpSettings($('help-settings'), { views: ['solo'] });
-const viewer = mountPileViewer({ root: $('viewer'), nodeFor: (card) => cardNodes.nodeFor(card, false), onClose: () => { viewing = null; viewTop = null; viewBottom = false; viewReveal = false; if (game) render(); } });
+const viewer = mountPileViewer({ root: $('viewer'), nodeFor: (card) => (viewing === 'hand' ? handViewNodes : cardNodes).nodeFor(card, false), onClose: () => { viewing = null; viewTop = null; viewBottom = false; viewReveal = false; if (game) render(); } });
 for (const tab of document.querySelectorAll('#viewer .viewer-tab')) tab.addEventListener('click', () => { if (game) openPile(tab.dataset.view); });
 viewer.onSearch(() => { if (game && viewing) renderViewer(); });
 // ---- the piles: a click opens the viewer (the cards and a search bar), a right-click opens the menu of the pile (search, shuffle, draw, look, mill, move all) ----
@@ -1062,6 +1065,7 @@ function openHandMenu(where) {
 function pickFromHandMenu(id, amount) {
   handView.clearLift(); // the card under the pointer was lifted: let it go now, the hand is about to change
   if (id === 'mulligan') { doMulligan(); return; }
+  if (id === 'viewhand') { openPile('hand'); return; } // (Kevin, 2026-11-28)
   const group = moveAllGroupId(id); // "Move all to": the whole hand, like the menu of picked cards (the library lines ask for the order first)
   if (group) { pickFromGroupMenu(group, game.zones.hand.map((card) => card.uid)); return; }
   const action = handAction(id, amount);

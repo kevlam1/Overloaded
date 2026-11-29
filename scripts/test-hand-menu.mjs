@@ -15,7 +15,7 @@ const uids = (game, zone) => game.zones[zone].map((c) => c.uid);
 const total = (game) => ZONES.reduce((sum, zone) => sum + game.zones[zone].length, 0);
 
 // the items
-same('a hand with cards: Mulligan, Shuffle hand into library, Move all to, Discard X at random, Discard hand', handMenuItems(7).map((i) => [i.id, i.label, i.ask ?? null]), [['mulligan', 'Mulligan', null], ['shuffleinto', 'Shuffle hand into library', null], ['moveall', 'Move all to', null], ['discardrandom', 'Discard X at random...', { max: 7, unit: 'cards' }], ['discardall', 'Discard hand', null]]);
+same('a hand with cards: Mulligan, View hand, Shuffle hand into library, Move all to, Discard X at random, Discard hand', handMenuItems(7).map((i) => [i.id, i.label, i.ask ?? null]), [['mulligan', 'Mulligan', null], ['viewhand', 'View hand', null], ['shuffleinto', 'Shuffle hand into library', null], ['moveall', 'Move all to', null], ['discardrandom', 'Discard X at random...', { max: 7, unit: 'cards' }], ['discardall', 'Discard hand', null]]);
 // Move all to (Kevin, 2026-11-18)
 same('Move all to has four places in this order, and every one is a place the group move knows', [handMenuItems(7).find((x) => x.id === 'moveall').items.map((x) => [x.id, x.label]), MOVE_ALL.map(([to]) => moveAllGroupId(`moveall:${to}`))], [[['moveall:top', 'Library top'], ['moveall:bottom', 'Library bottom'], ['moveall:graveyard', 'Graveyard'], ['moveall:exile', 'Exile']], ['group:top', 'group:bottom', 'group:graveyard', 'group:exile']]);
 same('only the four are accepted', [moveAllGroupId('moveall:hand'), moveAllGroupId('discardall'), moveAllGroupId(null), moveAllGroupId('moveall:')], [null, null, null, null]);

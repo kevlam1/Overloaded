@@ -891,7 +891,7 @@ try {
     await overHand();
     check('the hand bar has an arrow next to the count, with a label and the menu role', await ev("(() => { const c = document.getElementById('hand-caret'); return Boolean(c && c.getAttribute('aria-haspopup') === 'menu' && /Hand options/.test(c.getAttribute('aria-label')) && c.closest('.hand-bar') && c.previousElementSibling.classList.contains('hand-count')); })()"));
     const menu = await openHandMenuByArrow();
-    check('the arrow opens "Your hand" with Mulligan, Shuffle hand into library, Move all to, Discard X at random and Discard hand, and nothing else', menu && menu.title === 'Your hand' && JSON.stringify(menu.items) === JSON.stringify(['Mulligan', 'Shuffle hand into library', 'Move all to', 'Discard X at random...', 'Discard hand']), JSON.stringify(menu));
+    check('the arrow opens "Your hand" with Mulligan, View hand, Shuffle hand into library, Move all to, Discard X at random and Discard hand, and nothing else', menu && menu.title === 'Your hand' && JSON.stringify(menu.items) === JSON.stringify(['Mulligan', 'View hand', 'Shuffle hand into library', 'Move all to', 'Discard X at random...', 'Discard hand']), JSON.stringify(menu));
     if (process.argv.includes('--screenshot')) await browser.screenshot('scratch-solo-handmenu.png');
     await escapeKey(); await sleep(100);
     // Discard X at random
@@ -919,7 +919,7 @@ try {
     const bar = await pointOf('.hand-bar .hand-count');
     await pointer(bar); await browser.send('Input.dispatchMouseEvent', { type: 'mousePressed', x: bar.x, y: bar.y, button: 'right', buttons: 2, clickCount: 1 }); await browser.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: bar.x, y: bar.y, button: 'right', buttons: 0, clickCount: 1 }); await sleep(150);
     const byBar = await menuState();
-    check('a right-click on the bar opens the same menu', byBar && byBar.title === 'Your hand' && byBar.items.length === 5, JSON.stringify(byBar));
+    check('a right-click on the bar opens the same menu', byBar && byBar.title === 'Your hand' && byBar.items.length === 6, JSON.stringify(byBar));
     const gyBefore = await gy();
     await pressMenuItem('Discard hand'); await sleep(300);
     check('Discard hand puts the three cards in the graveyard and says so', (await handSize()) === 0 && (await gy()) === gyBefore + 3 && /^Discarded your hand\./.test(await $text('status')), JSON.stringify([await handSize(), await gy(), gyBefore, await $text('status')]));

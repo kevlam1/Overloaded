@@ -13,8 +13,8 @@
 <header class="top">
   <div class="wrap">
     <p class="crumb"><a href="/">Overloaded</a> / build log</p>
-    <h1>Build log <span class="version">Version 0.319</span></h1>
-    <p class="lede">319 entries, Oct 25 to Nov 28, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
+    <h1>Build log <span class="version">Version 0.320</span></h1>
+    <p class="lede">320 entries, Oct 25 to Nov 28, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
   </div>
 </header>
 
@@ -25,7 +25,7 @@
 <a class="week-link" href="#week-0" data-target="week-0"><span class="wl-name">Week 0</span><span class="wl-range">Nov 2 to Nov 8</span><span class="wl-count">26</span></a>
 <a class="week-link" href="#week-1" data-target="week-1"><span class="wl-name">Week 1</span><span class="wl-range">Nov 9 to Nov 15</span><span class="wl-count">103</span></a>
 <a class="week-link" href="#week-2" data-target="week-2"><span class="wl-name">Week 2</span><span class="wl-range">Nov 16 to Nov 22</span><span class="wl-count">56</span></a>
-<a class="week-link" href="#week-3" data-target="week-3"><span class="wl-name">Week 3</span><span class="wl-range">Nov 23 to Nov 29</span><span class="wl-count">50</span></a>
+<a class="week-link" href="#week-3" data-target="week-3"><span class="wl-name">Week 3</span><span class="wl-range">Nov 23 to Nov 29</span><span class="wl-count">51</span></a>
 <a class="week-link" href="#reflection" data-target="reflection"><span class="wl-name">Reflection</span><span class="wl-range">misreads and decisions</span></a>
 <a class="week-link" href="#feedback" data-target="feedback"><span class="wl-name">Feedback</span><span class="wl-range">75 things friends asked for</span></a>
 <a class="week-link" href="#todo" data-target="todo"><span class="wl-name">To-do list</span><span class="wl-range">33 open, 73 done</span></a>
@@ -4572,7 +4572,7 @@
 </div>
 </section>
 <section class="week collapsed" id="week-3" aria-labelledby="week-3-title">
-<h2 class="week-head" id="week-3-title"><button type="button" aria-expanded="false" aria-controls="week-3-days"><span class="wname">Week 3</span><span class="range">Nov 23 to Nov 29</span><span class="week-count">50 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
+<h2 class="week-head" id="week-3-title"><button type="button" aria-expanded="false" aria-controls="week-3-days"><span class="wname">Week 3</span><span class="range">Nov 23 to Nov 29</span><span class="week-count">51 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
 <div class="days" id="week-3-days">
 <div class="day">
 <h3 class="day-title">Monday 23 November <span class="day-count">6</span></h3>
@@ -5229,7 +5229,7 @@
 </div>
 </div>
 <div class="day">
-<h3 class="day-title">Saturday 28 November <span class="day-count">11</span></h3>
+<h3 class="day-title">Saturday 28 November <span class="day-count">12</span></h3>
 <div class="entries">
 <article class="entry" id="entry-309" data-n="309">
   <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-309-body">
@@ -5410,6 +5410,23 @@
 <ul><li><code>check-seats-live</code> 46 of 46, with new checks: the graveyard named in full in the Sidebar view, the counts of Bob's piles upright while his pile cards stay turned, his pile row as near his edge as mine (7 and 7 px), and Alt over his commander showing it large. New options <code>--grid4</code> (four players in Grid view; 39 of 39, once 37 of 39 with two three-player checks failing on timing and passing again unchanged) and <code>--size=WxH</code>. Screenshots looked at: two, three and four players in Grid view, at 1366 by 768 and 1600 by 1000.</li><li>The lobby swatches drawn alone at four times the size: each dot in the middle of its button.</li><li>A card caught at four moments in each of two flips on the solo table, with real pictures: no grey box.</li><li><code>check-solo-ui</code> 470, <code>check-shared-live</code> 17, <code>npm run test:quick</code> 97 suites.</li><li><strong>Not checked:</strong> Alt over the top card of another player's graveyard or exile in a browser (none of the checks puts a card there), and why my screenshot's piles sat lower than in mine (I could not make them do it).</li></ul>
 <p class="sub"><strong>Claude's mistakes this step</strong></p>
 <ul><li>In entry 317 I turned other players' whole piles upright, cards included, when only their words needed it.</li><li>My first rule for the words put pseudo-elements inside <code>:is()</code>, which a browser throws away; I wrote them out.</li><li>An edit to the check put a comment inside a call and broke the line until the syntax check.</li></ul>
+  </div></div></div>
+</article>
+<article class="entry" id="entry-320" data-n="320">
+  <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-320-body">
+    <span class="num">320</span>
+    <span class="head-text"><span class="title">A narrow standing control bar, and View hand</span><span class="sum">The control bar standing up against a side had too much wasted space.</span></span>
+    <span class="caret" aria-hidden="true"></span>
+  </button></h4>
+  <div class="body" id="entry-320-body"><div class="body-in"><div class="body-pad">
+<p class="sub"><strong>What I asked for</strong></p>
+<ul><li>The control bar standing up against a side had too much wasted space.</li><li>The &quot;lands&quot; text gets covered when I have too many cards.</li><li>The menu next to the hand should have &quot;View hand&quot;, to look at the hand like the library when it holds too many cards.</li></ul>
+<p class="sub"><strong>What changed</strong></p>
+<ul><li><strong>The standing bar</strong> is as narrow as its buttons: the life is + over the number over -, and everything is centred (the life row, side by side, set its width).</li><li><strong>View hand</strong> is in the hand's menu (<code>shared/hand-menu.mjs</code>) on both tables and opens the hand in the pile window, with the search and filters. The window gets its own copies of the hand's cards (<code>handViewNodes</code>, made with the same options), so the cards are not pulled out of the hand while it is open, and it shows no Top and Bottom marks (<code>ends</code> in <code>frontend/src/pile-viewer.js</code>).</li><li><strong>The covered text:</strong> I read &quot;lands&quot; as the &quot;Hand: 85&quot; label on the bar under the hand, whose H was hidden in my screenshot. With 85 cards in my hand, and the bar standing against the left edge, the label showed in full, so I changed nothing and asked for a screenshot with more of the screen.</li></ul>
+<p class="sub"><strong>What I checked</strong></p>
+<ul><li>85 cards in the hand on the solo table: the standing bar, the label, and View hand (85 cards in the window and still 85 in the hand) in screenshots.</li><li><code>check-solo-ui</code> 470 (its hand menu now lists View hand), <code>check-history-and-select-ui</code> 41, <code>check-seats-live</code> 46, <code>test-hand-menu</code> 29.</li><li><strong>Not checked:</strong> View hand on the table page in a browser (the same code as the solo page's), and the covered label.</li></ul>
+<p class="sub"><strong>Claude's mistakes this step</strong></p>
+<ul><li>My first life order in the standing bar was + then - then the number; the screenshot showed it.</li></ul>
   </div></div></div>
 </article>
 </div>

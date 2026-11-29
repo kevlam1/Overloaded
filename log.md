@@ -6671,6 +6671,26 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - My first rule for the words put pseudo-elements inside `:is()`, which a browser throws away; I wrote them out.
 - An edit to the check put a comment inside a call and broke the line until the syntax check.
 
+## 320. A narrow standing control bar, and View hand (2026-11-28)
+
+**What I asked for**
+- The control bar standing up against a side had too much wasted space.
+- The "lands" text gets covered when I have too many cards.
+- The menu next to the hand should have "View hand", to look at the hand like the library when it holds too many cards.
+
+**What changed**
+- **The standing bar** is as narrow as its buttons: the life is + over the number over -, and everything is centred (the life row, side by side, set its width).
+- **View hand** is in the hand's menu (`shared/hand-menu.mjs`) on both tables and opens the hand in the pile window, with the search and filters. The window gets its own copies of the hand's cards (`handViewNodes`, made with the same options), so the cards are not pulled out of the hand while it is open, and it shows no Top and Bottom marks (`ends` in `frontend/src/pile-viewer.js`).
+- **The covered text:** I read "lands" as the "Hand: 85" label on the bar under the hand, whose H was hidden in my screenshot. With 85 cards in my hand, and the bar standing against the left edge, the label showed in full, so I changed nothing and asked for a screenshot with more of the screen.
+
+**What I checked**
+- 85 cards in the hand on the solo table: the standing bar, the label, and View hand (85 cards in the window and still 85 in the hand) in screenshots.
+- `check-solo-ui` 470 (its hand menu now lists View hand), `check-history-and-select-ui` 41, `check-seats-live` 46, `test-hand-menu` 29.
+- **Not checked:** View hand on the table page in a browser (the same code as the solo page's), and the covered label.
+
+**Claude's mistakes this step**
+- My first life order in the standing bar was + then - then the number; the screenshot showed it.
+
 ## Where AI misread me, or I had to correct course
 - (2026-11-24, entry 277) Claude told me the tool docks remembered their layout (entries 273 and 276) when the code stored "[object Object]"; the audit for the spec found it.
 - (2026-11-23, entry 273) I said "commit and push after every big change" and meant every big prompt; Claude pushed after each of three changes.

@@ -452,3 +452,11 @@ body[data-facing="turned-all"].playing.seats:not([data-view="sidebar"]):not([dat
 body[data-facing="turned-all"].playing.seats:not([data-view="sidebar"]):not([data-view="shared"]) .opponent.seat-area:not([data-corner^="b"]) .opp-zone-label { rotate: 180deg; }
 /* (Kevin, 2026-11-28) the Sidebar view has room: a pile's name is written out (Graveyard, not GY) */
 body.playing.seats[data-view="sidebar"] .pile-head .pile-name::before { content: attr(data-full); }
+/* (Kevin, 2026-11-28) the bar standing up is only as wide as its buttons: the life is + over the number over -, and everything is centred */
+body.playing:is(.solo, .seats) .actions-panel[data-vertical="true"] { align-items: center; }
+body.playing:is(.solo, .seats) .actions-panel[data-vertical="true"] #life-area { align-items: center; gap: 2px; padding: 2px 0 4px; }
+body.playing:is(.solo, .seats) .actions-panel[data-vertical="true"] #life-area .life-row { flex-direction: column; align-items: center; gap: 2px; }
+body.playing:is(.solo, .seats) .actions-panel[data-vertical="true"] #life-plus { order: -1; }
+body.playing:is(.solo, .seats) .actions-panel[data-vertical="true"] #life { min-width: 0; padding: 0 2px; }
+body.playing:is(.solo, .seats) .actions-panel[data-vertical="true"] .actions { align-items: center; }
+body.playing:is(.solo, .seats) .actions-panel[data-vertical="true"] #life-minus { order: 1; } /* (+ over the number over -) */
