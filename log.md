@@ -6641,6 +6641,36 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - A screenshot of Sol Ring's details window: Close at the right of the name, the type, values, legality and rulings across the full column.
 - `check-solo-ui` 470 of 470 (it opens and closes the window several times).
 
+## 319. Graveyard written out, Draw » only moves on, clean flips, centred colors, the turned Grid side by default, and the piles across from me (2026-11-28)
+
+**What I asked for**
+- In the Sidebar view, a pile's name on hover should be "Graveyard", not "GY", since there is room.
+- "Draw »" should not draw a card.
+- When a card flips I could still see a blank grey section behind it.
+- The colors in the lobby are a little off centre in their buttons.
+- "Turned, with hand and piles" should be the default in Grid view.
+- For the players across from me in Grid view: their zones close to their top edge as mine are to my bottom edge, the cards in their piles turned toward them, and Alt should show the top card of their exile, graveyard and library (when it is face up) and their commanders.
+
+**What changed**
+- **Graveyard:** the Sidebar view writes each pile's whole name (`data-full` on the pile name in `table.js`); the Grid view keeps GY, where the areas are small.
+- **Draw »** only moves the step on, on both tables (Untap » still untaps).
+- **Flips:** the other face is loaded while the card turns edge on (and waited for, at most 0.6 s), the card is held edge on until then, and the face and picture are see-through during the flip. Since entry 316 a flip asked for a bigger picture that was usually not loaded yet, so the empty grey face showed while it loaded.
+- **Lobby colors:** each dot is placed in the middle of its round button with a grid (it was a flex box that also held the hidden color name).
+- **Grid default:** "Turned, with hand and piles" was already the default, but each browser kept the choice it had, so mine still said "Turned to face you". The choice is now kept under a new key (`overloaded.facing2`), so every browser starts on the new default once.
+- **Piles across from me:** the cards in their piles face their owner again (entry 317 had turned the whole piles); only the words and numbers are turned back upright: the counts, the names, the word in an empty pile and CMD (`.opp-cmd-ghost` was missed at first). Holding Alt over the top card of a pile (graveyard, exile, a library played face up; anyone's) shows it large (`.pile-stack` in `frontend/src/card-hover.js`); their commanders already did. Their pile rows already sit 7 px from their far edge, the same as mine from my near edge, at 1366 by 768 and at 1600 by 1000, with two, three and four players, so I did not move them.
+
+**What I checked**
+- `check-seats-live` 46 of 46, with new checks: the graveyard named in full in the Sidebar view, the counts of Bob's piles upright while his pile cards stay turned, his pile row as near his edge as mine (7 and 7 px), and Alt over his commander showing it large. New options `--grid4` (four players in Grid view; 39 of 39, once 37 of 39 with two three-player checks failing on timing and passing again unchanged) and `--size=WxH`. Screenshots looked at: two, three and four players in Grid view, at 1366 by 768 and 1600 by 1000.
+- The lobby swatches drawn alone at four times the size: each dot in the middle of its button.
+- A card caught at four moments in each of two flips on the solo table, with real pictures: no grey box.
+- `check-solo-ui` 470, `check-shared-live` 17, `npm run test:quick` 97 suites.
+- **Not checked:** Alt over the top card of another player's graveyard or exile in a browser (none of the checks puts a card there), and why my screenshot's piles sat lower than in mine (I could not make them do it).
+
+**Claude's mistakes this step**
+- In entry 317 I turned other players' whole piles upright, cards included, when only their words needed it.
+- My first rule for the words put pseudo-elements inside `:is()`, which a browser throws away; I wrote them out.
+- An edit to the check put a comment inside a call and broke the line until the syntax check.
+
 ## Where AI misread me, or I had to correct course
 - (2026-11-24, entry 277) Claude told me the tool docks remembered their layout (entries 273 and 276) when the code stored "[object Object]"; the audit for the spec found it.
 - (2026-11-23, entry 273) I said "commit and push after every big change" and meant every big prompt; Claude pushed after each of three changes.

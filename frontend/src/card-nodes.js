@@ -159,11 +159,17 @@ function showFace(button, card) {
   // the whole face turns, and the card's own box is hidden meanwhile (2026-11-28: it stayed behind the turning picture as a blank card)
   const turning = picture.closest('.face') ?? picture;
   button.classList.add('flipping');
-  const away = turning.animate([{ transform: 'perspective(700px) rotateY(0deg)' }, { transform: 'perspective(700px) rotateY(90deg)' }], { duration: 140, easing: 'ease-in' });
-  away.onfinish = () => {
-    if (picture.dataset.side !== side) return; // (turned again meanwhile: the newer turn shows)
+  // the other face is loaded while the card turns edge on, so it never shows as an empty grey card while it loads (2026-11-28; at most a short wait)
+  const loading = typeof Image === 'function' ? Object.assign(new Image(), { referrerPolicy: 'no-referrer', src: next }) : null;
+  const ready = loading?.decode ? Promise.race([loading.decode().catch(() => {}), new Promise((done) => setTimeout(done, 600))]) : Promise.resolve();
+  const away = turning.animate([{ transform: 'perspective(700px) rotateY(0deg)' }, { transform: 'perspective(700px) rotateY(90deg)' }], { duration: 140, easing: 'ease-in', fill: 'forwards' }); // (held edge on until the other face has loaded)
+  away.onfinish = async () => {
+    await ready;
+    if (picture.dataset.side !== side) { away.cancel(); return; } // (turned again meanwhile: the newer turn shows)
     picture.src = next;
+    try { await picture.decode(); } catch { /* shown as it comes */ }
     const back = turning.animate([{ transform: 'perspective(700px) rotateY(-90deg)' }, { transform: 'perspective(700px) rotateY(0deg)' }], { duration: 200, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' });
+    away.cancel(); // (the second half has taken over)
     back.onfinish = () => button.classList.remove('flipping'); back.oncancel = back.onfinish;
   };
 }

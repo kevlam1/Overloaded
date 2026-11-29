@@ -197,3 +197,8 @@ body[data-screen="room"] #players .seat[data-seat="2"] { grid-area: s2; }
 body[data-screen="room"] #players .seat[data-seat="3"] { grid-area: s3; }
 body[data-screen="room"] #players .seat[data-seat="4"] { grid-area: s4; }
 
+/* (Kevin, 2026-11-28) each color dot sits in the exact middle of its round button */
+@media (min-width: 60rem) and (min-height: 36rem) {
+  body[data-screen="room"] .color-swatch { position: relative; display: grid; place-items: center; gap: 0; box-sizing: border-box; line-height: 0; }
+  body[data-screen="room"] .color-swatch::before { grid-area: 1 / 1; margin: 0; }
+}

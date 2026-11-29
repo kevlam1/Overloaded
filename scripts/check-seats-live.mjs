@@ -42,7 +42,8 @@ try {
   server = await createServer({ configFile: 'vite.config.js', logLevel: 'error', server: { port: PORT, strictPort: true, host: '127.0.0.1' } });
   await server.listen();
   for (const seats of [2, 3, 4]) {
-    const alice = await openBrowser(`seats-alice-${seats}`, { width: 1366, height: 768 });
+    const sizeArg = process.argv.find((a) => a.startsWith('--size=')); // (--size=WxH for Alice's window)
+    const alice = await openBrowser(`seats-alice-${seats}`, sizeArg ? { width: Number(sizeArg.slice(7).split('x')[0]), height: Number(sizeArg.slice(7).split('x')[1]) } : { width: 1366, height: 768 });
     const bob = await openBrowser(`seats-bob-${seats}`, { width: 1366, height: 768 });
     for (const page of [alice, bob]) { await page.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] }); await page.fakeImages('https://cards.scryfall.io/*'); }
     for (const [page, name, lib] of [[alice, 'Alice', library('Goblins', 'Krenko, Mob Boss')], [bob, 'Bob', library('Elves', 'Ezuri, Renegade Leader')]]) {
@@ -76,7 +77,7 @@ try {
       if (process.argv.includes('--screenshot')) await alice.screenshot('scratch-lobby-colors.png');
     }
     // The view is the table's, picked by the host in the lobby (Kevin, 2026-11-20): the 4-seat run plays in Sidebar view; needs the rules with meta/view pasted
-    const sidebar = seats === 4;
+    const sidebar = seats === 4 && !process.argv.includes('--grid4'); // (--grid4: four players in Grid view instead)
     if (sidebar) {
       await alice.eval(`document.querySelector('#view-switch button[data-view="sidebar"]').click()`);
       const seen = await waitFor(async () => (await bob.eval(`document.querySelector('#view-switch button[data-view="sidebar"]').getAttribute('aria-pressed')`)) === 'true' || null, 15000, 250).catch(() => false);
@@ -112,6 +113,8 @@ try {
       record('4 seats: the match opens in Sidebar view: her area large, a seat card for every player in the rail with hers first (Kevin, 2026-11-26: her own row always shows), no view button on the table', side.view === 'sidebar' && side.cards.length === 4 && /^Alice/.test(side.cards[0]) && side.inRail && side.mineLarge && side.hidden === 3 && !side.toggle, JSON.stringify(side));
       const turns = await alice.eval(`({ facing: document.body.dataset.facing, rotations: [...document.querySelectorAll('.opponent .battlefield')].map((b) => getComputedStyle(b).rotate) })`);
       record('...every other board is upright in Sidebar view, though her setting turns them to face her', turns.facing === 'turned-all' && turns.rotations.length === 3 && turns.rotations.every((r) => r === 'none'), JSON.stringify(turns));
+      const gyName = await alice.eval(`(() => { const n = document.querySelector('#seat-me .pile-name[data-full="Graveyard"]'); return n ? getComputedStyle(n, '::before').content : null; })()`);
+      record('...and her graveyard pile is named in full, Graveyard, not GY (Kevin, 2026-11-28)', gyName === '"Graveyard"', String(gyName));
       const bars = await alice.eval(`(() => { const rail = document.querySelector('.tool-dock[data-dock="rail"]'); return ['history-bar', 'stack-window'].map((id) => rail.contains(document.getElementById(id))).concat(rail.contains(document.querySelector('.actions-panel'))); })()`);
       record('...the history, the stack and her console are in the rail (her console is no longer over her hand, 2026-11-25)', bars.every(Boolean), JSON.stringify(bars));
       const reach = await alice.eval(`(() => { const b = document.getElementById('battlefield').getBoundingClientRect(); const p = document.getElementById('piles-section').getBoundingClientRect(); const a = document.getElementById('seat-me').getBoundingClientRect(); return { boardLeft: Math.round(b.left - a.left), boardRightGap: Math.round(a.right - b.right), boardBottom: Math.round(b.bottom), pilesTop: Math.round(p.top) }; })()`);
@@ -136,11 +139,20 @@ try {
       const areaTurn = () => alice.eval(`getComputedStyle(document.querySelector('#opponent-list .opponent')).rotate`);
       record("Bob, across from her, has his whole side turned to face her by default (2026-11-28)", (await areaTurn()) === '180deg', await areaTurn());
       await alice.eval(`(() => { const s = document.getElementById('facing-pick'); s.value = 'upright'; s.dispatchEvent(new Event('change')); })()`);
-      record('...and upright when she chooses Upright in Settings (kept in her browser)', (await facing()) === 'none' && (await alice.eval(`localStorage.getItem('overloaded.facing')`)) === 'upright', await facing());
+      record('...and upright when she chooses Upright in Settings (kept in her browser)', (await facing()) === 'none' && (await alice.eval(`localStorage.getItem('overloaded.facing2')`)) === 'upright', await facing());
       await alice.eval(`(() => { const s = document.getElementById('facing-pick'); s.value = 'turned-all'; s.dispatchEvent(new Event('change')); })()`);
       const whole = await alice.eval(`(() => { const a = document.querySelector('#opponent-list .opponent'); const hand = a.querySelector('.opp-hand').getBoundingClientRect(); const field = a.querySelector('.opp-field').getBoundingClientRect(); return { area: getComputedStyle(a).rotate, head: getComputedStyle(a.querySelector('.seat-head')).rotate, handAbove: hand.top + hand.height / 2 < field.top + field.height / 2 }; })()`);
       if (process.argv.includes('--screenshot')) await alice.screenshot('scratch-seats-turned-all.png');
       record('...and with Turned, with hand and piles, his whole side turns (his hand above his board) and his name stays upright (2026-11-26 feedback)', whole.area === '180deg' && whole.head === '180deg' && whole.handAbove, JSON.stringify(whole));
+      // (Kevin, 2026-11-28) his piles' numbers and words read upright, the cards in them stay turned toward him; his pile row is as close to his far edge as hers is to her near edge; Alt shows his commander large
+      const piles = await alice.eval(`(() => { const a = document.querySelector('#opponent-list .opponent'); const pile = a.querySelector('.opp-pile'); const zones = a.querySelector('.opp-zones').getBoundingClientRect(); const area = a.getBoundingClientRect(); const mine = document.querySelector('#seat-me .side-panels, #seat-me .pile-row, #piles-section')?.getBoundingClientRect(); const me = document.getElementById('seat-me').getBoundingClientRect(); return { count: getComputedStyle(pile, '::before').rotate, pile: getComputedStyle(pile).rotate, hisGap: Math.round(zones.top - area.top), myGap: mine ? Math.round(me.bottom - mine.bottom) : null }; })()`);
+      record("...his piles' counts read upright while their cards stay turned toward him, and his pile row is as near his far edge as hers is to her near edge", piles.count === '180deg' && piles.pile === 'none' && piles.myGap !== null && Math.abs(piles.hisGap - piles.myGap) <= 6, JSON.stringify(piles));
+      const cmd = await alice.eval(`(() => { const c = document.querySelector('#opponent-list .opponent .opp-command .card'); if (!c) return null; const r = c.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()`);
+      if (cmd) { await alice.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: cmd.x, y: cmd.y }); await sleep(150); await alice.send('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: 'Alt', code: 'AltLeft', windowsVirtualKeyCode: 18, modifiers: 1 }); await sleep(300); }
+      const big = await alice.eval("(() => { const b = document.getElementById('card-hover'); return Boolean(b) && !b.hidden; })()");
+      if (process.argv.includes('--screenshot')) await alice.screenshot('scratch-seats-alt.png');
+      await alice.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Alt', code: 'AltLeft', windowsVirtualKeyCode: 18 }); await sleep(150);
+      record("...and holding Alt over his commander shows it large", Boolean(cmd) && big, JSON.stringify({ cmd, big }));
       await alice.eval(`(() => { const s = document.getElementById('facing-pick'); s.value = 'turned'; s.dispatchEvent(new Event('change')); })()`);
       // Real mouse drags between her hand, her battlefield and her piles (Kevin, 2026-11-20: a card let go near the bottom of the battlefield went back into the hand, and a card let go on the graveyard landed on the board)
       const mouse = (type, x, y, buttons = 0) => alice.send('Input.dispatchMouseEvent', { type, x, y, button: type === 'mouseMoved' ? 'none' : 'left', buttons, clickCount: 1 });

@@ -153,13 +153,13 @@ export function mountCardHover(doc = document, { notesFor = null } = {}) {
 
   const onOver = (event) => {
     if (event.pointerType === 'touch' || event.pointerType === 'pen') return;
-    over = event.target.closest?.('.card, .token-tile') ?? null;
+    over = event.target.closest?.('.card, .token-tile, .pile-stack') ?? null; // (the top card of a pile too: a graveyard, an exile or a library played face up, yours or another player's, Kevin 2026-11-28)
     sync();
   };
   const onOut = (event) => {
-    const from = event.target.closest?.('.card, .token-tile');
+    const from = event.target.closest?.('.card, .token-tile, .pile-stack');
     if (!from) return;
-    const to = event.relatedTarget?.closest?.('.card, .token-tile');
+    const to = event.relatedTarget?.closest?.('.card, .token-tile, .pile-stack');
     if (to === from) return; // moved between the parts of the same card
     if (suppressed === from) suppressed = null;
     over = to ?? null;

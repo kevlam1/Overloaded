@@ -13,8 +13,8 @@
 <header class="top">
   <div class="wrap">
     <p class="crumb"><a href="/">Overloaded</a> / build log</p>
-    <h1>Build log <span class="version">Version 0.318</span></h1>
-    <p class="lede">318 entries, Oct 25 to Nov 28, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
+    <h1>Build log <span class="version">Version 0.319</span></h1>
+    <p class="lede">319 entries, Oct 25 to Nov 28, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
   </div>
 </header>
 
@@ -25,7 +25,7 @@
 <a class="week-link" href="#week-0" data-target="week-0"><span class="wl-name">Week 0</span><span class="wl-range">Nov 2 to Nov 8</span><span class="wl-count">26</span></a>
 <a class="week-link" href="#week-1" data-target="week-1"><span class="wl-name">Week 1</span><span class="wl-range">Nov 9 to Nov 15</span><span class="wl-count">103</span></a>
 <a class="week-link" href="#week-2" data-target="week-2"><span class="wl-name">Week 2</span><span class="wl-range">Nov 16 to Nov 22</span><span class="wl-count">56</span></a>
-<a class="week-link" href="#week-3" data-target="week-3"><span class="wl-name">Week 3</span><span class="wl-range">Nov 23 to Nov 29</span><span class="wl-count">49</span></a>
+<a class="week-link" href="#week-3" data-target="week-3"><span class="wl-name">Week 3</span><span class="wl-range">Nov 23 to Nov 29</span><span class="wl-count">50</span></a>
 <a class="week-link" href="#reflection" data-target="reflection"><span class="wl-name">Reflection</span><span class="wl-range">misreads and decisions</span></a>
 <a class="week-link" href="#feedback" data-target="feedback"><span class="wl-name">Feedback</span><span class="wl-range">75 things friends asked for</span></a>
 <a class="week-link" href="#todo" data-target="todo"><span class="wl-name">To-do list</span><span class="wl-range">33 open, 73 done</span></a>
@@ -4572,7 +4572,7 @@
 </div>
 </section>
 <section class="week collapsed" id="week-3" aria-labelledby="week-3-title">
-<h2 class="week-head" id="week-3-title"><button type="button" aria-expanded="false" aria-controls="week-3-days"><span class="wname">Week 3</span><span class="range">Nov 23 to Nov 29</span><span class="week-count">49 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
+<h2 class="week-head" id="week-3-title"><button type="button" aria-expanded="false" aria-controls="week-3-days"><span class="wname">Week 3</span><span class="range">Nov 23 to Nov 29</span><span class="week-count">50 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
 <div class="days" id="week-3-days">
 <div class="day">
 <h3 class="day-title">Monday 23 November <span class="day-count">6</span></h3>
@@ -5229,7 +5229,7 @@
 </div>
 </div>
 <div class="day">
-<h3 class="day-title">Saturday 28 November <span class="day-count">10</span></h3>
+<h3 class="day-title">Saturday 28 November <span class="day-count">11</span></h3>
 <div class="entries">
 <article class="entry" id="entry-309" data-n="309">
   <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-309-body">
@@ -5393,6 +5393,23 @@
 <ul><li>The card's name and Close are on one line at the top of the text column (<code>details-head</code> in <code>frontend/src/card-details.js</code>). The column kept 4.5 rem free on its right so its text never ran under the Close button floating in the corner; that strip is gone and the text uses the whole width.</li></ul>
 <p class="sub"><strong>What I checked</strong></p>
 <ul><li>A screenshot of Sol Ring's details window: Close at the right of the name, the type, values, legality and rulings across the full column.</li><li><code>check-solo-ui</code> 470 of 470 (it opens and closes the window several times).</li></ul>
+  </div></div></div>
+</article>
+<article class="entry" id="entry-319" data-n="319">
+  <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-319-body">
+    <span class="num">319</span>
+    <span class="head-text"><span class="title">Graveyard written out, Draw » only moves on, clean flips, centred colors, the turned Grid side by default, and the piles across from me</span><span class="sum">In the Sidebar view, a pile's name on hover should be &quot;Graveyard&quot;, not &quot;GY&quot;, since there is room.</span></span>
+    <span class="caret" aria-hidden="true"></span>
+  </button></h4>
+  <div class="body" id="entry-319-body"><div class="body-in"><div class="body-pad">
+<p class="sub"><strong>What I asked for</strong></p>
+<ul><li>In the Sidebar view, a pile's name on hover should be &quot;Graveyard&quot;, not &quot;GY&quot;, since there is room.</li><li>&quot;Draw »&quot; should not draw a card.</li><li>When a card flips I could still see a blank grey section behind it.</li><li>The colors in the lobby are a little off centre in their buttons.</li><li>&quot;Turned, with hand and piles&quot; should be the default in Grid view.</li><li>For the players across from me in Grid view: their zones close to their top edge as mine are to my bottom edge, the cards in their piles turned toward them, and Alt should show the top card of their exile, graveyard and library (when it is face up) and their commanders.</li></ul>
+<p class="sub"><strong>What changed</strong></p>
+<ul><li><strong>Graveyard:</strong> the Sidebar view writes each pile's whole name (<code>data-full</code> on the pile name in <code>table.js</code>); the Grid view keeps GY, where the areas are small.</li><li><strong>Draw »</strong> only moves the step on, on both tables (Untap » still untaps).</li><li><strong>Flips:</strong> the other face is loaded while the card turns edge on (and waited for, at most 0.6 s), the card is held edge on until then, and the face and picture are see-through during the flip. Since entry 316 a flip asked for a bigger picture that was usually not loaded yet, so the empty grey face showed while it loaded.</li><li><strong>Lobby colors:</strong> each dot is placed in the middle of its round button with a grid (it was a flex box that also held the hidden color name).</li><li><strong>Grid default:</strong> &quot;Turned, with hand and piles&quot; was already the default, but each browser kept the choice it had, so mine still said &quot;Turned to face you&quot;. The choice is now kept under a new key (<code>overloaded.facing2</code>), so every browser starts on the new default once.</li><li><strong>Piles across from me:</strong> the cards in their piles face their owner again (entry 317 had turned the whole piles); only the words and numbers are turned back upright: the counts, the names, the word in an empty pile and CMD (<code>.opp-cmd-ghost</code> was missed at first). Holding Alt over the top card of a pile (graveyard, exile, a library played face up; anyone's) shows it large (<code>.pile-stack</code> in <code>frontend/src/card-hover.js</code>); their commanders already did. Their pile rows already sit 7 px from their far edge, the same as mine from my near edge, at 1366 by 768 and at 1600 by 1000, with two, three and four players, so I did not move them.</li></ul>
+<p class="sub"><strong>What I checked</strong></p>
+<ul><li><code>check-seats-live</code> 46 of 46, with new checks: the graveyard named in full in the Sidebar view, the counts of Bob's piles upright while his pile cards stay turned, his pile row as near his edge as mine (7 and 7 px), and Alt over his commander showing it large. New options <code>--grid4</code> (four players in Grid view; 39 of 39, once 37 of 39 with two three-player checks failing on timing and passing again unchanged) and <code>--size=WxH</code>. Screenshots looked at: two, three and four players in Grid view, at 1366 by 768 and 1600 by 1000.</li><li>The lobby swatches drawn alone at four times the size: each dot in the middle of its button.</li><li>A card caught at four moments in each of two flips on the solo table, with real pictures: no grey box.</li><li><code>check-solo-ui</code> 470, <code>check-shared-live</code> 17, <code>npm run test:quick</code> 97 suites.</li><li><strong>Not checked:</strong> Alt over the top card of another player's graveyard or exile in a browser (none of the checks puts a card there), and why my screenshot's piles sat lower than in mine (I could not make them do it).</li></ul>
+<p class="sub"><strong>Claude's mistakes this step</strong></p>
+<ul><li>In entry 317 I turned other players' whole piles upright, cards included, when only their words needed it.</li><li>My first rule for the words put pseudo-elements inside <code>:is()</code>, which a browser throws away; I wrote them out.</li><li>An edit to the check put a comment inside a call and broke the line until the syntax check.</li></ul>
   </div></div></div>
 </article>
 </div>

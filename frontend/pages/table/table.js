@@ -1662,7 +1662,7 @@ $('pass-turn').addEventListener('click', async () => {
 $('take-back').addEventListener('click', () => { if (game) { const action = takeBackAction(currentTurnInfo()); apply(() => action.run(game), action.message); } });
 $('untap-all').addEventListener('click', () => { if (game) { const info = currentTurnInfo(); const step = info.uid === myUid ? phaseNow(info) : null; play('tap'); apply(() => untapAll(game), untapMessage(game)); if (step === 0) setStep(1); } }); // (on your turn, Untap all during Untap moves on to Upkeep)
 // Next step does what its step does (Kevin, 2026-11-28): in Untap it untaps everything and in Draw it draws a card (those buttons move the step on themselves); otherwise it moves on
-$('next-step').addEventListener('click', () => { if (!game) return; const info = currentTurnInfo(); if (info.uid !== myUid) return; const step = phaseNow(info); if (step === 0) $('untap-all').click(); else if (step === 2) $('draw').click(); else setStep(nextStep(step)); });
+$('next-step').addEventListener('click', () => { if (!game) return; const info = currentTurnInfo(); if (info.uid !== myUid) return; const step = phaseNow(info); if (step === 0) $('untap-all').click(); else setStep(nextStep(step)); }); // (Draw » only moves on: it does not draw, Kevin 2026-11-28)
 mountLookSettings($('look-settings'));
 mountEffectSettings($('look-settings'));
 mountSoundSettings($('sound-settings'));
@@ -1740,6 +1740,7 @@ for (const [zone, name] of [['library', 'Library'], ['graveyard', 'Graveyard'], 
   caret.addEventListener('click', () => { if (!game) return; if (caret.getAttribute('aria-expanded') === 'true') { closeCardMenu(); return; } const box = caret.getBoundingClientRect(); caret.setAttribute('aria-expanded', 'true'); openPileMenu(zone, { x: box.left, y: box.bottom + 4, element: caret, toggleOn: caret, avoid: box, onClose: () => caret.setAttribute('aria-expanded', 'false') }); });
   const label = make('span', 'pile-name', name);
   label.dataset.short = { library: 'Library', graveyard: 'GY', exile: 'Exile' }[zone] ?? name; // (the areas of the table are small: the style sheet shows the short name)
+  label.dataset.full = name; // (the Sidebar view has room for the whole name: Kevin, 2026-11-28)
   head.append(label, caret);
   pile.before(slot);
   slot.append(head, pile);

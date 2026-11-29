@@ -2188,3 +2188,4 @@ body.playing.seats .opp-hand-pill { right: auto; left: calc(var(--bl) + var(--hw
 /* (Kevin, 2026-11-28) while a card flips, its own box is hidden so only the turning face shows (frontend/src/card-nodes.js showFace) */
 .card.flipping { background: transparent !important; border-color: transparent !important; box-shadow: none !important; outline-color: transparent !important; }
 .card.flipping::before, .card.flipping::after { opacity: 0 !important; }
+.card.flipping .face, .card.flipping .face img { background: transparent !important; }

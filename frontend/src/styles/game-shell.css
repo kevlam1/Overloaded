@@ -442,5 +442,13 @@ body.playing:is(.solo, .seats) .tool-dock > .history-panel.tool-docked.dock-size
 #battlefield[data-turn="3"] .plane-home[data-facing="2"] .plane-hand-count { rotate: -450deg; }
 /* ...and in Grid view, the hand count of a player across from you (whose whole area is turned) reads upright too */
 body[data-facing="turned-all"].playing.seats:not([data-view="sidebar"]):not([data-view="shared"]) .opponent.seat-area:not([data-corner^="b"]) .opp-hand-pill { rotate: 180deg; }
-/* (Kevin, 2026-11-28) ...and so do their piles: each one (library, graveyard, exile, command zone) is turned back, so its count and its label read upright like your own */
-body[data-facing="turned-all"].playing.seats:not([data-view="sidebar"]):not([data-view="shared"]) .opponent.seat-area:not([data-corner^="b"]) .opp-zones > * { rotate: 180deg; }
+/* (Kevin, 2026-11-28) ...and so do the words and numbers of their piles (the count, the name, the word in an empty pile, CMD); the cards in them stay turned toward their owner */
+body[data-facing="turned-all"].playing.seats:not([data-view="sidebar"]):not([data-view="shared"]) .opponent.seat-area:not([data-corner^="b"]) .opp-pile::before,
+body[data-facing="turned-all"].playing.seats:not([data-view="sidebar"]):not([data-view="shared"]) .opponent.seat-area:not([data-corner^="b"]) .opp-pile::after,
+body[data-facing="turned-all"].playing.seats:not([data-view="sidebar"]):not([data-view="shared"]) .opponent.seat-area:not([data-corner^="b"]) .stack-layers::after,
+body[data-facing="turned-all"].playing.seats:not([data-view="sidebar"]):not([data-view="shared"]) .opponent.seat-area:not([data-corner^="b"]) .opp-command:empty::after,
+body[data-facing="turned-all"].playing.seats:not([data-view="sidebar"]):not([data-view="shared"]) .opponent.seat-area:not([data-corner^="b"]) .cmd-slot.empty-slot::after,
+body[data-facing="turned-all"].playing.seats:not([data-view="sidebar"]):not([data-view="shared"]) .opponent.seat-area:not([data-corner^="b"]) .opp-cmd-ghost::after,
+body[data-facing="turned-all"].playing.seats:not([data-view="sidebar"]):not([data-view="shared"]) .opponent.seat-area:not([data-corner^="b"]) .opp-zone-label { rotate: 180deg; }
+/* (Kevin, 2026-11-28) the Sidebar view has room: a pile's name is written out (Graveyard, not GY) */
+body.playing.seats[data-view="sidebar"] .pile-head .pile-name::before { content: attr(data-full); }
