@@ -13,8 +13,8 @@
 <header class="top">
   <div class="wrap">
     <p class="crumb"><a href="/">Overloaded</a> / build log</p>
-    <h1>Build log <span class="version">Version 0.314</span></h1>
-    <p class="lede">314 entries, Oct 25 to Nov 28, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
+    <h1>Build log <span class="version">Version 0.315</span></h1>
+    <p class="lede">315 entries, Oct 25 to Nov 28, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
   </div>
 </header>
 
@@ -25,7 +25,7 @@
 <a class="week-link" href="#week-0" data-target="week-0"><span class="wl-name">Week 0</span><span class="wl-range">Nov 2 to Nov 8</span><span class="wl-count">26</span></a>
 <a class="week-link" href="#week-1" data-target="week-1"><span class="wl-name">Week 1</span><span class="wl-range">Nov 9 to Nov 15</span><span class="wl-count">103</span></a>
 <a class="week-link" href="#week-2" data-target="week-2"><span class="wl-name">Week 2</span><span class="wl-range">Nov 16 to Nov 22</span><span class="wl-count">56</span></a>
-<a class="week-link" href="#week-3" data-target="week-3"><span class="wl-name">Week 3</span><span class="wl-range">Nov 23 to Nov 29</span><span class="wl-count">45</span></a>
+<a class="week-link" href="#week-3" data-target="week-3"><span class="wl-name">Week 3</span><span class="wl-range">Nov 23 to Nov 29</span><span class="wl-count">46</span></a>
 <a class="week-link" href="#reflection" data-target="reflection"><span class="wl-name">Reflection</span><span class="wl-range">misreads and decisions</span></a>
 <a class="week-link" href="#feedback" data-target="feedback"><span class="wl-name">Feedback</span><span class="wl-range">75 things friends asked for</span></a>
 <a class="week-link" href="#todo" data-target="todo"><span class="wl-name">To-do list</span><span class="wl-range">33 open, 73 done</span></a>
@@ -4572,7 +4572,7 @@
 </div>
 </section>
 <section class="week collapsed" id="week-3" aria-labelledby="week-3-title">
-<h2 class="week-head" id="week-3-title"><button type="button" aria-expanded="false" aria-controls="week-3-days"><span class="wname">Week 3</span><span class="range">Nov 23 to Nov 29</span><span class="week-count">45 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
+<h2 class="week-head" id="week-3-title"><button type="button" aria-expanded="false" aria-controls="week-3-days"><span class="wname">Week 3</span><span class="range">Nov 23 to Nov 29</span><span class="week-count">46 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
 <div class="days" id="week-3-days">
 <div class="day">
 <h3 class="day-title">Monday 23 November <span class="day-count">6</span></h3>
@@ -5229,7 +5229,7 @@
 </div>
 </div>
 <div class="day">
-<h3 class="day-title">Saturday 28 November <span class="day-count">6</span></h3>
+<h3 class="day-title">Saturday 28 November <span class="day-count">7</span></h3>
 <div class="entries">
 <article class="entry" id="entry-309" data-n="309">
   <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-309-body">
@@ -5327,6 +5327,23 @@
 <ul><li><code>check-seats-live</code> 43 against the real project, with screenshots looked at (the players across from Alice turned as a whole in Grid view); <code>check-shared-live --seats=4</code> 11, with a screenshot of the pills and chips on the outer sides; <code>check-table-layout</code> 165; <code>check-token-ui</code> 23 and <code>check-history-and-select-ui</code> 38 (holding Alt, and the Toggle choice); <code>backend/test-rules-batch2</code> 58 and <code>test-rules-game</code> 2,409; the quick suites (97).</li><li><strong>Not checked in a browser:</strong> the stack window let go near the top left, the rail's heights, the hand bar in a four-player area, the centred &quot;Any&quot;, holding a number to type, clicking + twice in a row on a pill, a chip's click, and the hand rising in the Shared view.</li></ul>
 <p class="sub"><strong>Claude's mistakes this step</strong></p>
 <ul><li>I had made Alt a toggle for everyone instead of adding a choice.</li><li>One edit put a <code>//</code> note in the middle of a one-line call and commented out the rest of the line; <code>node --check</code> caught it.</li><li>Three checks needed updating for the new defaults (the turned sides and Random first player); one of them failed on a run where Bob happened to go first.</li></ul>
+  </div></div></div>
+</article>
+<article class="entry" id="entry-315" data-n="315">
+  <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-315-body">
+    <span class="num">315</span>
+    <span class="head-text"><span class="title">An empty fourth corner, pills that stay open, the stack folding into a side, a quieter Players section, a gripless bar and resizable rail tools</span><span class="sum">I pasted the rules with commander damage for anyone.</span></span>
+    <span class="caret" aria-hidden="true"></span>
+  </button></h4>
+  <div class="body" id="entry-315-body"><div class="body-in"><div class="body-pad">
+<p class="sub"><strong>What I asked for</strong></p>
+<ul><li>I pasted the rules with commander damage for anyone. Do three-player games still show four tables in the Shared view? The fourth should just be empty and grayed out.</li><li>Clicking the commander damage chip furthest from the life number collapsed the whole pill.</li><li>When the stack window is attached to the left or right side, it should fold into that side with its arrow pointing left or right, instead of folding up.</li><li>The Players section should not scroll, and its commander damage should be labelled in a way that makes sense.</li><li>Life is gone from the control bar in the Shared view, so the six-dot grip should move or go (the bar can still be dragged).</li><li>Let people adjust the heights of the windows in the rail.</li></ul>
+<p class="sub"><strong>What changed</strong></p>
+<ul><li><strong>Three players in the Shared view:</strong> the free corner (top right) is drawn as an empty, grayed, hatched area (<code>emptyHomes</code> in <code>shared/plane.mjs</code>). Checking this turned up a worse bug: with three players the Grid view's three-seat layout rule also applied in the Shared view, so my own table window was 0 by 0 and the table showed nothing. The rule now skips the Shared view, and the camera waits for the table to have a size before its first view.</li><li><strong>The pill collapse:</strong> every redraw of my cards took the pill cluster out of the page and put it back (<code>place()</code> in <code>frontend/src/card-nodes.js</code>), so the pointer lost its hover, the - and + hid, the pill shrank and the furthest chip slid out from under the pointer. Kept pieces are now left where they are; the cards are still taken out and put back as before.</li><li><strong>The stack on a side</strong> folds into it: a narrow tab with &quot;The stack&quot; written down it, the arrow pointing in to fold and out to open.</li><li><strong>Players:</strong> the list takes its full height and never scrolls (at most 4 summary rows a player). A commander damage chip reads as the dot and name of the player who dealt it, the damage icon and the number, in that player's color.</li><li><strong>The control bar in the Shared view</strong> has no grip; a press on the bar beside its buttons drags it (<code>byBody</code> in <code>frontend/src/floating-bar.js</code>). The grip and its arrow keys stay in the other views.</li><li><strong>Rail heights:</strong> the game history and the stack have a handle along their bottom edge while they are in the rail and not the last tool; dragging it sets that tool's height, a double click gives it back its own, and it is kept as <code>overloaded.dockHeights</code> (<code>frontend/src/tool-dock.js</code>). The Players section has no handle, since it now takes the height of its cards.</li></ul>
+<p class="sub"><strong>What I checked</strong></p>
+<ul><li><code>check-live-rules</code> 145 of 145 against the real project after my paste.</li><li><code>check-shared-live</code> 15 of 15 with two players and 14 of 14 with three (the three-player run failed 7 checks before the layout fix), with screenshots looked at: the empty corner, the chips in the Players section, Bob's camera with three players. It has new checks for both cameras showing the table, Bob clicking the furthest chip with the real mouse (Alice's damage goes up and the pill stays open), the empty corner, and dragging the gripless bar out of the rail.</li><li><code>check-history-and-select-ui</code> 40 of 40, with two new checks and screenshots: the stack attached to the left folds into a narrow tab and opens again, and dragging the handle under the history makes it 60 px taller and a double click undoes it.</li><li><code>test-plane</code> 17 and <code>test-tool-dock</code> 11; <code>npm test</code> with every browser check run one at a time afterwards (solo 470, deck 292, lobby 66, settings 19, stack 26, spotlight 31, effects 6, view help 5), <code>check-table-layout</code> 165, and the rule tests in the emulator.</li><li><strong>Not checked:</strong> the stack folding into the RIGHT side, a resize handle under the stack, the Players section with four players in Sidebar view (where the summaries are longest), and phone width.</li></ul>
+<p class="sub"><strong>Claude's mistakes this step</strong></p>
+<ul><li>The three-player Shared view had been broken since the stage rules for three seats were written, and no check ran the Shared view with three players until now.</li><li>The first resize handle used pointer capture, which never took in the test browser, so the drag did nothing; it now follows the pointer on the page like the floating tools. The first version also sat as its own child of the rail, which an older check counted as the last tool there.</li><li>A check label with an apostrophe in a quoted string broke the check script once.</li><li>My first fix for the pill also stopped taking the cards out and back in, which changed how a card keeps its focus: the solo check found a creature's power and toughness box still showing after Deselect. I narrowed it to leave only the kept pieces alone.</li></ul>
   </div></div></div>
 </article>
 </div>

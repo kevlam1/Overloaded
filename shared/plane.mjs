@@ -34,6 +34,12 @@ export function homeOf(seat, seats) {
   return { x, y, w: HOME_COLS, h: HOME_ROWS };
 }
 
+// The corners no seat takes, as homes ({ x, y, w, h }): with three players the fourth corner is drawn as an empty, grayed home (Kevin, 2026-11-28); none with two or four.
+export function emptyHomes(seats) {
+  const count = [...new Set((seats ?? []).map(String))].length;
+  return count === 3 ? CORNERS.slice(count).map(([x, y]) => ({ x, y, w: HOME_COLS, h: HOME_ROWS })) : [];
+}
+
 // A stored plane entry, read strictly for this match: { x, y, z } or null.
 export function readPlaneEntry(raw, match) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;

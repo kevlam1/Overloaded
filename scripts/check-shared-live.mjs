@@ -65,8 +65,10 @@ try {
   await click(alice, 'start');
   for (const page of [alice, bob]) await waitFor(async () => ((await page.eval(`document.querySelectorAll('#hand .card').length`)) === 7) || null, 40000, 300);
   await sleep(800);
-  const plane = await alice.eval(`({ view: document.body.dataset.view, homes: document.querySelectorAll('#battlefield .plane-home').length, commons: Boolean(document.querySelector('#battlefield .plane-commons')), camera: !document.getElementById('plane-controls').hidden, others: document.querySelectorAll('#opponent-list .opponent.offstage').length })`);
+  const plane = await alice.eval(`({ view: document.body.dataset.view, homes: document.querySelectorAll('#battlefield .plane-home:not(.empty)').length, commons: Boolean(document.querySelector('#battlefield .plane-commons')), camera: !document.getElementById('plane-controls').hidden, others: document.querySelectorAll('#opponent-list .opponent.offstage').length })`);
   record('the match opens in the Shared view: one plane with a home for each player, the commons and the camera', plane.view === 'shared' && plane.homes === SEATS && plane.commons && plane.camera, JSON.stringify(plane));
+  const cameras = await Promise.all([alice, bob].map((page) => page.eval(`(() => { const v = document.getElementById('my-board'); const p = document.getElementById('battlefield'); return { zoom: document.querySelector('.plane-zoom')?.textContent ?? '', view: [v.clientWidth, v.clientHeight], plane: [p.offsetWidth, p.offsetHeight] }; })()`)));
+  record('the camera shows the table on both pages (a zoom is set)', cameras.every((c) => /%$/.test(c.zoom)), JSON.stringify(cameras));
 
   // Alice plays a card from her hand (the menu's Play): Bob sees it in Alice's layer, inside Alice's home
   const play = async (page) => { await page.eval(`(() => { const c = document.querySelector('#hand > .card'); const r = c.getBoundingClientRect(); c.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: r.x + r.width / 2, clientY: Math.min(r.y + 20, innerHeight - 20) })); })()`); await sleep(200); await page.eval(`[...document.querySelectorAll('.card-menu [role="menuitem"]')].find((x) => x.textContent.trim() === 'Play')?.click()`); await sleep(500); };
@@ -129,6 +131,26 @@ try {
   await bob.eval(`(() => { document.querySelector('#battlefield .plane-pill[data-name="Alice"]')?.querySelectorAll('.plane-life-step')[1]?.click(); })()`);
   const lifeAfter = await waitFor(async () => { const t = await alice.eval(`document.querySelector('.plane-pill.mine .plane-pill-life')?.textContent ?? ''`); return Number(t) === Number(lifeBefore) + 1 ? t : null; }, 15000, 250).catch(() => null);
   record("Bob presses + on Alice's pill: her life goes up by 1 on her own page", Boolean(lifeAfter), `${lifeBefore} -> ${lifeAfter} | bob says: ${await bob.eval(`document.getElementById('status')?.textContent ?? ''`)} | bob sees her life: ${await bob.eval(`(() => { return document.querySelector('#battlefield .plane-pill[data-name="Alice"] .plane-pill-life')?.textContent ?? 'none'; })()`)} | pills on bob: ${await bob.eval(`JSON.stringify([...document.querySelectorAll('.plane-pill')].map((p) => p.dataset.name))`)} | steps: ${await bob.eval(`(() => { return document.querySelector('#battlefield .plane-pill[data-name="Alice"]')?.querySelectorAll('.plane-life-step').length ?? -1; })()`)}`);
+  // (Kevin, 2026-11-28) Bob points at Alice's pill (it opens), then clicks the chip furthest from her life with the real mouse: the pill stays open and her commander damage goes up on her page
+  const pillSel = '#battlefield .plane-pill[data-name="Alice"]';
+  const pillBox = await bob.eval(`(() => { const r = document.querySelector('${pillSel}').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()`);
+  await mouse(bob, 'mouseMoved', pillBox.x, pillBox.y); await sleep(200);
+  const chip = await bob.eval(`(() => { const pill = document.querySelector('${pillSel}'); const life = pill.querySelector('.plane-pill-life').getBoundingClientRect(); const chips = [...pill.querySelectorAll('.plane-cd')]; const far = chips.sort((a, b) => Math.abs(b.getBoundingClientRect().x - life.x) - Math.abs(a.getBoundingClientRect().x - life.x))[0]; const r = far.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()`);
+  await mouse(bob, 'mouseMoved', chip.x, chip.y); await sleep(150);
+  await bob.send('Input.dispatchMouseEvent', { type: 'mousePressed', x: chip.x, y: chip.y, button: 'left', buttons: 1, clickCount: 1 }); await bob.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: chip.x, y: chip.y, button: 'left', buttons: 0, clickCount: 1 });
+  const damaged = await waitFor(async () => (await alice.eval(`[...document.querySelectorAll('.plane-pill.mine .plane-cd')].some((c) => c.textContent === '1')`)) || null, 15000, 250).catch(() => null);
+  await sleep(600);
+  const open = await bob.eval(`getComputedStyle(document.querySelector('${pillSel} .plane-life-step')).display !== 'none'`);
+  record("Bob clicks the furthest commander damage chip on Alice's pill: her damage goes up on her page, and the pill stays open under his pointer", Boolean(damaged) && open, JSON.stringify({ damaged, open }));
+  const empty = await alice.eval(`document.querySelectorAll('#battlefield .plane-home.empty').length`);
+  record(`with ${SEATS} players the table shows ${SEATS === 3 ? 'one empty corner' : 'no empty corner'}`, empty === (SEATS === 3 ? 1 : 0), String(empty));
+  if (process.argv.includes('--screenshot')) await alice.screenshot('scratch-shared-pills.png');
+  // (Kevin, 2026-11-28) the control bar has no six-dot grip in the Shared view: a press on the bar itself, beside its buttons, drags it out of the rail
+  const barNow = () => alice.eval(`(() => { const b = document.querySelector('.actions-panel'); const r = b.getBoundingClientRect(); return { grip: getComputedStyle(document.getElementById('bar-grip')).display, docked: b.classList.contains('tool-docked'), x: r.left + 4, y: r.top + r.height / 2 }; })()`);
+  const barBefore = await barNow();
+  await drag(alice, { x: barBefore.x, y: barBefore.y }, { x: 400, y: 300 });
+  const barAfter = await barNow();
+  record('no grip on the control bar in the Shared view, and a press on the bar beside its buttons drags it out of the rail', barBefore.grip === 'none' && barBefore.docked && !barAfter.docked, JSON.stringify({ barBefore, barAfter }));
   record('no page errors', ![alice, bob].some((b) => b.logs.some((l) => /^exception:/.test(l))), [alice, bob].flatMap((b) => b.logs).filter((l) => /^exception:/.test(l)).join(' | ').slice(0, 300));
   accounts.push(...(await accountsOf(alice)), ...(await accountsOf(bob)));
   await closeAllBrowsers();

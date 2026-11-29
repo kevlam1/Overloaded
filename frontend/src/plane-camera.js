@@ -132,7 +132,12 @@ export function mountPlaneCamera({ viewport, plane, controls, key, mine = () => 
       if (!on) { plane.style.transform = ''; plane.style.transition = ''; return; }
       let kept = null;
       try { kept = JSON.parse(store.get(key()) ?? 'null'); } catch { kept = null; }
-      if (kept && [kept.scale, kept.x, kept.y].every(Number.isFinite)) { view = { scale: clamp(kept.scale, MIN, MAX), x: kept.x, y: kept.y, turn: Number.isInteger(kept.turn) ? kept.turn : baseTurn() }; apply(); } else { view = { ...view, turn: baseTurn() }; requestAnimationFrame(() => showMine({ glide: false })); }
+      if (kept && [kept.scale, kept.x, kept.y].every(Number.isFinite)) { view = { scale: clamp(kept.scale, MIN, MAX), x: kept.x, y: kept.y, turn: Number.isInteger(kept.turn) ? kept.turn : baseTurn() }; apply(); } else {
+        view = { ...view, turn: baseTurn() };
+        // (2026-11-28: with three players the table could still have no size on the next frame, and the camera then never showed anything; it waits for one, up to about 3 seconds)
+        const first = (tries) => { if (!active) return; if (viewport.clientWidth && viewport.clientHeight && plane.offsetWidth && plane.offsetHeight && mine()) { showMine({ glide: false }); return; } if (tries > 0) requestAnimationFrame(() => first(tries - 1)); else showMine({ glide: false }); };
+        requestAnimationFrame(() => first(180));
+      }
     },
     show, fit, showMine, turnBy,
     // the quarter turns now, and a new turn (with a box of the plane to show, in cells), as for a seat card in the rail: the table turned to that player

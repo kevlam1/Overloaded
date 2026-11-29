@@ -39,6 +39,15 @@ export function readDockStore(text) {
   if (typeof text !== 'string' || !text) return {};
   try { const all = JSON.parse(text); return all && typeof all === 'object' && !Array.isArray(all) ? all : {}; } catch { return {}; }
 }
+// The heights a player gave the tools of a dock by dragging their bottom edge (Kevin, 2026-11-28), kept as `overloaded.dockHeights`: { history?: px, stack?: px }, each a whole number from
+// MIN_HEIGHT to MAX_HEIGHT; anything else is dropped.
+export const RESIZABLE = ['history', 'stack'];
+export const MIN_HEIGHT = 60;
+export const MAX_HEIGHT = 2000;
+export function readDockHeights(text) {
+  const all = readDockStore(text);
+  return Object.fromEntries(RESIZABLE.filter((name) => Number.isInteger(all[name]) && all[name] >= MIN_HEIGHT && all[name] <= MAX_HEIGHT).map((name) => [name, all[name]]));
+}
 export function writeDockStore(text, mode, lists) { return JSON.stringify({ ...readDockStore(text), [mode]: lists }); }
 
 // elements: { players?, stack, history, bar } (the tools' root elements; the solo table has no players); stackWindow: its pin(on); onFloat(name): a tool left a dock and floats again (place it); store: safe browser storage.
@@ -56,6 +65,60 @@ export function createToolDocks({ elements, stackWindow, onFloat = () => {}, sto
     docks[name] = dock;
   }
   const line = document.createElement('div'); line.className = 'dock-drop-line'; line.hidden = true;
+  // ---- the height of a docked tool (Kevin, 2026-11-28): a handle along its bottom edge; drag it up or down, a double click gives the tool back its own height
+  const HEIGHTS_KEY = 'overloaded.dockHeights';
+  let heights = readDockHeights(store?.get(HEIGHTS_KEY));
+  const handles = new Map(); // name -> the handle element
+  const folded = (element) => element.dataset.folded === 'true' || element.dataset.open === 'false';
+  function applyHeights() {
+    for (const name of RESIZABLE) {
+      const element = elements[name];
+      if (!element) continue;
+      const docked = element.classList.contains('tool-docked');
+      const sized = docked && heights[name] !== undefined && !folded(element);
+      element.classList.toggle('dock-sized', sized);
+      element.style.height = sized ? `${heights[name]}px` : '';
+    }
+    placeHandles();
+  }
+  function placeHandles() {
+    for (const name of RESIZABLE) {
+      const element = elements[name];
+      let handle = handles.get(name);
+      const dock = element?.classList.contains('tool-docked') ? element.parentElement : null;
+      const tools = dock ? [...dock.children].filter((child) => names.some((n) => elements[n] === child)) : [];
+      const show = Boolean(dock) && !dock.hidden && !folded(element) && tools.indexOf(element) < tools.length - 1; // (not under the last tool: nothing is below it to give room)
+      if (!show) { if (handle) handle.hidden = true; continue; }
+      if (!handle) { handle = makeHandle(name); handles.set(name, handle); }
+      if (handle.parentElement !== element) element.append(handle); // (inside the tool, along its bottom edge: never a tool of the dock itself)
+      handle.hidden = false;
+    }
+  }
+  function makeHandle(name) {
+    const handle = document.createElement('div');
+    handle.className = 'dock-resize';
+    handle.dataset.tool = name;
+    handle.title = 'Drag to resize, double-click to reset';
+    handle.setAttribute('aria-hidden', 'true');
+    handle.addEventListener('pointerdown', (event) => {
+      if (event.button !== 0) return;
+      event.preventDefault();
+      const element = elements[name];
+      const start = { y: event.clientY, h: element.getBoundingClientRect().height };
+      handle.classList.add('dragging');
+      const move = (e) => {
+        const dock = element.parentElement;
+        const room = dock.getBoundingClientRect().height - [...dock.children].filter((child) => child !== element && names.some((n) => elements[n] === child)).reduce((sum, child) => sum + Math.min(child.getBoundingClientRect().height, child === elements.stack ? 80 : Infinity), 0);
+        heights = { ...heights, [name]: Math.round(Math.max(MIN_HEIGHT, Math.min(start.h + e.clientY - start.y, room, MAX_HEIGHT))) };
+        applyHeights();
+      };
+      const up = () => { document.removeEventListener('pointermove', move); document.removeEventListener('pointerup', up); document.removeEventListener('pointercancel', up); handle.classList.remove('dragging'); store?.set(HEIGHTS_KEY, JSON.stringify(heights)); };
+      document.addEventListener('pointermove', move); document.addEventListener('pointerup', up); document.addEventListener('pointercancel', up); // (followed on the page, like a floating tool's grip)
+    });
+    handle.addEventListener('dblclick', () => { const { [name]: _gone, ...rest } = heights; heights = rest; store?.set(HEIGHTS_KEY, JSON.stringify(heights)); applyHeights(); });
+    return handle;
+  }
+  if (typeof MutationObserver === 'function') new MutationObserver(() => applyHeights()).observe(host, { subtree: true, attributes: true, attributeFilter: ['data-folded', 'data-open'] });
   let mode = 'none';
   let lists = {};
   const readAll = () => readDockStore(store?.get(key));
@@ -80,6 +143,7 @@ export function createToolDocks({ elements, stackWindow, onFloat = () => {}, sto
     }
     const docked = new Set(Object.entries(lists).filter(([dock]) => dock !== 'float').flatMap(([, list]) => list));
     for (const name of names) if (!docked.has(name) && elements[name].classList.contains('tool-docked')) { goHome(name); onFloat(name); }
+    applyHeights();
     stackWindow.pin(docked.has('stack') || (DOCKS[mode].length > 0 && (lists.float ?? []).includes('stack'))); // (open in the rail or floating during a game; the tab that slides it out only without one)
   }
   function save() { store?.set(key, writeDockStore(store?.get(key), mode, lists)); }

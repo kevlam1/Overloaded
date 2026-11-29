@@ -6537,6 +6537,37 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - One edit put a `//` note in the middle of a one-line call and commented out the rest of the line; `node --check` caught it.
 - Three checks needed updating for the new defaults (the turned sides and Random first player); one of them failed on a run where Bob happened to go first.
 
+## 315. An empty fourth corner, pills that stay open, the stack folding into a side, a quieter Players section, a gripless bar and resizable rail tools (2026-11-28)
+
+**What I asked for**
+- I pasted the rules with commander damage for anyone. Do three-player games still show four tables in the Shared view? The fourth should just be empty and grayed out.
+- Clicking the commander damage chip furthest from the life number collapsed the whole pill.
+- When the stack window is attached to the left or right side, it should fold into that side with its arrow pointing left or right, instead of folding up.
+- The Players section should not scroll, and its commander damage should be labelled in a way that makes sense.
+- Life is gone from the control bar in the Shared view, so the six-dot grip should move or go (the bar can still be dragged).
+- Let people adjust the heights of the windows in the rail.
+
+**What changed**
+- **Three players in the Shared view:** the free corner (top right) is drawn as an empty, grayed, hatched area (`emptyHomes` in `shared/plane.mjs`). Checking this turned up a worse bug: with three players the Grid view's three-seat layout rule also applied in the Shared view, so my own table window was 0 by 0 and the table showed nothing. The rule now skips the Shared view, and the camera waits for the table to have a size before its first view.
+- **The pill collapse:** every redraw of my cards took the pill cluster out of the page and put it back (`place()` in `frontend/src/card-nodes.js`), so the pointer lost its hover, the - and + hid, the pill shrank and the furthest chip slid out from under the pointer. Kept pieces are now left where they are; the cards are still taken out and put back as before.
+- **The stack on a side** folds into it: a narrow tab with "The stack" written down it, the arrow pointing in to fold and out to open.
+- **Players:** the list takes its full height and never scrolls (at most 4 summary rows a player). A commander damage chip reads as the dot and name of the player who dealt it, the damage icon and the number, in that player's color.
+- **The control bar in the Shared view** has no grip; a press on the bar beside its buttons drags it (`byBody` in `frontend/src/floating-bar.js`). The grip and its arrow keys stay in the other views.
+- **Rail heights:** the game history and the stack have a handle along their bottom edge while they are in the rail and not the last tool; dragging it sets that tool's height, a double click gives it back its own, and it is kept as `overloaded.dockHeights` (`frontend/src/tool-dock.js`). The Players section has no handle, since it now takes the height of its cards.
+
+**What I checked**
+- `check-live-rules` 145 of 145 against the real project after my paste.
+- `check-shared-live` 15 of 15 with two players and 14 of 14 with three (the three-player run failed 7 checks before the layout fix), with screenshots looked at: the empty corner, the chips in the Players section, Bob's camera with three players. It has new checks for both cameras showing the table, Bob clicking the furthest chip with the real mouse (Alice's damage goes up and the pill stays open), the empty corner, and dragging the gripless bar out of the rail.
+- `check-history-and-select-ui` 40 of 40, with two new checks and screenshots: the stack attached to the left folds into a narrow tab and opens again, and dragging the handle under the history makes it 60 px taller and a double click undoes it.
+- `test-plane` 17 and `test-tool-dock` 11; `npm test` with every browser check run one at a time afterwards (solo 470, deck 292, lobby 66, settings 19, stack 26, spotlight 31, effects 6, view help 5), `check-table-layout` 165, and the rule tests in the emulator.
+- **Not checked:** the stack folding into the RIGHT side, a resize handle under the stack, the Players section with four players in Sidebar view (where the summaries are longest), and phone width.
+
+**Claude's mistakes this step**
+- The three-player Shared view had been broken since the stage rules for three seats were written, and no check ran the Shared view with three players until now.
+- The first resize handle used pointer capture, which never took in the test browser, so the drag did nothing; it now follows the pointer on the page like the floating tools. The first version also sat as its own child of the rail, which an older check counted as the last tool there.
+- A check label with an apostrophe in a quoted string broke the check script once.
+- My first fix for the pill also stopped taking the cards out and back in, which changed how a card keeps its focus: the solo check found a creature's power and toughness box still showing after Deselect. I narrowed it to leave only the kept pieces alone.
+
 ## Where AI misread me, or I had to correct course
 - (2026-11-24, entry 277) Claude told me the tool docks remembered their layout (entries 273 and 276) when the code stored "[object Object]"; the audit for the spec found it.
 - (2026-11-23, entry 273) I said "commit and push after every big change" and meant every big prompt; Claude pushed after each of three changes.

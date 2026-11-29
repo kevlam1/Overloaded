@@ -16,7 +16,7 @@ function make(tag, className, text) {
   return element;
 }
 
-const MAX_ROWS = 6; // summary rows per card before "+N more" (lands are always one line)
+const MAX_ROWS = 4; // summary rows per card before "+N more" (lands are always one line)
 
 export function mountPlayersPanel({ root, store, key = 'overloaded.playersBar', room = null, docking = null, onFocus = () => {} }) {
   const head = make('div', 'players-head');

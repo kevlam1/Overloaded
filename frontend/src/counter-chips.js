@@ -28,7 +28,11 @@ function chipNode(entry) {
     element.dataset.kind = kind;
     count.textContent = next.count.toLocaleString('en-US');
     count.hidden = Boolean(next.flag); // a mark is on or off: the icon is all there is
-    seat.textContent = damage ? next.seat : '';
+    // (Kevin, 2026-11-28) given the color of the player who dealt it (the Players section), a damage chip reads as their dot, their name and the number, like the pills on the table
+    const from = damage && typeof next.color === 'string' && next.color !== '';
+    element.classList.toggle('from', from);
+    if (from) element.style.setProperty('--cd-color', next.color); else element.style.removeProperty('--cd-color');
+    seat.textContent = damage ? (from ? next.name || `Seat ${next.seat}` : next.seat) : '';
     seat.hidden = !damage;
     lethal.hidden = !next.lethal;
     element.classList.toggle('lethal', next.lethal);

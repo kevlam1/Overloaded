@@ -1,5 +1,5 @@
 // The Shared view's plane (shared/plane.mjs). One check per behavior.
-import { homeOf, facingOf, cornerOf, pilesOf, readPlaneEntry, planeCell, entryFor, PLANE_COLS, PLANE_ROWS, COMMONS, MAX_X, MAX_Y } from '../shared/plane.mjs';
+import { homeOf, facingOf, cornerOf, pilesOf, emptyHomes, readPlaneEntry, planeCell, entryFor, PLANE_COLS, PLANE_ROWS, COMMONS, MAX_X, MAX_Y } from '../shared/plane.mjs';
 
 let checks = 0;
 const same = (label, got, want) => { checks += 1; if (JSON.stringify(got) !== JSON.stringify(want)) { console.log('FAILED CHECK:', label, JSON.stringify(got), 'expected', JSON.stringify(want)); process.exit(1); } };
@@ -24,6 +24,8 @@ same('...and seat 3 sees the table turned: 4 3 at the bottom, 1 2 on top', all.m
 const inPlane = (b) => b.x >= 0 && b.y >= 0 && b.x + b.w <= PLANE_COLS && b.y + b.h <= PLANE_ROWS;
 same('each seat has a pile column at its outer edge, on the table and off every area', all.every((seat) => { const p = pilesOf(seat, all); return inPlane(p) && all.every((other) => apart(p, homeOf(other, all))); }), true);
 same('...on the left of a left area and the right of a right one', [pilesOf('2', all).x < homeOf('2', all).x, pilesOf('1', all).x > homeOf('1', all).x], [true, true]);
+const three = ['1', '2', '4'];
+same('with three players the free corner (top right) is an empty home, apart from the three; none with two or four', [emptyHomes(three).length, emptyHomes(three).every((e) => inside(e) && three.every((seat) => apart(e, homeOf(seat, three)))), emptyHomes(three)[0]?.x > homeOf('4', three).x, emptyHomes(['1', '2']).length, emptyHomes(all).length], [1, true, true, 0, 0]);
 void MAX_Y;
 
 console.log(`All ${checks} plane checks passed.`);

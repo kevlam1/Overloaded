@@ -12,9 +12,10 @@ const SVG_NS = 'http://www.w3.org/2000/svg';
 // growDown: the bar gets taller or shorter (the history bar opens downward): its top edge stays where it is instead of following its fraction of the free space.
 // flush: docked to an edge it touches the edge (no gap), and the style sheet drops the border and the rounding on that side (data-dock says which edge), like the stack window.
 // clickThrough: the grip is also a button (the whole top of the history bar): a press that moves less than 5 px is a click and is left alone, and a drag does not end in a click.
+// byBody: a press on the bar itself, anywhere but on one of its buttons or fields, moves it too (the table's control bar in the Shared view has no grip, Kevin 2026-11-28).
 // room: a function giving the pixels kept free at the right of the window ({ right }), so the bar stays out of them (the player column of the table's Sidebar view). Call relayout() after it changes.
 // Returns { reset(), place(), relayout() }.
-export function mountFloatingBar({ bar, grip, store, key = 'overloaded.actionBar', defaultPlace = DEFAULT_PLACE, growDown = false, flush = false, clickThrough = false, room = null, docking = null }) { // docking: src/tool-dock.js dockingFor(name), or null
+export function mountFloatingBar({ bar, grip, store, key = 'overloaded.actionBar', defaultPlace = DEFAULT_PLACE, growDown = false, flush = false, clickThrough = false, byBody = false, room = null, docking = null }) { // docking: src/tool-dock.js dockingFor(name), or null
   let place = readPlace(store?.get(key) ?? null) ?? { ...defaultPlace };
   let drag = null; // { dx, dy, pixels } while the grip is held
 
@@ -86,13 +87,15 @@ export function mountFloatingBar({ bar, grip, store, key = 'overloaded.actionBar
     bar.classList.add('dragging');
     bar.dataset.dock = ''; // (free while it is held: the square edge goes)
   }
-  grip.addEventListener('pointerdown', (event) => {
+  const press = (event) => {
     if (event.button !== 0 || drag || pending) return;
     if (clickThrough) pending = { x: event.clientX, y: event.clientY }; else { event.preventDefault(); begin(event.clientX, event.clientY); }
     document.addEventListener('pointermove', move);
     document.addEventListener('pointerup', release);
     document.addEventListener('pointercancel', release);
-  });
+  };
+  grip.addEventListener('pointerdown', press);
+  if (byBody) bar.addEventListener('pointerdown', (event) => { if (!grip.contains(event.target) && !event.target.closest('button, input, select, textarea, a, [role="button"], [role="slider"]')) press(event); });
   function move(event) {
     if (pending) {
       if (Math.hypot(event.clientX - pending.x, event.clientY - pending.y) < 5) return;

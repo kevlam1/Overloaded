@@ -259,10 +259,29 @@ try {
     check('a click on the stack title folds it to its title and a second click opens it', before.listShown && folded.folded === 'true' && !folded.listShown && folded.h < before.h && (await stackState()).listShown, JSON.stringify({ before, folded }));
     await drag(await rectOf('#stack-window .stack-grip'), { x: 450, y: 300 });
     const floated = await stackState();
+    // (Kevin, 2026-11-28) let go at the left edge it attaches there, and its title folds it INTO the side: a narrow tab, the arrow pointing across
+    await drag(await rectOf('#stack-window .stack-grip'), { x: 4, y: 300 });
+    const side = await ev("document.getElementById('stack-window').dataset.dock");
+    await click('#stack-window .stack-grip');
+    const tab = await ev("(() => { const w = document.getElementById('stack-window'); const r = w.getBoundingClientRect(); return { w: r.width, h: r.height, left: r.left, writing: getComputedStyle(w.querySelector('.stack-title')).writingMode, arrow: getComputedStyle(w.querySelector('.stack-grip'), '::after').rotate }; })()");
+    if (process.argv.includes('--screenshot')) await browser.screenshot('scratch-stack-side.png');
+    await click('#stack-window .stack-grip');
+    check('attached to the left side, the stack folds into it as a narrow tab with its title down it, and opens again', side === 'left' && tab.w < 50 && tab.left === 0 && tab.writing === 'vertical-rl' && tab.arrow === '-45deg' && (await stackState()).listShown, JSON.stringify({ side, tab }));
     const rail = await rectOf('.tool-dock[data-dock="rail"]');
     await drag(await rectOf('#stack-window .stack-grip'), { x: rail.cx, y: rail.y + 60 });
     const redocked = await stackState();
     check('the stack dragged by its title floats out of the rail, and dropped on the rail it docks again', !floated.docked && floated.listShown && floated.left < rail.x && redocked.docked, JSON.stringify({ floated, redocked })); }
+  // (Kevin, 2026-11-28) the handle along the bottom of a docked tool sets its height; a double click gives it back its own
+  { const height = () => ev("Math.round(document.getElementById('history-bar').getBoundingClientRect().height)");
+    if (!(await ev("document.getElementById('history-bar').classList.contains('tool-docked')"))) { const rail = await rectOf('.tool-dock[data-dock="rail"]'); await drag(await rectOf('.history-head'), { x: rail.cx, y: rail.y + 8 }); } // (it floats since an earlier check: back into the rail, at the top)
+    if ((await ev("document.getElementById('history-bar').dataset.open")) !== 'true') await click('.history-head');
+    const was = await height();
+    const handle = await rectOf('.dock-resize[data-tool="history"]');
+    if (handle) await drag(handle, { x: handle.cx, y: handle.cy + 60 });
+    const taller = await height();
+    if (process.argv.includes('--screenshot')) await browser.screenshot('scratch-dock-resize.png');
+    if (handle) { const again = await rectOf('.dock-resize[data-tool="history"]'); await mouse('mouseMoved', again.cx, again.cy); await browser.send('Input.dispatchMouseEvent', { type: 'mousePressed', x: again.cx, y: again.cy, button: 'left', buttons: 1, clickCount: 2 }); await browser.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: again.cx, y: again.cy, button: 'left', buttons: 0, clickCount: 2 }); await sleep(150); }
+    check('dragging the edge under the history makes it 60 px taller, and a double click gives it its own height back', Boolean(handle) && Math.abs(taller - was - 60) <= 3 && (await height()) === was, JSON.stringify({ handle, was, taller, after: await height(), sized: await ev("document.getElementById('history-bar').className + ' ' + localStorage.getItem('overloaded.dockHeights')"), under: handle ? await ev(`(() => { const e = document.elementFromPoint(${handle.cx}, ${handle.cy}); return e ? e.tagName + '.' + e.className : 'none'; })()`) : '' })); }
   check('no page errors', (await ev('window.__errors || []')).length === 0);
   await closeAllBrowsers();
 } finally {

@@ -1,6 +1,6 @@
 // The tool docks' saved layout (frontend/src/tool-dock.js): written as JSON text through a store that keeps only text, read back strictly, and kept per mode.
 // Since the redesign (2026-11-24) there is one dock, the rail: 'grid' (Grid view), 'focus' (Sidebar view) and 'solo' (the solo table, no Players section).
-import { readDockLayout, readDockStore, writeDockStore } from '../frontend/src/tool-dock.js';
+import { readDockLayout, readDockStore, writeDockStore, readDockHeights } from '../frontend/src/tool-dock.js';
 
 let checks = 0;
 const same = (label, got, want) => { checks += 1; if (JSON.stringify(got) !== JSON.stringify(want)) { console.log('FAILED CHECK:', label, JSON.stringify(got), 'expected', JSON.stringify(want)); process.exit(1); } };
@@ -26,4 +26,6 @@ same('a layout saved without the console puts it back in the rail, its default',
 same('the solo table has no Players section: its default has none, and one in a saved layout is dropped', [readDockLayout('solo', undefined), readDockLayout('solo', { rail: ['players', 'stack'], float: ['bar'] })], [{ rail: ['history', 'stack', 'bar'] }, { rail: ['history', 'stack'], float: ['bar'] }]);
 
 same('a stack dragged out stays floating after a reload (2026-11-26 feedback)', readDockLayout('solo', { rail: ['history', 'bar'], float: ['stack'] }), { rail: ['history', 'bar'], float: ['stack'] });
+same('a dragged height is kept for the history and the stack only, as whole pixels in range', readDockHeights(JSON.stringify({ history: 180, stack: 20, players: 200, bar: 'x' })), { history: 180 });
+same('...and damaged text keeps none', readDockHeights('{oops'), {});
 console.log(`All ${checks} tool dock checks passed.`);

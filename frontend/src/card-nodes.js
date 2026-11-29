@@ -260,7 +260,7 @@ export function makeCardNodes({ onSelect = () => {}, isSelected = () => false, r
     place: (container, cards, { battlefield = false, cells = null, sharp = false } = {}) => { // sharp: ask for the NORMAL size of each picture (the small one is 146 px wide and looks blurry drawn larger or on a sharp screen; the hand and the pile windows do the same, Kevin 2026-11-16)
       const stacks = battlefield && cells ? stackInfo(cards, cells) : null;
       const kept = [...container.children].filter((child) => child.classList.contains('plane-keep')); // (the Shared view's homes and other players' layers stay under your cards)
-      container.replaceChildren(...kept, ...cards.map((card) => {
+      const wanted = [...kept, ...cards.map((card) => {
         const button = nodeFor(card, battlefield); if (sharp) sharpenPicture(button);
         const cell = battlefield ? cells?.get(card.uid) : null;
         // (the place in the grid is also set on the card itself: the style sheet's rules per column stop at the solo table's 112, and the table page's grid can be wider, shared/board-grid.mjs setBoardSize)
@@ -287,7 +287,11 @@ export function makeCardNodes({ onSelect = () => {}, isSelected = () => false, r
           count?.remove();
         }
         return button;
-      }));
+      })];
+      // the cards are taken out and put back as before (a focused card loses its focus, as it always has), but the kept elements are never touched: taking one out and back in
+      // loses the pointer's hover, and a life pill in the Shared view collapsed under a click (2026-11-28)
+      for (const child of [...container.children]) if (!kept.includes(child)) child.remove();
+      container.append(...wanted.slice(kept.length));
     },
     clear: () => nodes.clear(),
   };

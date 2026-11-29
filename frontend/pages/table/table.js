@@ -49,7 +49,7 @@ import { mountStackWindow } from '../../src/stack-window.js';
 import { createToolDocks } from '../../src/tool-dock.js';
 import { summarizeBoard } from '../../../shared/board-summary.mjs';
 import { tableColors, colorValue, inkOn } from '../../../shared/player-colors.mjs';
-import { PLANE_COLS, PLANE_ROWS, HOME_COLS, HOME_ROWS, homeOf, facingOf, cornerOf, pilesOf, readPlaneEntry, planeCell, entryFor } from '../../../shared/plane.mjs';
+import { PLANE_COLS, PLANE_ROWS, HOME_COLS, HOME_ROWS, homeOf, facingOf, cornerOf, pilesOf, emptyHomes, readPlaneEntry, planeCell, entryFor } from '../../../shared/plane.mjs';
 import { mountPlaneCamera } from '../../src/plane-camera.js';
 import { mountPlaneDrag } from '../../src/plane-drag.js';
 import { emptyUndo, remember, canUndo, takeBack, undoWords } from '../../../shared/undo.mjs';
@@ -1282,7 +1282,8 @@ function renderPlane() {
     pills.push(planePill(uid, member, home, seats));
     return frame;
   }).filter(Boolean);
-  homes.replaceChildren(commons, ...frames);
+  const empty = emptyHomes(seats).map((home) => { const frame = make('div', 'plane-home empty'); frame.style.gridColumn = `${home.x + 1} / span ${home.w}`; frame.style.gridRow = `${home.y + 1} / span ${home.h}`; return frame; });
+  homes.replaceChildren(commons, ...frames, ...empty);
   let centre = board.querySelector(':scope > .plane-centre'); // (the life pills, all together in the middle of the table; kept, so a pill under the pointer is not rebuilt)
   if (!centre) { centre = make('div', 'plane-centre plane-keep'); board.append(centre); }
   for (const pill of pills) if (pill.parentElement !== centre) centre.append(pill);
@@ -1763,6 +1764,8 @@ playersPanel = mountPlayersPanel({ root: $('players-panel'), store, room: column
 floatingBars.push(playersPanel);
 // The Players section of the rail (the redesign, Kevin 2026-11-24): a seat card per player in turn order from you, with their life, commanders and tax, cards held,
 // counters and a summary of their battlefield. Sidebar view: a click on a card shows that board large; your own card is always there (Kevin, 2026-11-26), marked while your board is large.
+// a commander damage chip of the Players section is drawn in the color of the player who dealt it, with their name (counter-chips.js)
+const damageColored = (entries) => entries.map((entry) => { if (!entry.id.startsWith('damage:')) return entry; const uid = Object.keys(members).find((key) => String(members[key]?.seat) === entry.seat); return uid ? { ...entry, color: playerColor(uid) } : entry; });
 function renderPlayersPanel() {
   if (!playersPanel || $('players-panel').hidden || !myUid) return;
   const turnNow = game !== null ? currentTurnInfo() : null;
@@ -1770,7 +1773,7 @@ function renderPlayersPanel() {
   const sidebar = document.body.dataset.view === 'sidebar';
   const jump = sidebar || sharedOn; // (a click on a seat card: Sidebar shows that area large, Shared glides the camera to it)
   const rows = [];
-  if (members[myUid]) rows.push({ uid: myUid, seat: members[myUid].seat, color: playerColor(myUid), mine: true, name: members[myUid].name, life: game?.life, active: turnNow?.uid === myUid, next: turnNow?.uid !== myUid && members[myUid].seat === nextSeat, clickable: jump, focused: sidebar && !sharedOn && focusUid === null, chips: game ? chipEntries(game.pc, game.cd, commanderDamageSeatsFor(members, game.cd, meta?.format)) : [],
+  if (members[myUid]) rows.push({ uid: myUid, seat: members[myUid].seat, color: playerColor(myUid), mine: true, name: members[myUid].name, life: game?.life, active: turnNow?.uid === myUid, next: turnNow?.uid !== myUid && members[myUid].seat === nextSeat, clickable: jump, focused: sidebar && !sharedOn && focusUid === null, chips: game ? damageColored(chipEntries(game.pc, game.cd, commanderDamageSeatsFor(members, game.cd, meta?.format))) : [],
     commanders: game ? taxEntries(game).map((entry) => ({ name: entry.name, tax: entry.tax })) : [] });
   for (const uid of othersInOrder()) {
     const member = members[uid]; const view = opponents.get(uid)?.view;
@@ -1779,7 +1782,7 @@ function renderPlayersPanel() {
     for (const zone of ['battlefield', 'graveyard', 'exile']) for (const card of view.zones[zone]) if (view.tax[card.uid] && !named.has(card.uid)) named.set(card.uid, card.n);
     rows.push({ uid, seat: member.seat, color: playerColor(uid), name: member.name, status: statusWords(uid), life: view.life, active: turnNow?.uid === uid, next: turnNow?.uid !== uid && member.seat === nextSeat,
       clickable: jump, focused: !sharedOn && focusUid === uid, hand: view.counts.hand, library: view.counts.library,
-      commanders: [...named].map(([uid2, name]) => ({ name, tax: (view.tax[uid2] ?? 0) * TAX_PER_CAST })), chips: chipEntries(view.pc, view.cd, commanderDamageSeatsFor(members, view.cd, meta?.format)), summary: summarizeBoard(view.zones.battlefield) });
+      commanders: [...named].map(([uid2, name]) => ({ name, tax: (view.tax[uid2] ?? 0) * TAX_PER_CAST })), chips: damageColored(chipEntries(view.pc, view.cd, commanderDamageSeatsFor(members, view.cd, meta?.format))), summary: summarizeBoard(view.zones.battlefield) });
   }
   playersPanel.update(rows);
 }
@@ -2206,7 +2209,7 @@ mountBoardDrag({ board: () => $('battlefield'), flatten: planeFlatten, flatRect:
 
 // (Mulligan is in the hand's menu, the arrow next to the hand count: the bar has Draw, Untap all and Next turn only, Kevin 2026-11-20)
 // The action bar floats like the solo table's (src/floating-bar.js); it starts as a row in the bottom left corner, in the strip under the battlefield left of the hand (docked to a side it is a column of icons).
-floatingBars.push(mountFloatingBar({ bar: document.querySelector('.actions-panel'), grip: $('bar-grip'), store, key: 'overloaded.seatsConsole', defaultPlace: { dock: 'bottom', fx: 0, fy: 1 }, room: columnRoom, docking: toolDocks.dockingFor('bar') }));
+floatingBars.push(mountFloatingBar({ bar: document.querySelector('.actions-panel'), grip: $('bar-grip'), store, key: 'overloaded.seatsConsole', defaultPlace: { dock: 'bottom', fx: 0, fy: 1 }, byBody: true, room: columnRoom, docking: toolDocks.dockingFor('bar') }));
 // the life total is the number itself: click, right-click, Shift for 5, hold to set (src/life-control.js)
 mountLifeControl({ button: $('life'), say, onDelta: (delta) => { if (game) apply(() => adjustLife(game, delta), ''); }, onSet: (value) => { if (game) apply(() => adjustLife(game, value - game.life), `Life is ${value}.`); } });
 // (Kevin's friends, 2026-11-26: a mouse click on your library does not open it at a live table, where looking through it by accident is not fair; its menu's Search,
