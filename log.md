@@ -7,7 +7,9 @@
 
 ## What I set out to build
 
-Artifact 5 is the moonshot, due Sunday 13 December. I want to build Overloaded, a browser-based virtual Magic: The Gathering tabletop simulator where friends can build a deck, join a table and play together in real time. I have about 5 to 7 weeks, and I expect it to be the hardest thing I build, so I started planning before the artifact opened. Nothing is built yet. This section will be rewritten once the project is further along. The numbered entries below are left as they were.
+Artifact 5 is the moonshot, due Sunday 13 December, with the show and tell in class on Monday 7 December. I set out to build Overloaded, a browser-based virtual Magic: The Gathering tabletop where friends can bring a deck, join a table and play together in real time, with nothing to buy and nothing to install. I started planning before the artifact opened because I expected it to be the hardest thing I have built, and it has been.
+
+Where it stands now (rewritten on 29 November): Overloaded is live at overloaded-spell.vercel.app. You paste a decklist from Moxfield or Archidekt and it is matched against our own card list built from Scryfall, with the exact printing and foil you named. You can practise alone on the solo table, or make a table, share its code or link, and play with up to four people: each player's hand and library stay hidden from everyone else through the database rules, and the table can be laid out three ways (Grid, Sidebar, or one Shared table that everyone can reach across). Around that sit the things a real game needs: tapping, flipping and turning cards, counters and tokens, commander damage and tax, a stack window with arrows, a game history, pings, tags on exiled cards, turn steps and a turn clock, sounds, and a lobby with seats, colours and a bracket limit. What I left out on purpose is a rules engine: players run the game themselves, like paper. Still not done: phones and tablets, a deck builder of our own, and spectators. The numbered entries below are left as they were, so they show how I got here.
 
 ---
 
