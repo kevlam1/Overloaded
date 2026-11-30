@@ -89,7 +89,7 @@ import { friendlyMessage } from '../../../shared/friendly-error.mjs';
 import { askText, askTag } from '../../src/text-box.js';
 // "Add counter" (flying, stun, a typed name) on the live table: on once Kevin has pasted backend/database.rules.json with named counters (2026-11-29) and check-live-rules confirms it;
 // before that the database refuses a named counter, and a refused save can lose the whole battlefield write.
-const NAMED_COUNTERS_LIVE = false;
+const NAMED_COUNTERS_LIVE = true; // (Kevin pasted the rules 2026-11-29: check-live-rules 148 of 148)
 import { slugOf, counterLabel } from '../../../shared/counter-catalog.mjs';
 import { setNote, changeCounter, addCard, changeCommanderDamage, setFaceDown, makeGame, draw, moveCard, shuffleLibrary, mulligan, setTapped, turnOver, untapAll, beginTurn, adjustLife, boardCells, settleBoard, isLandCard, placeCard, placeStack, placeGroup, arrangeBoard, zoneCounts, reorderHand, createToken, createEmblem } from '../../../shared/zones.mjs';
 import { gameWrites, joinGame, readPublic, SERVER_TIME, taxToStore } from '../../../shared/game-sync.mjs';

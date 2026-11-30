@@ -34,7 +34,7 @@ This is how I am planning Overloaded. The open work comes first, then what I dro
 - [x] **Firebase key.** DONE 2026-11-20 (rotated, restricted to the real sites and two local addresses; log entry 251). Original note:  Restrict the public web key in Google Cloud Console (HTTP referrers, and only the Identity Toolkit and Token Service APIs), then close the GitHub alert. To rotate it instead: make a new key, restrict it, change it in Vercel and `.env`, redeploy, test, and delete the old one. The old key stays in git history.
 - [ ] **Logs page summaries.** `SUMMARIES` in `scripts/log-summaries.mjs` is empty, so every entry shows the first sentence of its "What I asked for". Write the one-sentence summaries in my own words.
 
-- [ ] **Paste the rules with named counters (log entry 326),** run `check-live-rules` (148 of 148), then set `NAMED_COUNTERS_LIVE` to true in `frontend/pages/table/table.js` so the live table has Add counter.
+- [x] **Paste the rules with named counters (log entry 326).** Pasted 2026-11-29, `check-live-rules` 148 of 148, Add counter on for the live table (log entry 327).
 
 ## Before real users (not needed for the Dec 7 demo)
 - [ ] **Scheduled cleanup of old tables.** An expired table that nobody reopens stays in the database, against "lobbies are deleted when inactive" (whoever opens an expired table already deletes it). The fix is a free scheduled job outside Firebase, because Cloud Functions need the paid plan; it needs `firebase-admin` and an admin key kept in Vercel. Show Kevin the host, cost, license and key storage first.

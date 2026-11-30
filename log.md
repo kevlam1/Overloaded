@@ -6808,6 +6808,19 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - One edit put backticks inside a double-quoted shell string, which emptied two test labels; I rewrote them with the editor.
 - Three menu tests took the first line of a graveyard menu as Move to; the tag line comes first now.
 
+## 327. Add counter on the live table (2026-11-29)
+
+**What I asked for**
+- I pasted the rules with named counters.
+
+**What changed**
+- `NAMED_COUNTERS_LIVE` in `frontend/pages/table/table.js` is on, so the multiplayer table has "Add counter" (the most used first, the search box, Custom...) like the solo table.
+- A new check in `check-seats-live`: Alice plays a card, gives it a Stun counter from Add counter, and Bob sees the counter on her card.
+
+**What I checked**
+- `check-live-rules` 148 of 148 against the published rules (147 before the paste, the named counter refused).
+- `check-seats-live` 54 of 54 with the new check, 0 new Firebase accounts. Its first run failed because Alice had no card on the battlefield at that point; the check now plays one from her hand first.
+
 ## Where AI misread me, or I had to correct course
 - (2026-11-24, entry 277) Claude told me the tool docks remembered their layout (entries 273 and 276) when the code stored "[object Object]"; the audit for the spec found it.
 - (2026-11-23, entry 273) I said "commit and push after every big change" and meant every big prompt; Claude pushed after each of three changes.

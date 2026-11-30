@@ -263,6 +263,18 @@ try {
       await alice.eval(`(() => { const f = document.querySelector('.text-box input'); if (!f) return; f.value = 'Exiled by Banisher Priest'; f.form.requestSubmit(); })()`); await sleep(400);
       const tagSeen = await waitFor(async () => (await bob.eval(`[...document.querySelectorAll('#opponent-list .opp-pile[data-zone="graveyard"] .stack-tag')].map((t) => t.textContent).join()`)) === 'Exiled by Banisher Priest' || null, 15000, 250).catch(() => null);
       record("Alice tags the top card of her graveyard, and Bob sees the tag on her graveyard", Boolean(tagSeen), await bob.eval(`document.querySelector('#opponent-list .opp-pile[data-zone="graveyard"]')?.outerHTML.slice(0, 200) ?? 'none'`));
+      // (Kevin pasted the named counters on 2026-11-29) Add counter on the live table: a Stun counter from the menu, and Bob sees it on her card
+      await alice.eval(`document.getElementById('viewer-close')?.click()`); await sleep(200);
+      if (!(await alice.eval("Boolean(document.querySelector('#battlefield > .card'))"))) { // (play one from her hand first)
+        await alice.eval(`(() => { const c = document.querySelector('#hand > .card'); const r = c.getBoundingClientRect(); c.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: r.x + 20, clientY: Math.min(r.y + 20, innerHeight - 20) })); })()`); await sleep(250);
+        await alice.eval(`[...document.querySelectorAll('.card-menu [role="menuitem"]')].find((x) => x.textContent.trim() === 'Play')?.click()`); await sleep(800);
+      }
+      const stunned = await alice.eval(`(() => { const c = document.querySelector('#battlefield > .card'); if (!c) return null; const r = c.getBoundingClientRect(); c.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: r.x + 10, clientY: r.y + 10 })); return c.dataset.uid; })()`); await sleep(250);
+      await alice.eval(`[...document.querySelectorAll('.card-menu [role="menuitem"]')].find((x) => x.textContent.trim().startsWith('Add counter'))?.click()`); await sleep(250);
+      await alice.eval(`[...document.querySelectorAll('.card-menu-sub [role="menuitem"]')].find((x) => x.textContent.trim() === 'Stun')?.click()`); await sleep(400);
+      const stunSeen = stunned && await waitFor(async () => (await bob.eval(`Boolean(document.querySelector('#opponent-list .card[data-uid="${stunned}"] .chip-stun'))`)) || null, 15000, 250).catch(() => null);
+      record('Alice puts a Stun counter on her card from Add counter, and Bob sees it', Boolean(stunSeen), JSON.stringify({ stunned, status: await alice.eval("document.getElementById('status')?.textContent ?? ''") }));
+      await alice.eval(`document.getElementById('pile-graveyard').click()`); await sleep(300); // (the window was open here before: the next lines close it)
       await alice.eval(`document.getElementById('viewer-close').click()`);
       await sleep(200);
       // the counters panel under her life: commander damage from each commander at the table (hers and Bob's), then her counters
