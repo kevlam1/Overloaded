@@ -6767,6 +6767,25 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 **Claude's mistakes this step**
 - My first count position hung below the pile and was cut off by the area's edge, and my first measurement of it ignored the auto margins that centre it.
 
+## 325. The live checks reuse their Firebase accounts (2026-11-29)
+
+**What I asked for**
+- Should I be worried about Firebase? Then: can't you just reuse the accounts?
+
+**What changed**
+- Firebase's limits page says "New account creation: 100 accounts/hour for each IP address" (it does not say whether anonymous accounts count, how long a block lasts or what error it gives). Each live check opened Chrome with an empty profile, so every run made new anonymous accounts and deleted them afterwards, and a day of runs reached the limit.
+- `openBrowser(..., { keep: 'name' })` in `scripts/lib/browser.mjs` keeps the Chrome profile in `scratch-profiles/<name>` (git-ignored) between runs, so Firebase finds the same account again; `clearSite(origin)` wipes the site's saved settings in it at the start of a run and keeps the sign-in. The lobby's test bots are reused the same way, because their sign-ins are kept in Alice's profile.
+- `check-seats-live` and `check-shared-live` use kept profiles, no longer delete their accounts, and print how many new accounts a run made; `--fresh` brings back new accounts deleted afterwards. The other live checks still make fresh accounts (several of them are about a new visitor).
+- The count check of entry 324 now measures the whole badge (its padding and border too). The count is centred on the pile, its stacked layers included; the top card itself is 4 px left of that middle.
+
+**What I checked**
+- After Firebase accepted sign-ins again (a background job tried every 10 minutes; refused at 01:17 UTC, working at 01:27 UTC): `check-shared-live` 17 of 17 twice, making 4 new accounts the first time and 0 the second; `check-seats-live` making 18 the first time and 0 every time after, and 52 of 52 once the count measurement was fixed.
+- **Not done:** the Firebase console's temporary increase of the account limit for the Dec 7 show and tell (only Kevin can), and whether many first-time visitors on campus Wi-Fi share one address.
+
+**Claude's mistakes this step**
+- I ran the live checks dozens of times in a day without counting the accounts they made, until Firebase refused new ones.
+- My count measurement left out the badge's padding and border, so a centred count read as 5 px off.
+
 ## Where AI misread me, or I had to correct course
 - (2026-11-24, entry 277) Claude told me the tool docks remembered their layout (entries 273 and 276) when the code stored "[object Object]"; the audit for the spec found it.
 - (2026-11-23, entry 273) I said "commit and push after every big change" and meant every big prompt; Claude pushed after each of three changes.

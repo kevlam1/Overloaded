@@ -6,6 +6,9 @@ import { LIVE_PORT } from './lib/live-port.mjs';
 import { createServer } from 'vite';
 import { openBrowser, closeAllBrowsers, waitFor, authOf, sleep, text, tableShown, setValue, click } from './lib/browser.mjs';
 import { emptyLibrary, addDeck, serializeLibrary, LIBRARY_KEY } from '../shared/deck-library.mjs';
+// The same test accounts every run (a kept browser profile per player), so a run makes no new Firebase accounts; --fresh makes new ones and deletes them afterwards, as before (2026-11-29)
+const KEEP = !process.argv.includes('--fresh');
+let newAccounts = 0;
 
 const DB = (process.env.FIREBASE_DATABASE_URL ?? '').replace(/\/$/, '');
 const API_KEY = process.env.FIREBASE_API_KEY ?? '';
@@ -43,8 +46,9 @@ try {
   await server.listen();
   for (const seats of [2, 3, 4]) {
     const sizeArg = process.argv.find((a) => a.startsWith('--size=')); // (--size=WxH for Alice's window)
-    const alice = await openBrowser(`seats-alice-${seats}`, sizeArg ? { width: Number(sizeArg.slice(7).split('x')[0]), height: Number(sizeArg.slice(7).split('x')[1]) } : { width: 1366, height: 768 });
-    const bob = await openBrowser(`seats-bob-${seats}`, { width: 1366, height: 768 });
+    const alice = await openBrowser(`seats-alice-${seats}`, Object.assign(sizeArg ? { width: Number(sizeArg.slice(7).split('x')[0]), height: Number(sizeArg.slice(7).split('x')[1]) } : { width: 1366, height: 768 }, KEEP ? { keep: `seats-alice-${seats}` } : {}));
+    const bob = await openBrowser(`seats-bob-${seats}`, { width: 1366, height: 768, keep: KEEP && `seats-bob-${seats}` });
+    for (const page of [alice, bob]) if (page.kept) await page.clearSite(`http://127.0.0.1:${PORT}`); // (a kept profile: its account is reused, its saved settings wiped)
     for (const page of [alice, bob]) { await page.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] }); await page.fakeImages('https://cards.scryfall.io/*'); }
     for (const [page, name, lib] of [[alice, 'Alice', library('Goblins', 'Krenko, Mob Boss')], [bob, 'Bob', library('Elves', 'Ezuri, Renegade Leader')]]) {
       await page.goto(PAGE);
@@ -146,8 +150,8 @@ try {
         const boxes = ['pile-library', 'pile-graveyard', 'pile-exile'].map((id) => document.getElementById(id)).filter(Boolean).concat([...document.querySelectorAll('#seat-me .cmd-slot .slot-cards')]).map((e) => e.getBoundingClientRect()).sort((p, q) => p.left - q.left);
         const gaps = boxes.slice(1).map((b, i) => Math.round(b.left - boxes[i].right));
         const pile = document.getElementById('pile-graveyard'); const r = pile.getBoundingClientRect(); const before = getComputedStyle(pile, '::before');
-        const countMiddle = r.left + parseFloat(before.left) + parseFloat(before.marginLeft) + parseFloat(before.width) / 2; // (centred with auto margins)
-        return { width: Math.round(boxes[0]?.width ?? 0), gaps, countOffMiddle: Math.round(countMiddle - (r.left + r.width / 2)), countBottom: before.bottom, countTop: before.top };
+        const outer = ['width', 'paddingLeft', 'paddingRight', 'borderLeftWidth', 'borderRightWidth'].reduce((n, k) => n + parseFloat(before[k]), 0); const countMiddle = r.left + parseFloat(before.left) + parseFloat(before.marginLeft) + outer / 2; // (the whole badge, padding and border included, centred with auto margins)
+        const face = pile.querySelector('.stack-face')?.getBoundingClientRect(); return { width: Math.round(boxes[0]?.width ?? 0), gaps, countOffMiddle: Math.round(countMiddle - (r.left + r.width / 2)), countBottom: before.bottom, countTop: before.top };
       })()`);
       record(`${seats} seats: her piles are close together (gaps of at most a tenth of a pile) and each count sits at the bottom middle of its pile`, zones.gaps.length >= 3 && zones.gaps.every((g) => g <= Math.max(4, zones.width / 10)) && Math.abs(zones.countOffMiddle) <= 2, JSON.stringify(zones));
     }
@@ -312,7 +316,8 @@ try {
       await alice.goto(await alice.eval('location.href')); await waitFor(async () => (await alice.eval("document.querySelectorAll('#hand > .card').length")) > 0 || null, 20000, 250); await sleep(600);
     }
     record(`${seats} seats: no page errors`, ![alice, bob].some((b) => b.logs.some((l) => /^exception:/.test(l))), [alice, bob].flatMap((b) => b.logs).filter((l) => /^exception:/.test(l)).join(' | ').slice(0, 300));
-    accounts.push(...(await accountsOf(alice)), ...(await accountsOf(bob)));
+    newAccounts += [alice, bob].reduce((n, page) => n + page.events.filter((e) => e.method === 'Network.requestWillBeSent' && /accounts:signUp/.test(e.params?.request?.url ?? '')).length, 0); // (every new anonymous account, the bots' included)
+    if (!KEEP) accounts.push(...(await accountsOf(alice)), ...(await accountsOf(bob))); // (kept accounts are reused next time, not deleted)
     await closeAllBrowsers();
   }
 } catch (error) {
@@ -328,4 +333,5 @@ try {
 const failed = results.filter((r) => !r.pass);
 console.log(`\n${results.length - failed.length} of ${results.length} checks passed.`);
 if (failed.length) { console.log('FAILED:', failed.map((r) => r.name).join('; ')); exitCode = 1; }
+console.log(`New Firebase accounts made this run: ${newAccounts}${KEEP ? ' (kept profiles: 0 once they exist)' : ' (--fresh)'}`);
 process.exit(exitCode);

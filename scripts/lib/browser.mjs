@@ -2,7 +2,7 @@
 // check-lobby-ui.mjs, measure-lobby-load.mjs). Each browser gets its own profile folder in the temp directory,
 // named cdp-<label>-..., removed by closeAllBrowsers(). Desktop only for now.
 import { spawn } from 'node:child_process';
-import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -29,15 +29,16 @@ const CONFIRM_MARK = '__overloaded_confirm__:';
 const CONFIRM_ANSWERER = "new MutationObserver(() => { const box = document.querySelector('.confirm-box:not([data-answered])'); if (!box) return; box.dataset.answered = '1'; "
   + "const text = [box.querySelector('.confirm-title')?.textContent, box.querySelector('.confirm-message')?.textContent].filter(Boolean).join(' '); "
   + "console.log('" + CONFIRM_MARK + "' + text); setTimeout(() => box.querySelector('.confirm-yes')?.click(), 0); }).observe(document, { childList: true, subtree: true });";
-export async function openBrowser(label, { width = 1280, height = 800, acceptConfirms = true, help = false, tips = false } = {}) { // help: let the first-time help window of a table view show (only the check of that window wants it; it covers the page)
+export async function openBrowser(label, { width = 1280, height = 800, acceptConfirms = true, help = false, tips = false, keep = null } = {}) { // keep: a name; the profile is kept between runs in scratch-profiles/<name> (git-ignored), so Firebase finds the same anonymous account again instead of making a new one (Kevin, 2026-11-29: Firebase allows about 100 new accounts an hour from one address, and a day of live checks reached it) // help: let the first-time help window of a table view show (only the check of that window wants it; it covers the page)
   if (!chromePath) throw new Error('Chrome was not found.');
-  const profile = mkdtempSync(join(tmpdir(), `cdp-${label}-`));
+  const profile = keep ? join(import.meta.dirname, '..', '..', 'scratch-profiles', String(keep).replace(/[^a-z0-9-]/gi, '')) : mkdtempSync(join(tmpdir(), `cdp-${label}-`));
+  if (keep) mkdirSync(profile, { recursive: true });
   const port = 9300 + Math.floor(Math.random() * 600);
   const child = spawn(chromePath, [
     '--headless=new', `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`,
     '--no-first-run', '--no-default-browser-check', '--disable-extensions', '--mute-audio', '--disable-audio-output', 'about:blank', // (--mute-audio: the checks play the real tap and draw sounds otherwise, out loud)
   ], { stdio: 'ignore', windowsHide: true });
-  const browser = { label, profile, child, logs: [], dialogs: [], events: [], listeners: [] };
+  const browser = { label, profile, kept: Boolean(keep), child, logs: [], dialogs: [], events: [], listeners: [] };
   browsers.push(browser);
   for (let i = 0; i < 80; i++) { try { if ((await fetch(`http://127.0.0.1:${port}/json/version`)).ok) break; } catch {} await sleep(250); }
   const target = await (await fetch(`http://127.0.0.1:${port}/json/new?about:blank`, { method: 'PUT' })).json();
@@ -97,6 +98,8 @@ export async function openBrowser(label, { width = 1280, height = 800, acceptCon
     return out.result.value;
   };
   browser.goto = async (url) => { await send('Page.navigate', { url }); await sleep(1200); };
+  // A kept profile still holds the site's saved settings from the last run (decks, the last table, docks): this wipes them, and keeps the sign-in (Firebase keeps it in IndexedDB).
+  browser.clearSite = (origin) => send('Storage.clearDataForOrigin', { origin, storageTypes: 'local_storage,session_storage,cache_storage,service_workers' });
   browser.reload = async () => { await send('Page.reload'); await sleep(1200); };
   browser.screenshot = async (file, options = {}) => { const { data } = await send('Page.captureScreenshot', { format: 'png', ...options }); writeFileSync(file, Buffer.from(data, 'base64')); }; // options: for example { clip: { x, y, width, height, scale } } for a zoomed part
   browser.close = () => { try { ws.close(); } catch {} try { child.kill(); } catch {} };
@@ -107,7 +110,7 @@ export async function openBrowser(label, { width = 1280, height = 800, acceptCon
 export async function closeAllBrowsers() {
   for (const browser of browsers) browser.close();
   await sleep(1500);
-  for (const browser of browsers) { try { rmSync(browser.profile, { recursive: true, force: true }); } catch {} }
+  for (const browser of browsers) { if (browser.kept) continue; try { rmSync(browser.profile, { recursive: true, force: true }); } catch {} } // (a kept profile stays for the next run)
 }
 
 // Polls until `predicate` returns something truthy (returned) or the time runs out (null).

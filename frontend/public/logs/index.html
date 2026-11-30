@@ -13,8 +13,8 @@
 <header class="top">
   <div class="wrap">
     <p class="crumb"><a href="/">Overloaded</a> / build log</p>
-    <h1>Build log <span class="version">Version 0.324</span></h1>
-    <p class="lede">324 entries, Oct 25 to Nov 29, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
+    <h1>Build log <span class="version">Version 0.325</span></h1>
+    <p class="lede">325 entries, Oct 25 to Nov 29, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
   </div>
 </header>
 
@@ -25,7 +25,7 @@
 <a class="week-link" href="#week-0" data-target="week-0"><span class="wl-name">Week 0</span><span class="wl-range">Nov 2 to Nov 8</span><span class="wl-count">26</span></a>
 <a class="week-link" href="#week-1" data-target="week-1"><span class="wl-name">Week 1</span><span class="wl-range">Nov 9 to Nov 15</span><span class="wl-count">103</span></a>
 <a class="week-link" href="#week-2" data-target="week-2"><span class="wl-name">Week 2</span><span class="wl-range">Nov 16 to Nov 22</span><span class="wl-count">56</span></a>
-<a class="week-link" href="#week-3" data-target="week-3"><span class="wl-name">Week 3</span><span class="wl-range">Nov 23 to Nov 29</span><span class="wl-count">55</span></a>
+<a class="week-link" href="#week-3" data-target="week-3"><span class="wl-name">Week 3</span><span class="wl-range">Nov 23 to Nov 29</span><span class="wl-count">56</span></a>
 <a class="week-link" href="#reflection" data-target="reflection"><span class="wl-name">Reflection</span><span class="wl-range">misreads and decisions</span></a>
 <a class="week-link" href="#feedback" data-target="feedback"><span class="wl-name">Feedback</span><span class="wl-range">75 things friends asked for</span></a>
 <a class="week-link" href="#todo" data-target="todo"><span class="wl-name">To-do list</span><span class="wl-range">32 open, 74 done</span></a>
@@ -4572,7 +4572,7 @@
 </div>
 </section>
 <section class="week collapsed" id="week-3" aria-labelledby="week-3-title">
-<h2 class="week-head" id="week-3-title"><button type="button" aria-expanded="false" aria-controls="week-3-days"><span class="wname">Week 3</span><span class="range">Nov 23 to Nov 29</span><span class="week-count">55 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
+<h2 class="week-head" id="week-3-title"><button type="button" aria-expanded="false" aria-controls="week-3-days"><span class="wname">Week 3</span><span class="range">Nov 23 to Nov 29</span><span class="week-count">56 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
 <div class="days" id="week-3-days">
 <div class="day">
 <h3 class="day-title">Monday 23 November <span class="day-count">6</span></h3>
@@ -5432,7 +5432,7 @@
 </div>
 </div>
 <div class="day">
-<h3 class="day-title">Sunday 29 November <span class="day-count">4</span></h3>
+<h3 class="day-title">Sunday 29 November <span class="day-count">5</span></h3>
 <div class="entries">
 <article class="entry" id="entry-321" data-n="321">
   <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-321-body">
@@ -5500,6 +5500,23 @@
 <ul><li><code>check-seats-live --grid4</code>: the gaps (3 px with four players) and the counts centred in a run with the count below the edge; screenshot looked at, where the counts were cut off, which is why they moved inside.</li><li><code>check-table-layout</code> 165 of 165, with a screenshot of a four-player table: every count at the bottom middle of its pile.</li><li><strong>Not checked:</strong> the last live run with the count inside the edge. Firebase refused new anonymous sign-ins (&quot;Can't reach the server&quot;, HTTP 400) after many live runs today, so every live check stopped at the lobby. This answers the open question in <code>CLAUDE.md</code> about a per-address limit on anonymous accounts: there is one, and a day of live checks reaches it.</li></ul>
 <p class="sub"><strong>Claude's mistakes this step</strong></p>
 <ul><li>My first count position hung below the pile and was cut off by the area's edge, and my first measurement of it ignored the auto margins that centre it.</li></ul>
+  </div></div></div>
+</article>
+<article class="entry" id="entry-325" data-n="325">
+  <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-325-body">
+    <span class="num">325</span>
+    <span class="head-text"><span class="title">The live checks reuse their Firebase accounts</span><span class="sum">Should I be worried about Firebase?</span></span>
+    <span class="caret" aria-hidden="true"></span>
+  </button></h4>
+  <div class="body" id="entry-325-body"><div class="body-in"><div class="body-pad">
+<p class="sub"><strong>What I asked for</strong></p>
+<ul><li>Should I be worried about Firebase? Then: can't you just reuse the accounts?</li></ul>
+<p class="sub"><strong>What changed</strong></p>
+<ul><li>Firebase's limits page says &quot;New account creation: 100 accounts/hour for each IP address&quot; (it does not say whether anonymous accounts count, how long a block lasts or what error it gives). Each live check opened Chrome with an empty profile, so every run made new anonymous accounts and deleted them afterwards, and a day of runs reached the limit.</li><li><code>openBrowser(..., { keep: 'name' })</code> in <code>scripts/lib/browser.mjs</code> keeps the Chrome profile in <code>scratch-profiles/&lt;name&gt;</code> (git-ignored) between runs, so Firebase finds the same account again; <code>clearSite(origin)</code> wipes the site's saved settings in it at the start of a run and keeps the sign-in. The lobby's test bots are reused the same way, because their sign-ins are kept in Alice's profile.</li><li><code>check-seats-live</code> and <code>check-shared-live</code> use kept profiles, no longer delete their accounts, and print how many new accounts a run made; <code>--fresh</code> brings back new accounts deleted afterwards. The other live checks still make fresh accounts (several of them are about a new visitor).</li><li>The count check of entry 324 now measures the whole badge (its padding and border too). The count is centred on the pile, its stacked layers included; the top card itself is 4 px left of that middle.</li></ul>
+<p class="sub"><strong>What I checked</strong></p>
+<ul><li>After Firebase accepted sign-ins again (a background job tried every 10 minutes; refused at 01:17 UTC, working at 01:27 UTC): <code>check-shared-live</code> 17 of 17 twice, making 4 new accounts the first time and 0 the second; <code>check-seats-live</code> making 18 the first time and 0 every time after, and 52 of 52 once the count measurement was fixed.</li><li><strong>Not done:</strong> the Firebase console's temporary increase of the account limit for the Dec 7 show and tell (only Kevin can), and whether many first-time visitors on campus Wi-Fi share one address.</li></ul>
+<p class="sub"><strong>Claude's mistakes this step</strong></p>
+<ul><li>I ran the live checks dozens of times in a day without counting the accounts they made, until Firebase refused new ones.</li><li>My count measurement left out the badge's padding and border, so a centred count read as 5 px off.</li></ul>
   </div></div></div>
 </article>
 </div>

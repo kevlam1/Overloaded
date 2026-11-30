@@ -6,6 +6,9 @@ import { LIVE_PORT } from './lib/live-port.mjs';
 import { createServer } from 'vite';
 import { openBrowser, closeAllBrowsers, waitFor, authOf, sleep, text, tableShown, click } from './lib/browser.mjs';
 import { emptyLibrary, addDeck, serializeLibrary, LIBRARY_KEY } from '../shared/deck-library.mjs';
+// The same test accounts every run (a kept browser profile per player), so a run makes no new Firebase accounts; --fresh makes new ones and deletes them afterwards, as before (2026-11-29)
+const KEEP = !process.argv.includes('--fresh');
+let newAccounts = 0;
 
 const DB = (process.env.FIREBASE_DATABASE_URL ?? '').replace(/\/$/, '');
 const API_KEY = process.env.FIREBASE_API_KEY ?? '';
@@ -29,8 +32,9 @@ const made = []; const accounts = [];
 try {
   server = await createServer({ configFile: 'vite.config.js', logLevel: 'error', server: { port: PORT, strictPort: true, host: '127.0.0.1' } });
   await server.listen();
-  const alice = await openBrowser('shared-alice', { width: 1366, height: 768 });
-  const bob = await openBrowser('shared-bob', { width: 1366, height: 768 });
+  const alice = await openBrowser('shared-alice', { width: 1366, height: 768, keep: KEEP && 'shared-alice' });
+  const bob = await openBrowser('shared-bob', { width: 1366, height: 768, keep: KEEP && 'shared-bob' });
+  for (const page of [alice, bob]) if (page.kept) await page.clearSite(`http://127.0.0.1:${PORT}`); // (a kept profile: its account is reused, its saved settings wiped)
   for (const page of [alice, bob]) { await page.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] }); await page.fakeImages('https://cards.scryfall.io/*'); }
   for (const [page, name, lib] of [[alice, 'Alice', library('Goblins', 'Krenko, Mob Boss')], [bob, 'Bob', library('Elves', 'Ezuri, Renegade Leader')]]) {
     await page.goto(PAGE);
@@ -162,7 +166,8 @@ try {
   const sizes = await bob.eval("[...document.querySelectorAll('#battlefield .card .face img')].map((i) => (i.getAttribute('src') ?? '').split('/')[3] + ':' + (i.closest('.card').parentElement.className))");
   record('every card on the shared table asks for the large picture (sharp when zoomed in)', sizes.length > 0 && sizes.every((size) => size.startsWith('large')), JSON.stringify(sizes));
   record('no page errors', ![alice, bob].some((b) => b.logs.some((l) => /^exception:/.test(l))), [alice, bob].flatMap((b) => b.logs).filter((l) => /^exception:/.test(l)).join(' | ').slice(0, 300));
-  accounts.push(...(await accountsOf(alice)), ...(await accountsOf(bob)));
+  newAccounts += [alice, bob].reduce((n, page) => n + page.events.filter((e) => e.method === 'Network.requestWillBeSent' && /accounts:signUp/.test(e.params?.request?.url ?? '')).length, 0); // (every new anonymous account, the bots' included)
+  if (!KEEP) accounts.push(...(await accountsOf(alice)), ...(await accountsOf(bob))); // (kept accounts are reused next time, not deleted)
   await closeAllBrowsers();
 } catch (error) {
   record('the check script itself ran without an error', false, error.message); exitCode = 1;
@@ -175,4 +180,5 @@ try {
 const failed = results.filter((r) => !r.pass);
 console.log(`\n${results.length - failed.length} of ${results.length} checks passed.`);
 if (failed.length) { console.log('FAILED:', failed.map((r) => r.name).join('; ')); exitCode = 1; }
+console.log(`New Firebase accounts made this run: ${newAccounts}${KEEP ? ' (kept profiles: 0 once they exist)' : ' (--fresh)'}`);
 process.exit(exitCode);
