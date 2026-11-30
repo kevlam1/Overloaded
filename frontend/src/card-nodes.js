@@ -157,7 +157,9 @@ function showFace(button, card) {
   const still = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (!before || still || typeof picture.animate !== 'function') { picture.src = next; return; }
   // the whole face turns, and the card's own box is hidden meanwhile (2026-11-28: it stayed behind the turning picture as a blank card)
-  const turning = picture.closest('.face') ?? picture;
+  // the WHOLE card turns, its box, picture and marks together, like the card on the home page (Kevin, 2026-11-29: the card's box and its marks stood still behind the turning picture); in the hand the
+  // card's place is its transform, moved every frame, so there only the face turns
+  const turning = button.closest('#hand, .hand-lift-layer') ? (picture.closest('.face') ?? picture) : button;
   button.classList.add('flipping');
   // the other face is loaded while the card turns edge on, so it never shows as an empty grey card while it loads (2026-11-28; at most a short wait)
   const loading = typeof Image === 'function' ? Object.assign(new Image(), { referrerPolicy: 'no-referrer', src: next }) : null;

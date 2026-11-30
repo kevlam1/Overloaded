@@ -6730,6 +6730,25 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - In entry 320 I said I could not reproduce it and asked for a screenshot, and when it was still covered I had not looked for the cause in my own earlier picture of the wide control bar; the shape in Kevin's screenshot was its corner.
 - My first version of the new check reloaded the page in the middle of the two-player part and broke a later step; it now runs at the end of that part.
 
+## 323. "Hand" whole in a four-player area, and the whole card turning when it flips (2026-11-29)
+
+**What I asked for**
+- "Hand" is fine, it just gets cut in a four-player Grid view.
+- The grey section behind a card when it flips is still there; make it like the card on the home page, where the flip is clean.
+
+**What changed**
+- **The bar under the hand** is kept inside the player's whole area, not only the box of the hand (`updateBar` in `frontend/src/hand-view.js`). In a four-player Grid view the box of the hand is 230 px wide and the bar about 290 px, so the bar was centred on the box and hung out on both sides; its left end was in the next player's area, under their empty commander slot.
+- **A flip turns the whole card**, its box, picture, sickness badge and power and toughness together, like the card on the home page (`showFace` in `frontend/src/card-nodes.js`). Only the face turned before, so the card's box and its marks stood still behind it. A card in the hand still turns only its face, because its place there is its transform, moved every frame.
+
+**What I checked**
+- A new check in `check-seats-live` for every Grid layout: with the hand raised, the start of "Hand: N" is inside her area and nothing hides it. It failed with four players before the change (the label started at 491 px, the area at 542, under another player's commander slot) and passes after it (553); screenshot looked at. The check is 50 of 50 with two, three and four players, and 44 of 44 with `--grid4`.
+- A Llanowar Elves caught at five moments of a flip with real pictures: the card, its SICK badge and 1 / 1 turn as one, with nothing standing behind it.
+- `check-solo-ui` 470, `npm run test:quick` 97 suites.
+
+**Claude's mistakes this step**
+- I took the grey section for a picture that had not loaded yet (entry 319) and later for the card's box alone (entry 316); it was the card's box and its marks standing still while only the face turned.
+- My first change for the bar was clamped to the box of the hand, which in a four-player area is narrower than the bar itself.
+
 ## Where AI misread me, or I had to correct course
 - (2026-11-24, entry 277) Claude told me the tool docks remembered their layout (entries 273 and 276) when the code stored "[object Object]"; the audit for the spec found it.
 - (2026-11-23, entry 273) I said "commit and push after every big change" and meant every big prompt; Claude pushed after each of three changes.

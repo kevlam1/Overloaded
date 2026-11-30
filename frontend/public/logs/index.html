@@ -13,8 +13,8 @@
 <header class="top">
   <div class="wrap">
     <p class="crumb"><a href="/">Overloaded</a> / build log</p>
-    <h1>Build log <span class="version">Version 0.322</span></h1>
-    <p class="lede">322 entries, Oct 25 to Nov 29, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
+    <h1>Build log <span class="version">Version 0.323</span></h1>
+    <p class="lede">323 entries, Oct 25 to Nov 29, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
   </div>
 </header>
 
@@ -25,7 +25,7 @@
 <a class="week-link" href="#week-0" data-target="week-0"><span class="wl-name">Week 0</span><span class="wl-range">Nov 2 to Nov 8</span><span class="wl-count">26</span></a>
 <a class="week-link" href="#week-1" data-target="week-1"><span class="wl-name">Week 1</span><span class="wl-range">Nov 9 to Nov 15</span><span class="wl-count">103</span></a>
 <a class="week-link" href="#week-2" data-target="week-2"><span class="wl-name">Week 2</span><span class="wl-range">Nov 16 to Nov 22</span><span class="wl-count">56</span></a>
-<a class="week-link" href="#week-3" data-target="week-3"><span class="wl-name">Week 3</span><span class="wl-range">Nov 23 to Nov 29</span><span class="wl-count">53</span></a>
+<a class="week-link" href="#week-3" data-target="week-3"><span class="wl-name">Week 3</span><span class="wl-range">Nov 23 to Nov 29</span><span class="wl-count">54</span></a>
 <a class="week-link" href="#reflection" data-target="reflection"><span class="wl-name">Reflection</span><span class="wl-range">misreads and decisions</span></a>
 <a class="week-link" href="#feedback" data-target="feedback"><span class="wl-name">Feedback</span><span class="wl-range">75 things friends asked for</span></a>
 <a class="week-link" href="#todo" data-target="todo"><span class="wl-name">To-do list</span><span class="wl-range">32 open, 74 done</span></a>
@@ -4572,7 +4572,7 @@
 </div>
 </section>
 <section class="week collapsed" id="week-3" aria-labelledby="week-3-title">
-<h2 class="week-head" id="week-3-title"><button type="button" aria-expanded="false" aria-controls="week-3-days"><span class="wname">Week 3</span><span class="range">Nov 23 to Nov 29</span><span class="week-count">53 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
+<h2 class="week-head" id="week-3-title"><button type="button" aria-expanded="false" aria-controls="week-3-days"><span class="wname">Week 3</span><span class="range">Nov 23 to Nov 29</span><span class="week-count">54 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
 <div class="days" id="week-3-days">
 <div class="day">
 <h3 class="day-title">Monday 23 November <span class="day-count">6</span></h3>
@@ -5432,7 +5432,7 @@
 </div>
 </div>
 <div class="day">
-<h3 class="day-title">Sunday 29 November <span class="day-count">2</span></h3>
+<h3 class="day-title">Sunday 29 November <span class="day-count">3</span></h3>
 <div class="entries">
 <article class="entry" id="entry-321" data-n="321">
   <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-321-body">
@@ -5466,6 +5466,23 @@
 <ul><li>The solo table with 85 cards and the control bar made 150 px wide in the bottom left corner: without the change the point at the start of the label was the control bar; with it, the label moved from 121 to 175 px and nothing covers it (screenshot looked at).</li><li>A new check in <code>check-seats-live</code> (48 of 48): the control bar floating in the bottom left corner and a big hand on the table page, the start of &quot;Hand: N&quot; not covered. It also passes without the change: on the table page the label sits further right, so it guards against the problem coming back rather than showing it.</li><li><code>check-solo-ui</code> 470, <code>npm run test:quick</code> 97 suites.</li></ul>
 <p class="sub"><strong>Claude's mistakes this step</strong></p>
 <ul><li>In entry 320 I said I could not reproduce it and asked for a screenshot, and when it was still covered I had not looked for the cause in my own earlier picture of the wide control bar; the shape in Kevin's screenshot was its corner.</li><li>My first version of the new check reloaded the page in the middle of the two-player part and broke a later step; it now runs at the end of that part.</li></ul>
+  </div></div></div>
+</article>
+<article class="entry" id="entry-323" data-n="323">
+  <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-323-body">
+    <span class="num">323</span>
+    <span class="head-text"><span class="title">&quot;Hand&quot; whole in a four-player area, and the whole card turning when it flips</span><span class="sum">&quot;Hand&quot; is fine, it just gets cut in a four-player Grid view.</span></span>
+    <span class="caret" aria-hidden="true"></span>
+  </button></h4>
+  <div class="body" id="entry-323-body"><div class="body-in"><div class="body-pad">
+<p class="sub"><strong>What I asked for</strong></p>
+<ul><li>&quot;Hand&quot; is fine, it just gets cut in a four-player Grid view.</li><li>The grey section behind a card when it flips is still there; make it like the card on the home page, where the flip is clean.</li></ul>
+<p class="sub"><strong>What changed</strong></p>
+<ul><li><strong>The bar under the hand</strong> is kept inside the player's whole area, not only the box of the hand (<code>updateBar</code> in <code>frontend/src/hand-view.js</code>). In a four-player Grid view the box of the hand is 230 px wide and the bar about 290 px, so the bar was centred on the box and hung out on both sides; its left end was in the next player's area, under their empty commander slot.</li><li><strong>A flip turns the whole card</strong>, its box, picture, sickness badge and power and toughness together, like the card on the home page (<code>showFace</code> in <code>frontend/src/card-nodes.js</code>). Only the face turned before, so the card's box and its marks stood still behind it. A card in the hand still turns only its face, because its place there is its transform, moved every frame.</li></ul>
+<p class="sub"><strong>What I checked</strong></p>
+<ul><li>A new check in <code>check-seats-live</code> for every Grid layout: with the hand raised, the start of &quot;Hand: N&quot; is inside her area and nothing hides it. It failed with four players before the change (the label started at 491 px, the area at 542, under another player's commander slot) and passes after it (553); screenshot looked at. The check is 50 of 50 with two, three and four players, and 44 of 44 with <code>--grid4</code>.</li><li>A Llanowar Elves caught at five moments of a flip with real pictures: the card, its SICK badge and 1 / 1 turn as one, with nothing standing behind it.</li><li><code>check-solo-ui</code> 470, <code>npm run test:quick</code> 97 suites.</li></ul>
+<p class="sub"><strong>Claude's mistakes this step</strong></p>
+<ul><li>I took the grey section for a picture that had not loaded yet (entry 319) and later for the card's box alone (entry 316); it was the card's box and its marks standing still while only the face turned.</li><li>My first change for the bar was clamped to the box of the hand, which in a four-player area is narrower than the bar itself.</li></ul>
   </div></div></div>
 </article>
 </div>
