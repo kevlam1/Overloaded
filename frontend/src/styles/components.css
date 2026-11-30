@@ -64,3 +64,9 @@ body .seat:not(.empty-seat)::before, body .seat[data-ready="1"]::before { backgr
 /* (2026-11-29) in a list with icons (the counters), a line without one starts where the words of the others start (the padding above had undone the older indent) */
 .card-menu-fly[data-icons] .card-menu-item.card-menu-subitem:not(:has(.mana-icon)) { padding-left: calc(10px + 1.6em); }
 .card-menu-fly .card-menu-item.card-menu-subitem { gap: 0; } /* (no key hints in a list: the icon's own margin is the space before the words) */
+/* (Kevin, 2026-11-29) the counter list: narrower, a long name cut with "...", small headings over its groups */
+.card-menu-fly[data-icons] { width: 12.5rem; min-width: 0; }
+.card-menu-fly[data-icons] .card-menu-item.card-menu-subitem { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; display: block; line-height: 30px; }
+.card-menu-fly[data-icons] .card-menu-item .mana-icon { vertical-align: -0.2em; }
+.card-menu-heading { padding: 8px 10px 3px; color: var(--muted); font-size: var(--text-xs); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
+.card-menu-heading[hidden] { display: none; }

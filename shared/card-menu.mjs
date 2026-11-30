@@ -3,7 +3,7 @@
 // action with their own apply() so a refused move leaves the game as it was.
 import { removeEmblem, isEmblem, emblemCount, moveCard, setTapped, setFaceDown, changeCounter, turnOver, rotateCard, copyAsToken, faceName, setNoUntap, setSick, markSickByFace, heldTapped, setNote } from './zones.mjs';
 import { canPing } from './ping.mjs';
-import { counterMenuItems, counterLabel } from './counter-catalog.mjs';
+import { counterMenuItems, counterLabel, COUNTER_GROUPS } from './counter-catalog.mjs';
 
 export const ZONE_NAMES = { library: 'your library', hand: 'your hand', battlefield: 'the battlefield', graveyard: 'your graveyard', exile: 'exile', command: 'the command zone', sideboard: 'your sideboard' };
 export const MOVE_TARGETS = [['hand', 'Hand'], ['battlefield', 'Battlefield'], ['graveyard', 'Graveyard'], ['exile', 'Exile'], ['command', 'Command zone'], ['sideboard', 'Sideboard']];
@@ -55,7 +55,7 @@ export function menuItems(card, zone, { live = false, peek = false, details = fa
     items.push({ id: 'sick', label: sickLabel(card) });
     items.push({ id: 'counter', label: '+1/+1 counter' });
     items.push({ id: 'counter', label: '+1/+1 counters X...', ask: { ...COUNTER_ASK } });
-    if (counters) items.push({ id: 'counters', label: 'Add counter', searchable: true, items: counterMenuItems() }); // (Kevin, 2026-11-15: flying, trample, lore, stun and the rest; the solo table passes counters: the live table's rules know only the fixed kinds)
+    if (counters) items.push({ id: 'counters', label: 'Add counter', searchable: true, groups: COUNTER_GROUPS, items: counterMenuItems() }); // (Kevin, 2026-11-15: flying, trample, lore, stun and the rest; the solo table passes counters: the live table's rules know only the fixed kinds)
     items.push({ id: 'copy', label: 'Create copy' });
   }
   if (zone === 'hand') { // (Kevin, 2026-11-15) the common moves are lines of their own, the rest stay under Move to; a two-sided card can show its other face (only a look: the page keeps it, nothing is stored; the solo table passes peek)

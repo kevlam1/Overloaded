@@ -13,8 +13,8 @@
 <header class="top">
   <div class="wrap">
     <p class="crumb"><a href="/">Overloaded</a> / build log</p>
-    <h1>Build log <span class="version">Version 0.327</span></h1>
-    <p class="lede">327 entries, Oct 25 to Nov 29, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
+    <h1>Build log <span class="version">Version 0.328</span></h1>
+    <p class="lede">328 entries, Oct 25 to Nov 29, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
   </div>
 </header>
 
@@ -25,7 +25,7 @@
 <a class="week-link" href="#week-0" data-target="week-0"><span class="wl-name">Week 0</span><span class="wl-range">Nov 2 to Nov 8</span><span class="wl-count">26</span></a>
 <a class="week-link" href="#week-1" data-target="week-1"><span class="wl-name">Week 1</span><span class="wl-range">Nov 9 to Nov 15</span><span class="wl-count">103</span></a>
 <a class="week-link" href="#week-2" data-target="week-2"><span class="wl-name">Week 2</span><span class="wl-range">Nov 16 to Nov 22</span><span class="wl-count">56</span></a>
-<a class="week-link" href="#week-3" data-target="week-3"><span class="wl-name">Week 3</span><span class="wl-range">Nov 23 to Nov 29</span><span class="wl-count">58</span></a>
+<a class="week-link" href="#week-3" data-target="week-3"><span class="wl-name">Week 3</span><span class="wl-range">Nov 23 to Nov 29</span><span class="wl-count">59</span></a>
 <a class="week-link" href="#reflection" data-target="reflection"><span class="wl-name">Reflection</span><span class="wl-range">misreads and decisions</span></a>
 <a class="week-link" href="#feedback" data-target="feedback"><span class="wl-name">Feedback</span><span class="wl-range">75 things friends asked for</span></a>
 <a class="week-link" href="#todo" data-target="todo"><span class="wl-name">To-do list</span><span class="wl-range">32 open, 75 done</span></a>
@@ -4572,7 +4572,7 @@
 </div>
 </section>
 <section class="week collapsed" id="week-3" aria-labelledby="week-3-title">
-<h2 class="week-head" id="week-3-title"><button type="button" aria-expanded="false" aria-controls="week-3-days"><span class="wname">Week 3</span><span class="range">Nov 23 to Nov 29</span><span class="week-count">58 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
+<h2 class="week-head" id="week-3-title"><button type="button" aria-expanded="false" aria-controls="week-3-days"><span class="wname">Week 3</span><span class="range">Nov 23 to Nov 29</span><span class="week-count">59 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
 <div class="days" id="week-3-days">
 <div class="day">
 <h3 class="day-title">Monday 23 November <span class="day-count">6</span></h3>
@@ -5432,7 +5432,7 @@
 </div>
 </div>
 <div class="day">
-<h3 class="day-title">Sunday 29 November <span class="day-count">7</span></h3>
+<h3 class="day-title">Sunday 29 November <span class="day-count">8</span></h3>
 <div class="entries">
 <article class="entry" id="entry-321" data-n="321">
   <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-321-body">
@@ -5549,6 +5549,23 @@
 <ul><li><code>NAMED_COUNTERS_LIVE</code> in <code>frontend/pages/table/table.js</code> is on, so the multiplayer table has &quot;Add counter&quot; (the most used first, the search box, Custom...) like the solo table.</li><li>A new check in <code>check-seats-live</code>: Alice plays a card, gives it a Stun counter from Add counter, and Bob sees the counter on her card.</li></ul>
 <p class="sub"><strong>What I checked</strong></p>
 <ul><li><code>check-live-rules</code> 148 of 148 against the published rules (147 before the paste, the named counter refused).</li><li><code>check-seats-live</code> 54 of 54 with the new check, 0 new Firebase accounts. Its first run failed because Alice had no card on the battlefield at that point; the check now plays one from her hand first.</li></ul>
+  </div></div></div>
+</article>
+<article class="entry" id="entry-328" data-n="328">
+  <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-328-body">
+    <span class="num">328</span>
+    <span class="head-text"><span class="title">The counter list scrolls, bigger counters, face-down cards hide their marks, and more icons</span><span class="sum">Scrolling the Add counter menu does not work; put First strike and Double strike in the most used; the menu is too wide, make it more intuitive.</span></span>
+    <span class="caret" aria-hidden="true"></span>
+  </button></h4>
+  <div class="body" id="entry-328-body"><div class="body-in"><div class="body-pad">
+<p class="sub"><strong>What I asked for</strong></p>
+<ul><li>Scrolling the Add counter menu does not work; put First strike and Double strike in the most used; the menu is too wide, make it more intuitive.</li><li>Bigger counters on the card.</li><li>A flipped card still shows its power and toughness and its counters.</li><li>Look through the Mana project for icons for everything that has none (Scry, Surveil, Partner...).</li><li>The summoning sickness icon looks too big or cut off.</li></ul>
+<p class="sub"><strong>What changed</strong></p>
+<ul><li><strong>Scrolling:</strong> the menu closed itself on any scroll, its own long list's included (it listens so it can close when the page moves under it). It now ignores scrolls inside itself (<code>onScroll</code> in <code>frontend/src/card-menu.js</code>).</li><li><strong>The counter list:</strong> First strike and Double strike are in the most used; small headings &quot;Most used&quot; and &quot;All counters&quot; take the place of the thin line (hidden while searching); it is 12.5 rem wide, with a long name cut with &quot;...&quot;.</li><li><strong>Bigger counters:</strong> the counter chips on a card went from 8 px words to about 11.5 px, with larger icons. On a narrow card the power and toughness box moves under the counters instead of being squeezed (the first try showed &quot;1 /&quot;).</li><li><strong>Face down:</strong> a face-down card shows no power and toughness and no counters; they stay on it and come back when it is turned up. The SICK badge stays.</li><li><strong>Icons:</strong> I compared all 308 icons of the Mana project with ours. 16 more were copied (<code>frontend/public/icons/mana</code>, <code>credits.md</code>): +1/+1 and -1/-1 (in the menu only: on a card their chip keeps its words), Flashback, and Adapt, Afflict, Ascend, Boast, Channel, Cleave, Exploit, Hideaway, Improvise, Learn, Meld, Specialize and Transform, which also got a line each in the notes beside the Alt picture (<code>shared/keyword-glossary.mjs</code>, in my own words). Surveil already had its icon. Mana has no icon for Scry, Partner, Equip, Cycling and the 40 or so other keywords, so their note shows a round badge with the first letter.</li><li><strong>Summoning sickness:</strong> its icon is drawn edge to edge, so it looked larger than the others at the same size; it is drawn a little smaller.</li></ul>
+<p class="sub"><strong>What I checked</strong></p>
+<ul><li>In a browser on the solo table: a mouse wheel over the counter list scrolls it 400 px and the menu stays open; the list with its headings; a card with a Stun counter, then flipped (0 counters and no box showing); the notes of Thrasios, Triton Hero with P and S badges; the smaller sickness icon (screenshots looked at).</li><li><code>npm run test:quick</code> 97 suites (the catalogue, menu, icon list and glossary tests updated), <code>check-solo-ui</code> 470, <code>check-history-and-select-ui</code> 41, <code>check-token-ui</code> 23, <code>check-settings-ui</code> 19, <code>check-seats-live</code> 54 with 0 new accounts.</li><li>The solo check clicked cards at fixed spots, which now fell on the bigger counters (a click there adds or removes a counter); its mouse helper now moves a click meant for the card to just above the marks.</li></ul>
+<p class="sub"><strong>Claude's mistakes this step</strong></p>
+<ul><li>Two explanations with an apostrophe broke the glossary file until a test ran it, and a scratch script got line breaks where it needed &quot;\n&quot;.</li><li>My first size rule also caught the power and toughness box, and the bigger counters then squeezed it.</li></ul>
   </div></div></div>
 </article>
 </div>

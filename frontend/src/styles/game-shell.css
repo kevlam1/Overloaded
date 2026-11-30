@@ -466,3 +466,12 @@ body.playing.seats .seat-area { --zgap: clamp(3px, 0.45cqw, 0.35rem); }
 body.playing.seats .pile-slot, body.playing.seats .command-zone { position: relative; }
 body.playing.seats .pile-slot > .pile-head, body.playing.seats .command-zone > h3 { position: absolute; z-index: 5; bottom: calc(100% + 0.2rem); left: 0; right: 0; width: max-content; margin: 0 auto; white-space: nowrap; }
 body.playing.seats .seat-area .pile-stack::before { top: auto; bottom: 3px; left: 0; right: 0; width: max-content; margin: 0 auto; } /* (inside the pile's bottom edge: the piles touch the bottom of a small area, where a count below them was cut off) */
+/* (Kevin, 2026-11-29) the counters on a card are larger: 8 px words were hard to read */
+body.playing .card .marks .chip, body.playing .opponent .card .marks .chip { padding: 1px 5px; font-size: 0.72rem; font-weight: 700; line-height: 1.15rem; border-radius: 0.7rem; }
+body.playing .card .marks .chip .mana-icon { width: 1.15em; height: 1.15em; vertical-align: -0.2em; }
+body.playing .card .marks .chips { gap: 2px; }
+/* (Kevin, 2026-11-29) a face-down card shows no power and toughness and no counters (they stay on it and come back when it is turned face up) */
+.card.face-down > .marks { display: none; }
+/* ...and the power and toughness box keeps its size: on a narrow card it moves under the counters instead of being squeezed ("1 /") */
+.card .marks { flex-wrap: wrap; align-content: flex-end; }
+.card .marks .ptbox { flex: none; }

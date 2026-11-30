@@ -14,14 +14,14 @@ const refused = (label, run, pattern) => { checks++; let message = null; try { r
 // the catalog
 const items = counterMenuItems();
 const keys = items.map((i) => i.id.slice('counteradd:'.length));
-same('the menu starts with Custom..., then the most used (Kevin, 2026-11-29), +1/+1 and -1/-1 first', items.slice(0, 16).map((i) => i.label), ['Custom...', '+1/+1', '-1/-1', 'Loyalty', 'Shield', 'Stun', 'Charge', 'Lore', 'Oil', 'Time', 'Flying', 'Deathtouch', 'Lifelink', 'Indestructible', 'Trample', 'Vigilance']);
-same('...then every other counter A to Z, in its own group', (() => { const rest = items.filter((i) => i.group === 'rest').map((i) => i.label); return [rest.length > 100, rest.every((label, n) => n === 0 || rest[n - 1].localeCompare(label) <= 0), items.slice(0, 16).every((i) => i.group === 'most')]; })(), [true, true, true]);
+same('the menu starts with Custom..., then the most used (Kevin, 2026-11-29), +1/+1 and -1/-1 first', items.slice(0, 18).map((i) => i.label), ['Custom...', '+1/+1', '-1/-1', 'Loyalty', 'Shield', 'Stun', 'Charge', 'Lore', 'Oil', 'Time', 'Flying', 'First strike', 'Double strike', 'Deathtouch', 'Lifelink', 'Indestructible', 'Trample', 'Vigilance']);
+same('...then every other counter A to Z, in its own group', (() => { const rest = items.filter((i) => i.group === 'rest').map((i) => i.label); return [rest.length > 100, rest.every((label, n) => n === 0 || rest[n - 1].localeCompare(label) <= 0), items.slice(1, 18).every((i) => i.group === 'most')]; })(), [true, true, true]);
 same('every counter is still offered, each once', (() => { const ids = items.map((i) => i.id); return [new Set(ids).size === ids.length, ids.length - 1]; })(), [true, COUNTER_CATALOG_SIZE]);
-same('Custom... is the first line', items[0], { id: 'counteradd:custom', label: 'Custom...', group: 'most' });
+same('Custom... is the first line', items[0], { id: 'counteradd:custom', label: 'Custom...', group: 'custom' });
 same('the size is the lines without Custom', [items.length - 1, COUNTER_CATALOG_SIZE], [COUNTER_CATALOG_SIZE, COUNTER_CATALOG_SIZE]);
 check('no kind is twice, every kind is a counter a card may hold, and every label is words', new Set(keys).size === keys.length && keys.slice(1).every((k) => isCounterKey(k)) && items.every((i) => i.label.length > 0));
 check('every icon named is a Mana icon we have a file for', Object.values(COUNTER_ICONS).every((name) => MANA_ICONS.includes(name)) && items.every((i) => !i.icon || MANA_ICONS.includes(i.icon)));
-same('a line has its icon when the counter has one', [items.find((i) => i.id === 'counteradd:flying').icon, items.find((i) => i.id === 'counteradd:lore').icon, items.find((i) => i.id === 'counteradd:p').icon ?? null], ['ability-flying', 'counter-lore', null]);
+same('a line has its icon when the counter has one', [items.find((i) => i.id === 'counteradd:flying').icon, items.find((i) => i.id === 'counteradd:lore').icon, items.find((i) => i.id === 'counteradd:p').icon ?? null], ['ability-flying', 'counter-lore', 'counter-plus']);
 same('labels', [counterLabel('p'), counterLabel('first-strike'), counterLabel('lore'), counterLabel('third-degree-burn'), counterLabel(''), counterLabel(null)], ['+1/+1', 'First strike', 'Lore', 'Third degree burn', '', '']);
 same('counterIcon', [counterIcon('trample'), counterIcon('nothing'), counterIcon('constructor')], ['ability-trample', null, null]);
 // what may be a key

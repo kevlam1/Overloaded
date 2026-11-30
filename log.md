@@ -6821,6 +6821,32 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - `check-live-rules` 148 of 148 against the published rules (147 before the paste, the named counter refused).
 - `check-seats-live` 54 of 54 with the new check, 0 new Firebase accounts. Its first run failed because Alice had no card on the battlefield at that point; the check now plays one from her hand first.
 
+## 328. The counter list scrolls, bigger counters, face-down cards hide their marks, and more icons (2026-11-29)
+
+**What I asked for**
+- Scrolling the Add counter menu does not work; put First strike and Double strike in the most used; the menu is too wide, make it more intuitive.
+- Bigger counters on the card.
+- A flipped card still shows its power and toughness and its counters.
+- Look through the Mana project for icons for everything that has none (Scry, Surveil, Partner...).
+- The summoning sickness icon looks too big or cut off.
+
+**What changed**
+- **Scrolling:** the menu closed itself on any scroll, its own long list's included (it listens so it can close when the page moves under it). It now ignores scrolls inside itself (`onScroll` in `frontend/src/card-menu.js`).
+- **The counter list:** First strike and Double strike are in the most used; small headings "Most used" and "All counters" take the place of the thin line (hidden while searching); it is 12.5 rem wide, with a long name cut with "...".
+- **Bigger counters:** the counter chips on a card went from 8 px words to about 11.5 px, with larger icons. On a narrow card the power and toughness box moves under the counters instead of being squeezed (the first try showed "1 /").
+- **Face down:** a face-down card shows no power and toughness and no counters; they stay on it and come back when it is turned up. The SICK badge stays.
+- **Icons:** I compared all 308 icons of the Mana project with ours. 16 more were copied (`frontend/public/icons/mana`, `credits.md`): +1/+1 and -1/-1 (in the menu only: on a card their chip keeps its words), Flashback, and Adapt, Afflict, Ascend, Boast, Channel, Cleave, Exploit, Hideaway, Improvise, Learn, Meld, Specialize and Transform, which also got a line each in the notes beside the Alt picture (`shared/keyword-glossary.mjs`, in my own words). Surveil already had its icon. Mana has no icon for Scry, Partner, Equip, Cycling and the 40 or so other keywords, so their note shows a round badge with the first letter.
+- **Summoning sickness:** its icon is drawn edge to edge, so it looked larger than the others at the same size; it is drawn a little smaller.
+
+**What I checked**
+- In a browser on the solo table: a mouse wheel over the counter list scrolls it 400 px and the menu stays open; the list with its headings; a card with a Stun counter, then flipped (0 counters and no box showing); the notes of Thrasios, Triton Hero with P and S badges; the smaller sickness icon (screenshots looked at).
+- `npm run test:quick` 97 suites (the catalogue, menu, icon list and glossary tests updated), `check-solo-ui` 470, `check-history-and-select-ui` 41, `check-token-ui` 23, `check-settings-ui` 19, `check-seats-live` 54 with 0 new accounts.
+- The solo check clicked cards at fixed spots, which now fell on the bigger counters (a click there adds or removes a counter); its mouse helper now moves a click meant for the card to just above the marks.
+
+**Claude's mistakes this step**
+- Two explanations with an apostrophe broke the glossary file until a test ran it, and a scratch script got line breaks where it needed "\n".
+- My first size rule also caught the power and toughness box, and the bigger counters then squeezed it.
+
 ## Where AI misread me, or I had to correct course
 - (2026-11-24, entry 277) Claude told me the tool docks remembered their layout (entries 273 and 276) when the code stored "[object Object]"; the audit for the spec found it.
 - (2026-11-23, entry 273) I said "commit and push after every big change" and meant every big prompt; Claude pushed after each of three changes.

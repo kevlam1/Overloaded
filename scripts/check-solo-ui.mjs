@@ -600,7 +600,8 @@ try {
   await open();
   const mouse = async (selector, { button = 'left', shift = false, dy = null, dx = null } = {}) => {
     if (!selector.startsWith('#hand')) await ev(`document.querySelector(${JSON.stringify(selector)}).scrollIntoView({ block: 'center' })`); // (a card of the hand is half below the window when it rests: scrolling the table to centre it moved the whole page and closed the menu)
-    const p = await ev(`(() => { const r = document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect(); return { x: r.x + ${dx === null ? 'r.width / 2' : String(dx)}, y: r.y + ${dy === null ? 'r.height / 2' : String(dy)} }; })()`);
+    // a click meant for a CARD (dy given) that would land on its counters or power box moves up to just above them (the marks are larger since 2026-11-29); a selector that names a mark is left alone
+    const p = await ev(`(() => { const e = document.querySelector(${JSON.stringify(selector)}); const r = e.getBoundingClientRect(); let y = r.y + ${dy === null ? 'r.height / 2' : String(dy)}; const m = e.classList.contains('card') ? e.querySelector(':scope > .marks') : null; if (${dy === null ? 'false' : 'true'} && m) { const mt = m.getBoundingClientRect().top; if (m.getBoundingClientRect().height > 0 && y > mt - 4) y = mt - 6; } return { x: r.x + ${dx === null ? 'r.width / 2' : String(dx)}, y }; })()`);
     const base = { x: p.x, y: p.y, button, modifiers: shift ? 8 : 0, clickCount: 1 };
     await browser.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: p.x, y: p.y });
     await browser.send('Input.dispatchMouseEvent', { ...base, type: 'mousePressed', buttons: button === 'left' ? 1 : 2 });
@@ -639,7 +640,8 @@ try {
   await mouse(part('power'), { button: 'right', shift: true });
   check('Shift and right click on power lowers power by ten (+2/+12)', (await changeText()) === '+2/+12', await changeText());
   check('none of those clicks selected the card', /^Click a card/.test(await $text('selected-line')));
-  await mouse('#battlefield .card[data-kind="other"]', { dy: 66 }); // (a plain place on the card, below the life piece that floats over the top left corner of the board)
+  { const plain = await ev(`(() => { const c = document.querySelector('#battlefield .card[data-kind="other"]'); const m = c.querySelector('.marks'); return Math.round(m.getBoundingClientRect().top - c.getBoundingClientRect().top - 8); })()`); // (a plain place on the card just above its marks, which are larger since 2026-11-29; the life piece floats over the top left corner of the board)
+    await mouse('#battlefield .card[data-kind="other"]', { dy: plain }); }
   check('a click on the card itself (not on a number) still selects it', !/^Click a card/.test(await $text('selected-line')) && (await $text('selected-line')).includes('Counters: +1/+1 1.'), await $text('selected-line'));
   check('the marks explain themselves in a tooltip', /right-click to take 1 off, hold Shift for 10/.test(await ev(`document.querySelector('#battlefield .card[data-kind="other"] .marks').title`)));
   check('every mark has its meaning in a data attribute and nothing else on the card does', (await ev(`Array.from(document.querySelectorAll('#battlefield .card[data-kind="other"] [data-mark]')).map((n) => n.dataset.mark).join()`)) === 'chip,power,both,toughness');
@@ -705,7 +707,7 @@ try {
   await setKind('p'); await setAmount('2'); await clickMark('Add counters');
   const withCounters = await box();
   check('two +1/+1 counters: a chip at the left and 3 and 3 in the box, both green', (await chipText()) === '+1/+1 2' && withCounters.power === '3' && withCounters.toughness === '3' && / up/.test(withCounters.powerClass + withCounters.toughnessClass), `${await chipText()} ${JSON.stringify(withCounters)}`);
-  check('the chips are on the left and the box on the right of the card', await ev(`(() => { const m = document.querySelector('#battlefield .card[data-kind="other"] .marks'); const chips = m.querySelector('.chips').getBoundingClientRect(); const b = m.querySelector('.ptbox').getBoundingClientRect(); return chips.right <= b.left + 1; })()`));
+  check('the chips are on the left and the box on the right of the card, or under them when the card is narrow', await ev(`(() => { const m = document.querySelector('#battlefield .card[data-kind="other"] .marks'); const chips = m.querySelector('.chips').getBoundingClientRect(); const b = m.querySelector('.ptbox').getBoundingClientRect(); return chips.right <= b.left + 1 || chips.bottom <= b.top + 1; })()`)); // (beside the counters, or under them on a narrow card: 2026-11-29)
   check('the box does not cover the chips (they do not overlap)', await ev(`(() => { const m = document.querySelector('#battlefield .card[data-kind="other"] .marks'); const chips = m.querySelector('.chips').getBoundingClientRect(); const b = m.querySelector('.ptbox').getBoundingClientRect(); return chips.right <= b.left + 1 || chips.bottom <= b.top + 1; })()`));
   // the floating text and reduced motion
   await motion('no-preference'); // the whole check runs with reduced motion on; this one measures the normal animation first

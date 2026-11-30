@@ -76,7 +76,10 @@ export function mountCardHover(doc = document, { notesFor = null } = {}) {
       const name = doc.createElement('strong'); name.textContent = note.name;
       words.append(name);
       if (note.text) { const text = doc.createElement('p'); text.textContent = note.text; words.append(text); }
-      row.append(icon ?? Object.assign(doc.createElement('span'), { className: 'hover-note-icon none' }), words);
+      // a keyword the Mana project has no icon for (Scry, Partner, Equip...) shows a round badge with its first letter, so every line has its mark (Kevin, 2026-11-29)
+      const badge = () => Object.assign(doc.createElement('span'), { className: 'hover-note-icon badge', textContent: String(note.name ?? '?').trim().charAt(0).toUpperCase() || '?' });
+      if (icon) icon.dataset.fill = note.icon === 'ability-summoning-sickness' ? 'full' : ''; // (an icon drawn edge to edge looks larger than the others at the same size)
+      row.append(icon ?? badge(), words);
       return row;
     }));
     return list.length > 0;

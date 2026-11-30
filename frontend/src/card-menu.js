@@ -149,7 +149,8 @@ export function openCardMenu({ title, items, x, y, onPick, returnFocus = null, o
       }
       let childGroup = null;
       for (const child of item.items) {
-        if (child.group && childGroup && child.group !== childGroup) { const line = make('div', 'card-menu-sep'); line.setAttribute('role', 'separator'); sub.append(line); } // (the most used, then the rest)
+        if (child.group && child.group !== childGroup && item.groups?.[child.group]) { const heading = make('div', 'card-menu-heading', item.groups[child.group]); heading.setAttribute('role', 'presentation'); sub.append(heading); } // (a small heading over each group: Most used, All counters; Kevin 2026-11-29)
+        else if (child.group && childGroup && child.group !== childGroup && !item.groups) { const line = make('div', 'card-menu-sep'); line.setAttribute('role', 'separator'); sub.append(line); }
         childGroup = child.group ?? childGroup;
         const button = itemButton(child.label, 'card-menu-item card-menu-subitem');
         bindChoice(button, child);
@@ -158,7 +159,7 @@ export function openCardMenu({ title, items, x, y, onPick, returnFocus = null, o
       }
       if (filter) {
         const lines = () => [...sub.querySelectorAll(':scope > [role="menuitem"]')];
-        filter.addEventListener('input', () => { const wanted = filter.value.trim().toLowerCase(); for (const line of lines()) line.hidden = wanted !== '' && !line.textContent.toLowerCase().includes(wanted); for (const sep of sub.querySelectorAll(':scope > .card-menu-sep')) sep.hidden = wanted !== ''; });
+        filter.addEventListener('input', () => { const wanted = filter.value.trim().toLowerCase(); for (const line of lines()) line.hidden = wanted !== '' && !line.textContent.toLowerCase().includes(wanted); for (const sep of sub.querySelectorAll(':scope > .card-menu-sep, :scope > .card-menu-heading')) sep.hidden = wanted !== ''; });
         filter.addEventListener('keydown', (event) => {
           if (event.key === 'Enter') { event.preventDefault(); event.stopPropagation(); lines().find((line) => !line.hidden)?.click(); }
           else if (event.key === 'ArrowLeft' || event.key === 'ArrowRight' || event.key === 'Home' || event.key === 'End') event.stopPropagation(); // (the box keeps its own cursor keys)
@@ -255,6 +256,7 @@ export function openCardMenu({ title, items, x, y, onPick, returnFocus = null, o
 
   const onOutside = (event) => { if (!menu.contains(event.target) && !(event.type === 'pointerdown' && toggleOn?.contains(event.target))) close({ restore: false }); };
   const onAway = () => close({ restore: false });
+  const onScroll = (event) => { if (event.target instanceof Node && menu.contains(event.target)) return; onAway(); }; // (the menu's own long lists scroll inside it: only the page moving under it closes it, Kevin 2026-11-29)
   document.addEventListener('pointerdown', onOutside, true);
   document.addEventListener('contextmenu', onOutside, true);
   window.addEventListener('resize', onAway);
@@ -263,13 +265,13 @@ export function openCardMenu({ title, items, x, y, onPick, returnFocus = null, o
   // scroll position to keep the cards still, and that scroll arrives a frame or two after the menu opens. It is not the player scrolling
   // away, so scrolling is only listened for from the second frame on (found 2026-11-06 with a card whose type line has two lines).
   let closed = false;
-  requestAnimationFrame(() => requestAnimationFrame(() => { if (!closed) window.addEventListener('scroll', onAway, true); }));
+  requestAnimationFrame(() => requestAnimationFrame(() => { if (!closed) window.addEventListener('scroll', onScroll, true); }));
 
   function close({ restore }) {
     closed = true;
     document.removeEventListener('pointerdown', onOutside, true);
     document.removeEventListener('contextmenu', onOutside, true);
-    window.removeEventListener('scroll', onAway, true);
+    window.removeEventListener('scroll', onScroll, true);
     window.removeEventListener('resize', onAway);
     window.removeEventListener('blur', onAway);
     menu.remove();

@@ -57,10 +57,15 @@ export function slugOf(text) {
 
 // The lines of the "Add counter" menu (Kevin, 2026-11-29: the most used at the top, then the rest A to Z, with a line between): Custom... first, then MOST_USED, then every other
 // counter by its name. { id: 'counteradd:<key>', label, group: 'most' | 'rest' }.
-export const MOST_USED = ['p', 'm', 'l', 'shield', 'stun', 'c', 'lore', 'oil', 't', 'flying', 'deathtouch', 'lifelink', 'indestructible', 'trample', 'vigilance'];
+// +1/+1 and -1/-1 have an icon in the menu only: on a card their chip keeps its words, which read faster (2026-11-29)
+const MENU_ONLY_ICONS = { p: 'counter-plus', m: 'counter-minus' };
+export const MOST_USED = ['p', 'm', 'l', 'shield', 'stun', 'c', 'lore', 'oil', 't', 'flying', 'first-strike', 'double-strike', 'deathtouch', 'lifelink', 'indestructible', 'trample', 'vigilance'];
+// The headings of the groups in the menu (Custom... has none: it stays first, above them).
+export const COUNTER_GROUPS = { most: 'Most used', rest: 'All counters' };
 export function counterMenuItems() {
-  const line = (key, group) => ({ id: `counteradd:${key}`, label: counterLabel(key), group, ...(counterIcon(key) ? { icon: counterIcon(key) } : {}) });
-  const items = [{ id: 'counteradd:custom', label: 'Custom...', group: 'most' }]; // (Custom... first: in a list this long the last line is far away)
+  const menuIcon = (key) => counterIcon(key) ?? MENU_ONLY_ICONS[key] ?? null;
+  const line = (key, group) => ({ id: `counteradd:${key}`, label: counterLabel(key), group, ...(menuIcon(key) ? { icon: menuIcon(key) } : {}) });
+  const items = [{ id: 'counteradd:custom', label: 'Custom...', group: 'custom' }]; // (Custom... first: in a list this long the last line is far away)
   for (const key of MOST_USED) items.push(line(key, 'most'));
   const rest = [...KEYWORD_COUNTERS, 'l', 'c', 't', ...COMMON, ...RARE].filter((key, i, all) => !MOST_USED.includes(key) && all.indexOf(key) === i);
   for (const key of rest.sort((a, b) => counterLabel(a).localeCompare(counterLabel(b)))) items.push(line(key, 'rest'));
