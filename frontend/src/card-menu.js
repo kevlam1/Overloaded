@@ -123,7 +123,8 @@ export function openCardMenu({ title, items, x, y, onPick, returnFocus = null, o
     if (lastGroup !== null && group !== lastGroup) { const line = make('div', 'card-menu-sep'); line.setAttribute('role', 'separator'); menu.append(line); }
     lastGroup = group;
   };
-  const keyHint = (button, item) => { const action = KEYED[item.id]; const label = action ? keybinds.labels(action)?.[0] : null; if (label) button.dataset.key = label; };
+  // (no key on a line that asks for a number: the key does the plain action)
+  const keyHint = (button, item) => { if (item.ask || item.number) return; const action = KEYED[item.id]; const label = action ? keybinds.labels(action)?.[0] : null; if (label) button.dataset.key = label; };
   for (const item of items) {
     groupLine(item);
     if (Array.isArray(item.items)) {

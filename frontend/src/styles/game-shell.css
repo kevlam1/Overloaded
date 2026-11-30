@@ -475,3 +475,14 @@ body.playing .card .marks .chips { gap: 2px; }
 /* ...and the power and toughness box keeps its size: on a narrow card it moves under the counters instead of being squeezed ("1 /") */
 .card .marks { flex-wrap: wrap; align-content: flex-end; }
 .card .marks .ptbox { flex: none; }
+/* (Kevin, 2026-11-29) Grid view with four players: every player's piles at the OUTER edge of the table, as in the Shared view. An area in the left column has them at its left, in the right column at its
+   right. An area turned half a turn ("Turned, with hand and piles": the players across from you) is mirrored by the turn, so the areas that need it are the bottom left and, turned, the top right;
+   with the other settings, the left column. There the piles go to the left, in the other order (the command zone outermost), and the hand takes the rest. */
+body.playing.seats[data-view="grid"][data-seats="4"][data-facing="turned-all"] .seat-area:is([data-corner="bl"], [data-corner="tr"]) :is(.hand-section, .opp-hand),
+body.playing.seats[data-view="grid"][data-seats="4"]:not([data-facing="turned-all"]) .seat-area:is([data-corner="bl"], [data-corner="tl"]) :is(.hand-section, .opp-hand) { left: calc(100cqw - var(--hw)); } /* (only the hand moves: the battlefield keeps its place) */
+body.playing.seats[data-view="grid"][data-seats="4"][data-facing="turned-all"] .seat-area:is([data-corner="bl"], [data-corner="tr"]) .opp-hand-pill,
+body.playing.seats[data-view="grid"][data-seats="4"]:not([data-facing="turned-all"]) .seat-area:is([data-corner="bl"], [data-corner="tl"]) .opp-hand-pill { left: calc(100cqw - var(--hw) / 2); }
+body.playing.seats[data-view="grid"][data-seats="4"][data-facing="turned-all"] .seat-area:is([data-corner="bl"], [data-corner="tr"]) :is(.side-panels, .opp-zones),
+body.playing.seats[data-view="grid"][data-seats="4"]:not([data-facing="turned-all"]) .seat-area:is([data-corner="bl"], [data-corner="tl"]) :is(.side-panels, .opp-zones) { right: auto; left: var(--pad); }
+body.playing.seats[data-view="grid"][data-seats="4"][data-facing="turned-all"] .seat-area:is([data-corner="bl"], [data-corner="tr"]) :is(.opp-zones, .piles-section, .zone-stacks, .command-slots),
+body.playing.seats[data-view="grid"][data-seats="4"]:not([data-facing="turned-all"]) .seat-area:is([data-corner="bl"], [data-corner="tl"]) :is(.opp-zones, .piles-section, .zone-stacks, .command-slots) { flex-direction: row-reverse; }

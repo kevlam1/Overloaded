@@ -1,7 +1,7 @@
 // Sound effects for the table pages: play(name) and the small settings control (Sound on or off, and a volume slider), remembered in this browser.
 // A sound that fails to load or play (a blocked autoplay, a missing file) never breaks the page: it is simply silent.
 import { makeSafeStore } from './safe-store.js';
-import { SOUND_KEY, SOUND_FILES, readSoundSettings, writeSoundSettings, soundLevel } from '../../shared/sound-settings.mjs';
+import { SOUND_KEY, SOUND_FILES, readSoundSettings, writeSoundSettings, soundLevel, SOUND_GROUPS } from '../../shared/sound-settings.mjs';
 
 const store = makeSafeStore();
 let settings = readSoundSettings(store.get(SOUND_KEY));
@@ -80,13 +80,26 @@ export function mountSoundSettings(host) {
   volumeLabel.append('Volume ', volume, ' ', percent);
 
   const save = () => store.set(SOUND_KEY, writeSoundSettings(settings));
+  // (Kevin, 2026-11-29) a slider for each kind of sound under the main Volume: game sounds, your turn, the commander effect
+  const levels = SOUND_GROUPS.map(([group, words]) => {
+    const label = document.createElement('label');
+    label.className = 'sound-level';
+    const slider = Object.assign(document.createElement('input'), { type: 'range', id: `sound-level-${group}`, min: '0', max: '100', step: '5', value: String(Math.round((settings.mix?.[group] ?? 1) * 100)), disabled: !settings.on });
+    slider.setAttribute('aria-label', `${words} volume`);
+    const value = Object.assign(document.createElement('output'), { className: 'slider-value', textContent: `${slider.value}%` });
+    value.htmlFor = slider.id;
+    slider.addEventListener('input', () => { settings = { ...settings, mix: { ...settings.mix, [group]: Number(slider.value) / 100 } }; value.textContent = `${slider.value}%`; save(); });
+    label.append(`${words} `, slider, ' ', value);
+    return { label, slider };
+  });
   on.addEventListener('change', () => {
     settings = { ...settings, on: on.checked };
     volume.disabled = !settings.on;
+    for (const level of levels) level.slider.disabled = !settings.on;
     save();
   });
   volume.addEventListener('input', () => { settings = { ...settings, volume: Number(volume.value) / 100 }; percent.textContent = `${volume.value}%`; save(); });
 
-  group.append(onLabel, volumeLabel);
+  group.append(onLabel, volumeLabel, ...levels.map((level) => level.label));
   host.replaceChildren(group);
 }

@@ -1,5 +1,8 @@
 // Tests for shared/sound-settings.mjs: the defaults, reading damaged text, and what each setting means for the volume.
-import { SOUND_KEY, DEFAULT_SOUND, SOUND_FILES, SOUND_GAIN, SOUND_PEAK_DB, readSoundSettings, writeSoundSettings, soundVolume, soundLevel } from '../shared/sound-settings.mjs';
+import { SOUND_KEY, DEFAULT_SOUND, SOUND_FILES, SOUND_GAIN, SOUND_PEAK_DB, readSoundSettings, writeSoundSettings, soundVolume, soundLevel, SOUND_GROUPS, groupOf } from '../shared/sound-settings.mjs';
+// (the main switch and volume, apart from the levels of each kind of sound added on 2026-11-29)
+const ov = (settings) => ({ on: settings.on, volume: settings.volume });
+const ovw = (text) => JSON.stringify(ov(JSON.parse(text)));
 
 let checks = 0;
 const same = (label, actual, expected) => {
@@ -8,7 +11,7 @@ const same = (label, actual, expected) => {
 };
 
 same('the key', SOUND_KEY, 'overloaded.sound');
-same('sound is on by default at a volume of 1', DEFAULT_SOUND, { on: true, volume: 1 });
+same('sound is on by default at a volume of 1', ov(DEFAULT_SOUND), { on: true, volume: 1 });
 same('the sounds and their files', SOUND_FILES, { draw: '/sfx/draw.mp3', shuffle: '/sfx/shuffle.mp3', tap: '/sfx/tap.mp3', yourturn: '/sfx/yourturn.mp3', 'commander-boom': '/sfx/commander-play-impact-bass-boom.mp3', 'commander-piano': '/sfx/commander-play-piano-hit.mp3', 'commander-smash': '/sfx/commander-play-smash.mp3' });
 same('the gain of each sound (chosen so all have the same average level, see the note in sound-settings.mjs)', SOUND_GAIN, { draw: 0.389, shuffle: 0.38, tap: 3.98, yourturn: 0.184, 'commander-boom': 0.0457, 'commander-piano': 0.0646, 'commander-smash': 0.0955 });
 same('no sound clips at 100%: every peak stays under -3 dBFS', Object.keys(SOUND_PEAK_DB).every((name) => SOUND_PEAK_DB[name] + 20 * Math.log10(SOUND_GAIN[name]) < -3), true);
@@ -21,31 +24,31 @@ same('every sound with a file has a gain and the other way round', Object.keys(S
 
 // nothing stored, or text that is not settings, gives the defaults
 for (const [label, text] of [['nothing', undefined], ['null', null], ['empty text', ''], ['not JSON', 'hello'], ['broken JSON', '{"on":'], ['a number', '5'], ['an array', '[1,2]'], ['the word null', 'null'], ['a string', '"on"'], ['a number as text', 5]]) {
-  same(`${label} gives the defaults`, readSoundSettings(text), { on: true, volume: 1 });
+  same(`${label} gives the defaults`, ov(readSoundSettings(text)), { on: true, volume: 1 });
 }
-same('good settings are read', readSoundSettings('{"on":false,"volume":0.3}'), { on: false, volume: 0.3 });
-same('off stays off', readSoundSettings('{"on":false}'), { on: false, volume: 1 });
-same('a missing on is the default (on)', readSoundSettings('{"volume":0.2}'), { on: true, volume: 0.2 });
-same('on as text is damaged: the default', readSoundSettings('{"on":"false","volume":0.4}'), { on: true, volume: 0.4 });
-same('on as a number is damaged: the default', readSoundSettings('{"on":0,"volume":0.4}'), { on: true, volume: 0.4 });
-same('volume 0 is kept (a silent setting)', readSoundSettings('{"on":true,"volume":0}'), { on: true, volume: 0 });
-same('volume 1 is kept', readSoundSettings('{"volume":1}'), { on: true, volume: 1 });
-same('a volume over 1 is cut to 1', readSoundSettings('{"volume":7}'), { on: true, volume: 1 });
-same('a negative volume is cut to 0', readSoundSettings('{"volume":-3}'), { on: true, volume: 0 });
-same('a volume as text is damaged: the default', readSoundSettings('{"volume":"0.2"}'), { on: true, volume: 1 });
-same('a volume of null is damaged: the default', readSoundSettings('{"volume":null}'), { on: true, volume: 1 });
-same('a volume of true is damaged: the default', readSoundSettings('{"volume":true}'), { on: true, volume: 1 });
-same('a volume with many decimals is rounded to two', readSoundSettings('{"volume":0.123456}'), { on: true, volume: 0.12 });
-same('other fields are dropped', readSoundSettings('{"on":true,"volume":0.5,"evil":"<img>","__proto__":{"on":false}}'), { on: true, volume: 0.5 });
+same('good settings are read', ov(readSoundSettings('{"on":false,"volume":0.3}')), { on: false, volume: 0.3 });
+same('off stays off', ov(readSoundSettings('{"on":false}')), { on: false, volume: 1 });
+same('a missing on is the default (on)', ov(readSoundSettings('{"volume":0.2}')), { on: true, volume: 0.2 });
+same('on as text is damaged: the default', ov(readSoundSettings('{"on":"false","volume":0.4}')), { on: true, volume: 0.4 });
+same('on as a number is damaged: the default', ov(readSoundSettings('{"on":0,"volume":0.4}')), { on: true, volume: 0.4 });
+same('volume 0 is kept (a silent setting)', ov(readSoundSettings('{"on":true,"volume":0}')), { on: true, volume: 0 });
+same('volume 1 is kept', ov(readSoundSettings('{"volume":1}')), { on: true, volume: 1 });
+same('a volume over 1 is cut to 1', ov(readSoundSettings('{"volume":7}')), { on: true, volume: 1 });
+same('a negative volume is cut to 0', ov(readSoundSettings('{"volume":-3}')), { on: true, volume: 0 });
+same('a volume as text is damaged: the default', ov(readSoundSettings('{"volume":"0.2"}')), { on: true, volume: 1 });
+same('a volume of null is damaged: the default', ov(readSoundSettings('{"volume":null}')), { on: true, volume: 1 });
+same('a volume of true is damaged: the default', ov(readSoundSettings('{"volume":true}')), { on: true, volume: 1 });
+same('a volume with many decimals is rounded to two', ov(readSoundSettings('{"volume":0.123456}')), { on: true, volume: 0.12 });
+same('other fields are dropped', ov(readSoundSettings('{"on":true,"volume":0.5,"evil":"<img>","__proto__":{"on":false}}')), { on: true, volume: 0.5 });
 
 // writing: cleaned the same way, and reading it back gives the same settings
-same('writing good settings', writeSoundSettings({ on: false, volume: 0.35 }), '{"on":false,"volume":0.35}');
-same('writing nothing writes the defaults', writeSoundSettings(undefined), '{"on":true,"volume":1}');
-same('writing a bad volume writes the default volume', writeSoundSettings({ on: true, volume: 'loud' }), '{"on":true,"volume":1}');
-same('writing a volume over 1 writes 1', writeSoundSettings({ on: true, volume: 9 }), '{"on":true,"volume":1}');
-same('writing extra fields drops them', writeSoundSettings({ on: true, volume: 0.5, extra: 1 }), '{"on":true,"volume":0.5}');
+same('writing good settings', ovw(writeSoundSettings({ on: false, volume: 0.35 })), '{"on":false,"volume":0.35}');
+same('writing nothing writes the defaults', ovw(writeSoundSettings(undefined)), '{"on":true,"volume":1}');
+same('writing a bad volume writes the default volume', ovw(writeSoundSettings({ on: true, volume: 'loud' })), '{"on":true,"volume":1}');
+same('writing a volume over 1 writes 1', ovw(writeSoundSettings({ on: true, volume: 9 })), '{"on":true,"volume":1}');
+same('writing extra fields drops them', ovw(writeSoundSettings({ on: true, volume: 0.5, extra: 1 })), '{"on":true,"volume":0.5}');
 for (const settings of [{ on: true, volume: 0.7 }, { on: false, volume: 0 }, { on: true, volume: 1 }, { on: false, volume: 0.45 }]) {
-  same(`written then read gives the same settings (${JSON.stringify(settings)})`, readSoundSettings(writeSoundSettings(settings)), settings);
+  same(`written then read gives the same settings (${JSON.stringify(settings)})`, ov(readSoundSettings(writeSoundSettings(settings))), settings);
 }
 
 // what the settings mean for the volume
@@ -63,4 +66,11 @@ same('an unknown sound name has no gain of its own: the slider as it is', soundL
 same('a name from the prototype is not a gain', soundLevel({ on: true, volume: 1 }, 'toString'), 1);
 same('a slider at 50% plays draw at half its gain', soundLevel({ on: true, volume: 0.5 }, 'draw'), 0.1945);
 
+// the level of each kind of sound (Kevin, 2026-11-29)
+same('three kinds of sound, each at 100% by default', [SOUND_GROUPS.map(([g]) => g), readSoundSettings(null).mix], [['game', 'turn', 'commander'], { game: 1, turn: 1, commander: 1 }]);
+same('each sound belongs to one kind', ['draw', 'shuffle', 'tap', 'yourturn', 'commander-boom'].map(groupOf), ['game', 'game', 'game', 'turn', 'commander']);
+same('a kind at 50% halves its sounds and leaves the others', [soundLevel({ on: true, volume: 1, mix: { game: 0.5, turn: 1, commander: 1 } }, 'draw'), soundLevel({ on: true, volume: 1, mix: { game: 0.5, turn: 1, commander: 1 } }, 'yourturn')], [SOUND_GAIN.draw * 0.5, SOUND_GAIN.yourturn]);
+same('the main volume still applies over every kind', soundLevel({ on: true, volume: 0.5, mix: { game: 1, turn: 1, commander: 0.5 } }, 'commander-boom'), SOUND_GAIN['commander-boom'] * 0.25);
+same('levels are kept and read back, damaged ones fall back to 100%', readSoundSettings(writeSoundSettings({ on: true, volume: 1, mix: { game: 0.3, turn: 'loud', commander: 7 } })).mix, { game: 0.3, turn: 1, commander: 1 });
+same('settings kept before the levels existed read with every kind at 100%', readSoundSettings('{"on":true,"volume":0.4}').mix, { game: 1, turn: 1, commander: 1 });
 console.log(`All ${checks} sound settings checks passed.`);

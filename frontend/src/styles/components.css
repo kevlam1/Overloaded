@@ -70,3 +70,13 @@ body .seat:not(.empty-seat)::before, body .seat[data-ready="1"]::before { backgr
 .card-menu-fly[data-icons] .card-menu-item .mana-icon { vertical-align: -0.2em; }
 .card-menu-heading { padding: 8px 10px 3px; color: var(--muted); font-size: var(--text-xs); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
 .card-menu-heading[hidden] { display: none; }
+/* (Kevin, 2026-11-29) a menu line with a number (Scry, Surveil, Mill...): - number + as one joined control, the number centred, at the right of the line */
+.card-menu-row { gap: 0; padding-right: 6px; }
+.card-menu-row > .card-menu-item { margin-right: 10px; }
+.card-menu-row > .card-menu-step, .card-menu-row > .card-menu-number { box-sizing: border-box; height: 26px; min-height: 0; margin: 0; border: 1px solid var(--line-strong); background: var(--surface-1); color: var(--text); }
+.card-menu-row > .card-menu-step { display: grid; place-items: center; width: 26px; padding: 0; font-size: 15px; font-weight: 700; line-height: 1; }
+.card-menu-row > .card-menu-item + .card-menu-step { border-radius: 7px 0 0 7px; border-right: 0; }
+.card-menu-row > .card-menu-number + .card-menu-step { border-radius: 0 7px 7px 0; border-left: 0; }
+.card-menu-row > .card-menu-number { width: 2.4rem; padding: 0; border-radius: 0; text-align: center; font-weight: 700; font-variant-numeric: tabular-nums; }
+.card-menu-row > .card-menu-step:hover { background: color-mix(in srgb, var(--gold) 18%, var(--surface-1)); }
+.card-menu-row > .card-menu-number:focus { outline: none; border-color: var(--gold); }

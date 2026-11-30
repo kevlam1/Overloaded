@@ -404,7 +404,8 @@ export function mountHand({ container, costOf = () => '', restHidden = () => 0.5
   // With no cards it is a few cards wide in the middle, so a card can still be put back into an empty hand.
   function zone() {
     const box = container.getBoundingClientRect();
-    if (fillBox) return { left: box.left, right: box.right, top: box.top, bottom: box.bottom }; // the hand has a strip of its own (the table page): all of it is the hand
+    const shortOfPiles = (r) => { const piles = container.closest('.seat-area, body')?.querySelector('#piles-section, .side-panels')?.getBoundingClientRect(); return piles && piles.width && piles.top < box.bottom && piles.bottom > box.top && piles.left > box.left + box.width / 2 ? Math.min(r, piles.left - 6) : r; };
+    if (fillBox) return { left: box.left, right: Math.max(box.left, shortOfPiles(box.right)), top: box.top, bottom: box.bottom }; // the hand has a strip of its own (the table page): all of it is the hand, short of the piles
     const all = buttons();
     const cardWidth = all[0] ? all[0].offsetWidth : cardHeightOf(null) / 1.4015; // (an empty hand: the width a card of the hand would have)
     const slack = cardWidth / 2;
@@ -419,6 +420,10 @@ export function mountHand({ container, costOf = () => '', restHidden = () => 0.5
       left = box.left + Math.min(...xs) - slack;
       right = box.left + Math.max(...xs) + cardWidth + slack;
     }
+    // kept inside the hand's own box, and short of the piles where they sit beside it (Kevin, 2026-11-29: with a big hand the dashed area ran past both ends into the other zones)
+    left = Math.max(left, box.left); right = Math.min(right, box.right);
+    right = shortOfPiles(right);
+    if (right < left) right = left;
     return { left, right, top: box.top, bottom: box.bottom };
   }
 

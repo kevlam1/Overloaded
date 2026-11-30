@@ -6847,6 +6847,30 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - Two explanations with an apostrophe broke the glossary file until a test ran it, and a scratch script got line breaks where it needed "\n".
 - My first size rule also caught the power and toughness box, and the bigger counters then squeezed it.
 
+## 329. Joined number controls, no 1 to 7 row, a drop area inside the hand, piles at the outer edge in a four-player Grid, and a volume for each kind of sound (2026-11-29)
+
+**What I asked for**
+- Centre the Scry and Surveil number buttons and make them look better; remove the 1 to 7 buttons of the number box.
+- The dashed drop area of the hand is too big and runs past both ends into the other zones.
+- In a four-player Grid view, move every player's zones to the far outside, as in the Shared view (I drew arrows).
+- Split the volume slider up, for example one for the commander sound.
+
+**What changed**
+- **Number lines in a menu** (Scry, Surveil, Mill...): -, the number and + are one joined control with the number centred (`styles/components.css`). Draw X... no longer shows the D key, which draws one card.
+- **The number box** (Draw X and the rest) has no row of 1 to 7 any more (`frontend/src/number-box.js`).
+- **The drop area of the hand** stays inside the hand's own box and stops short of the piles (`zone()` in `frontend/src/hand-view.js`); the extra half card at each end had taken it past both edges.
+- **Four-player Grid:** every player's piles are at the outer edge of the table, the command zone outermost, and the hand takes the inner side. The areas that change are the bottom left and, because the players across are turned half a turn, the top right (with the other facing settings, the left column). Only the hand and the piles move; the battlefield keeps its place (my first try moved it too).
+- **Sound:** under the main Volume there is a slider for each kind of sound, Game sounds (draw, shuffle, tap), Your turn and Commander, each multiplied by the main one and kept in the browser (`SOUND_GROUPS` and `groupOf` in `shared/sound-settings.mjs`). The sliders line up in three columns.
+
+**What I checked**
+- Screenshots on the solo table: the library menu with the joined Scry and Surveil controls, the Draw X box, the four sound sliders, and the drop area while a card is carried over a hand of 76 (from 0 to 558 px, the hand's box; the piles start at 564).
+- `check-seats-live --grid4` 50 of 50 with a new check (every player's piles 7 px from the outer edge in all four areas, screenshot looked at); without `--grid4` 54 of 54, 0 new accounts.
+- `test-sound-settings` 58 (6 new for the levels), `npm run test:quick` 97 suites, `check-solo-ui` 470, `check-history-and-select-ui` 41, `check-token-ui` 23, `check-settings-ui` 19, `check-table-layout` 165.
+
+**Claude's mistakes this step**
+- The first version of the four-player layout changed the variable that also places the battlefield, so two battlefields shrank.
+- A comment I added cut a one-line function short (the same kind of mistake as in entry 314), and an apostrophe in a check label broke the check script once more.
+
 ## Where AI misread me, or I had to correct course
 - (2026-11-24, entry 277) Claude told me the tool docks remembered their layout (entries 273 and 276) when the code stored "[object Object]"; the audit for the spec found it.
 - (2026-11-23, entry 273) I said "commit and push after every big change" and meant every big prompt; Claude pushed after each of three changes.

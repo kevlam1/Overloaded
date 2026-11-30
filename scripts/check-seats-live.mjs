@@ -145,6 +145,10 @@ try {
       record(`${seats} seats: with her hand raised, "Hand: N" starts inside her area and is not hidden`, Boolean(label) && label.left >= label.areaLeft && label.right <= label.areaRight && label.visible, JSON.stringify(label));
       await alice.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 5, y: 5 }); await sleep(300);
     }
+    if (!sidebar && seats === 4) { // (Kevin, 2026-11-29) with four players every player's piles are at the outer edge of the table, as in the Shared view
+      const sides = await alice.eval(`(() => { const stage = document.querySelector('.seats-stage').getBoundingClientRect(); const middle = stage.left + stage.width / 2; return [...document.querySelectorAll('.seat-area[data-corner]')].map((a) => { const r = a.getBoundingClientRect(); const p = (a.querySelector('.side-panels') ?? a.querySelector('.opp-zones')).getBoundingClientRect(); const left = r.left + r.width / 2 < middle; return { corner: a.dataset.corner, left, gap: Math.round(left ? p.left - r.left : r.right - p.right) }; }); })()`);
+      record('4 seats: the piles of every player are at the outer edge of the table (left column on the left, right column on the right)', sides.length === 4 && sides.every((side) => side.gap >= 0 && side.gap <= 16), JSON.stringify(sides));
+    }
     if (!sidebar) { // (Kevin, 2026-11-29) her piles sit close together when the area is cramped, and each count is at the bottom middle of its pile, on top of it
       const zones = await alice.eval(`(() => {
         const boxes = ['pile-library', 'pile-graveyard', 'pile-exile'].map((id) => document.getElementById(id)).filter(Boolean).concat([...document.querySelectorAll('#seat-me .cmd-slot .slot-cards')]).map((e) => e.getBoundingClientRect()).sort((p, q) => p.left - q.left);

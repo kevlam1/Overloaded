@@ -143,9 +143,6 @@
 .number-box-line .number-box-input { flex: 1; min-width: 0; text-align: center; }
 .number-box-step, .card-menu-step { flex: none; display: grid; place-items: center; width: 1.9rem; height: 1.9rem; min-height: 0; padding: 0; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--surface-2); color: var(--text); font-weight: 700; line-height: 1; }
 .number-box-step:hover, .card-menu-step:hover { border-color: var(--gold); }
-.number-box-quick { display: flex; gap: 4px; margin-top: 8px; }
-.number-box-pick { flex: 1; min-width: 0; min-height: 1.8rem; padding: 0; border: 1px solid var(--line); border-radius: 7px; background: var(--surface-2); color: var(--text); font-family: var(--font-num); font-weight: 700; }
-.number-box-pick:hover { border-color: var(--gold); background: color-mix(in srgb, var(--gold) 14%, var(--surface-2)); }
 .card-menu-step { width: 1.45rem; height: 1.45rem; border-radius: 6px; font-size: 0.85rem; }
 /* "Back to your graveyard" (a pile window that was hidden with its eye) sits at the top centre, not the top right (Kevin's friends, 2026-11-26) */
 .viewer-peek { right: auto; left: 50%; translate: -50% 0; }
@@ -214,3 +211,9 @@
 /* (Kevin, 2026-11-29) a keyword with no Mana icon: a round badge with its first letter; an icon drawn edge to edge (summoning sickness) a little smaller so it matches the others */
 .hover-note-icon.badge { display: grid; place-items: center; box-sizing: border-box; width: 20px; height: 20px; border: 1.5px solid var(--gold); border-radius: 50%; color: var(--gold); font-size: 10px; font-weight: 800; line-height: 1; }
 .hover-note-icon.mana-icon[data-fill="full"] { width: 16px; height: 16px; margin: 3px 2px 0; }
+/* (Kevin, 2026-11-29) the slider of each kind of sound, indented under the main Volume */
+.settings-menu .sound-settings .sound-level { padding-left: 14px; font-size: var(--text-sm); }
+.settings-menu .sound-settings .sound-level .slider-value { color: var(--text); }
+/* the sound sliders line up: the words, the slider and its number in three columns */
+.settings-menu .settings-card .sound-settings label:has(> input[type="range"]) { display: grid; grid-template-columns: minmax(0, 1fr) 11rem 3.2rem; align-items: center; gap: 12px; }
+.settings-menu .settings-card .sound-settings label:has(> input[type="range"]) .slider-value { text-align: right; }

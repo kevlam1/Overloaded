@@ -1,7 +1,7 @@
 // The sound settings and which file each sound is: plain data, no browser code, so Node tests can load it (the page's frontend/src/sound.js
 // plays the files and draws the controls). The settings are kept in the browser only (a small piece of text), never sent to the database.
 export const SOUND_KEY = 'overloaded.sound';
-export const DEFAULT_SOUND = { on: true, volume: 1 }; // sound is on by default and the slider starts at 100% (Kevin, 2026-11-06)
+export const DEFAULT_SOUND = { on: true, volume: 1, mix: { game: 1, turn: 1, commander: 1 } }; // sound is on by default and the slider starts at 100% (Kevin, 2026-11-06)
 // The sounds the pages know. The files are in frontend/public/sfx/ and served at /sfx/NAME.mp3 (credits.md there says where each came from).
 export const SOUND_FILES = { draw: '/sfx/draw.mp3', shuffle: '/sfx/shuffle.mp3', tap: '/sfx/tap.mp3', yourturn: '/sfx/yourturn.mp3',
   'commander-boom': '/sfx/commander-play-impact-bass-boom.mp3', 'commander-piano': '/sfx/commander-play-piano-hit.mp3', 'commander-smash': '/sfx/commander-play-smash.mp3' };
@@ -27,17 +27,23 @@ export function readSoundSettings(text) {
   let raw = null;
   try { raw = typeof text === 'string' ? JSON.parse(text) : null; } catch { raw = null; }
   const object = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
-  return { on: typeof object.on === 'boolean' ? object.on : DEFAULT_SOUND.on, volume: cleanVolume(object.volume) };
+  const mix = object.mix && typeof object.mix === 'object' && !Array.isArray(object.mix) ? object.mix : {};
+  return { on: typeof object.on === 'boolean' ? object.on : DEFAULT_SOUND.on, volume: cleanVolume(object.volume), mix: Object.fromEntries(SOUND_GROUPS.map(([group]) => [group, typeof mix[group] === 'number' ? cleanVolume(mix[group]) : 1])) };
 }
 
 // The text to keep for a settings object (cleaned the same way it is read).
 export function writeSoundSettings(settings) {
   const clean = readSoundSettings(JSON.stringify(settings ?? {}));
-  return JSON.stringify({ on: clean.on, volume: clean.volume });
+  return JSON.stringify({ on: clean.on, volume: clean.volume, mix: clean.mix });
 }
 
 // How loud a sound plays: 0 when sound is off. At 0 the page plays nothing at all.
 export const soundVolume = (settings) => (settings.on ? settings.volume : 0);
 
-// How loud a named sound plays: the slider (or 0 when Sound is off) times that sound's own gain. 0 means play nothing.
-export const soundLevel = (settings, name) => soundVolume(settings) * (Object.hasOwn(SOUND_GAIN, name) ? SOUND_GAIN[name] : 1);
+// The kinds of sound, each with its own slider under the main Volume (Kevin, 2026-11-29: "split the volume slider up into pieces"): [group, label].
+export const SOUND_GROUPS = [['game', 'Game sounds'], ['turn', 'Your turn'], ['commander', 'Commander']];
+// Which kind a sound is: the commander effects, the your-turn chime, and the rest (draw, shuffle, tap).
+export const groupOf = (name) => (String(name).startsWith('commander-') ? 'commander' : name === 'yourturn' ? 'turn' : 'game');
+
+// How loud a named sound plays: the main slider (or 0 when Sound is off) times the slider of its kind times that sound's own gain. 0 means play nothing.
+export const soundLevel = (settings, name) => soundVolume(settings) * (settings.mix?.[groupOf(name)] ?? 1) * (Object.hasOwn(SOUND_GAIN, name) ? SOUND_GAIN[name] : 1);
