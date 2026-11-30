@@ -13,8 +13,8 @@
 <header class="top">
   <div class="wrap">
     <p class="crumb"><a href="/">Overloaded</a> / build log</p>
-    <h1>Build log <span class="version">Version 0.323</span></h1>
-    <p class="lede">323 entries, Oct 25 to Nov 29, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
+    <h1>Build log <span class="version">Version 0.324</span></h1>
+    <p class="lede">324 entries, Oct 25 to Nov 29, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
   </div>
 </header>
 
@@ -25,7 +25,7 @@
 <a class="week-link" href="#week-0" data-target="week-0"><span class="wl-name">Week 0</span><span class="wl-range">Nov 2 to Nov 8</span><span class="wl-count">26</span></a>
 <a class="week-link" href="#week-1" data-target="week-1"><span class="wl-name">Week 1</span><span class="wl-range">Nov 9 to Nov 15</span><span class="wl-count">103</span></a>
 <a class="week-link" href="#week-2" data-target="week-2"><span class="wl-name">Week 2</span><span class="wl-range">Nov 16 to Nov 22</span><span class="wl-count">56</span></a>
-<a class="week-link" href="#week-3" data-target="week-3"><span class="wl-name">Week 3</span><span class="wl-range">Nov 23 to Nov 29</span><span class="wl-count">54</span></a>
+<a class="week-link" href="#week-3" data-target="week-3"><span class="wl-name">Week 3</span><span class="wl-range">Nov 23 to Nov 29</span><span class="wl-count">55</span></a>
 <a class="week-link" href="#reflection" data-target="reflection"><span class="wl-name">Reflection</span><span class="wl-range">misreads and decisions</span></a>
 <a class="week-link" href="#feedback" data-target="feedback"><span class="wl-name">Feedback</span><span class="wl-range">75 things friends asked for</span></a>
 <a class="week-link" href="#todo" data-target="todo"><span class="wl-name">To-do list</span><span class="wl-range">32 open, 74 done</span></a>
@@ -4572,7 +4572,7 @@
 </div>
 </section>
 <section class="week collapsed" id="week-3" aria-labelledby="week-3-title">
-<h2 class="week-head" id="week-3-title"><button type="button" aria-expanded="false" aria-controls="week-3-days"><span class="wname">Week 3</span><span class="range">Nov 23 to Nov 29</span><span class="week-count">54 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
+<h2 class="week-head" id="week-3-title"><button type="button" aria-expanded="false" aria-controls="week-3-days"><span class="wname">Week 3</span><span class="range">Nov 23 to Nov 29</span><span class="week-count">55 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
 <div class="days" id="week-3-days">
 <div class="day">
 <h3 class="day-title">Monday 23 November <span class="day-count">6</span></h3>
@@ -5432,7 +5432,7 @@
 </div>
 </div>
 <div class="day">
-<h3 class="day-title">Sunday 29 November <span class="day-count">3</span></h3>
+<h3 class="day-title">Sunday 29 November <span class="day-count">4</span></h3>
 <div class="entries">
 <article class="entry" id="entry-321" data-n="321">
   <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-321-body">
@@ -5483,6 +5483,23 @@
 <ul><li>A new check in <code>check-seats-live</code> for every Grid layout: with the hand raised, the start of &quot;Hand: N&quot; is inside her area and nothing hides it. It failed with four players before the change (the label started at 491 px, the area at 542, under another player's commander slot) and passes after it (553); screenshot looked at. The check is 50 of 50 with two, three and four players, and 44 of 44 with <code>--grid4</code>.</li><li>A Llanowar Elves caught at five moments of a flip with real pictures: the card, its SICK badge and 1 / 1 turn as one, with nothing standing behind it.</li><li><code>check-solo-ui</code> 470, <code>npm run test:quick</code> 97 suites.</li></ul>
 <p class="sub"><strong>Claude's mistakes this step</strong></p>
 <ul><li>I took the grey section for a picture that had not loaded yet (entry 319) and later for the card's box alone (entry 316); it was the card's box and its marks standing still while only the face turned.</li><li>My first change for the bar was clamped to the box of the hand, which in a four-player area is narrower than the bar itself.</li></ul>
+  </div></div></div>
+</article>
+<article class="entry" id="entry-324" data-n="324">
+  <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-324-body">
+    <span class="num">324</span>
+    <span class="head-text"><span class="title">Piles closer together in a cramped area, and the card count at the bottom middle</span><span class="sum">Tighten the space between the zones when there is not much room, as in a four-player Grid view, and consider moving the card count to the bottom middle, still on top of the zone.</span></span>
+    <span class="caret" aria-hidden="true"></span>
+  </button></h4>
+  <div class="body" id="entry-324-body"><div class="body-in"><div class="body-pad">
+<p class="sub"><strong>What I asked for</strong></p>
+<ul><li>Tighten the space between the zones when there is not much room, as in a four-player Grid view, and consider moving the card count to the bottom middle, still on top of the zone.</li></ul>
+<p class="sub"><strong>What changed</strong></p>
+<ul><li><strong>Closer piles:</strong> a pile's name (&quot;LIBRARY ▾&quot;) and the CMD label now float centred above the pile instead of making its slot as wide as the name, and the gap between piles shrinks with the area (<code>--zgap</code>: 3 px to 0.35 rem). With four players the gaps between my piles went from 31, 6, 15 and 6 px to 3 px each; with two players they are 5 px.</li><li><strong>The count</strong> of every pile at the table sits at the bottom middle, just inside the pile's bottom edge, on top of the card (below the edge it was cut off, because the piles touch the bottom of a four-player area). The commander tax badge stays at its corner.</li><li><strong>A new check</strong> in <code>check-seats-live</code> for every Grid layout: the gaps between her piles are at most a tenth of a pile, and each count is at the bottom middle.</li></ul>
+<p class="sub"><strong>What I checked</strong></p>
+<ul><li><code>check-seats-live --grid4</code>: the gaps (3 px with four players) and the counts centred in a run with the count below the edge; screenshot looked at, where the counts were cut off, which is why they moved inside.</li><li><code>check-table-layout</code> 165 of 165, with a screenshot of a four-player table: every count at the bottom middle of its pile.</li><li><strong>Not checked:</strong> the last live run with the count inside the edge. Firebase refused new anonymous sign-ins (&quot;Can't reach the server&quot;, HTTP 400) after many live runs today, so every live check stopped at the lobby. This answers the open question in <code>CLAUDE.md</code> about a per-address limit on anonymous accounts: there is one, and a day of live checks reaches it.</li></ul>
+<p class="sub"><strong>Claude's mistakes this step</strong></p>
+<ul><li>My first count position hung below the pile and was cut off by the area's edge, and my first measurement of it ignored the auto margins that centre it.</li></ul>
   </div></div></div>
 </article>
 </div>

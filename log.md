@@ -6749,6 +6749,24 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - I took the grey section for a picture that had not loaded yet (entry 319) and later for the card's box alone (entry 316); it was the card's box and its marks standing still while only the face turned.
 - My first change for the bar was clamped to the box of the hand, which in a four-player area is narrower than the bar itself.
 
+## 324. Piles closer together in a cramped area, and the card count at the bottom middle (2026-11-29)
+
+**What I asked for**
+- Tighten the space between the zones when there is not much room, as in a four-player Grid view, and consider moving the card count to the bottom middle, still on top of the zone.
+
+**What changed**
+- **Closer piles:** a pile's name ("LIBRARY ▾") and the CMD label now float centred above the pile instead of making its slot as wide as the name, and the gap between piles shrinks with the area (`--zgap`: 3 px to 0.35 rem). With four players the gaps between my piles went from 31, 6, 15 and 6 px to 3 px each; with two players they are 5 px.
+- **The count** of every pile at the table sits at the bottom middle, just inside the pile's bottom edge, on top of the card (below the edge it was cut off, because the piles touch the bottom of a four-player area). The commander tax badge stays at its corner.
+- **A new check** in `check-seats-live` for every Grid layout: the gaps between her piles are at most a tenth of a pile, and each count is at the bottom middle.
+
+**What I checked**
+- `check-seats-live --grid4`: the gaps (3 px with four players) and the counts centred in a run with the count below the edge; screenshot looked at, where the counts were cut off, which is why they moved inside.
+- `check-table-layout` 165 of 165, with a screenshot of a four-player table: every count at the bottom middle of its pile.
+- **Not checked:** the last live run with the count inside the edge. Firebase refused new anonymous sign-ins ("Can't reach the server", HTTP 400) after many live runs today, so every live check stopped at the lobby. This answers the open question in `CLAUDE.md` about a per-address limit on anonymous accounts: there is one, and a day of live checks reaches it.
+
+**Claude's mistakes this step**
+- My first count position hung below the pile and was cut off by the area's edge, and my first measurement of it ignored the auto margins that centre it.
+
 ## Where AI misread me, or I had to correct course
 - (2026-11-24, entry 277) Claude told me the tool docks remembered their layout (entries 273 and 276) when the code stored "[object Object]"; the audit for the spec found it.
 - (2026-11-23, entry 273) I said "commit and push after every big change" and meant every big prompt; Claude pushed after each of three changes.

@@ -141,6 +141,16 @@ try {
       record(`${seats} seats: with her hand raised, "Hand: N" starts inside her area and is not hidden`, Boolean(label) && label.left >= label.areaLeft && label.right <= label.areaRight && label.visible, JSON.stringify(label));
       await alice.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 5, y: 5 }); await sleep(300);
     }
+    if (!sidebar) { // (Kevin, 2026-11-29) her piles sit close together when the area is cramped, and each count is at the bottom middle of its pile, on top of it
+      const zones = await alice.eval(`(() => {
+        const boxes = ['pile-library', 'pile-graveyard', 'pile-exile'].map((id) => document.getElementById(id)).filter(Boolean).concat([...document.querySelectorAll('#seat-me .cmd-slot .slot-cards')]).map((e) => e.getBoundingClientRect()).sort((p, q) => p.left - q.left);
+        const gaps = boxes.slice(1).map((b, i) => Math.round(b.left - boxes[i].right));
+        const pile = document.getElementById('pile-graveyard'); const r = pile.getBoundingClientRect(); const before = getComputedStyle(pile, '::before');
+        const countMiddle = r.left + parseFloat(before.left) + parseFloat(before.marginLeft) + parseFloat(before.width) / 2; // (centred with auto margins)
+        return { width: Math.round(boxes[0]?.width ?? 0), gaps, countOffMiddle: Math.round(countMiddle - (r.left + r.width / 2)), countBottom: before.bottom, countTop: before.top };
+      })()`);
+      record(`${seats} seats: her piles are close together (gaps of at most a tenth of a pile) and each count sits at the bottom middle of its pile`, zones.gaps.length >= 3 && zones.gaps.every((g) => g <= Math.max(4, zones.width / 10)) && Math.abs(zones.countOffMiddle) <= 2, JSON.stringify(zones));
+    }
     record(`${seats} seats: each other player shows a fan of card backs for their hand (Bob holds 6)`, (await alice.eval(`document.querySelector('#opponent-list .opponent .opp-backs').children.length`)) === 6 && /Hand 6/.test(await alice.eval(`document.querySelector('#opponent-list .opponent .opp-hand-pill').textContent`)));
     if (seats === 2) {
       const facing = () => alice.eval(`getComputedStyle(document.querySelector('#opponent-list .opponent .battlefield')).rotate`);
