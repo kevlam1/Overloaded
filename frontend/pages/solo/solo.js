@@ -29,7 +29,7 @@ import { handMenuItems, handAction, moveAllGroupId } from '../../../shared/hand-
 import { handGroupItems, groupAction, needsOrder } from '../../../shared/group-menu.mjs';
 import { openOrderWindow } from '../../src/order-window.js';
 import { openCardDetails } from '../../src/card-details.js';
-import { askText } from '../../src/text-box.js';
+import { askText, askTag } from '../../src/text-box.js';
 import { slugOf, counterLabel } from '../../../shared/counter-catalog.mjs';
 import { makeRulesLoader } from '../../src/card-rules.js';
 import { makeRulingsLoader } from '../../src/card-rulings.js';
@@ -57,7 +57,7 @@ import { flyAway, flyDraw, shuffleAnimation, gatherIntoPile, reducedMotion } fro
 import { menuItems, menuAction, turnLabel, turnMessage, playBackLabel, PLAY_BACK_ZONES, noUntapLabel, sickLabel, untapMessage } from '../../../shared/card-menu.mjs';
 import { marksSentence, markClick, printedOf } from '../../../shared/marks.mjs';
 import { chipEntries, playerMenuItems, playerAction, playerAddItems } from '../../../shared/player-counters.mjs';
-import { addCard, createToken, createEmblem, changeCounter, setFaceDown, makeGame, draw, moveCard, shuffleLibrary, mulligan, setTapped, turnOver, untapAll, heldTapped, adjustLife, nextTurn, boardCells, placeCard, placeStack, placeGroup, zoneCounts, reorderHand } from '../../../shared/zones.mjs';
+import { setNote, addCard, createToken, createEmblem, changeCounter, setFaceDown, makeGame, draw, moveCard, shuffleLibrary, mulligan, setTapped, turnOver, untapAll, heldTapped, adjustLife, nextTurn, boardCells, placeCard, placeStack, placeGroup, zoneCounts, reorderHand } from '../../../shared/zones.mjs';
 import { createToolDocks } from '../../src/tool-dock.js';
 import { emptyUndo, remember, canUndo, takeBack, undoWords } from '../../../shared/undo.mjs';
 import { nextStep, PHASES, LAST_PHASE } from '../../../shared/phase.mjs';
@@ -361,6 +361,13 @@ function pickFromMenu(uid, id, amount) {
   if (!found) return;
   if (id === 'stack') { stackWindow.add(found.card); return; } // a copy of the card as it is now goes on top of the stack window
   if (id === 'modify') { modifyOpen = true; render(); $('marks-amount').focus(); return; } // opens the Modify window next to the card
+  if (id === 'tag') { // (Kevin, 2026-11-29) a tag on a card in a graveyard or exile: why it is there
+    const element = document.querySelector(`#viewer .card[data-uid="${uid}"]`) ?? document.querySelector(`.card[data-uid="${uid}"]`);
+    const box = element?.getBoundingClientRect();
+    askTag({ card: found.card, x: box ? box.left : 100, y: box ? box.top : 100, returnFocus: element })
+      .then((text) => { if (text === null || !findCard(uid)) return; apply(() => setNote(game, uid, text), text ? `Tagged ${found.card.n}: ${text}` : `Took the tag off ${found.card.n}.`); });
+    return;
+  }
   if (id === 'counteradd:custom') { // a counter with a name of your own: ask for the name, then add one
     const box = document.querySelector(`.card[data-uid="${uid}"]`)?.getBoundingClientRect();
     askText({ title: 'Name of the counter', x: box ? box.left : 100, y: box ? box.top : 100, hint: 'Letters, numbers, spaces and hyphens, up to 24.', returnFocus: document.querySelector(`.card[data-uid="${uid}"]`),

@@ -55,14 +55,15 @@ export function slugOf(text) {
   return SLUG.test(slug) && !RESERVED.has(slug) && !slug.endsWith('-') && !slug.includes('--') ? slug : null;
 }
 
-// The lines of the "Add counter" menu: Custom... first, then the two sizes, then the keyword counters, then the others by how common they are. { id: 'counteradd:<key>', label }.
+// The lines of the "Add counter" menu (Kevin, 2026-11-29: the most used at the top, then the rest A to Z, with a line between): Custom... first, then MOST_USED, then every other
+// counter by its name. { id: 'counteradd:<key>', label, group: 'most' | 'rest' }.
+export const MOST_USED = ['p', 'm', 'l', 'shield', 'stun', 'c', 'lore', 'oil', 't', 'flying', 'deathtouch', 'lifelink', 'indestructible', 'trample', 'vigilance'];
 export function counterMenuItems() {
-  const line = (key) => ({ id: `counteradd:${key}`, label: counterLabel(key), ...(counterIcon(key) ? { icon: counterIcon(key) } : {}) });
-  const items = [{ id: 'counteradd:custom', label: 'Custom...' }, line('p'), line('m')]; // (Custom... first: in a list this long the last line is far away)
-  for (const key of KEYWORD_COUNTERS) items.push(line(key));
-  for (const key of ['l', 'c', 't']) items.push(line(key));
-  for (const key of COMMON) items.push(line(key));
-  for (const key of RARE) items.push(line(key));
+  const line = (key, group) => ({ id: `counteradd:${key}`, label: counterLabel(key), group, ...(counterIcon(key) ? { icon: counterIcon(key) } : {}) });
+  const items = [{ id: 'counteradd:custom', label: 'Custom...', group: 'most' }]; // (Custom... first: in a list this long the last line is far away)
+  for (const key of MOST_USED) items.push(line(key, 'most'));
+  const rest = [...KEYWORD_COUNTERS, 'l', 'c', 't', ...COMMON, ...RARE].filter((key, i, all) => !MOST_USED.includes(key) && all.indexOf(key) === i);
+  for (const key of rest.sort((a, b) => counterLabel(a).localeCompare(counterLabel(b)))) items.push(line(key, 'rest'));
   return items;
 }
 export const COUNTER_CATALOG_SIZE = 2 + KEYWORD_COUNTERS.length + 3 + COMMON.length + RARE.length;

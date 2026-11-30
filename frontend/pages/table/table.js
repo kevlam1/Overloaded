@@ -86,7 +86,12 @@ import { openCardDetails } from '../../src/card-details.js';
 import { makeRulesLoader } from '../../src/card-rules.js';
 import { makeRulingsLoader } from '../../src/card-rulings.js';
 import { friendlyMessage } from '../../../shared/friendly-error.mjs';
-import { addCard, changeCommanderDamage, setFaceDown, makeGame, draw, moveCard, shuffleLibrary, mulligan, setTapped, turnOver, untapAll, beginTurn, adjustLife, boardCells, settleBoard, isLandCard, placeCard, placeStack, placeGroup, arrangeBoard, zoneCounts, reorderHand, createToken, createEmblem } from '../../../shared/zones.mjs';
+import { askText, askTag } from '../../src/text-box.js';
+// "Add counter" (flying, stun, a typed name) on the live table: on once Kevin has pasted backend/database.rules.json with named counters (2026-11-29) and check-live-rules confirms it;
+// before that the database refuses a named counter, and a refused save can lose the whole battlefield write.
+const NAMED_COUNTERS_LIVE = false;
+import { slugOf, counterLabel } from '../../../shared/counter-catalog.mjs';
+import { setNote, changeCounter, addCard, changeCommanderDamage, setFaceDown, makeGame, draw, moveCard, shuffleLibrary, mulligan, setTapped, turnOver, untapAll, beginTurn, adjustLife, boardCells, settleBoard, isLandCard, placeCard, placeStack, placeGroup, arrangeBoard, zoneCounts, reorderHand, createToken, createEmblem } from '../../../shared/zones.mjs';
 import { gameWrites, joinGame, readPublic, SERVER_TIME, taxToStore } from '../../../shared/game-sync.mjs';
 import { placeAll, stepFrom, setBoardSize, CARD_COLS, CARD_ROWS } from '../../../shared/board-grid.mjs';
 
@@ -526,7 +531,7 @@ function openMenuFor(uid, where) {
   if (!found) return;
   if (found.zone === 'hand' && multi.size > 1 && multi.has(uid)) { openGroupMenu(where); return; } // (several cards of the hand picked: the menu is for all of them)
   select(uid);
-  openCardMenu({ title: found.card.n, items: menuItems(found.card, found.zone, { live: true, details: true, peek: true, stack: true }), x: where.x, y: where.y, returnFocus: where.element, onPick: (id, amount) => pickFromMenu(uid, id, amount) });
+  openCardMenu({ title: found.card.n, items: menuItems(found.card, found.zone, { live: true, details: true, peek: true, stack: true, counters: NAMED_COUNTERS_LIVE }), x: where.x, y: where.y, returnFocus: where.element, onPick: (id, amount) => pickFromMenu(uid, id, amount) });
 }
 
 // The menu of the picked cards of the hand (shared/group-menu.mjs): Play, Discard, Exile, Top and Bottom of library (each asks for the order first) and Move to. The cards go in the order they have in the hand.
@@ -562,6 +567,21 @@ function pickFromMenu(uid, id, amount) {
   if (!game) return;
   const found = findCard(uid);
   if (!found) return;
+  if (id === 'tag') { // (Kevin, 2026-11-29) a tag on a card in a graveyard or exile: why it is there
+    const element = document.querySelector(`#viewer .card[data-uid="${uid}"]`) ?? document.querySelector(`.card[data-uid="${uid}"]`);
+    const box = element?.getBoundingClientRect();
+    askTag({ card: found.card, x: box ? box.left : 100, y: box ? box.top : 100, returnFocus: element })
+      .then((text) => { if (text === null || !findCard(uid)) return; apply(() => setNote(game, uid, text), text ? `Tagged ${found.card.n}: ${text}` : `Took the tag off ${found.card.n}.`); });
+    return;
+  }
+  if (id === 'counteradd:custom') { // a counter with a name of your own: ask for the name, then add one (as on the solo table)
+    const element = document.querySelector(`.card[data-uid="${uid}"]`);
+    const box = element?.getBoundingClientRect();
+    askText({ title: 'Name of the counter', x: box ? box.left : 100, y: box ? box.top : 100, hint: 'Letters, numbers, spaces and hyphens, up to 24.', returnFocus: element,
+      check: (text) => { const key = slugOf(text); return key ? { ok: true, value: key } : { ok: false, message: 'Use 2 to 24 letters, numbers, spaces or hyphens.' }; } })
+      .then((key) => { if (key === null || !findCard(uid)) return; apply(() => changeCounter(game, uid, key, 1), `Added a ${counterLabel(key)} counter to ${found.card.n}.`); });
+    return;
+  }
   if (id === 'stack') { stackWindow.add(found.card); return; } // a copy of the card as it is now goes on top of the table's stack (every player sees it; the real card does not move)
   if (id === 'peek') { // a look at the other face of a two-sided card in the hand (only for you)
     if (found.zone !== 'hand' || found.card.b !== 1) return;

@@ -6786,6 +6786,28 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - I ran the live checks dozens of times in a day without counting the accounts they made, until Firebase refused new ones.
 - My count measurement left out the badge's padding and border, so a centred count read as 5 px off.
 
+## 326. Tags on graveyard and exile cards, and the most used counters first (2026-11-29)
+
+**What I asked for**
+- Custom tags on cards in a graveyard or exile, because some cards are exiled by a specific card and a tag helps players keep track.
+- The most used counters at the top of the right-click counter menu, and a search box for the counters.
+
+**What changed**
+- **Tags:** a card in a graveyard or exile has "Add tag..." in its menu (and "Edit tag..." and "Remove tag" once it has one), up to 40 letters. The tag shows as a strip across the bottom of the card in the pile window and on the top card of the pile, for every player. It goes when the card moves to another zone, and a note on the battlefield no longer follows a card into the graveyard. It is the card's note (`nt`), which the published rules already accepted in a graveyard and exile, so no paste was needed for it (`setNote` and `NOTE_ZONES` in `shared/zones.mjs`, `askTag` in `frontend/src/text-box.js`).
+- **Counters:** "Add counter" lists Custom..., then the most used (+1/+1, -1/-1, Loyalty, Shield, Stun, Charge, Lore, Oil, Time, Flying, Deathtouch, Lifelink, Indestructible, Trample, Vigilance), a thin line, then every other counter A to Z (`MOST_USED` in `shared/counter-catalog.mjs`). The search box at the top was already there on the solo table; typing hides the line too. Lines without an icon line up with the words of the others again (the menu restyle of entry 316 had undone it).
+- **Named counters on the live table (waiting for my paste):** the multiplayer table did not have "Add counter" at all, because the database took only the fixed kinds. `backend/database.rules.json` now accepts a named counter (2 to 24 lowercase letters, digits, hyphens and apostrophes, whole numbers 1 up) in all nine card blocks, the sync code reads them back (`shared/game-sync.mjs`, at most 12 kinds), and the table page has the same menu, switched off by `NAMED_COUNTERS_LIVE` in `frontend/pages/table/table.js` until the paste is confirmed: before it, a refused save could lose a whole battlefield write.
+
+**What I checked**
+- The solo table in a browser: Discard, open the graveyard, Add tag..., the tag on the card and on the pile, the tag gone after a move to exile, the counter list's order with its line, and a search for "st" (screenshots looked at).
+- `check-seats-live` 53 of 53 with a new check: Alice tags the top card of her graveyard from its menu and Bob sees the tag on her graveyard (0 new accounts).
+- Unit tests: `test-counters` 243 (tags), `test-sync-counters` 94 (named counters and tags read back, a bad name and a 13th kind refused), `test-card-menu` 254, `test-counter-catalog` 35, `npm run test:quick` 97 suites. Browser checks: solo 470 (its counter list check now expects the new order), history and select 41, tokens 23, settings 19.
+- Rules in the emulator: all suites pass, `test-rules-batch2` 71 with 6 new (named counters allowed on the battlefield and a ping, a capitalised name, an unknown one-letter kind and a 0 refused, a tag in the graveyard allowed); 2 new broken copies of the rule both caught; the rules file differs from the last commit by exactly the nine counter lines.
+- `check-live-rules` against the published rules: 147 of 148, the difference being the named counter, refused until the paste.
+
+**Claude's mistakes this step**
+- One edit put backticks inside a double-quoted shell string, which emptied two test labels; I rewrote them with the editor.
+- Three menu tests took the first line of a graveyard menu as Move to; the tag line comes first now.
+
 ## Where AI misread me, or I had to correct course
 - (2026-11-24, entry 277) Claude told me the tool docks remembered their layout (entries 273 and 276) when the code stored "[object Object]"; the audit for the spec found it.
 - (2026-11-23, entry 273) I said "commit and push after every big change" and meant every big prompt; Claude pushed after each of three changes.

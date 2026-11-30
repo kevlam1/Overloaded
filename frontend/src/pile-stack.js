@@ -28,7 +28,7 @@ export function mountPileStack(button, { zone, label }) {
   let shown = null; // which picture the face holds now ('' for none)
 
   function showTop(top) {
-    const key = top ? `${top.p ?? top.i}|${top.n}|${top.foil === true ? 'f' : ''}` : '';
+    const key = top ? `${top.p ?? top.i}|${top.n}|${top.foil === true ? 'f' : ''}|${top.nt ?? ''}` : '';
     if (key === shown) return;
     shown = key;
     face.replaceChildren();
@@ -45,6 +45,7 @@ export function mountPileStack(button, { zone, label }) {
     face.append(picture);
     const look = cardLookGroup(top);
     if (look) face.append(makeFoilLayer(look)); // a foil card on top of a pile is foil
+    if (typeof top.nt === 'string' && top.nt) { const tag = make('span', 'card-tag stack-tag', top.nt); tag.title = top.nt; face.append(tag); } // (its tag: Kevin, 2026-11-29)
   }
 
   // reveal (the library only): its top card is shown face up ("Play with top revealed"), so the face is the card and not the back

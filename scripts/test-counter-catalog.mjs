@@ -14,8 +14,10 @@ const refused = (label, run, pattern) => { checks++; let message = null; try { r
 // the catalog
 const items = counterMenuItems();
 const keys = items.map((i) => i.id.slice('counteradd:'.length));
-same('the menu starts with Custom..., then +1/+1 and -1/-1, then the keyword counters, then Loyalty, Charge and Time', items.slice(1, 3 + KEYWORD_COUNTERS.length + 3).map((i) => i.label), ['+1/+1', '-1/-1', 'Flying', 'First strike', 'Double strike', 'Deathtouch', 'Haste', 'Hexproof', 'Indestructible', 'Lifelink', 'Menace', 'Reach', 'Shadow', 'Trample', 'Vigilance', 'Loyalty', 'Charge', 'Time']);
-same('Custom... is the first line', items[0], { id: 'counteradd:custom', label: 'Custom...' });
+same('the menu starts with Custom..., then the most used (Kevin, 2026-11-29), +1/+1 and -1/-1 first', items.slice(0, 16).map((i) => i.label), ['Custom...', '+1/+1', '-1/-1', 'Loyalty', 'Shield', 'Stun', 'Charge', 'Lore', 'Oil', 'Time', 'Flying', 'Deathtouch', 'Lifelink', 'Indestructible', 'Trample', 'Vigilance']);
+same('...then every other counter A to Z, in its own group', (() => { const rest = items.filter((i) => i.group === 'rest').map((i) => i.label); return [rest.length > 100, rest.every((label, n) => n === 0 || rest[n - 1].localeCompare(label) <= 0), items.slice(0, 16).every((i) => i.group === 'most')]; })(), [true, true, true]);
+same('every counter is still offered, each once', (() => { const ids = items.map((i) => i.id); return [new Set(ids).size === ids.length, ids.length - 1]; })(), [true, COUNTER_CATALOG_SIZE]);
+same('Custom... is the first line', items[0], { id: 'counteradd:custom', label: 'Custom...', group: 'most' });
 same('the size is the lines without Custom', [items.length - 1, COUNTER_CATALOG_SIZE], [COUNTER_CATALOG_SIZE, COUNTER_CATALOG_SIZE]);
 check('no kind is twice, every kind is a counter a card may hold, and every label is words', new Set(keys).size === keys.length && keys.slice(1).every((k) => isCounterKey(k)) && items.every((i) => i.label.length > 0));
 check('every icon named is a Mana icon we have a file for', Object.values(COUNTER_ICONS).every((name) => MANA_ICONS.includes(name)) && items.every((i) => !i.icon || MANA_ICONS.includes(i.icon)));

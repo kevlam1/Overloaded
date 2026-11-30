@@ -147,7 +147,10 @@ export function openCardMenu({ title, items, x, y, onPick, returnFocus = null, o
         filter.setAttribute('aria-label', `Find in ${item.label}`);
         sub.append(filter);
       }
+      let childGroup = null;
       for (const child of item.items) {
+        if (child.group && childGroup && child.group !== childGroup) { const line = make('div', 'card-menu-sep'); line.setAttribute('role', 'separator'); sub.append(line); } // (the most used, then the rest)
+        childGroup = child.group ?? childGroup;
         const button = itemButton(child.label, 'card-menu-item card-menu-subitem');
         bindChoice(button, child);
         if (child.icon) { const icon = manaIcon(child.icon); if (icon) { button.prepend(icon); sub.dataset.icons = '1'; } } // (a line may name a Mana icon to show before its words)
@@ -155,7 +158,7 @@ export function openCardMenu({ title, items, x, y, onPick, returnFocus = null, o
       }
       if (filter) {
         const lines = () => [...sub.querySelectorAll(':scope > [role="menuitem"]')];
-        filter.addEventListener('input', () => { const wanted = filter.value.trim().toLowerCase(); for (const line of lines()) line.hidden = wanted !== '' && !line.textContent.toLowerCase().includes(wanted); });
+        filter.addEventListener('input', () => { const wanted = filter.value.trim().toLowerCase(); for (const line of lines()) line.hidden = wanted !== '' && !line.textContent.toLowerCase().includes(wanted); for (const sep of sub.querySelectorAll(':scope > .card-menu-sep')) sep.hidden = wanted !== ''; });
         filter.addEventListener('keydown', (event) => {
           if (event.key === 'Enter') { event.preventDefault(); event.stopPropagation(); lines().find((line) => !line.hidden)?.click(); }
           else if (event.key === 'ArrowLeft' || event.key === 'ArrowRight' || event.key === 'Home' || event.key === 'End') event.stopPropagation(); // (the box keeps its own cursor keys)

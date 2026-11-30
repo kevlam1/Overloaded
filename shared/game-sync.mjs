@@ -13,7 +13,8 @@
 // Everything read from the database is untrusted (another player's browser wrote their public branch), so readCards drops
 // any card that is not exactly this shape, and the picture ids must be Scryfall ids.
 import { validPass } from './turn-order.mjs';
-import { ZONES, MAX_LIFE, MAX_TURN, COUNTER_KINDS, MAX_COUNT, MAX_MODIFIER, MAX_NOTE, MAX_TOKEN_TEXT, PLAYER_COUNTERS, PLAYER_FLAGS, COMMANDER_SEATS, TOKEN_POWER_TOUGHNESS, TOKEN_COLORS } from './zones.mjs';
+import { isCounterKey } from './counter-catalog.mjs';
+import { ZONES, MAX_LIFE, MAX_TURN, COUNTER_KINDS, MAX_COUNTER_KINDS, MAX_COUNT, MAX_MODIFIER, MAX_NOTE, MAX_TOKEN_TEXT, PLAYER_COUNTERS, PLAYER_FLAGS, COMMANDER_SEATS, TOKEN_POWER_TOUGHNESS, TOKEN_COLORS } from './zones.mjs';
 
 export const PUBLIC_ZONES = ['battlefield', 'graveyard', 'exile', 'command'];
 export const PRIVATE_ZONES = ['library', 'hand', 'sideboard'];
@@ -53,11 +54,12 @@ export function packCard(card) {
   };
 }
 
-// The counters object of a stored card: only the fixed kinds, whole numbers 1 to MAX_COUNT, at least one, never +1/+1 and -1/-1 together.
+// The counters object of a stored card: the fixed kinds and named ones (flying, stun, a typed name: shared/counter-catalog.mjs, Kevin 2026-11-29), at most MAX_COUNTER_KINDS of them, whole numbers 1 to
+// MAX_COUNT, at least one, never +1/+1 and -1/-1 together.
 const validCounters = (value) => {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
   const keys = Object.keys(value);
-  if (keys.length === 0 || !keys.every((key) => COUNTER_KINDS.includes(key) && Number.isInteger(value[key]) && value[key] >= 1 && value[key] <= MAX_COUNT)) return false;
+  if (keys.length === 0 || keys.length > MAX_COUNTER_KINDS || !keys.every((key) => (COUNTER_KINDS.includes(key) || isCounterKey(key)) && Number.isInteger(value[key]) && value[key] >= 1 && value[key] <= MAX_COUNT)) return false;
   return !(value.p && value.m);
 };
 // A table of counts with only the allowed keys and valid whole numbers 1 to MAX_COUNT (anything else is dropped).

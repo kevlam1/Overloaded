@@ -387,7 +387,8 @@ for (const n of ['1', '2', '3', '4']) {
     g('ct: charge may be zero', cardPath(branch, zone, 'ct', 'c', '.validate'), '>= 1', '>= 0');
     g('ct: time may be zero', cardPath(branch, zone, 'ct', 't', '.validate'), '>= 1', '>= 0');
     g('ct: other over the limit', cardPath(branch, zone, 'ct', 'o', '.validate'), `<= ${K}`, `<= ${K + 1}`);
-    g('ct: any other kind allowed', cardPath(branch, zone, 'ct', '$other', '.validate'), 'false', 'true');
+    g('ct: a named kind need not be a name', cardPath(branch, zone, 'ct', '$other', '.validate'), "$other.matches(/^[a-z0-9][a-z0-9'-]{1,23}$/) && ", ''); // (named counters since 2026-11-29)
+    g('ct: a named kind may be 0', cardPath(branch, zone, 'ct', '$other', '.validate'), '>= 1', '>= 0');
     g('mp may be zero', f('mp'), ' && newData.val() !== 0', '');
     g('mp over the limit', f('mp'), `<= ${K}`, `<= ${K + 1}`);
     g('mp under minus the limit', f('mp'), `>= -${K}`, `>= -${K + 1}`);

@@ -2189,3 +2189,6 @@ body.playing.seats .opp-hand-pill { right: auto; left: calc(var(--bl) + var(--hw
 .card.flipping { background: transparent !important; border-color: transparent !important; box-shadow: none !important; outline-color: transparent !important; }
 .card.flipping::before, .card.flipping::after { opacity: 0 !important; }
 .card.flipping .face, .card.flipping .face img { background: transparent !important; }
+/* (Kevin, 2026-11-29) a tag on a card in a graveyard or exile: why it is there */
+.card > .card-tag { position: absolute; z-index: 3; left: 4%; right: 4%; bottom: 6%; overflow: hidden; padding: 2px 6px; border: 1px solid color-mix(in srgb, var(--gold, #d9b45f) 70%, transparent); border-radius: 6px; background: rgba(15, 15, 20, 0.88); color: #fff; font-size: 11px; font-weight: 600; line-height: 1.3; text-align: center; text-overflow: ellipsis; white-space: nowrap; pointer-events: auto; }
+.stack-face > .stack-tag { position: absolute; z-index: 3; left: 4%; right: 4%; bottom: 24%; /* (above the count, at the bottom middle of the pile) */ overflow: hidden; padding: 1px 4px; border: 1px solid color-mix(in srgb, var(--gold, #d9b45f) 70%, transparent); border-radius: 5px; background: rgba(15, 15, 20, 0.88); color: #fff; font-size: 9px; font-weight: 600; line-height: 1.3; text-align: center; text-overflow: ellipsis; white-space: nowrap; }

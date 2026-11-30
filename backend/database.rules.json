@@ -310,7 +310,7 @@
                     ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 1 && newData.val() <= 1000000000000"
                   },
                   "$other": {
-                    ".validate": false
+                    ".validate": "$other.matches(/^[a-z0-9][a-z0-9'-]{1,23}$/) && newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 1 && newData.val() <= 1000000000000"
                   }
                 },
                 "mp": {
@@ -412,7 +412,7 @@
                     ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 1 && newData.val() <= 1000000000000"
                   },
                   "$other": {
-                    ".validate": false
+                    ".validate": "$other.matches(/^[a-z0-9][a-z0-9'-]{1,23}$/) && newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 1 && newData.val() <= 1000000000000"
                   }
                 },
                 "mp": {
@@ -514,7 +514,7 @@
                     ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 1 && newData.val() <= 1000000000000"
                   },
                   "$other": {
-                    ".validate": false
+                    ".validate": "$other.matches(/^[a-z0-9][a-z0-9'-]{1,23}$/) && newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 1 && newData.val() <= 1000000000000"
                   }
                 },
                 "mp": {
@@ -616,7 +616,7 @@
                     ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 1 && newData.val() <= 1000000000000"
                   },
                   "$other": {
-                    ".validate": false
+                    ".validate": "$other.matches(/^[a-z0-9][a-z0-9'-]{1,23}$/) && newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 1 && newData.val() <= 1000000000000"
                   }
                 },
                 "mp": {
@@ -725,7 +725,7 @@
                     ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 1 && newData.val() <= 1000000000000"
                   },
                   "$other": {
-                    ".validate": false
+                    ".validate": "$other.matches(/^[a-z0-9][a-z0-9'-]{1,23}$/) && newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 1 && newData.val() <= 1000000000000"
                   }
                 },
                 "mp": {
@@ -844,7 +844,7 @@
                     ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 1 && newData.val() <= 1000000000000"
                   },
                   "$other": {
-                    ".validate": false
+                    ".validate": "$other.matches(/^[a-z0-9][a-z0-9'-]{1,23}$/) && newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 1 && newData.val() <= 1000000000000"
                   }
                 },
                 "mp": {
@@ -946,7 +946,7 @@
                     ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 1 && newData.val() <= 1000000000000"
                   },
                   "$other": {
-                    ".validate": false
+                    ".validate": "$other.matches(/^[a-z0-9][a-z0-9'-]{1,23}$/) && newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 1 && newData.val() <= 1000000000000"
                   }
                 },
                 "mp": {
@@ -1048,7 +1048,7 @@
                     ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 1 && newData.val() <= 1000000000000"
                   },
                   "$other": {
-                    ".validate": false
+                    ".validate": "$other.matches(/^[a-z0-9][a-z0-9'-]{1,23}$/) && newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 1 && newData.val() <= 1000000000000"
                   }
                 },
                 "mp": {
@@ -1201,7 +1201,7 @@
                     ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 1 && newData.val() <= 1000000000000"
                   },
                   "$other": {
-                    ".validate": false
+                    ".validate": "$other.matches(/^[a-z0-9][a-z0-9'-]{1,23}$/) && newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 1 && newData.val() <= 1000000000000"
                   }
                 },
                 "mp": {

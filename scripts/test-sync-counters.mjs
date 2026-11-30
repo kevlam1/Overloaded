@@ -87,6 +87,7 @@ function loaded() {
     ['counters that are an empty object', { ...ok, ct: {} }], ['counters that are a list', { ...ok, ct: [1] }], ['counters that are text', { ...ok, ct: 'p' }], ['counters that are null', { ...ok, ct: null }],
     ['an unknown counter kind', { ...ok, ct: { z: 1 } }], ['a counter of 0', { ...ok, ct: { l: 0 } }], ['a counter over the limit', { ...ok, ct: { l: MAX_COUNT + 1 } }], ['a fractional counter', { ...ok, ct: { l: 1.5 } }], ['a text counter', { ...ok, ct: { l: '2' } }], ['a negative counter', { ...ok, ct: { l: -1 } }],
     ['both +1/+1 and -1/-1', { ...ok, ct: { p: 1, m: 1 } }],
+    ['a named counter that is not a name (capitals and a space)', { ...ok, ct: { 'Bad Key': 1 } }], ['thirteen kinds of counter', { ...ok, ct: Object.fromEntries(Array.from({ length: 13 }, (_, n) => ['kind' + String.fromCharCode(97 + n), 1])) }], // (2026-11-29: named counters on the live table)
     ['a modifier of 0', { ...ok, mp: 0 }], ['a modifier over the limit', { ...ok, mp: MAX_MODIFIER + 1 }], ['a modifier under minus the limit', { ...ok, mt: -MAX_MODIFIER - 1 }], ['a fractional modifier', { ...ok, mt: 0.5 }], ['a text modifier', { ...ok, mp: '1' }],
     ['face-down that is 2', { ...ok, f: 2 }], ['face-down that is true', { ...ok, f: true }],
     ['an empty note', { ...ok, nt: '' }], ['a note of 41 characters', { ...ok, nt: 'x'.repeat(41) }], ['a note that is a number', { ...ok, nt: 5 }],
@@ -95,6 +96,8 @@ function loaded() {
     ['a type line on a card that is not a token', { ...ok, tt: 'Creature' }], ['power and toughness on a card that is not a token', { ...ok, pt: '1/1' }], ['colors on a card that is not a token', { ...ok, cl: 'R' }],
     ['a token whose picture id is not an id', { ...tok, i: 'nope' }],
   ]) check(`a stored card with ${label} is not a card`, unpackCard(raw, lookup) === null, canon(unpackCard(raw, lookup)));
+  same('named counters (flying, stun, a typed name) are kept, up to twelve kinds (2026-11-29)', [unpackCard({ ...ok, ct: { flying: 1, stun: 2, 'sword-of-x': 3 } }, lookup)?.ct, Object.keys(unpackCard({ ...ok, ct: Object.fromEntries(Array.from({ length: 12 }, (_, n) => ['kind' + String.fromCharCode(97 + n), 1])) }, lookup)?.ct ?? {}).length], [{ flying: 1, stun: 2, 'sword-of-x': 3 }, 12]);
+  same('a tag on a graveyard card is stored and read back', unpackCard({ ...ok, nt: 'Exiled by Banisher Priest' }, lookup)?.nt, 'Exiled by Banisher Priest');
   same('a stored token never takes its type line from the card list', unpackCard({ ...tok, tt: 'Token Artifact - Treasure' }, () => ({ t: 'Creature', m: '{9}', k: ['flying'] })).t, 'Token Artifact - Treasure');
   same('a token picture that is not in the card list has no cost and no keywords', [unpackCard(tok, lookup).m, unpackCard(tok, lookup).k], ['', []]);
   same('a copy of a real card (a token that has that card\'s id) keeps its cost and keywords', [unpackCard({ u: 'c8', i: id(3), n: 'Goblin Guide', tok: 1, tt: 'Creature - Goblin' }, lookup).m, unpackCard({ u: 'c8', i: id(3), n: 'Goblin Guide', tok: 1, tt: 'Creature - Goblin' }, lookup).k], ['{R}', ['haste']]);

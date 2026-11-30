@@ -4,7 +4,8 @@
 const make = (tag, className, text) => { const element = document.createElement(tag); if (className) element.className = className; if (text !== undefined) element.textContent = text; return element; };
 let current = null;
 
-export function askText({ title, x = 0, y = 0, hint = '', check = (text) => ({ ok: true, value: text }), returnFocus = null } = {}) {
+// value: the text it starts with (an edit); maxLength: the most letters the box takes.
+export function askText({ title, x = 0, y = 0, hint = '', check = (text) => ({ ok: true, value: text }), returnFocus = null, value = '', maxLength = 60 } = {}) {
   current?.close(null);
   return new Promise((resolve) => {
     const box = make('form', 'number-box text-box');
@@ -16,7 +17,8 @@ export function askText({ title, x = 0, y = 0, hint = '', check = (text) => ({ o
     field.type = 'text';
     field.autocomplete = 'off';
     field.spellcheck = false;
-    field.maxLength = 60;
+    field.maxLength = maxLength;
+    field.value = String(value ?? '');
     field.setAttribute('aria-label', String(title));
     const note = make('p', 'number-box-note', hint);
     note.setAttribute('role', 'status');
@@ -63,4 +65,10 @@ export function askText({ title, x = 0, y = 0, hint = '', check = (text) => ({ o
     field.focus({ preventScroll: true });
     requestAnimationFrame(() => { if (!done) field.focus({ preventScroll: true }); }); // (the menu that opened this box gives the focus back to its card as it closes: take it again)
   });
+}
+
+// A tag on a card in a graveyard or exile (Kevin, 2026-11-29): its words, or '' to take it off; null when cancelled. MAX_NOTE letters at most (shared/zones.mjs).
+export function askTag({ card, x, y, returnFocus = null, max = 40 }) {
+  return askText({ title: card?.nt ? 'Edit tag' : 'Tag', x, y, value: card?.nt ?? '', maxLength: max, returnFocus, hint: 'Why it is here. Empty takes it off.',
+    check: (text) => (text.trim().length <= max ? { ok: true, value: text.trim() } : { ok: false, message: `At most ${max} letters.` }) });
 }

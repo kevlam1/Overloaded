@@ -35,6 +35,13 @@ await ok('a foil card in a hidden list too', set(ref(alice, 'tables/CARD01/priva
 await denied('foil is only 1', set(ref(alice, 'tables/CARD01/public/alice/battlefield'), [card({ fo: true })]));
 await denied('a kind is a short lowercase word', set(ref(alice, 'tables/CARD01/public/alice/battlefield'), [card({ lk: 'Etched Foil!' })]));
 await denied('a rotation is 1, 2 or 3', set(ref(alice, 'tables/CARD01/public/alice/battlefield'), [card({ rt: 4 })]));
+// (2026-11-29) named counters (flying, stun, a typed name) and tags on graveyard and exile cards
+await ok('a card with named counters is stored', set(ref(alice, 'tables/CARD01/public/alice/battlefield'), [card({ ct: { flying: 1, stun: 2, "dragon's-hoard": 3 } })]));
+await ok('...and on a pinged card', set(ref(alice, 'tables/CARD01/public/alice/ping'), { k: 6, card: card({ ct: { shield: 1 } }) }));
+await denied('a counter name is lowercase with no spaces', set(ref(alice, 'tables/CARD01/public/alice/battlefield'), [card({ ct: { 'Big One': 1 } })]));
+await denied('an unknown one-letter kind is still refused', set(ref(alice, 'tables/CARD01/public/alice/battlefield'), [card({ ct: { z: 1 } })]));
+await denied('a named counter of 0 is refused', set(ref(alice, 'tables/CARD01/public/alice/battlefield'), [card({ ct: { stun: 0 } })]));
+await ok('a card in the graveyard with a tag is stored', set(ref(alice, 'tables/CARD01/public/alice/graveyard'), [card({ nt: 'Exiled by Banisher Priest' })]));
 
 console.log('pings: closed by the pinger, seen by the others');
 await ok('the pinger closes the ping for everyone', set(ref(alice, 'tables/CARD01/public/alice/ping'), { k: 5, card: card({ fo: 1 }), x: 1 }));

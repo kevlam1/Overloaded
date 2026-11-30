@@ -259,6 +259,10 @@ export function makeCardNodes({ onSelect = () => {}, isSelected = () => false, r
     button.setAttribute('aria-label', `${readOnly && card.faceDown ? 'A face-down card' : card.n}${card.faceDown ? ', face down' : ''}${card.foil ? ', foil' : ''}${card.xd ? ', exiled face down' : ''}${card.turned && !card.tok ? ', turned over' : ''}${card.tapped ? ', tapped' : ''}${card.noUntap ? ", doesn't untap" : ''}${card.sick ? ', summoning sick' : ''}${marks ? `. ${marks}` : ''}`);
     updateBadges(button, card, Boolean(onBadge) && !readOnly);
     updateMarks(button, card, Boolean(onMark) && !readOnly, printed, onBattlefield);
+    // a tag on a card in a graveyard or exile (Kevin, 2026-11-29): a strip across the bottom of the card, the whole words in its title; as text, never markup (it is another player's text)
+    let tag = button.querySelector(':scope > .card-tag');
+    const tagWords = !onBattlefield && typeof card.nt === 'string' ? card.nt : '';
+    if (tagWords) { if (!tag) { tag = make('span', 'card-tag'); button.append(tag); } tag.textContent = tagWords; tag.title = tagWords; } else tag?.remove();
     return button;
   }
 

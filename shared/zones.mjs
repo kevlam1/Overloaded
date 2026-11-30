@@ -177,6 +177,7 @@ export function moveCard(game, uid, to, { position, cell = null, faceDown = fals
   const moved = { ...card, tapped: to === 'battlefield' ? card.tapped : false, turnEntered: to === 'battlefield' ? (from === 'battlefield' ? card.turnEntered : game.turn) : null };
   if (leaving) for (const key of BATTLEFIELD_STATE) delete moved[key]; // counters, the modifier, the note, face-down, sick and noUntap stay behind
   delete moved.xd;
+  if (from !== to) delete moved.nt; // a note or tag belongs to the place the card was in (Kevin, 2026-11-29)
   if (to === 'exile' && faceDown) moved.xd = true;
   if (to === 'battlefield' && from !== 'battlefield' && entersSick(moved)) moved.sick = true; // a creature that comes in is summoning sick, unless it has printed haste
   if (to === 'battlefield' && from !== 'battlefield') { // it takes the cell it was dropped on, or the first empty cell (lands from the bottom-left, the rest from the top-left)
@@ -377,11 +378,18 @@ export function netChange(card) {
 }
 
 // A short note on a card ('' takes it off). Invisible characters are removed, like in names.
+// A note on a card: on the battlefield, and (Kevin, 2026-11-29) a tag on a card in a graveyard or in exile, such as "Exiled by Banisher Priest", so players remember why it is there. Every player sees
+// it; it goes when the card moves to another zone (moveCard). An empty text takes it off.
+export const NOTE_ZONES = ['battlefield', 'graveyard', 'exile'];
 export function setNote(game, uid, text) {
   const note = scrubText(String(text ?? ''));
   if (note.length > MAX_NOTE) throw new Error(`A note is at most ${MAX_NOTE} characters.`);
-  const { card, at } = onBattlefield(game, uid, 'a note');
-  return putBattlefield(game, at, with_(card, 'nt', note, note === ''));
+  const { zone, at } = locate(game, uid);
+  if (!NOTE_ZONES.includes(zone)) throw new Error('Only a card on the battlefield, in a graveyard or in exile can have a note.');
+  const card = game.zones[zone][at];
+  const next = with_(card, 'nt', note, note === '');
+  if (next === card) return game;
+  return { ...game, zones: { ...game.zones, [zone]: game.zones[zone].map((c, i) => (i === at ? next : c)) } };
 }
 
 export function setFaceDown(game, uid, down) {
@@ -687,7 +695,7 @@ export function checkGame(game) {
       if (zone === 'battlefield' && ('px' in card || 'py' in card) && !validCell(card.px, card.py)) problems.push(`battlefield card ${card.uid} has a cell that is not on the grid`);
       if ('xd' in card && !(card.xd === true && zone === 'exile')) problems.push(`card ${card.uid} has a damaged exiled-face-down mark`);
       if (zone !== 'battlefield') {
-        for (const key of [...BATTLEFIELD_STATE, 'tok', 'pt', 'cl']) if (key in card) problems.push(`card ${card.uid} has ${key} outside the battlefield`);
+        for (const key of [...BATTLEFIELD_STATE, 'tok', 'pt', 'cl']) if (key in card && !(key === 'nt' && NOTE_ZONES.includes(zone))) problems.push(`card ${card.uid} has ${key} outside the battlefield`);
       }
       if ('ct' in card) {
         const counts = card.ct;

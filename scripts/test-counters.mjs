@@ -138,6 +138,14 @@ same('player counters and seats', [PLAYER_COUNTERS, COMMANDER_SEATS], [['poison'
   same('a note stays as plain text, not markup', cardOf(setNote(game, a, '<b>hi</b>'), a).nt, '<b>hi</b>');
   same('another card is not touched', cardOf(setNote(game, a, 'x'), b), cardOf(game, b));
   refused('a card in the hand cannot have a note', () => setNote(game, hand, 'x'), /battlefield/);
+  // tags in a graveyard or exile (Kevin, 2026-11-29): why a card is there
+  { const inGy = moveCard(game, a, 'graveyard'); const tagged = setNote(inGy, a, 'Exiled by Banisher Priest');
+    same('a card in the graveyard can have a tag', cardOf(tagged, a).nt, 'Exiled by Banisher Priest');
+    same('...and so can a card in exile', cardOf(setNote(moveCard(game, a, 'exile'), a, 'Rest in Peace'), a).nt, 'Rest in Peace');
+    check('...and the game stays consistent', problemsOf(tagged).length === 0, problemsOf(tagged).join('; '));
+    same('a tag goes when the card moves to another zone (graveyard to exile, back to the battlefield)', ['nt' in cardOf(moveCard(tagged, a, 'exile'), a), 'nt' in cardOf(moveCard(tagged, a, 'battlefield'), a)], [false, false]);
+    same('a note on the battlefield does not follow the card into the graveyard', 'nt' in cardOf(moveCard(setNote(game, a, 'x'), a, 'graveyard'), a), false);
+    refused('a card in the library cannot have a tag', () => setNote(moveCard(game, a, 'library'), a, 'x'), /graveyard/); }
   same('face down', cardOf(setFaceDown(game, a, true), a).faceDown, true);
   same('face up again takes the field away', 'faceDown' in cardOf(setFaceDown(setFaceDown(game, a, true), a, false), a), false);
   same('anything truthy turns it face down and anything else face up', [cardOf(setFaceDown(game, a, 1), a).faceDown, 'faceDown' in cardOf(setFaceDown(game, a, 0), a), 'faceDown' in cardOf(setFaceDown(game, a, undefined), a)], [true, false, false]);
