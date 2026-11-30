@@ -6713,6 +6713,23 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 **Decisions**
 - No rules changed, so nothing needs pasting.
 
+## 322. "Hand: 85" kept clear of the floating control bar (2026-11-29)
+
+**What I asked for**
+- The start of the "Hand" label under my hand was still covered.
+
+**What changed**
+- The bar under the hand moves sideways to stay clear of the floating control bar when the control bar sits on its row: to its right when the control bar is on the left half, before it when it is on the right half (`updateBar` in `frontend/src/hand-view.js`). The control bar standing in the bottom left corner was what covered it: until entry 320 it was about 110 px wide, and on the solo table with 85 cards the label starts about 113 px from the left.
+
+**What I checked**
+- The solo table with 85 cards and the control bar made 150 px wide in the bottom left corner: without the change the point at the start of the label was the control bar; with it, the label moved from 121 to 175 px and nothing covers it (screenshot looked at).
+- A new check in `check-seats-live` (48 of 48): the control bar floating in the bottom left corner and a big hand on the table page, the start of "Hand: N" not covered. It also passes without the change: on the table page the label sits further right, so it guards against the problem coming back rather than showing it.
+- `check-solo-ui` 470, `npm run test:quick` 97 suites.
+
+**Claude's mistakes this step**
+- In entry 320 I said I could not reproduce it and asked for a screenshot, and when it was still covered I had not looked for the cause in my own earlier picture of the wide control bar; the shape in Kevin's screenshot was its corner.
+- My first version of the new check reloaded the page in the middle of the two-player part and broke a later step; it now runs at the end of that part.
+
 ## Where AI misread me, or I had to correct course
 - (2026-11-24, entry 277) Claude told me the tool docks remembered their layout (entries 273 and 276) when the code stored "[object Object]"; the audit for the spec found it.
 - (2026-11-23, entry 273) I said "commit and push after every big change" and meant every big prompt; Claude pushed after each of three changes.

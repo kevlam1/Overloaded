@@ -280,6 +280,18 @@ try {
         const back = await waitFor(async () => (await bobHand()) === `Hand ${before}` || null, 15000, 250).catch(() => false);
         record("Alice draws, then Undo puts the card back: her hand and Bob's view of it are as before", Boolean(back) && (await alice.eval(`document.querySelectorAll('#hand > .card').length`)) === before && /^Undid/.test(await alice.eval(`document.getElementById('status').textContent`)), JSON.stringify({ before, bob: await bobHand() }));
       }
+      // (Kevin, 2026-11-29) with the control bar floating in the bottom left corner and a big hand, nothing covers the start of "Hand: N" under the hand
+      await alice.eval(`localStorage.setItem('overloaded.toolDocks', JSON.stringify({ grid: { rail: ['players', 'history', 'stack'], float: ['bar'] } })); localStorage.setItem('overloaded.seatsConsole', JSON.stringify({ dock: 'left', fx: 0, fy: 1 }))`);
+      await alice.goto(await alice.eval('location.href')); await waitFor(async () => (await alice.eval("document.querySelectorAll('#hand > .card').length")) > 0 || null, 20000, 250); await sleep(800);
+      for (let n = 0; n < 80; n += 1) { await alice.eval("document.getElementById('draw').click()"); await sleep(40); }
+      await sleep(1200);
+      const handTop = await alice.eval("(() => { const r = document.getElementById('hand-section').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.bottom - 40 }; })()");
+      await alice.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: handTop.x, y: handTop.y }); await sleep(700);
+      const label = await alice.eval("(() => { const c = document.querySelector('.hand-bar .hand-count') ?? document.querySelector('.hand-bar'); if (!c || c.closest('[hidden]')) return null; const r = c.getBoundingClientRect(); const top = document.elementFromPoint(r.left + 3, r.top + r.height / 2); const p = document.querySelector('.actions-panel').getBoundingClientRect(); return { text: c.textContent, clear: Boolean(top && top.closest('.hand-bar')), under: top ? String(top.className).slice(0, 40) : null, floating: !document.querySelector('.actions-panel').classList.contains('tool-docked'), panel: [Math.round(p.left), Math.round(p.right), Math.round(p.top), Math.round(p.bottom)], at: [Math.round(r.left), Math.round(r.top)] }; })()");
+      if (process.argv.includes('--screenshot')) await alice.screenshot('scratch-seats-handbar.png');
+      record('with her control bar floating in the bottom left corner and a big hand, the start of "Hand: N" is not covered', Boolean(label) && label.floating && label.clear, JSON.stringify(label));
+      await alice.eval("localStorage.removeItem('overloaded.toolDocks'); localStorage.removeItem('overloaded.seatsConsole')");
+      await alice.goto(await alice.eval('location.href')); await waitFor(async () => (await alice.eval("document.querySelectorAll('#hand > .card').length")) > 0 || null, 20000, 250); await sleep(600);
     }
     record(`${seats} seats: no page errors`, ![alice, bob].some((b) => b.logs.some((l) => /^exception:/.test(l))), [alice, bob].flatMap((b) => b.logs).filter((l) => /^exception:/.test(l)).join(' | ').slice(0, 300));
     accounts.push(...(await accountsOf(alice)), ...(await accountsOf(bob)));

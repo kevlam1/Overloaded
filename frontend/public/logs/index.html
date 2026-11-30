@@ -13,8 +13,8 @@
 <header class="top">
   <div class="wrap">
     <p class="crumb"><a href="/">Overloaded</a> / build log</p>
-    <h1>Build log <span class="version">Version 0.321</span></h1>
-    <p class="lede">321 entries, Oct 25 to Nov 29, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
+    <h1>Build log <span class="version">Version 0.322</span></h1>
+    <p class="lede">322 entries, Oct 25 to Nov 29, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
   </div>
 </header>
 
@@ -25,7 +25,7 @@
 <a class="week-link" href="#week-0" data-target="week-0"><span class="wl-name">Week 0</span><span class="wl-range">Nov 2 to Nov 8</span><span class="wl-count">26</span></a>
 <a class="week-link" href="#week-1" data-target="week-1"><span class="wl-name">Week 1</span><span class="wl-range">Nov 9 to Nov 15</span><span class="wl-count">103</span></a>
 <a class="week-link" href="#week-2" data-target="week-2"><span class="wl-name">Week 2</span><span class="wl-range">Nov 16 to Nov 22</span><span class="wl-count">56</span></a>
-<a class="week-link" href="#week-3" data-target="week-3"><span class="wl-name">Week 3</span><span class="wl-range">Nov 23 to Nov 29</span><span class="wl-count">52</span></a>
+<a class="week-link" href="#week-3" data-target="week-3"><span class="wl-name">Week 3</span><span class="wl-range">Nov 23 to Nov 29</span><span class="wl-count">53</span></a>
 <a class="week-link" href="#reflection" data-target="reflection"><span class="wl-name">Reflection</span><span class="wl-range">misreads and decisions</span></a>
 <a class="week-link" href="#feedback" data-target="feedback"><span class="wl-name">Feedback</span><span class="wl-range">75 things friends asked for</span></a>
 <a class="week-link" href="#todo" data-target="todo"><span class="wl-name">To-do list</span><span class="wl-range">32 open, 74 done</span></a>
@@ -4572,7 +4572,7 @@
 </div>
 </section>
 <section class="week collapsed" id="week-3" aria-labelledby="week-3-title">
-<h2 class="week-head" id="week-3-title"><button type="button" aria-expanded="false" aria-controls="week-3-days"><span class="wname">Week 3</span><span class="range">Nov 23 to Nov 29</span><span class="week-count">52 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
+<h2 class="week-head" id="week-3-title"><button type="button" aria-expanded="false" aria-controls="week-3-days"><span class="wname">Week 3</span><span class="range">Nov 23 to Nov 29</span><span class="week-count">53 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
 <div class="days" id="week-3-days">
 <div class="day">
 <h3 class="day-title">Monday 23 November <span class="day-count">6</span></h3>
@@ -5432,7 +5432,7 @@
 </div>
 </div>
 <div class="day">
-<h3 class="day-title">Sunday 29 November <span class="day-count">1</span></h3>
+<h3 class="day-title">Sunday 29 November <span class="day-count">2</span></h3>
 <div class="entries">
 <article class="entry" id="entry-321" data-n="321">
   <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-321-body">
@@ -5449,6 +5449,23 @@
 <ul><li><code>check-seats-live</code> 47 of 47.</li><li>The batch-2 copies against their own tests: 25 killed, 4 equivalent (text where a number is checked: the arithmetic after it refuses text anyway, twice; a tap at an empty place makes a card the card rule refuses; a seat for someone not at the table makes a member entry without a name, which is refused), 0 survived. Before the new tests: 18 killed, 10 survived, 1 suspicious.</li><li>The 17 updated copies: 20 seat copies killed (the &quot;free&quot; filter takes in four more), the type line killed.</li><li>Every rule test passes against the real rules (578, 2,409 game, 65 batch-2, 282 table logic, 3,349 flow steps), and the rules file's checksum was the same before and after every run.</li><li><strong>Not run:</strong> the whole list of 475 end to end (about an hour).</li></ul>
 <p class="sub"><strong>Decisions</strong></p>
 <ul><li>No rules changed, so nothing needs pasting.</li></ul>
+  </div></div></div>
+</article>
+<article class="entry" id="entry-322" data-n="322">
+  <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-322-body">
+    <span class="num">322</span>
+    <span class="head-text"><span class="title">&quot;Hand: 85&quot; kept clear of the floating control bar</span><span class="sum">The start of the &quot;Hand&quot; label under my hand was still covered.</span></span>
+    <span class="caret" aria-hidden="true"></span>
+  </button></h4>
+  <div class="body" id="entry-322-body"><div class="body-in"><div class="body-pad">
+<p class="sub"><strong>What I asked for</strong></p>
+<ul><li>The start of the &quot;Hand&quot; label under my hand was still covered.</li></ul>
+<p class="sub"><strong>What changed</strong></p>
+<ul><li>The bar under the hand moves sideways to stay clear of the floating control bar when the control bar sits on its row: to its right when the control bar is on the left half, before it when it is on the right half (<code>updateBar</code> in <code>frontend/src/hand-view.js</code>). The control bar standing in the bottom left corner was what covered it: until entry 320 it was about 110 px wide, and on the solo table with 85 cards the label starts about 113 px from the left.</li></ul>
+<p class="sub"><strong>What I checked</strong></p>
+<ul><li>The solo table with 85 cards and the control bar made 150 px wide in the bottom left corner: without the change the point at the start of the label was the control bar; with it, the label moved from 121 to 175 px and nothing covers it (screenshot looked at).</li><li>A new check in <code>check-seats-live</code> (48 of 48): the control bar floating in the bottom left corner and a big hand on the table page, the start of &quot;Hand: N&quot; not covered. It also passes without the change: on the table page the label sits further right, so it guards against the problem coming back rather than showing it.</li><li><code>check-solo-ui</code> 470, <code>npm run test:quick</code> 97 suites.</li></ul>
+<p class="sub"><strong>Claude's mistakes this step</strong></p>
+<ul><li>In entry 320 I said I could not reproduce it and asked for a screenshot, and when it was still covered I had not looked for the cause in my own earlier picture of the wide control bar; the shape in Kevin's screenshot was its corner.</li><li>My first version of the new check reloaded the page in the middle of the two-player part and broke a later step; it now runs at the end of that part.</li></ul>
   </div></div></div>
 </article>
 </div>

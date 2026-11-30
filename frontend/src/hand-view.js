@@ -76,7 +76,15 @@ export function mountHand({ container, costOf = () => '', restHidden = () => 0.5
     const box = section.getBoundingClientRect();
     const half = bar.offsetWidth / 2 + 4;
     const middle = (z.left + z.right) / 2 - box.left;
-    bar.style.left = `${box.width > 2 * half ? Math.min(box.width - half, Math.max(half, middle)) : box.width / 2}px`;
+    let low = half; let high = box.width - half;
+    // ...and clear of the floating control bar when it sits on the same row (Kevin, 2026-11-29: standing against the bottom left it covered "Hand: 85")
+    const row = bar.getBoundingClientRect();
+    for (const panel of document.querySelectorAll('.actions-panel:not(.tool-docked)')) {
+      const p = panel.getBoundingClientRect();
+      if (!p.width || p.bottom <= row.top || p.top >= row.bottom || p.right <= box.left || p.left >= box.right) continue;
+      if (p.left + p.width / 2 < box.left + box.width / 2) low = Math.max(low, p.right - box.left + half + 6); else high = Math.min(high, p.left - box.left - half - 6);
+    }
+    bar.style.left = `${high >= low ? Math.min(high, Math.max(low, middle)) : box.width / 2}px`;
   }
 
   // The height a card of the hand has: from the first card, or, with no cards, the height one would have (style.css: the height of the box inside its padding, less 2.8 rem).
