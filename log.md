@@ -6873,6 +6873,24 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - The first version of the four-player layout changed the variable that also places the battlefield, so two battlefields shrank.
 - A comment I added cut a one-line function short (the same kind of mistake as in entry 314), and an apostrophe in a check label broke the check script once more.
 
+## 330. The logs page in the site's own look (2026-12-01)
+
+**What I asked for**
+- Make my /logs/ page look better.
+
+**What changed**
+- `frontend/public/logs/logs.css` is rewritten in the same greys, gold accent and fonts as the game (Inter, and Barlow Condensed for the numbers, from the site's own `/fonts/`), with a light version for a light system theme. The address, the text and the markup did not change.
+- The week bar is one row of small chips (the week and its number of entries) that wraps instead of scrolling with a scrollbar; each week's dates are in its heading. On a phone the row scrolls sideways with no bar.
+- Weeks are cards that open in place, each day has a gold dot and a thin line down its entries, entry numbers are gold, and the bold labels inside an entry (What I asked for, What changed...) are small gold headings. The search box has a magnifier.
+- The first card sat against the bar: `.wrap` had set the page's top padding to 0.
+
+**What I checked**
+- `node scripts/check-logs-page.mjs` 36 of 36 (every word of `log.md`, `docs/feedback.md` and `docs/todo.md` still on the page).
+- Screenshots at desktop width, dark and light, of the top, an open week and an open entry, and one at phone width.
+
+**Claude's mistakes this step**
+- The first chips put the entry count on its own third line and wrapped the bar into two rows; fixed before committing.
+
 ## Where AI misread me, or I had to correct course
 - (2026-11-24, entry 277) Claude told me the tool docks remembered their layout (entries 273 and 276) when the code stored "[object Object]"; the audit for the spec found it.
 - (2026-11-23, entry 273) I said "commit and push after every big change" and meant every big prompt; Claude pushed after each of three changes.

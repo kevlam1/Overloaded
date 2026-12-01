@@ -13,8 +13,8 @@
 <header class="top">
   <div class="wrap">
     <p class="crumb"><a href="/">Overloaded</a> / build log</p>
-    <h1>Build log <span class="version">Version 0.329</span></h1>
-    <p class="lede">329 entries, Oct 25 to Nov 29, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
+    <h1>Build log <span class="version">Version 0.330</span></h1>
+    <p class="lede">330 entries, Oct 25 to Dec 1, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
   </div>
 </header>
 
@@ -26,6 +26,7 @@
 <a class="week-link" href="#week-1" data-target="week-1"><span class="wl-name">Week 1</span><span class="wl-range">Nov 9 to Nov 15</span><span class="wl-count">103</span></a>
 <a class="week-link" href="#week-2" data-target="week-2"><span class="wl-name">Week 2</span><span class="wl-range">Nov 16 to Nov 22</span><span class="wl-count">56</span></a>
 <a class="week-link" href="#week-3" data-target="week-3"><span class="wl-name">Week 3</span><span class="wl-range">Nov 23 to Nov 29</span><span class="wl-count">60</span></a>
+<a class="week-link" href="#week-4" data-target="week-4"><span class="wl-name">Week 4</span><span class="wl-range">Nov 30 to Dec 6</span><span class="wl-count">1</span></a>
 <a class="week-link" href="#reflection" data-target="reflection"><span class="wl-name">Reflection</span><span class="wl-range">misreads and decisions</span></a>
 <a class="week-link" href="#feedback" data-target="feedback"><span class="wl-name">Feedback</span><span class="wl-range">75 things friends asked for</span></a>
 <a class="week-link" href="#todo" data-target="todo"><span class="wl-name">To-do list</span><span class="wl-range">32 open, 75 done</span></a>
@@ -5584,6 +5585,33 @@
 <ul><li>Screenshots on the solo table: the library menu with the joined Scry and Surveil controls, the Draw X box, the four sound sliders, and the drop area while a card is carried over a hand of 76 (from 0 to 558 px, the hand's box; the piles start at 564).</li><li><code>check-seats-live --grid4</code> 50 of 50 with a new check (every player's piles 7 px from the outer edge in all four areas, screenshot looked at); without <code>--grid4</code> 54 of 54, 0 new accounts.</li><li><code>test-sound-settings</code> 58 (6 new for the levels), <code>npm run test:quick</code> 97 suites, <code>check-solo-ui</code> 470, <code>check-history-and-select-ui</code> 41, <code>check-token-ui</code> 23, <code>check-settings-ui</code> 19, <code>check-table-layout</code> 165.</li></ul>
 <p class="sub"><strong>Claude's mistakes this step</strong></p>
 <ul><li>The first version of the four-player layout changed the variable that also places the battlefield, so two battlefields shrank.</li><li>A comment I added cut a one-line function short (the same kind of mistake as in entry 314), and an apostrophe in a check label broke the check script once more.</li></ul>
+  </div></div></div>
+</article>
+</div>
+</div>
+</div>
+</section>
+<section class="week collapsed" id="week-4" aria-labelledby="week-4-title">
+<h2 class="week-head" id="week-4-title"><button type="button" aria-expanded="false" aria-controls="week-4-days"><span class="wname">Week 4</span><span class="range">Nov 30 to Dec 6</span><span class="week-count">1 entry</span><span class="caret" aria-hidden="true"></span></button></h2>
+<div class="days" id="week-4-days">
+<div class="day">
+<h3 class="day-title">Tuesday 1 December <span class="day-count">1</span></h3>
+<div class="entries">
+<article class="entry" id="entry-330" data-n="330">
+  <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-330-body">
+    <span class="num">330</span>
+    <span class="head-text"><span class="title">The logs page in the site's own look</span><span class="sum">Make my /logs/ page look better.</span></span>
+    <span class="caret" aria-hidden="true"></span>
+  </button></h4>
+  <div class="body" id="entry-330-body"><div class="body-in"><div class="body-pad">
+<p class="sub"><strong>What I asked for</strong></p>
+<ul><li>Make my /logs/ page look better.</li></ul>
+<p class="sub"><strong>What changed</strong></p>
+<ul><li><code>frontend/public/logs/logs.css</code> is rewritten in the same greys, gold accent and fonts as the game (Inter, and Barlow Condensed for the numbers, from the site's own <code>/fonts/</code>), with a light version for a light system theme. The address, the text and the markup did not change.</li><li>The week bar is one row of small chips (the week and its number of entries) that wraps instead of scrolling with a scrollbar; each week's dates are in its heading. On a phone the row scrolls sideways with no bar.</li><li>Weeks are cards that open in place, each day has a gold dot and a thin line down its entries, entry numbers are gold, and the bold labels inside an entry (What I asked for, What changed...) are small gold headings. The search box has a magnifier.</li><li>The first card sat against the bar: <code>.wrap</code> had set the page's top padding to 0.</li></ul>
+<p class="sub"><strong>What I checked</strong></p>
+<ul><li><code>node scripts/check-logs-page.mjs</code> 36 of 36 (every word of <code>log.md</code>, <code>docs/feedback.md</code> and <code>docs/todo.md</code> still on the page).</li><li>Screenshots at desktop width, dark and light, of the top, an open week and an open entry, and one at phone width.</li></ul>
+<p class="sub"><strong>Claude's mistakes this step</strong></p>
+<ul><li>The first chips put the entry count on its own third line and wrapped the bar into two rows; fixed before committing.</li></ul>
   </div></div></div>
 </article>
 </div>
