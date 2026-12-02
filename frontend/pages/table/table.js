@@ -1484,7 +1484,15 @@ function setShared(on) {
 }
 const homeBox = (uid) => { const home = homeOf(String(members[uid]?.seat ?? ''), seatList()); return home ? { x: home.x * PLANE_CELL_PX, y: home.y * PLANE_CELL_PX, w: home.w * PLANE_CELL_PX, h: home.h * PLANE_CELL_PX } : null; };
 // What Mine (and the start of a match) shows (Kevin, 2026-12-02): your area AND your piles and command zone beside it, with room above for your life pill.
-const mineBox = () => { const seat = mySeatNow(); const home = homeOf(seat, seatList()); if (!home) return null; const piles = pilesOf(seat, seatList()) ?? home; const left = Math.min(home.x, piles.x); const right = Math.max(home.x + home.w, piles.x + piles.w); const top = Math.min(home.y, piles.y) - 4; const bottom = Math.max(home.y + home.h, piles.y + piles.h); return { x: left * PLANE_CELL_PX, y: top * PLANE_CELL_PX, w: (right - left) * PLANE_CELL_PX, h: (bottom - top) * PLANE_CELL_PX }; };
+const mineBox = () => { const seat = mySeatNow(); const home = homeOf(seat, seatList()); if (!home) return null; const piles = pilesOf(seat, seatList()) ?? home; const left = Math.min(home.x, piles.x); const right = Math.max(home.x + home.w, piles.x + piles.w); const top = Math.min(home.y, piles.y) - 4; const bottom = Math.max(home.y + home.h, piles.y + piles.h);
+  const box = { x0: left * PLANE_CELL_PX, y0: top * PLANE_CELL_PX, x1: right * PLANE_CELL_PX, y1: bottom * PLANE_CELL_PX };
+  // and my life pill, which sits by the middle of the table (Kevin, 2026-12-02: Mine cut it off)
+  const pill = planePills.get(myUid)?.pill; const plane = pill?.offsetParent;
+  if (pill?.isConnected && plane && plane.offsetWidth) {
+    const p = pill.getBoundingClientRect(); const r = plane.getBoundingClientRect(); const k = r.width / plane.offsetWidth;
+    if (k > 0 && p.width > 0) { box.x0 = Math.min(box.x0, (p.left - r.left) / k - 8); box.y0 = Math.min(box.y0, (p.top - r.top) / k - 8); box.x1 = Math.max(box.x1, (p.right - r.left) / k + 8); box.y1 = Math.max(box.y1, (p.bottom - r.top) / k + 8); }
+  }
+  return { x: box.x0, y: box.y0, w: box.x1 - box.x0, h: box.y1 - box.y0 }; };
 // a click on a player turns the table to their seat and shows their area (2026-11-26 feedback)
 function showHomeOf(uid) { const seat = String(members[uid]?.seat ?? ''); const home = homeOf(seat, seatList()); if (home) planeCamera?.turnTo(facingOf(seat, seatList()), home, PLANE_CELL_PX); }
 let planeCamera = null;
@@ -2338,6 +2346,7 @@ function pickFromHandMenu(id, amount) {
     openHandMenu({ x: fromKeyboard ? box.left + box.width / 2 : event.clientX, y: fromKeyboard ? box.top : event.clientY, element: handCaret });
   });
 }
+$('save-chip')?.before($('plane-controls')); // in the header's row, left of Saved, so it covers nothing (Kevin, 2026-12-02)
 planeCamera = mountPlaneCamera({ viewport: $('my-board'), plane: $('battlefield'), controls: $('plane-controls'), key: () => `overloaded.camera.${tableCode}`, mine: () => mineBox(), baseTurn: () => facingOf(mySeatNow(), seatList()) }); // (the table seen from your seat: 2026-11-26 feedback)
 const planeFlatten = (x, y) => (sharedOn && planeCamera ? planeCamera.flatten(x, y) : { x, y });
 const planeFlatRect = () => (sharedOn && planeCamera ? planeCamera.flatRect() : null);

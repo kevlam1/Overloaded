@@ -487,4 +487,6 @@ body.playing.seats[data-view="grid"][data-seats="4"]:not([data-facing="turned-al
 body.playing.seats[data-view="grid"][data-seats="4"][data-facing="turned-all"] .seat-area:is([data-corner="bl"], [data-corner="tr"]) :is(.opp-zones, .piles-section, .zone-stacks, .command-slots),
 body.playing.seats[data-view="grid"][data-seats="4"]:not([data-facing="turned-all"]) .seat-area:is([data-corner="bl"], [data-corner="tl"]) :is(.opp-zones, .piles-section, .zone-stacks, .command-slots) { flex-direction: row-reverse; }
 /* the camera's buttons (zoom, Fit, Mine) sit in the top bar on the right, beside the menu button, so they never cover your life pill (Kevin, 2026-12-02) */
-.plane-controls { top: max(2px, calc((var(--bar-h, 44px) - 34px) / 2)); left: auto; right: 64px; z-index: 31; }
+.game-bar > .plane-controls { position: static; flex: none; padding: 2px; box-shadow: none; }
+.game-bar > .plane-controls .plane-button { height: 26px; padding: 0 9px; font-size: 0.8rem; }
+.game-bar > .plane-controls .plane-zoom { min-width: 2.8rem; font-size: 0.85rem; }
