@@ -7486,6 +7486,62 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - In entry 343 I said attaching needs a rules change without checking what the stored places already allow.
 - My first version of the details card had a shine that spilled outside the card, and I took it out.
 
+## 345. Dice and coins, attaching Auras and Equipment, the mulligan cards land on the library, a pulsing glow (2026-12-02)
+
+**What I asked for**
+- Four more points after entry 344, with a picture of a dice window I liked:
+  1. When I mulligan in the Shared view, the cards should go back into the library on the table; they flew to a spot below it, so it looked like there were two libraries.
+  2. Attaching Auras and Equipment now, with a fluid animation on the cards it can go on.
+  3. The glowing mana symbols on the mulligan screen should be animated too.
+  4. Dice and coins: a right click on the table, "Roll Dice / Flip Coin", a window like my picture (how many at once, Coin, D4 to D100, and a custom die if possible), the dice rolled on the table, and a banner at the top that says "X rolled a 17 on a D20".
+
+**What changed**
+- **The mulligan cards land on the library** (`opening-hand.js`):
+  - the cards of the opening screen turn and shrink around a point under them (for the fan), so a shrunk card was drawn lower and off to the side of where it was aimed;
+  - the end point now makes up for that, so they land on the library in every view, and the cards kept going into the hand land on it too.
+- **Attaching** (`shared/attach.mjs`, `frontend/src/attach-ui.js`, the solo and table pages, `style.css`):
+  - while an Aura, Equipment or Fortification is carried, the cards it can go on glow and breathe softly (Equipment: creatures; Fortification: lands; an Aura: any card);
+  - the one under the pointer lifts a little and glows brighter;
+  - let go on it, and the card goes behind it, peeking out 2 rows above (up to 4 cards, each 2 rows further); near the top edge it peeks out below;
+  - moving the card, its pile or a picked group moves what is attached with it;
+  - dragging the attached card away detaches it.
+  - **Nothing new is stored:** "attached" is worked out from where the card sits and the order of the battlefield, which are already saved, so it works on the live table with no rules change.
+  - It is off in the Shared view for now, where places are kept on the plane.
+- **The mulligan colors** (`styles/overlays.css`): a lit color now pulses, its glow growing and shrinking; under reduced motion it stays still.
+- **Dice and coins** (`shared/dice.mjs`, `frontend/src/dice.js`, the solo and table pages, `styles/overlays.css`):
+  - "Roll dice / Flip coin..." on the battlefield's right-click menu on both tables;
+  - the window has how many at once (1 to 10), Coin, D4, D6, D8, D10, D12, D20, D100, and a custom die of 2 to 100 sides;
+  - the rolls are fair (the browser's secure random numbers, with no bias);
+  - the dice tumble onto the middle of my battlefield, their numbers flicker and settle (a coin flips), then fade;
+  - a banner at the top says "You rolled a 17 on a D20.", and the history keeps it;
+  - on the live table the roll is one entry of my shared history ("rolled a 17 on a D20"), which the other pages already read, so they show "Alice rolled a 17 on a D20." in their banner with no rules change. Only the roller sees the dice tumble.
+
+**What I checked**
+- **Tests:**
+  - new `test-dice` (7 checks: a fair D6 over 60,000 rolls, the sentences, custom sides, new rolls only from others);
+  - new `test-attach` (6 checks);
+  - `test:quick` 103 suites;
+  - `check-solo-ui` 470;
+  - `check-opening-ui` 15;
+  - `check-seats-live` 59, with a new check: Alice rolls a D20 from the menu and Bob's banner said "Alice rolled a 10 on a D20.".
+  - `npm test`: 118 of 119 suites passed; the token check still expected the old battlefield menu, so I added the new line to it and it passes (23).
+- **A one-off browser try on the solo table:** a Grizzly Bears was played and a Bonesplitter dropped on it was attached behind it. When the Bears was moved, the Bonesplitter moved with it by the same cells. Two D20s were rolled with the banner, and there were no page errors.
+- **Screenshots looked at:**
+  - the Bears glowing under a carried Bonesplitter;
+  - the Bonesplitter peeking out above the moved Bears;
+  - the dice window;
+  - the dice before and after I gave them a solid body: at first the number was drawn over the die's inner lines.
+- **Not checked:**
+  - the mulligan cards landing on the library in the Shared view by eye (the fix is worked out, not seen);
+  - the pulse by eye;
+  - attaching on the live table between two players;
+  - phones.
+
+**Claude's mistakes this step**
+- I added two lines to the test list with a shell command. One of them had an apostrophe inside single quotes, which broke the file until I fixed it with the Edit tool.
+- My first attach code put a second Aura in front of the first, which would have hidden the first one's strip; I caught it before running and put it behind.
+- The first dice on the table were outlines with the number on top of the inner lines, hard to read; a screenshot showed it and they now have a solid body.
+
 ## Where AI misread me, or I had to correct course
 - (2026-11-24, entry 277) Claude told me the tool docks remembered their layout (entries 273 and 276) when the code stored "[object Object]"; the audit for the spec found it.
 - (2026-11-23, entry 273) I said "commit and push after every big change" and meant every big prompt; Claude pushed after each of three changes.

@@ -171,3 +171,10 @@ My own notes after trying entry 343:
 - **Depth for the card in the details window.** Done (entry 344).
 - **The mulligan colors should glow when in hand.** Done (entry 344).
 - **Does attaching need a database change?** Answered (entry 344): not necessarily.
+
+## List 12, 2 December (log entry 345)
+My own notes after trying entry 344:
+- **Shared view: the mulligan cards should go into the library on the table.** Done (entry 345), in every view.
+- **Attach Auras and Equipment, with a fluid animation on the cards it can go on.** Done (entry 345), not yet in the Shared view.
+- **Animate the glow of the mulligan colors.** Done (entry 345).
+- **Dice and a coin from a right click on the table, with a banner for everyone.** Done (entry 345), with a custom die of 2 to 100 sides.
