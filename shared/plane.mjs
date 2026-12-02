@@ -90,3 +90,22 @@ export function pilesOf(seat, seats) {
   return { x, y: home.y, w: PILE_COLS, h: PILE_ROWS };
 }
 
+
+// Runs a change of a player's battlefield (a tap, an untap, Untap all) in plane cells instead of stored cells (2026-12-02): in the Shared view a card shows at its plane cell, so a
+// tapped card stepping out of its pile (shared/zones.mjs) must be worked out there. cells maps uid -> the plane cell it shows at. Gives the changed game, with every stored
+// cell as it was, and the plane moves to write ({ uid, cell }), or null when nothing changed.
+export function runOnPlane(game, cells, run) {
+  const stored = new Map(game.zones.battlefield.map((card) => [card.uid, card]));
+  const onIt = game.zones.battlefield.map((card) => { const at = cells.get(card.uid); return at ? { ...card, px: at.col, py: at.row } : card; });
+  const start = { ...game, zones: { ...game.zones, battlefield: onIt } };
+  const out = run(start);
+  if (out === start) return null;
+  const moves = [];
+  const battlefield = out.zones.battlefield.map((card) => {
+    const was = cells.get(card.uid);
+    if (was && (card.px !== was.col || card.py !== was.row)) moves.push({ uid: card.uid, cell: { col: card.px, row: card.py } });
+    const old = stored.get(card.uid);
+    return old ? { ...card, px: old.px, py: old.py } : card;
+  });
+  return { game: { ...out, zones: { ...out.zones, battlefield } }, moves };
+}

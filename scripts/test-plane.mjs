@@ -1,5 +1,7 @@
 // The Shared view's plane (shared/plane.mjs). One check per behavior.
-import { homeOf, facingOf, cornerOf, pilesOf, emptyHomes, readPlaneEntry, planeCell, entryFor, PLANE_COLS, PLANE_ROWS, COMMONS, MAX_X, MAX_Y } from '../shared/plane.mjs';
+import { setTapped } from '../shared/zones.mjs';
+import { setBoardSize } from '../shared/board-grid.mjs';
+import { homeOf, facingOf, cornerOf, pilesOf, emptyHomes, readPlaneEntry, planeCell, entryFor, runOnPlane, PLANE_COLS, PLANE_ROWS, COMMONS, MAX_X, MAX_Y } from '../shared/plane.mjs';
 
 let checks = 0;
 const same = (label, got, want) => { checks += 1; if (JSON.stringify(got) !== JSON.stringify(want)) { console.log('FAILED CHECK:', label, JSON.stringify(got), 'expected', JSON.stringify(want)); process.exit(1); } };
@@ -27,5 +29,14 @@ same('...on the left of a left area and the right of a right one', [pilesOf('2',
 const three = ['1', '2', '4'];
 same('with three players the free corner (top right) is an empty home, apart from the three; none with two or four', [emptyHomes(three).length, emptyHomes(three).every((e) => inside(e) && three.every((seat) => apart(e, homeOf(seat, three)))), emptyHomes(three)[0]?.x > homeOf('4', three).x, emptyHomes(['1', '2']).length, emptyHomes(all).length], [1, true, true, 0, 0]);
 void MAX_Y;
+// (2026-12-02) tapping a card out of a pile in the Shared view: worked out at the plane cells, the stored cells kept
+setBoardSize({ cols: PLANE_COLS, rows: PLANE_ROWS }); // (as the table page does in the Shared view)
+const land = (uid) => ({ uid, i: 'x', n: 'Forest', t: 'Basic Land — Forest', px: 2, py: 30, tapped: false });
+const pile = { zones: { battlefield: [land('a'), land('b'), land('c')], hand: [], library: [], graveyard: [], exile: [], command: [], sideboard: [] } };
+const onPlane = new Map(['a', 'b', 'c'].map((uid) => [uid, { col: 150, row: 60 }])); // (all three moved together onto the commons, away from their stored cells)
+const tapped = runOnPlane(pile, onPlane, (g) => setTapped(g, 'c', true));
+same('a land tapped out of a pile on the plane steps to the side there (one plane move, same row, a card or more along)', [tapped.moves.length, tapped.moves[0]?.uid, tapped.moves[0]?.cell.row === 60, Math.abs((tapped.moves[0]?.cell.col ?? 150) - 150) >= 7], [1, 'c', true, true]);
+same('...and every stored cell stays as it was', tapped.game.zones.battlefield.map((c) => [c.px, c.py, Boolean(c.tapped)]), [[2, 30, false], [2, 30, false], [2, 30, true]]);
+same('a change that changes nothing gives no moves', runOnPlane(pile, onPlane, (g) => g), null);
 
 console.log(`All ${checks} plane checks passed.`);

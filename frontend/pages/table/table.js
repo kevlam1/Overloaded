@@ -50,7 +50,7 @@ import { mountStackWindow } from '../../src/stack-window.js';
 import { createToolDocks } from '../../src/tool-dock.js';
 import { summarizeBoard } from '../../../shared/board-summary.mjs';
 import { tableColors, colorValue, inkOn } from '../../../shared/player-colors.mjs';
-import { PLANE_COLS, PLANE_ROWS, HOME_COLS, HOME_ROWS, homeOf, facingOf, cornerOf, pilesOf, emptyHomes, readPlaneEntry, planeCell, entryFor } from '../../../shared/plane.mjs';
+import { PLANE_COLS, PLANE_ROWS, HOME_COLS, HOME_ROWS, homeOf, facingOf, cornerOf, pilesOf, emptyHomes, readPlaneEntry, planeCell, entryFor, runOnPlane } from '../../../shared/plane.mjs';
 import { mountPlaneCamera } from '../../src/plane-camera.js';
 import { mountPlaneDrag } from '../../src/plane-drag.js';
 import { emptyUndo, remember, canUndo, takeBack, undoWords } from '../../../shared/undo.mjs';
@@ -649,7 +649,7 @@ function pickFromMenu(uid, id, amount) {
   try {
     const action = menuAction(id, found.card, amount, { printed: printedOf(found.card, lookup) });
     if (!action) return;
-    const made = apply(() => action.run(game), action.message);
+    const made = apply(() => (id === 'tap' ? onPlane(action.run) : action.run(game)), action.message);
     if (made && id === 'tap') play('tap');
     if (made && action.toast) cardNodes.flash(uid, action.toast);
   } catch (error) {
@@ -1181,6 +1181,16 @@ function movePlane(seat, uid, cell, { draw = true } = {}) {
   savePlaneMove(tableCode, { seat, uid, entry }).catch(() => { if (!planeRefusedSaid) { planeRefusedSaid = true; say('Not moved for the others: the database rules need updating.', true); } });
   if (draw && game) render();
 }
+// Tapping and untapping in the Shared view (2026-12-02): a card shows at its plane entry, not its stored cell, so the solo table's "a tapped card steps out of its pile" is worked
+// out on the plane: the game is given its plane cells, the tap runs, and every card it moved is moved on the plane. The stored cells stay as they were. Elsewhere it just runs.
+function onPlane(run) {
+  if (!sharedOn || !game) return run(game);
+  const done = runOnPlane(game, myPlaneCells(), run);
+  if (!done) return game;
+  const seat = mySeatNow();
+  for (const { uid, cell } of done.moves) movePlane(seat, uid, cell, { draw: false });
+  return done.game;
+}
 // Your own cards moved on the plane: one, a pile (Shift or held) or the cards you picked, each by the same number of cells.
 function dropOnPlane({ uid, col, row, whole, group, name }) {
   const cells = myPlaneCells();
@@ -1252,7 +1262,22 @@ function tapOthersCard(owner, uid) {
   const key = list && typeof list === 'object' ? Object.keys(list).find((k) => list[k]?.u === uid) : null;
   if (key === null || key === undefined) return;
   const tapped = list[key].x === 1;
+  stepOutOnPlane(owner, uid, !tapped);
   writeShared(tableCode, { [`public/${owner}/battlefield/${key}/x`]: tapped ? null : 1 }).then(() => say(`${tapped ? 'Untapped' : 'Tapped'} ${members[owner]?.name ?? 'their'}’s ${list[key].n ?? 'card'}.`)).catch((error) => say(`Not tapped (${friendlyMessage(error)}).`, true));
+}
+// Another player's card tapped or untapped on the plane steps out of its pile (or back) as mine do (onPlane): worked out on their board as I see it, moved by its plane entry.
+function stepOutOnPlane(owner, uid, want) {
+  const view = opponents.get(owner)?.view;
+  const member = members[owner];
+  if (!view || !member) return;
+  const seat = String(member.seat);
+  const home = homeOf(seat, seatList());
+  const base = placeAll(view.zones.battlefield, isLandCard);
+  const cells = new Map(view.zones.battlefield.map((card) => [card.uid, planeCell(base.get(card.uid), planeEntry(seat, card.uid), home)]));
+  try {
+    const done = runOnPlane(view, cells, (start) => setTapped(start, uid, want));
+    for (const { uid: each, cell } of done?.moves ?? []) movePlane(seat, each, cell, { draw: false });
+  } catch { /* (not on their battlefield as I see it: only the tap is written) */ }
 }
 function changeOthersLife(owner, delta) {
   const life = publicAll[owner]?.life;
@@ -1771,7 +1796,7 @@ $('pass-turn').addEventListener('click', async () => {
   }
 });
 $('take-back').addEventListener('click', () => { if (game) { const action = takeBackAction(currentTurnInfo()); apply(() => action.run(game), action.message); } });
-$('untap-all').addEventListener('click', () => { if (game) { const info = currentTurnInfo(); const step = info.uid === myUid ? phaseNow(info) : null; play('tap'); apply(() => untapAll(game), untapMessage(game)); if (step === 0) setStep(1); } }); // (on your turn, Untap all during Untap moves on to Upkeep)
+$('untap-all').addEventListener('click', () => { if (game) { const info = currentTurnInfo(); const step = info.uid === myUid ? phaseNow(info) : null; play('tap'); apply(() => onPlane(untapAll), untapMessage(game)); if (step === 0) setStep(1); } }); // (on your turn, Untap all during Untap moves on to Upkeep)
 // Next step does what its step does (Kevin, 2026-11-28): in Untap it untaps everything and in Draw it draws a card (those buttons move the step on themselves); otherwise it moves on
 $('next-step').addEventListener('click', () => { if (!game) return; const info = currentTurnInfo(); if (info.uid !== myUid) return; const step = phaseNow(info); if (step === 0) $('untap-all').click(); else setStep(nextStep(step)); }); // (Draw » only moves on: it does not draw, Kevin 2026-11-28)
 mountLookSettings($('look-settings'));
@@ -1957,7 +1982,7 @@ function toggleTapped(found) {
   const targets = keyTargets(found);
   if (targets.length === 0) return;
   const want = !targets[0].card.tapped;
-  apply(() => { const next = targets.reduce((game_, entry) => setTapped(game_, entry.card.uid, want), game); play('tap'); return next; }, targets.length > 1 ? `${want ? 'Tapped' : 'Untapped'} ${targets.length} cards.` : `${want ? 'Tapped' : 'Untapped'} ${targets[0].card.n}.`);
+  apply(() => { const next = onPlane((start) => targets.reduce((game_, entry) => setTapped(game_, entry.card.uid, want), start)); play('tap'); return next; }, targets.length > 1 ? `${want ? 'Tapped' : 'Untapped'} ${targets.length} cards.` : `${want ? 'Tapped' : 'Untapped'} ${targets[0].card.n}.`);
 }
 // (where the pointer is, not which card it was over: a tap changes the card under a pointer that has not moved, since the pile it is over has a new top card, so the card is looked up when E is pressed)
 let pointerAt = null;
