@@ -255,7 +255,9 @@ export function makeCardNodes({ onSelect = () => {}, isSelected = () => false, r
       const turned = 'translate(-50%, -50%) rotate(90deg)';
       button.classList.add('turning'); // (no gray box behind the card while it turns: style.css)
       const spin = face?.animate(card.tapped ? [{ transform: 'translate(-50%, -50%) rotate(0deg)' }, { transform: turned }] : [{ transform: 'rotate(90deg)' }, { transform: 'rotate(0deg)' }], { duration: 340, easing: 'cubic-bezier(.34, 1.15, .4, 1)' });
-      const done = () => button.classList.remove('turning');
+      button.spin?.cancel(); // (a fast second tap: the first turn stops, and only the newest one clears the mark when it ends)
+      button.spin = spin;
+      const done = () => { if (button.spin === spin) { button.classList.remove('turning'); button.spin = null; } };
       if (spin) { spin.onfinish = done; spin.oncancel = done; } else done();
     }
     button.dataset.drawn = '1';

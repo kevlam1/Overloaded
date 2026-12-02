@@ -218,8 +218,8 @@ main.table { max-width: 80rem; }
 .marks-panel .actions:last-child { flex-basis: 100%; }
 .row { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: flex-start; min-height: 3rem; }
 .row:empty::before { content: attr(data-empty); color: var(--muted); font-size: 0.9rem; line-height: 3rem; }
-.card { position: relative; width: 6.6rem; height: 9.25rem; min-height: 0; padding: 0; border: 2px solid transparent; border-radius: 0.55rem; background: var(--line); color: var(--text); font-weight: 400; overflow: visible; isolation: isolate; } /* (isolate: the tap mark and badges stay inside their own card, never drawn over a card lying on top of it; 2026-12-02) */
-.card .face { display: block; width: 100%; height: 100%; border-radius: 0.45rem; overflow: hidden; }
+.card { position: relative; width: 6.6rem; height: 9.25rem; min-height: 0; padding: 0; border: 2px solid transparent; border-radius: 0.55rem; background: transparent; color: var(--text); font-weight: 400; overflow: visible; isolation: isolate; } /* (isolate: the tap mark and badges stay inside their own card, never drawn over a card lying on top of it; 2026-12-02) */
+.card .face { display: block; width: 100%; height: 100%; border-radius: 0.45rem; overflow: hidden; background: var(--line); } /* (the gray of a card with no picture yet is on the picture, which turns with a tap, never on the button: 2026-12-02, the gray box behind tapped cards) */
 .card img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .card .fallback { display: none; height: 100%; padding: 0.4rem; align-items: center; justify-content: center; text-align: center; font-size: 0.8rem; overflow-wrap: anywhere; }
 .card.noimage img { display: none; }
@@ -2196,3 +2196,10 @@ body.playing.seats .opp-hand-pill { right: auto; left: calc(var(--bl) + var(--hw
 .stack-face > .stack-tag { position: absolute; z-index: 3; left: 4%; right: 4%; bottom: 24%; /* (above the count, at the bottom middle of the pile) */ overflow: hidden; padding: 1px 4px; border: 1px solid color-mix(in srgb, var(--gold, #d9b45f) 70%, transparent); border-radius: 5px; background: rgba(15, 15, 20, 0.88); color: #fff; font-size: 9px; font-weight: 600; line-height: 1.3; text-align: center; text-overflow: ellipsis; white-space: nowrap; }
 /* a card turning for a tap or an untap (card-nodes.js, 2026-12-02): its box is already the new shape, so it draws nothing of its own while the picture turns */
 .card.turning, body.playing .card.turning { background: transparent !important; border-color: transparent !important; box-shadow: none !important; outline-color: transparent; }
+
+/* The card in the details window has depth (2026-12-02): it pops in, sits on a deep shadow, leans toward the pointer. */
+.details-picture { perspective: 900px; }
+.details-picture > .details-card, .details-picture > .foil-frame { position: relative; transform: rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg)); transition: transform 0.45s cubic-bezier(.2, .8, .2, 1); box-shadow: 0 1.6rem 2.6rem -0.6rem rgba(0, 0, 0, 0.75), 0 0.4rem 0.8rem rgba(0, 0, 0, 0.45); border-radius: 4.8% / 3.4%; animation: details-pop 0.42s cubic-bezier(.34, 1.4, .5, 1) both; }
+.details-picture.leaning > .details-card, .details-picture.leaning > .foil-frame { transition-duration: 0.08s; }
+@keyframes details-pop { from { opacity: 0; transform: translateY(1.2rem) scale(0.86) rotateX(14deg); } }
+@media (prefers-reduced-motion: reduce) { .details-picture > .details-card, .details-picture > .foil-frame { animation: none; transition: none; } }
