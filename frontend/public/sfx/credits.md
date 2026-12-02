@@ -12,6 +12,7 @@ One line per file: its name, where it came from (a link or "made by me"), and it
 | `commander-play-impact-bass-boom.mp3` | Not recorded. Kevin added it on 2026-11-26 for the commander effect. | Not checked |
 | `commander-play-piano-hit.mp3` | Not recorded. Kevin added it on 2026-11-26 for the commander effect. | Not checked |
 | `commander-play-smash.mp3` | Not recorded. Kevin added it on 2026-11-26 for the commander effect. | Not checked |
+| `tick.wav` | Made for this site on 2026-12-02 (synthesized: two sine tones with a fast decay), so it has no outside source or licence. | Not needed |
 
 `shuffle.mp3` was replaced by Kevin with a different recording on 2026-11-06 (same name). `draw.mp3` and `tap.mp3` were replaced the same way later that day (`tap.mp3` at 17:42, which is why the sound gains were recomputed: see `SOUND_GAIN` in `shared/sound-settings.mjs`).
 

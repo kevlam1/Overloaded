@@ -39,7 +39,7 @@ export function showFirstReveal({ players, opener, mine = false }) {
     name.textContent = player.name || `Seat ${player.seat}`;
     name.style.color = player.color ?? '';
     name.classList.toggle('settled', settled);
-    if (!settled) { name.classList.remove('tick'); void name.offsetWidth; name.classList.add('tick'); play('tap'); }
+    if (!settled) { name.classList.remove('tick'); void name.offsetWidth; name.classList.add('tick'); play('tick'); }
   };
   const finish = () => {
     const winner = steps.at(-1);

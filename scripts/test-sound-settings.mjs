@@ -12,11 +12,11 @@ const same = (label, actual, expected) => {
 
 same('the key', SOUND_KEY, 'overloaded.sound');
 same('sound is on by default at a volume of 1', ov(DEFAULT_SOUND), { on: true, volume: 1 });
-same('the sounds and their files', SOUND_FILES, { draw: '/sfx/draw.mp3', shuffle: '/sfx/shuffle.mp3', tap: '/sfx/tap.wav', yourturn: '/sfx/yourturn.mp3', ding: '/sfx/ding.wav', 'commander-boom': '/sfx/commander-play-impact-bass-boom.mp3', 'commander-piano': '/sfx/commander-play-piano-hit.mp3', 'commander-smash': '/sfx/commander-play-smash.mp3' });
-same('the gain of each sound (chosen so all have the same average level, see the note in sound-settings.mjs)', SOUND_GAIN, { draw: 0.389, shuffle: 0.38, tap: 0.237, yourturn: 0.184, ding: 0.61, 'commander-boom': 0.0457, 'commander-piano': 0.0646, 'commander-smash': 0.0955 });
+same('the sounds and their files', SOUND_FILES, { draw: '/sfx/draw.mp3', shuffle: '/sfx/shuffle.mp3', tap: '/sfx/tap.wav', yourturn: '/sfx/yourturn.mp3', ding: '/sfx/ding.wav', tick: '/sfx/tick.wav', 'commander-boom': '/sfx/commander-play-impact-bass-boom.mp3', 'commander-piano': '/sfx/commander-play-piano-hit.mp3', 'commander-smash': '/sfx/commander-play-smash.mp3' });
+same('the gain of each sound (chosen so all have the same average level, see the note in sound-settings.mjs)', SOUND_GAIN, { draw: 0.389, shuffle: 0.38, tap: 0.237, yourturn: 0.184, ding: 0.61, tick: 1, 'commander-boom': 0.0457, 'commander-piano': 0.0646, 'commander-smash': 0.0955 });
 same('no sound clips at 100%: every peak stays under -3 dBFS', Object.keys(SOUND_PEAK_DB).every((name) => SOUND_PEAK_DB[name] + 20 * Math.log10(SOUND_GAIN[name]) < -3), true);
 // the files' measured average levels in dBFS (decoded in a browser on 2026-11-06): with each gain the four come out within half a dB of each other
-const AVERAGE_DB = { draw: -31.4, shuffle: -31.2, tap: -27.1, yourturn: -24.9, ding: -35.3, 'commander-boom': -12.8, 'commander-piano': -15.8, 'commander-smash': -19.2 }; // (the commander sounds measured 2026-11-26)
+const AVERAGE_DB = { draw: -31.4, shuffle: -31.2, tap: -27.1, yourturn: -24.9, ding: -35.3, tick: -39.6, 'commander-boom': -12.8, 'commander-piano': -15.8, 'commander-smash': -19.2 }; // (the commander sounds measured 2026-11-26)
 const atFull = Object.keys(AVERAGE_DB).map((name) => AVERAGE_DB[name] + 20 * Math.log10(SOUND_GAIN[name]));
 same('at a slider of 100% all four sounds have the same average level to within half a dB', Math.max(...atFull) - Math.min(...atFull) < 0.5, true);
 same('...and that level is -39.6 dBFS, 12 dB louder than before', Math.abs(Math.max(...atFull) + 39.6) < 0.3, true);
@@ -58,7 +58,7 @@ same('on at volume 0 plays at 0', soundVolume({ on: true, volume: 0 }), 0);
 
 // how loud a named sound plays: the slider times the sound's own gain
 same('at the default slider (100%) a sound plays at its gain', soundLevel(DEFAULT_SOUND, 'draw'), 0.389);
-same('every sound plays at its own gain at the default', Object.keys(SOUND_FILES).map((name) => soundLevel(DEFAULT_SOUND, name)), [0.389, 0.38, 0.237, 0.184, 0.61, 0.0457, 0.0646, 0.0955]);
+same('every sound plays at its own gain at the default', Object.keys(SOUND_FILES).map((name) => soundLevel(DEFAULT_SOUND, name)), [0.389, 0.38, 0.237, 0.184, 0.61, 1, 0.0457, 0.0646, 0.0955]);
 same('a slider at 50% plays a sound at half its gain', soundLevel({ on: true, volume: 0.5 }, 'tap'), 0.1185);
 same('a slider at 0 plays nothing', soundLevel({ on: true, volume: 0 }, 'tap'), 0);
 same('Sound off plays nothing at any slider', soundLevel({ on: false, volume: 1 }, 'yourturn'), 0);
@@ -68,7 +68,7 @@ same('a slider at 50% plays draw at half its gain', soundLevel({ on: true, volum
 
 // the level of each kind of sound (Kevin, 2026-11-29)
 same('three kinds of sound, each at 100% by default', [SOUND_GROUPS.map(([g]) => g), readSoundSettings(null).mix], [['game', 'turn', 'commander'], { game: 1, turn: 1, commander: 1 }]);
-same('each sound belongs to one kind', ['draw', 'shuffle', 'tap', 'yourturn', 'ding', 'commander-boom'].map(groupOf), ['game', 'game', 'game', 'turn', 'turn', 'commander']);
+same('each sound belongs to one kind', ['draw', 'shuffle', 'tap', 'yourturn', 'ding', 'tick', 'commander-boom'].map(groupOf), ['game', 'game', 'game', 'turn', 'turn', 'turn', 'commander']);
 same('a kind at 50% halves its sounds and leaves the others', [soundLevel({ on: true, volume: 1, mix: { game: 0.5, turn: 1, commander: 1 } }, 'draw'), soundLevel({ on: true, volume: 1, mix: { game: 0.5, turn: 1, commander: 1 } }, 'yourturn')], [SOUND_GAIN.draw * 0.5, SOUND_GAIN.yourturn]);
 same('the main volume still applies over every kind', soundLevel({ on: true, volume: 0.5, mix: { game: 1, turn: 1, commander: 0.5 } }, 'commander-boom'), SOUND_GAIN['commander-boom'] * 0.25);
 same('levels are kept and read back, damaged ones fall back to 100%', readSoundSettings(writeSoundSettings({ on: true, volume: 1, mix: { game: 0.3, turn: 'loud', commander: 7 } })).mix, { game: 0.3, turn: 1, commander: 1 });
