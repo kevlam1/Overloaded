@@ -29,7 +29,7 @@ const CONFIRM_MARK = '__overloaded_confirm__:';
 const CONFIRM_ANSWERER = "new MutationObserver(() => { const box = document.querySelector('.confirm-box:not([data-answered])'); if (!box) return; box.dataset.answered = '1'; "
   + "const text = [box.querySelector('.confirm-title')?.textContent, box.querySelector('.confirm-message')?.textContent].filter(Boolean).join(' '); "
   + "console.log('" + CONFIRM_MARK + "' + text); setTimeout(() => box.querySelector('.confirm-yes')?.click(), 0); }).observe(document, { childList: true, subtree: true });";
-export async function openBrowser(label, { width = 1280, height = 800, acceptConfirms = true, help = false, tips = false, keep = null } = {}) { // keep: a name; the profile is kept between runs in scratch-profiles/<name> (git-ignored), so Firebase finds the same anonymous account again instead of making a new one (Kevin, 2026-11-29: Firebase allows about 100 new accounts an hour from one address, and a day of live checks reached it) // help: let the first-time help window of a table view show (only the check of that window wants it; it covers the page)
+export async function openBrowser(label, { width = 1280, height = 800, acceptConfirms = true, help = false, tips = false, opening = false, keep = null } = {}) { // keep: a name; the profile is kept between runs in scratch-profiles/<name> (git-ignored), so Firebase finds the same anonymous account again instead of making a new one (Kevin, 2026-11-29: Firebase allows about 100 new accounts an hour from one address, and a day of live checks reached it) // help: let the first-time help window of a table view show (only the check of that window wants it; it covers the page)
   if (!chromePath) throw new Error('Chrome was not found.');
   const profile = keep ? join(import.meta.dirname, '..', '..', 'scratch-profiles', String(keep).replace(/[^a-z0-9-]/gi, '')) : mkdtempSync(join(tmpdir(), `cdp-${label}-`));
   if (keep) mkdirSync(profile, { recursive: true });
@@ -66,6 +66,7 @@ export async function openBrowser(label, { width = 1280, height = 800, acceptCon
   await send('Page.addScriptToEvaluateOnNewDocument', { source: 'const __play = HTMLMediaElement.prototype.play; HTMLMediaElement.prototype.play = function () { this.muted = true; this.volume = 0; return __play.apply(this, arguments); };' });
   if (acceptConfirms) await send('Page.addScriptToEvaluateOnNewDocument', { source: CONFIRM_ANSWERER });
   if (!help) await send('Page.addScriptToEvaluateOnNewDocument', { source: 'window.__overloadedNoHelp = true;' }); // (frontend/src/view-help.js stays quiet)
+  if (!opening) await send('Page.addScriptToEvaluateOnNewDocument', { source: 'window.__overloadedNoOpening = true;' }); // (frontend/src/opening-hand.js never opens: it covers the table at the start of every game; openBrowser({ opening: true }) shows it)
   if (!tips) await send('Page.addScriptToEvaluateOnNewDocument', { source: 'window.__overloadedNoTips = true;' }); // (frontend/src/tooltip.js stays off: the checks read title attributes)
   await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
   browser.send = send;

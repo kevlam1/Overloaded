@@ -217,3 +217,33 @@
 /* the sound sliders line up: the words, the slider and its number in three columns */
 .settings-menu .settings-card .sound-settings label:has(> input[type="range"]) { display: grid; grid-template-columns: minmax(0, 1fr) 11rem 3.2rem; align-items: center; gap: 12px; }
 .settings-menu .settings-card .sound-settings label:has(> input[type="range"]) .slider-value { text-align: right; }
+
+/* The opening-hand screen (frontend/src/opening-hand.js, 2026-12-01): the hand large over the dimmed table, the buttons under it. Under the first-player reveal (75), over the board's tools. */
+.opening { position: fixed; inset: 0; z-index: 70; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.6rem; padding: 2rem 1rem; background: rgba(8, 8, 8, 0.72); }
+.opening[hidden], .opening-back[hidden] { display: none; }
+body .opening h2.opening-title { margin: 0; color: var(--text); font: 700 clamp(1.8rem, 4.2vw, 3.6rem)/1 var(--font-num); letter-spacing: 0.01em; text-transform: uppercase; text-align: center; text-shadow: 0 4px 18px rgba(0, 0, 0, 0.6); }
+.opening-sub { margin: 0 0 1.2rem; color: var(--gold); font-size: var(--text-md); font-weight: 600; }
+.opening-fan { --card-h: min(44vh, 25rem); display: flex; justify-content: center; align-items: flex-start; padding: 1.5rem 0 2.2rem; max-width: 100%; }
+.opening-card { --lift: 0px; position: relative; flex: none; width: calc(var(--card-h) * 0.716); height: var(--card-h); margin: 0 0 0 calc(var(--card-h) * -0.716 * var(--overlap)); padding: 0; border: 0; border-radius: 4.8% / 3.4%; background: var(--surface-2); box-shadow: 0 14px 34px rgba(0, 0, 0, 0.55); cursor: default; transform: translateY(calc(var(--drop) - var(--lift))) rotate(var(--turn)); transform-origin: 50% 100%; transition: transform 0.18s ease, box-shadow 0.18s ease; }
+.opening-card:first-child { margin-left: 0; }
+.opening-card img { display: block; width: 100%; height: 100%; border-radius: inherit; object-fit: cover; }
+.opening-name { display: none; }
+.opening-card.no-picture .opening-name { display: grid; place-items: center; height: 100%; padding: 1rem; color: var(--text); font-weight: 700; text-align: center; }
+.opening-card:not(:disabled) { cursor: pointer; }
+.opening-card:not(:disabled):hover { --lift: 18px; }
+.opening-card.picked { --lift: 34px; box-shadow: 0 0 0 3px var(--gold), 0 18px 40px rgba(0, 0, 0, 0.6); }
+.opening-card:disabled { opacity: 1; }
+.opening-mark:empty { display: none; }
+.opening-mark { position: absolute; left: 50%; bottom: 10%; transform: translateX(-50%); padding: 0.25rem 0.7rem; border-radius: 999px; background: var(--gold); color: var(--gold-ink); font-weight: 700; font-size: var(--text-sm); white-space: nowrap; }
+.opening-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.75rem; }
+.opening-actions button, .opening-back { display: inline-flex; align-items: center; gap: 0.7rem; min-width: 11rem; min-height: 2.8rem; justify-content: center; padding: 0 1.2rem; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); background: var(--surface-1); color: var(--text); font: 700 1rem/1 var(--font-ui); cursor: pointer; }
+.opening-actions button:hover:not(:disabled), .opening-back:hover { background: var(--surface-3); }
+.opening-actions .opening-mulligan { border-color: var(--warn); background: var(--surface-1); color: var(--warn); }
+.opening-actions .opening-mulligan:hover:not(:disabled) { background: color-mix(in srgb, var(--warn) 14%, var(--surface-1)); }
+.opening-actions .opening-keep { border-color: transparent; background: var(--gold); color: var(--gold-ink); }
+.opening-actions .opening-keep:hover:not(:disabled) { background: color-mix(in srgb, var(--gold) 85%, white); }
+.opening-actions button:disabled { opacity: 0.4; cursor: default; }
+.opening-actions kbd { padding: 0.1rem 0.35rem; border-radius: 4px; background: rgba(0, 0, 0, 0.18); font: 600 0.72rem/1.2 var(--font-ui); }
+.opening-back { position: fixed; left: 50%; bottom: 1.25rem; z-index: 70; transform: translateX(-50%); box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5); border-color: var(--gold); }
+.opening.still .opening-card { transition: none; }
+@media (prefers-reduced-motion: reduce) { .opening-card { transition: none; } }

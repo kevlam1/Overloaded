@@ -13,8 +13,8 @@
 <header class="top">
   <div class="wrap">
     <p class="crumb"><a href="/">Overloaded</a> / build log</p>
-    <h1>Build log <span class="version">Version 0.331</span></h1>
-    <p class="lede">331 entries, Oct 25 to Dec 1, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
+    <h1>Build log <span class="version">Version 0.332</span></h1>
+    <p class="lede">332 entries, Oct 25 to Dec 1, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
   </div>
 </header>
 
@@ -26,10 +26,10 @@
 <a class="week-link" href="#week-1" data-target="week-1"><span class="wl-name">Week 1</span><span class="wl-range">Nov 9 to Nov 15</span><span class="wl-count">103</span></a>
 <a class="week-link" href="#week-2" data-target="week-2"><span class="wl-name">Week 2</span><span class="wl-range">Nov 16 to Nov 22</span><span class="wl-count">56</span></a>
 <a class="week-link" href="#week-3" data-target="week-3"><span class="wl-name">Week 3</span><span class="wl-range">Nov 23 to Nov 29</span><span class="wl-count">60</span></a>
-<a class="week-link" href="#week-4" data-target="week-4"><span class="wl-name">Week 4</span><span class="wl-range">Nov 30 to Dec 6</span><span class="wl-count">2</span></a>
+<a class="week-link" href="#week-4" data-target="week-4"><span class="wl-name">Week 4</span><span class="wl-range">Nov 30 to Dec 6</span><span class="wl-count">3</span></a>
 <a class="week-link" href="#reflection" data-target="reflection"><span class="wl-name">Reflection</span><span class="wl-range">misreads and decisions</span></a>
 <a class="week-link" href="#feedback" data-target="feedback"><span class="wl-name">Feedback</span><span class="wl-range">75 things friends asked for</span></a>
-<a class="week-link" href="#todo" data-target="todo"><span class="wl-name">To-do list</span><span class="wl-range">36 open, 77 done</span></a>
+<a class="week-link" href="#todo" data-target="todo"><span class="wl-name">To-do list</span><span class="wl-range">35 open, 78 done</span></a>
     </div>
     <div class="tools">
       <label class="search"><span class="visually-hidden">Search the log</span><input id="log-search" type="search" placeholder="Search the log" autocomplete="off"></label>
@@ -5592,10 +5592,10 @@
 </div>
 </section>
 <section class="week collapsed" id="week-4" aria-labelledby="week-4-title">
-<h2 class="week-head" id="week-4-title"><button type="button" aria-expanded="false" aria-controls="week-4-days"><span class="wname">Week 4</span><span class="range">Nov 30 to Dec 6</span><span class="week-count">2 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
+<h2 class="week-head" id="week-4-title"><button type="button" aria-expanded="false" aria-controls="week-4-days"><span class="wname">Week 4</span><span class="range">Nov 30 to Dec 6</span><span class="week-count">3 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
 <div class="days" id="week-4-days">
 <div class="day">
-<h3 class="day-title">Tuesday 1 December <span class="day-count">2</span></h3>
+<h3 class="day-title">Tuesday 1 December <span class="day-count">3</span></h3>
 <div class="entries">
 <article class="entry" id="entry-330" data-n="330">
   <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-330-body">
@@ -5629,6 +5629,23 @@
 <ul><li><code>test-mulligans</code> 16 checks (each kind's hand sizes and bottom counts over several mulligans, Draw 3 once only, Paris stops when no smaller hand is left, the game stays whole).</li><li>Emulator: <code>test-rules-batch2</code> 76 (5 new: London and Draw 3 accepted, an unknown kind, a number and a non-host refused), <code>test-table-ops</code> 284 (the page's own <code>setMulligan</code> stores Paris, a player who is not the host is refused).</li><li><code>check-settings-ui</code> 23 (4 new: the list and its tip, Draw 3, Draw 3 refused a second time, the choice kept after a reload and Paris dealing 6), <code>check-solo-ui</code> 470, <code>check-lobby-ui</code> 66, <code>npm run test:quick</code> 98 suites.</li><li>A screenshot of a real lobby on the live project with a tip showing. Pressing London was refused, as expected before the paste.</li><li>Not checked yet: the switch and the table page's mulligan against the published rules (after my paste), and a mutation run for the new rule.</li></ul>
 <p class="sub"><strong>Claude's mistakes this step</strong></p>
 <ul><li>A template string inside a double-quoted shell command was emptied by the shell (<code>{ []: kind }</code>), the mistake my rules warn about; caught by reading the result and fixed with the Edit tool.</li><li>The first version had the lobby load the whole game logic just for the list of names; the list was split into its own small file.</li><li>Five buttons did not fit one line of the lobby's side column (&quot;Unlimited&quot; was cut off); seen on the screenshot and laid out in two rows.</li><li>One new check claimed the choice was kept after a reload but picked it after the reload; fixed so it reloads after the pick.</li></ul>
+  </div></div></div>
+</article>
+<article class="entry" id="entry-332" data-n="332">
+  <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-332-body">
+    <span class="num">332</span>
+    <span class="head-text"><span class="title">The opening-hand screen</span><span class="sum">I pasted the rules with the mulligan kind, and gave two screenshots as a strong reference: at the start of the game the hand is shown large in a fan over the dimmed table, with my name as the title and View Battlefield, Mulligan (M) and...</span></span>
+    <span class="caret" aria-hidden="true"></span>
+  </button></h4>
+  <div class="body" id="entry-332-body"><div class="body-in"><div class="body-pad">
+<p class="sub"><strong>What I asked for</strong></p>
+<ul><li>I pasted the rules with the mulligan kind, and gave two screenshots as a strong reference: at the start of the game the hand is shown large in a fan over the dimmed table, with my name as the title and View Battlefield, Mulligan (M) and Keep Hand (Enter); after a mulligan the title becomes &quot;Select 0 / N cards to put to bottom&quot; and the last button stays off until they are picked.</li></ul>
+<p class="sub"><strong>What changed</strong></p>
+<ul><li><code>frontend/src/opening-hand.js</code> is the screen, on both tables. It opens at every new game: a new match on the table page, and the first deal and New game on the solo table.<ul><li>The title is my name on the table page and &quot;Your opening hand&quot; on the solo table. Under it are the table's kind of mulligan and how many I have taken.</li><li>The cards fan across the middle and overlap as much as the window needs.</li></ul></li><li><strong>Buttons:</strong><ul><li>View battlefield hides the screen and leaves a &quot;Back to your hand&quot; button.</li><li>Mulligan (M) takes one of the table's kind and turns off when the kind allows no more (Draw 3 after its one use, Paris at a hand of 1).</li><li>Keep hand (Enter) keeps the hand.</li></ul></li><li><strong>Picking for the bottom:</strong> after a London mulligan, or a second Commander one, the title asks me to pick, and a click on a card marks it &quot;Bottom 1&quot; and lifts it. Keep hand stays off until exactly that many are picked, and then puts them on the bottom in the order I picked them.</li><li><strong>Other keys</strong> wait until the hand is kept.</li><li><strong>A refresh before keeping</strong> opens the screen again on the table page (this browser remembers the table and match, <code>overloaded.opening</code>).</li><li><strong>The rules are plain logic:</strong> <code>bottomOwed</code>, <code>canMulligan</code> and <code>keepHand</code> in <code>shared/mulligans.mjs</code>.</li><li><strong>The browser checks</strong> never see the screen unless they ask (<code>openBrowser({ opening: true })</code>, the same switch as the help window).</li></ul>
+<p class="sub"><strong>What I checked</strong></p>
+<ul><li><code>test-mulligans</code>: 8 new checks (cards owed for each kind, when another mulligan is allowed, keeping with the right and the wrong picks).</li><li><code>check-opening-ui</code> (new, 9 checks, in <code>npm test</code>): the screen at a new game, View battlefield and back, M for a London mulligan, picking a card, Enter keeping it with the card in the library, and Draw 3 turning Mulligan off.</li><li><code>check-seats-live</code> 58 of 58 against the real project with 0 new accounts. Three of the new checks are on the live table: Alice picks Draw 3 in the lobby and Bob sees it; Bob's match opens on his own screen titled &quot;Bob&quot; and &quot;Draw 3 mulligan&quot;; Draw 3 and Keep work.</li><li>Also before this: the switch was pressed on a real lobby (London, Draw 3) after my paste.</li><li><code>check-solo-ui</code> 470, <code>check-settings-ui</code> 23, <code>npm run test:quick</code> 98 suites.</li><li>Screenshots at 1600 by 900 and 1366 by 768 on the solo table, and Bob's on the live table.</li><li>Not checked: the reopening after a refresh before keeping (written, not driven by a check), phones.</li></ul>
+<p class="sub"><strong>Claude's mistakes this step</strong></p>
+<ul><li>Backticks inside a double-quoted shell command emptied a line twice more (once in a check, once half-applying an edit to the live check). Both were caught and fixed with the Edit tool.</li><li>The title came out tiny on the first screenshot (the table pages' heading rule beat it), and the fan ran off both sides of the window twice: first because the overlap was fixed, then because each card turned around a point far below it. Both were seen on screenshots and fixed.</li><li>My first check of where the picked card went guessed the library window's markup and looked for a Forest by name, in a deck of 24 Forests; it now checks the card's own id.</li></ul>
   </div></div></div>
 </article>
 </div>
@@ -5744,7 +5761,7 @@
 </div></div></div>
 </section>
 <section class="week collapsed" id="todo" aria-labelledby="todo-title">
-<h2 class="week-head" id="todo-title"><button type="button" aria-expanded="false" aria-controls="todo-days"><span class="wname">To-do list</span><span class="range">36 open, 77 done</span><span class="caret" aria-hidden="true"></span></button></h2>
+<h2 class="week-head" id="todo-title"><button type="button" aria-expanded="false" aria-controls="todo-days"><span class="wname">To-do list</span><span class="range">35 open, 78 done</span><span class="caret" aria-hidden="true"></span></button></h2>
 <div class="days" id="todo-days"><div class="day">
 <div class="todo-intro"><p>This is how I am planning Overloaded. The open work comes first, then what I dropped or parked, then the finished items of the earlier versions of this list, shortened. The detail of each finished item is in <code>log.md</code> (the entry numbers are in <code>CLAUDE.md</code>), and the longer wording of this list is in the git history of this file. My design notes are in <code>docs/design-notes.md</code>.</p></div>
 <div class="entries">
@@ -5758,14 +5775,14 @@
 <ul class="todo-list"><li class="todo todo-done"><span class="visually-hidden">Done: </span>Hosting: Vercel, which builds <code>main</code> and serves https://overloaded-spell.vercel.app.</li><li class="todo todo-done"><span class="visually-hidden">Done: </span>Live play: Firebase Realtime Database with anonymous sign-in and Security Rules, no server (<code>docs/live-play.md</code>).</li><li class="todo todo-done"><span class="visually-hidden">Done: </span>No accounts: a name per lobby, and decks kept in the browser as text.</li><li class="todo todo-done"><span class="visually-hidden">Done: </span>Casual play only: no rules engine, players move their own cards.</li><li class="todo todo-done"><span class="visually-hidden">Done: </span>Formats: Commander and Standard. The host picks the seats, and a match needs two ready players.</li><li class="todo todo-done"><span class="visually-hidden">Done: </span>Card data: our own list built from Scryfall's bulk files during Vercel's build, with no Scryfall request while playing (<code>docs/scryfall.md</code>).</li><li class="todo todo-open"><span class="visually-hidden">Open: </span>At the start of every session, check the &quot;Unknowns to check when their trigger happens&quot; table in <code>CLAUDE.md</code>.</li></ul>
   </div></div></div>
 </article>
-<article class="entry" id="todo-2" data-n="6">
+<article class="entry" id="todo-2" data-n="5">
   <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="todo-2-body">
-    <span class="num">6</span>
-    <span class="head-text"><span class="title">The Dec 7 show and tell (2026-12-01)</span><span class="sum">6 open</span></span>
+    <span class="num">5</span>
+    <span class="head-text"><span class="title">The Dec 7 show and tell (2026-12-01)</span><span class="sum">5 open, 1 done</span></span>
     <span class="caret" aria-hidden="true"></span>
   </button></h4>
   <div class="body" id="todo-2-body"><div class="body-in"><div class="body-pad">
-<ul class="todo-list"><li class="todo todo-open"><span class="visually-hidden">Open: </span><strong>Raise the sign-up quota for the day.</strong> Firebase console, Authentication, Settings, Sign-up quota: 500 per hour, starting Dec 7 about two hours before class (Pacific time), for 1 day. The default is 100 new accounts an hour from one IP, and a class on campus Wi-Fi shares one. It is temporary by design; nothing is paid. Run no live checks in the hour before class.</li><li class="todo todo-open"><span class="visually-hidden">Open: </span><strong>Play a real game with friends on the live site</strong> (2 to 4 players, real browsers, not bots), and fix what breaks.</li><li class="todo todo-open"><span class="visually-hidden">Open: </span><strong>Plan and rehearse the demo once.</strong> One path: paste or pick a deck, make a table, a friend joins by link, ready, a few turns with the stack, a ping and counters. The Krenko sample deck (<code>/deck?sample</code>) avoids pasting live.</li><li class="todo todo-open"><span class="visually-hidden">Open: </span><strong>Paste the rules with the mulligan kind (log entry 331)</strong> into the Firebase console, then try the lobby's Mulligan switch and a Draw 3 and a Paris mulligan on the table page. Until then the switch is refused and every table plays the Commander mulligan.</li><li class="todo todo-open"><span class="visually-hidden">Open: </span><strong>Push <code>main</code> before the demo</strong> so the live site and <code>/logs/</code> show the latest work, and check <code>/data/cards.info.json</code> after the deploy.</li><li class="todo todo-open"><span class="visually-hidden">Open: </span><strong>Fill in the Portfolio card</strong> (title, live link, <code>/logs/</code> link, a short reflection), in a session started in the Portfolio folder.</li></ul>
+<ul class="todo-list"><li class="todo todo-open"><span class="visually-hidden">Open: </span><strong>Raise the sign-up quota for the day.</strong> Firebase console, Authentication, Settings, Sign-up quota: 500 per hour, starting Dec 7 about two hours before class (Pacific time), for 1 day. The default is 100 new accounts an hour from one IP, and a class on campus Wi-Fi shares one. It is temporary by design; nothing is paid. Run no live checks in the hour before class.</li><li class="todo todo-open"><span class="visually-hidden">Open: </span><strong>Play a real game with friends on the live site</strong> (2 to 4 players, real browsers, not bots), and fix what breaks.</li><li class="todo todo-open"><span class="visually-hidden">Open: </span><strong>Plan and rehearse the demo once.</strong> One path: paste or pick a deck, make a table, a friend joins by link, ready, a few turns with the stack, a ping and counters. The Krenko sample deck (<code>/deck?sample</code>) avoids pasting live.</li><li class="todo todo-done"><span class="visually-hidden">Done: </span><strong>Paste the rules with the mulligan kind (log entry 331).</strong> Pasted 2026-12-01; the switch and a Draw 3 on the table page checked live (log entry 332).</li><li class="todo todo-open"><span class="visually-hidden">Open: </span><strong>Push <code>main</code> before the demo</strong> so the live site and <code>/logs/</code> show the latest work, and check <code>/data/cards.info.json</code> after the deploy.</li><li class="todo todo-open"><span class="visually-hidden">Open: </span><strong>Fill in the Portfolio card</strong> (title, live link, <code>/logs/</code> link, a short reflection), in a session started in the Portfolio folder.</li></ul>
   </div></div></div>
 </article>
 <article class="entry" id="todo-3" data-n="14">

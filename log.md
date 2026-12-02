@@ -6924,6 +6924,39 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - Five buttons did not fit one line of the lobby's side column ("Unlimited" was cut off); seen on the screenshot and laid out in two rows.
 - One new check claimed the choice was kept after a reload but picked it after the reload; fixed so it reloads after the pick.
 
+## 332. The opening-hand screen (2026-12-01)
+
+**What I asked for**
+- I pasted the rules with the mulligan kind, and gave two screenshots as a strong reference: at the start of the game the hand is shown large in a fan over the dimmed table, with my name as the title and View Battlefield, Mulligan (M) and Keep Hand (Enter); after a mulligan the title becomes "Select 0 / N cards to put to bottom" and the last button stays off until they are picked.
+
+**What changed**
+- `frontend/src/opening-hand.js` is the screen, on both tables. It opens at every new game: a new match on the table page, and the first deal and New game on the solo table.
+  - The title is my name on the table page and "Your opening hand" on the solo table. Under it are the table's kind of mulligan and how many I have taken.
+  - The cards fan across the middle and overlap as much as the window needs.
+- **Buttons:**
+  - View battlefield hides the screen and leaves a "Back to your hand" button.
+  - Mulligan (M) takes one of the table's kind and turns off when the kind allows no more (Draw 3 after its one use, Paris at a hand of 1).
+  - Keep hand (Enter) keeps the hand.
+- **Picking for the bottom:** after a London mulligan, or a second Commander one, the title asks me to pick, and a click on a card marks it "Bottom 1" and lifts it. Keep hand stays off until exactly that many are picked, and then puts them on the bottom in the order I picked them.
+- **Other keys** wait until the hand is kept.
+- **A refresh before keeping** opens the screen again on the table page (this browser remembers the table and match, `overloaded.opening`).
+- **The rules are plain logic:** `bottomOwed`, `canMulligan` and `keepHand` in `shared/mulligans.mjs`.
+- **The browser checks** never see the screen unless they ask (`openBrowser({ opening: true })`, the same switch as the help window).
+
+**What I checked**
+- `test-mulligans`: 8 new checks (cards owed for each kind, when another mulligan is allowed, keeping with the right and the wrong picks).
+- `check-opening-ui` (new, 9 checks, in `npm test`): the screen at a new game, View battlefield and back, M for a London mulligan, picking a card, Enter keeping it with the card in the library, and Draw 3 turning Mulligan off.
+- `check-seats-live` 58 of 58 against the real project with 0 new accounts. Three of the new checks are on the live table: Alice picks Draw 3 in the lobby and Bob sees it; Bob's match opens on his own screen titled "Bob" and "Draw 3 mulligan"; Draw 3 and Keep work.
+- Also before this: the switch was pressed on a real lobby (London, Draw 3) after my paste.
+- `check-solo-ui` 470, `check-settings-ui` 23, `npm run test:quick` 98 suites.
+- Screenshots at 1600 by 900 and 1366 by 768 on the solo table, and Bob's on the live table.
+- Not checked: the reopening after a refresh before keeping (written, not driven by a check), phones.
+
+**Claude's mistakes this step**
+- Backticks inside a double-quoted shell command emptied a line twice more (once in a check, once half-applying an edit to the live check). Both were caught and fixed with the Edit tool.
+- The title came out tiny on the first screenshot (the table pages' heading rule beat it), and the fan ran off both sides of the window twice: first because the overlap was fixed, then because each card turned around a point far below it. Both were seen on screenshots and fixed.
+- My first check of where the picked card went guessed the library window's markup and looked for a Forest by name, in a deck of 24 Forests; it now checks the card's own id.
+
 ## Where AI misread me, or I had to correct course
 - (2026-11-24, entry 277) Claude told me the tool docks remembered their layout (entries 273 and 276) when the code stored "[object Object]"; the audit for the spec found it.
 - (2026-11-23, entry 273) I said "commit and push after every big change" and meant every big prompt; Claude pushed after each of three changes.

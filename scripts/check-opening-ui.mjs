@@ -1,0 +1,74 @@
+// Short browser check of the opening-hand screen on the solo table (frontend/src/opening-hand.js, 2026-12-01): one check per player action.
+// Real headless Chrome, the real card list, stand-in pictures. Run from the repo root: node scripts/check-opening-ui.mjs (skipped without a card list: `npm run cards`).
+import { existsSync, readFileSync } from 'node:fs';
+import { createServer } from 'vite';
+import { openBrowser, closeAllBrowsers, waitFor, sleep } from './lib/browser.mjs';
+import { buildCardIndex, matchDeck } from '../shared/card-match.mjs';
+import { parseDeckText } from '../shared/deck-text.mjs';
+import { makePreview, buildSavedDeck, serializeDeck } from '../shared/deck-preview.mjs';
+
+if (!existsSync('frontend/public/data/cards.json')) { console.log('Opening hand checks skipped: no card list here yet. Run `npm run cards`.'); process.exit(0); }
+
+const PORT = 5195;
+const PAGE = `http://127.0.0.1:${PORT}/solo`;
+let checks = 0;
+const failures = [];
+const check = (label, pass, detail = '') => { checks++; if (!pass) { failures.push(label); console.log(`FAIL  ${label}${detail ? '  (' + detail + ')' : ''}`); } };
+
+const TEXT = 'COMMANDER:\n1 Eowyn, Lady of Rohan\n\nDECK:\n24 Forest\n4 Sol Ring\n4 Lightning Bolt\n4 Llanowar Elves\n24 Island';
+const cards = JSON.parse(readFileSync('frontend/public/data/cards.json', 'utf8'));
+const parsed = parseDeckText(TEXT);
+const preview = makePreview(parsed, matchDeck(buildCardIndex(cards), parsed.entries));
+const built = buildSavedDeck(preview, { name: 'Test deck', text: TEXT, commanderIds: preview.commander.ids });
+if (!built.ok) { console.log('The test deck could not be built.'); process.exit(1); }
+const DECK = serializeDeck(built.deck);
+
+let server = null;
+try {
+  server = await createServer({ configFile: 'vite.config.js', logLevel: 'error', server: { port: PORT, strictPort: true, host: '127.0.0.1' } });
+  await server.listen();
+  const browser = await openBrowser('opening-ui', { width: 1366, height: 800, opening: true });
+  const ev = (expression) => browser.eval(expression);
+  await browser.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+  await browser.fakeImages('https://cards.scryfall.io/*', () => ({ type: 'image/svg+xml', text: '<svg xmlns="http://www.w3.org/2000/svg" width="146" height="204"><rect width="146" height="204" fill="#456"/></svg>' }));
+  const start = async (kind) => {
+    await browser.goto(PAGE);
+    await ev(`localStorage.setItem('overloaded.deck', ${JSON.stringify(DECK)}); localStorage.setItem('overloaded.soloMulligan', '${kind}')`);
+    await browser.goto(PAGE);
+    await waitFor(async () => (await ev("!document.querySelector('.opening').hidden")) || null, 15000, 50);
+    await sleep(200);
+  };
+  const press = async (key, code, vk) => { await browser.send('Input.dispatchKeyEvent', { type: 'rawKeyDown', key, code, windowsVirtualKeyCode: vk, ...(key.length === 1 ? { text: key } : {}) }); await browser.send('Input.dispatchKeyEvent', { type: 'keyUp', key, code, windowsVirtualKeyCode: vk }); await sleep(250); };
+  const title = () => ev("document.querySelector('.opening-title').textContent");
+  const shown = () => ev("!document.querySelector('.opening').hidden");
+  const fan = () => ev("document.querySelectorAll('.opening-card').length");
+  const keepOff = () => ev("document.querySelector('.opening-keep').disabled");
+
+  await start('london');
+  check('a new game shows the opening hand: 7 cards large, with View battlefield, Mulligan and Keep hand', (await shown()) && (await fan()) === 7 && (await title()) === 'Your opening hand' && (await ev("[...document.querySelectorAll('.opening-actions button')].map((b) => b.textContent.replace(/\\s+/g, ' ').trim()).join()")) === 'View battlefield,Mulligan M,Keep hand Enter');
+  await ev("document.querySelector('.opening-view').click()");
+  check('View battlefield hides it and leaves a button to come back', !(await shown()) && (await ev("!document.querySelector('.opening-back').hidden")));
+  await ev("document.querySelector('.opening-back').click()");
+  check('...which brings it back', await shown());
+  await press('m', 'KeyM', 77); await sleep(400);
+  check('M takes a London mulligan: 1 card to pick, Keep off until it is picked', (await title()) === 'Select 0 / 1 card to put on the bottom' && (await keepOff()) && (await ev("/1 mulligan taken/.test(document.querySelector('.opening-sub').textContent)")), await title());
+  const libraryBefore = Number(await ev("document.getElementById('pile-library').dataset.count"));
+  const pickedUid = await ev("(() => { const c = document.querySelectorAll('.opening-card')[3]; c.click(); return c.dataset.uid; })()");
+  await sleep(150);
+  check('clicking a card picks it for the bottom and turns Keep on', (await title()) === 'Select 1 / 1 card to put on the bottom' && !(await keepOff()) && (await ev("document.querySelectorAll('.opening-card.picked').length")) === 1);
+  await press('Enter', 'Enter', 13);
+  const after = await ev("({ hand: document.querySelectorAll('#hand > .card').length, status: document.getElementById('status').textContent })");
+  check('Enter keeps the hand: the screen closes and 6 cards are left', !(await shown()) && after.hand === 6 && after.status === 'Kept your hand. 1 card went to the bottom.', JSON.stringify(after));
+  check('...and the picked card left the hand for the library', !(await ev(`Boolean(document.querySelector('#hand > .card[data-uid="${pickedUid}"]'))`)) && Number(await ev("document.getElementById('pile-library').dataset.count")) === libraryBefore + 1, pickedUid);
+
+  await start('drawthree');
+  await ev("document.querySelector('.opening-mulligan').click()"); await sleep(400);
+  check('Draw 3 keeps 7 cards, owes nothing, and Mulligan turns off', (await fan()) === 7 && (await title()) === 'Your opening hand' && (await ev("document.querySelector('.opening-mulligan').disabled")) && !(await keepOff()));
+  check('no page errors', (await ev('window.__errors || []')).length === 0, JSON.stringify(await ev('window.__errors || []')));
+  await closeAllBrowsers();
+} finally {
+  await closeAllBrowsers().catch(() => {});
+  if (server) await server.close();
+}
+if (failures.length) { console.log(`\n${failures.length} of ${checks} opening hand checks FAILED.`); process.exit(1); }
+console.log(`All ${checks} opening hand checks passed.`);

@@ -68,7 +68,8 @@ import { drawPause } from '../../../shared/draw-pace.mjs';
 import { createHandSort } from '../../src/hand-sort-ui.js';
 import { sortHand, anySortOn, applyPins } from '../../../shared/hand-sort.mjs';
 import { handMenuItems, handAction, moveAllGroupId } from '../../../shared/hand-menu.mjs';
-import { takeMulligan, readMulligan } from '../../../shared/mulligans.mjs';
+import { takeMulligan, readMulligan, keepHand } from '../../../shared/mulligans.mjs';
+import { mountOpeningHand } from '../../src/opening-hand.js';
 import { handGroupItems, groupAction, needsOrder } from '../../../shared/group-menu.mjs';
 import { openOrderWindow } from '../../src/order-window.js';
 import { applyScry, topCards } from '../../../shared/scry.mjs';
@@ -235,6 +236,29 @@ const place = cardNodes.place;
 const stacks = Object.fromEntries([['library', 'Library'], ['graveyard', 'Graveyard'], ['exile', 'Exile']].map(([zone, label]) => [zone, mountPileStack($(`pile-${zone}`), { zone, label })]));
 const commandZone = mountCommandZone({ root: $('command'), place, showTax: COMMANDER_TAX_PUBLISHED, onTax: (uid, delta) => { if (!game) return; const action = taxAction(game, uid, delta); if (action) apply(() => action.run(game), action.message); } });
 
+// The opening-hand screen (src/opening-hand.js, 2026-12-01): shown at the start of each match until the hand is kept, and again after a refresh before that
+// (OPENING_KEY remembers the table and match it is open for, in this browser).
+const OPENING_KEY = 'overloaded.opening';
+const openingFor = () => `${tableCode}:${meta?.match}`;
+const opening = mountOpeningHand({
+  onMulligan: () => doMulligan(),
+  onKeep: (uids) => {
+    if (!game) return false;
+    const before = game;
+    try { game = keepHand(game, readMulligan(meta?.mulligan), uids); } catch (error) { say(error.message, true); return false; }
+    undoState = emptyUndo();
+    store.remove(OPENING_KEY);
+    if (uids.length) logMove(before, game);
+    render(); sync();
+    say(uids.length ? `Kept your hand. ${plural(uids.length, 'card', 'cards')} went to the bottom.` : 'Kept your hand.');
+    return true;
+  },
+});
+function openOpening() {
+  store.set(OPENING_KEY, openingFor());
+  opening.open({ name: members[myUid]?.name ?? 'Your opening hand', kind: readMulligan(meta?.mulligan), game });
+}
+
 // The hand is shown one card at a time with the draw sound for each (shared/deal-sequence.mjs). Only what is SHOWN is staged: the game was dealt all at once, so
 // what is saved and what other players see never waits for the animation. A refresh in the middle just shows the whole hand.
 const dealer = createDealer({
@@ -307,6 +331,7 @@ function renderCounters() {
 }
 
 function render() {
+  if (opening.isOpen()) opening.update(game); // (the opening-hand screen follows the hand)
   if (multi.size > 0 && [...multi].some((each) => findCard(each)?.zone !== multiZone)) multi.clear(); // (a picked card has left the zone it was picked in: the group is over)
   renderTurn();
   renderCounters();
@@ -883,6 +908,7 @@ async function beginGame() {
   if (fresh) dealer.start(game.zones.hand.length); // a new hand is dealt one card at a time; a game put back after a refresh shows whole
   else render();
   sync();
+  if (fresh || store.get(OPENING_KEY) === openingFor()) openOpening();
 }
 
 // Called whenever the table's status may have changed: the game is dealt once the match is on, and hidden when it is not.
@@ -891,6 +917,7 @@ function checkStart() {
   if (meta.status === 'playing') { if (!begun) beginGame(); return; }
   begun = false;
   game = null;
+  opening.close();
   $('game').hidden = true;
   document.body.classList.remove('playing', 'seats');
   dockPlayers(false);

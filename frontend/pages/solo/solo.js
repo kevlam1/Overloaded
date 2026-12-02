@@ -26,7 +26,8 @@ import { mountCommandZone } from '../../src/command-zone.js';
 import { taxAction } from '../../../shared/commander-zone.mjs';
 import { pileMenuItems, pileAction } from '../../../shared/pile-menu.mjs';
 import { handMenuItems, handAction, moveAllGroupId } from '../../../shared/hand-menu.mjs';
-import { takeMulligan, readMulligan, MULLIGAN_KEY, MULLIGANS } from '../../../shared/mulligans.mjs';
+import { takeMulligan, readMulligan, MULLIGAN_KEY, MULLIGANS, keepHand } from '../../../shared/mulligans.mjs';
+import { mountOpeningHand } from '../../src/opening-hand.js';
 import { handGroupItems, groupAction, needsOrder } from '../../../shared/group-menu.mjs';
 import { openOrderWindow } from '../../src/order-window.js';
 import { openCardDetails } from '../../src/card-details.js';
@@ -137,6 +138,20 @@ const stacks = Object.fromEntries([['library', 'Library'], ['graveyard', 'Gravey
 const commandSlots = new Map(); // uid -> 1 or 2: the slot of the command zone a commander was dragged into (not saved: a refresh puts them in order)
 const commandZone = mountCommandZone({ root: $('command'), place, showTax: true, keepTaxRoom: true, onTax: (uid, delta) => { if (!game) return; const action = taxAction(game, uid, delta); if (action) apply(() => action.run(game), action.message); } });
 
+// The opening-hand screen (src/opening-hand.js, 2026-12-01): shown at every new game until the hand is kept.
+const opening = mountOpeningHand({
+  onMulligan: () => doMulligan(),
+  onKeep: (uids) => {
+    const kind = readMulligan(store.get(MULLIGAN_KEY));
+    try { game = keepHand(game, kind, uids); } catch (error) { say(error.message, true); return false; }
+    undoState = emptyUndo();
+    record(uids.length ? `Kept the hand, ${plural(uids.length, 'card', 'cards')} on the bottom.` : 'Kept the hand.');
+    say(uids.length ? `Kept your hand. ${plural(uids.length, 'card', 'cards')} went to the bottom.` : 'Kept your hand.');
+    render();
+    return true;
+  },
+});
+
 // The hand is shown one card at a time with the draw sound for each (shared/deal-sequence.mjs). Only what is SHOWN is staged: the game was dealt all at once, so
 // what is saved and what other players see never waits for the animation. A refresh in the middle just shows the whole hand.
 const dealer = createDealer({
@@ -191,6 +206,7 @@ function keepShownOrder() {
 
 // ---- drawing the whole table ----
 function render() {
+  if (opening.isOpen()) opening.update(game); // (the opening-hand screen follows the hand)
   if (multi.size > 0 && [...multi].some((each) => findCard(each)?.zone !== multiZone)) multi.clear(); // (a picked card has left the zone it was picked in, with the others or alone: the group is over)
   $('turn').textContent = String(game.turn);
   $('undo').disabled = !canUndo(undoState);
@@ -437,6 +453,7 @@ function deal({ pause = 0 } = {}) {
   dealer.start(game.zones.hand.length, { pause }); // draws the table, and deals the hand one card at a time
   historyBar.clear();
   record(`New game: ${plural(game.zones.hand.length, 'card', 'cards')} dealt.`);
+  opening.open({ name: 'Your opening hand', kind: readMulligan(store.get(MULLIGAN_KEY)), game });
   say(`Dealt ${plural(game.zones.hand.length, 'card', 'cards')}. ${game.zones.command.length ? `Your commander is in the command zone. Life is ${game.life}.` : `Life is ${game.life}.`}`);
 }
 

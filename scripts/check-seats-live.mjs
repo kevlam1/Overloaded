@@ -47,7 +47,7 @@ try {
   for (const seats of [2, 3, 4]) {
     const sizeArg = process.argv.find((a) => a.startsWith('--size=')); // (--size=WxH for Alice's window)
     const alice = await openBrowser(`seats-alice-${seats}`, Object.assign(sizeArg ? { width: Number(sizeArg.slice(7).split('x')[0]), height: Number(sizeArg.slice(7).split('x')[1]) } : { width: 1366, height: 768 }, KEEP ? { keep: `seats-alice-${seats}` } : {}));
-    const bob = await openBrowser(`seats-bob-${seats}`, { width: 1366, height: 768, keep: KEEP && `seats-bob-${seats}` });
+    const bob = await openBrowser(`seats-bob-${seats}`, { width: 1366, height: 768, opening: seats === 2, keep: KEEP && `seats-bob-${seats}` });
     for (const page of [alice, bob]) if (page.kept) await page.clearSite(`http://127.0.0.1:${PORT}`); // (a kept profile: its account is reused, its saved settings wiped)
     for (const page of [alice, bob]) { await page.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] }); await page.fakeImages('https://cards.scryfall.io/*'); }
     for (const [page, name, lib] of [[alice, 'Alice', library('Goblins', 'Krenko, Mob Boss')], [bob, 'Bob', library('Elves', 'Ezuri, Renegade Leader')]]) {
@@ -88,11 +88,26 @@ try {
       const bobCannot = await bob.eval(`document.querySelector('#view-switch button[data-view="grid"]').disabled`);
       record('4 seats: the host picks Sidebar view in the lobby; Bob sees it and cannot change it', Boolean(seen) && bobCannot, JSON.stringify({ seen, bobCannot }));
     }
+    if (seats === 2) { // the kind of mulligan (Kevin, 2026-12-01): the host picks it in the lobby; needs the rules with meta/mulligan pasted
+      await alice.eval(`document.querySelector('#mulligan-switch button[data-mulligan="drawthree"]').click()`);
+      const seen = await waitFor(async () => (await bob.eval(`document.querySelector('#mulligan-switch button[data-mulligan="drawthree"]').getAttribute('aria-pressed')`)) === 'true' || null, 15000, 250).catch(() => false);
+      record('Alice picks the Draw 3 mulligan in the lobby; Bob sees it and cannot change it', Boolean(seen) && (await bob.eval(`document.querySelector('#mulligan-switch button[data-mulligan="london"]').disabled`)));
+    }
     await waitFor(async () => (await alice.eval(`!document.getElementById('start').disabled`)) || null, 20000, 250);
     await alice.eval(`document.querySelector('#first-switch button[data-first="1"]').click()`); await sleep(400); // (Alice goes first: Random is the default since 2026-11-27)
     await click(alice, 'start');
     await waitFor(async () => ((await alice.eval(`document.querySelectorAll('#hand .card').length`)) === 7) || null, 40000, 300);
     await waitFor(async () => ((await bob.eval(`document.querySelectorAll('#hand .card').length`)) === 7) || null, 40000, 300);
+    if (seats === 2) { // Bob's opening-hand screen (only his browser shows it in this run)
+      const screen = await waitFor(async () => (await bob.eval(`!document.querySelector('.opening').hidden && document.querySelector('.opening-title').textContent + ' | ' + document.querySelector('.opening-sub').textContent`)) || null, 15000, 200).catch(() => '');
+      record("Bob's match opens on his opening hand, titled with his name and the table's mulligan", screen === 'Bob | Draw 3 mulligan', String(screen));
+      if (process.argv.includes('--screenshot')) { await sleep(1500); await bob.screenshot('scratch-opening-bob.png'); }
+      await bob.eval(`document.querySelector('.opening-mulligan').click()`); await sleep(1500);
+      const after = await bob.eval(`({ fan: document.querySelectorAll('.opening-card').length, off: document.querySelector('.opening-mulligan').disabled, status: document.getElementById('status').textContent })`);
+      record('...Draw 3 on the table page keeps 7 cards and turns Mulligan off', after.fan === 7 && after.off && after.status === 'Drew 3 cards and put 3 random cards on the bottom.', JSON.stringify(after));
+      await bob.eval(`document.querySelector('.opening-keep').click()`); await sleep(500);
+      record('...and Keep hand closes it with 7 cards in his hand', (await bob.eval(`document.querySelector('.opening').hidden && document.querySelectorAll('#hand .card').length === 7`)));
+    }
     // Bob plays a land so his battlefield has a card to see turned
     await bob.eval(`document.querySelector('#hand .card').click()`);
     await sleep(300);

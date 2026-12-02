@@ -37,3 +37,26 @@ export function takeMulligan(game, kind, { random } = {}) {
   const message = bottom > 0 ? `Mulligan ${n}${free}: ${hand}. Put ${plural(bottom, 'card', 'cards')} on the bottom.` : `Mulligan ${n}${free}: ${hand}.`;
   return { game: next, bottom, kept: false, message };
 }
+
+// How many cards a player owes to the bottom of the library after `mulligans` mulligans of this kind (Draw 3 bottoms its own).
+export function bottomOwed(kind, mulligans) {
+  const type = readMulligan(kind);
+  if (type === 'london') return mulligans;
+  if (type === 'commander') return Math.max(0, mulligans - 1);
+  return 0;
+}
+
+// Whether one more mulligan of this kind is allowed now (Draw 3 is once, Paris stops at a hand of 1).
+export function canMulligan(game, kind) {
+  try { takeMulligan(game, kind, { random: () => 0 }); return true; } catch { return false; }
+}
+
+// Keeps the opening hand (the opening-hand screen, 2026-12-01): the cards picked go to the bottom of the library in the order picked.
+// Refuses, in words, a pick that is not exactly the number owed or holds a card that is not in the hand.
+export function keepHand(game, kind, uids = []) {
+  const owed = bottomOwed(kind, game.mulligans);
+  const picked = [...new Set(uids)];
+  if (picked.length !== owed) throw new Error(owed ? `Pick ${plural(owed, 'card', 'cards')} for the bottom.` : 'Nothing goes to the bottom.');
+  if (!picked.every((uid) => game.zones.hand.some((card) => card.uid === uid))) throw new Error('Only cards in your hand can go to the bottom.');
+  return picked.reduce((next, uid) => moveCard(next, uid, 'library', { position: 'bottom' }), game);
+}

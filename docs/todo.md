@@ -15,7 +15,7 @@ This is how I am planning Overloaded. The open work comes first, then what I dro
 - [ ] **Raise the sign-up quota for the day.** Firebase console, Authentication, Settings, Sign-up quota: 500 per hour, starting Dec 7 about two hours before class (Pacific time), for 1 day. The default is 100 new accounts an hour from one IP, and a class on campus Wi-Fi shares one. It is temporary by design; nothing is paid. Run no live checks in the hour before class.
 - [ ] **Play a real game with friends on the live site** (2 to 4 players, real browsers, not bots), and fix what breaks.
 - [ ] **Plan and rehearse the demo once.** One path: paste or pick a deck, make a table, a friend joins by link, ready, a few turns with the stack, a ping and counters. The Krenko sample deck (`/deck?sample`) avoids pasting live.
-- [ ] **Paste the rules with the mulligan kind (log entry 331)** into the Firebase console, then try the lobby's Mulligan switch and a Draw 3 and a Paris mulligan on the table page. Until then the switch is refused and every table plays the Commander mulligan.
+- [x] **Paste the rules with the mulligan kind (log entry 331).** Pasted 2026-12-01; the switch and a Draw 3 on the table page checked live (log entry 332).
 - [ ] **Push `main` before the demo** so the live site and `/logs/` show the latest work, and check `/data/cards.info.json` after the deploy.
 - [ ] **Fill in the Portfolio card** (title, live link, `/logs/` link, a short reflection), in a session started in the Portfolio folder.
 
