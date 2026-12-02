@@ -7437,6 +7437,55 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - A `sed` meant for one line changed three, and two had to be put back.
 - A long shell command with nested quotes failed to parse and had to be redone from a file.
 
+## 344. No gray box behind a tapping card, a glow on the mulligan colors, depth in the details window, the Shared camera bar fits the top bar (2026-12-02)
+
+**What I asked for**
+- Five more points after trying entry 343, with a picture of Mine in a four-seat Shared table:
+  1. In the Shared view, Mine and the start of a match should sit a bit more to the right, with less empty space, so my life pill fits.
+  2. The camera buttons were covering something in the top bar: move them left and make them fit its height.
+  3. The gray blank card behind a card still showed, most of all when tapping fast. It keeps coming back.
+  4. Give the card in the details window some depth, so it pops out and moves.
+  5. The colors in the mulligan panel should glow when the hand has them, like my picture.
+- And a question: does attaching Auras and Equipment really need a database change?
+
+**What changed**
+- **The gray box, at its root** (`style.css`, `card-nodes.js`):
+  - the gray that stands in for a missing picture is now painted by the card's face, which turns with the picture, and not by the card's box, which does not turn;
+  - so a card's box paints nothing at any time, and nothing can show behind a turning card;
+  - a tap pressed while the last turn is still running cancels that turn cleanly; before, the cancelled turn could end the new one's "turning" state early.
+- **The mulligan colors** (`opening-hand.js`, `styles/overlays.css`): a lit color glows in its own color (white, blue, black, red, green); the others stay dim and gray.
+- **The details window** (`card-details.js`, `style.css`): the card pops in with a small bounce, sits on a deep shadow, and leans toward the pointer in 3D. Under reduced motion it holds still.
+- **The Shared view** (`table.js`, `styles/game-shell.css`):
+  - the camera bar was covering the Saved chip; it now sits in the top bar's own row just left of Saved, smaller, so it fits the bar's height;
+  - Mine and the start of a match also frame my own life pill, measured where it is drawn, so the view moves over to it and none of it is cut off.
+- **The answer on attaching:**
+  - On the solo table, no database at all.
+  - On the live table, not necessarily. Entry 343 said it needs a new stored field and a rules change, which was too quick.
+  - A card's place on the board is already stored and allowed. So "attached" can be worked out from where the Aura sits against its card, and moving the card can move the Aura with it as two place changes the rules already accept.
+  - A stored link would only be needed to keep them together when two players move things at once, or across zones.
+
+**What I checked**
+- **Tests:**
+  - `test:quick` 101 suites;
+  - `check-opening-ui` 15;
+  - `check-solo-ui` 470;
+  - `check-shared-live` 19 at four seats, run three times.
+- **A one-off browser probe:** a card was played, then tapped and untapped four times as fast double clicks. Its box was transparent at every sample mid-turn, and only its face was gray. A screenshot mid-turn showed the card turning with nothing behind it.
+- **Screenshots looked at:**
+  - the mulligan panel, with green glowing and colorless dim;
+  - the details window, with its shadow and lean;
+  - the four-seat Shared view, with the camera bar beside Saved and my life pill whole in Mine's frame.
+- **Not checked:**
+  - the glow of the other four colors by eye;
+  - the details window with a real picture (the checks use a small stand-in picture);
+  - Mine at other seat counts and window sizes;
+  - phones.
+
+**Claude's mistakes this step**
+- Entry 343 fixed the gray box by hiding the card's box only while it turned. That left a gap when a new tap cancelled the old turn, and it treated the symptom instead of the cause, which is why it kept coming back.
+- In entry 343 I said attaching needs a rules change without checking what the stored places already allow.
+- My first version of the details card had a shine that spilled outside the card, and I took it out.
+
 ## Where AI misread me, or I had to correct course
 - (2026-11-24, entry 277) Claude told me the tool docks remembered their layout (entries 273 and 276) when the code stored "[object Object]"; the audit for the spec found it.
 - (2026-11-23, entry 273) I said "commit and push after every big change" and meant every big prompt; Claude pushed after each of three changes.

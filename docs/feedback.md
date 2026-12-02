@@ -162,3 +162,12 @@ My own notes after trying entry 342:
 - **An Always show P/T setting, on by default.** Done (entry 343).
 - **Aura and Equipment attach while dragging.** Not yet: on the to-do list.
 - **The hold circle in the Shared view.** Done (entry 343).
+
+## List 11, 2 December (log entry 344)
+My own notes after trying entry 343:
+- **Shared view: Mine should move right to fit my life pill.** Done (entry 344).
+- **The camera buttons cover something in the top bar.** Done (entry 344).
+- **The gray box behind a card when tapping fast.** Done (entry 344), at its root.
+- **Depth for the card in the details window.** Done (entry 344).
+- **The mulligan colors should glow when in hand.** Done (entry 344).
+- **Does attaching need a database change?** Answered (entry 344): not necessarily.

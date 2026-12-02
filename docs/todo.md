@@ -54,7 +54,7 @@ This is how I am planning Overloaded. The open work comes first, then what I dro
 
 ## Gameplay and table, still open
 - **3D dice on the board (Kevin, 2026-12-02):** dice as good as his picture need a 3D model and a library (three.js was deferred on 2026-10-27); show the licence and cost, and ask, before adding one.
-- **Attach Auras and Equipment by dragging (Kevin, 2026-12-02):** while an Aura or Equipment is carried, the cards it can attach to are marked, and a drop puts it beside that card and keeps it there. Needs a stored field (which card it is attached to) and a rules change for the live table.
+- **Attach Auras and Equipment by dragging (Kevin, 2026-12-02):** while an Aura or Equipment is carried, the cards it can attach to are marked, and a drop puts it beside that card and keeps it there. No rules change is needed if "attached" is worked out from where the card sits against its host, since places are already stored (entry 344); a stored link only if two players moving at once must be handled.
 - [ ] **Menus (`docs/menus.md`).** The library, hand, hand group and battlefield card menus, card details and Add counter are built. The rest of that plan (command zone, life, turn, graveyard and exile extras) was not re-audited, and a menu for a picked group on the battlefield is not built.
 - [x] **Tokens.** Create token (from Scryfall's token list, with the tokens of your deck first) works on the solo and live tables since 2026-11-19 and 2026-11-20. Emblems on the live table are built (log entry 250), waiting for the rules paste.
 - [ ] **Emblems.** The card list drops them, but they should go to the command zone. First check whether Scryfall links a planeswalker to its emblem through `all_parts`.
