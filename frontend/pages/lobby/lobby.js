@@ -1101,9 +1101,18 @@ if (roomCode) startRoom(roomCode); else startStart().then(newTableFromLink);
   const section = button?.closest('.room-deck');
   const ARROWS = { grow: 'M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7', shrink: 'M20 10h-6V4M4 14h6v6M14 10l7-7M10 14l-7 7' };
   const icon = (which) => `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ARROWS[which]}"/></svg>`;
+  // (it grows out of its own place and shrinks back into it: the box is measured before and after, and the change between them is played back, 2026-12-02)
+  const still = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
   const setLarge = (on) => {
     if (!section) return;
+    const before = section.getBoundingClientRect();
+    const wasOn = section.classList.contains('expanded');
     section.classList.toggle('expanded', on);
+    if (wasOn !== on && !still() && before.width > 0) {
+      const after = section.getBoundingClientRect();
+      const from = `translate(${before.left - after.left}px, ${before.top - after.top}px) scale(${before.width / after.width}, ${before.height / after.height})`;
+      section.animate([{ transformOrigin: '0 0', transform: from }, { transformOrigin: '0 0', transform: 'none' }], { duration: 320, easing: 'cubic-bezier(.32, .72, 0, 1)' });
+    }
     document.body.classList.toggle('deck-expanded', on);
     button.setAttribute('aria-pressed', String(on));
     button.title = on ? 'Shrink' : 'Enlarge';
