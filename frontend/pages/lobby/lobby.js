@@ -11,6 +11,8 @@ import { PLAYER_COLORS, tableColors, takenColors, colorValue } from '../../../sh
 import { presenceStatus, presenceText, ownConnectionText, hostIsGone } from '../../../shared/presence.mjs';
 import { startKeepAlive } from '../../src/keep-alive.js';
 import { drawDeckTiles } from '../../src/deck-tiles.js';
+import { makeDeckFace } from '../../src/deck-face.js';
+import { PRECONS_URL, readPrecons, searchPrecons, preconEntry } from '../../../shared/precons.mjs';
 import { imageUrl } from '../../../shared/card-image.mjs';
 import { loadCardList } from '../../src/card-list.js';
 import { mountSiteHeader } from '../../src/site-header.js';
@@ -120,6 +122,9 @@ let restoringDeck = null; // the promise of putting the remembered deck back (a 
 let restoredFor = null; // the table whose remembered deck has been looked at already
 let currentPresence = {};
 let deckQuery = ''; // what is typed in the deck search box
+let deckTab = 'mine'; // the deck tab shown: your decks or the preconstructed ones
+let precons = null; // the precons: null until loaded, [] when they could not be loaded
+let preconsLoading = null;
 let editingName = null; // null, or { draft } while your own name is being changed
 let lastFormat; // the table's format the last time its meta was seen (undefined before the first look)
 // The host's test bots (Kevin, 2026-11-13): seats held by a second sign-in of this browser so one person can try a full table. botSeats: the seats whose bot this page can act for; botStops: their presence.
@@ -605,6 +610,17 @@ function fillDeckSelect(select, decks, selectedId, withPlaceholder) {
 
 function drawTiles() {
   const decks = decksOfFormat(readMyLibrary(), currentMeta?.format);
+  // The Preconstructed tab (Kevin, 2026-12-01): Commander tables only, since every precon here is a Commander deck
+  const preconsOn = currentMeta?.format === 'commander';
+  if (!preconsOn) deckTab = 'mine';
+  $('deck-tabs').hidden = !preconsOn;
+  $('tab-mine').setAttribute('aria-selected', String(deckTab === 'mine'));
+  $('tab-precons').setAttribute('aria-selected', String(deckTab === 'precons'));
+  $('deck-tiles').hidden = deckTab !== 'mine';
+  $('precon-tiles').hidden = deckTab !== 'precons';
+  $('precon-note').hidden = deckTab !== 'precons';
+  $('deck-search').placeholder = deckTab === 'precons' ? 'Search precons' : 'Search decks';
+  if (deckTab === 'precons') { $('deck-search').hidden = false; drawPrecons(); return; }
   $('deck-search').hidden = decks.length === 0;
   drawDeckTiles($('deck-tiles'), decks, chosenDeckId, { byName: cardsByName, query: deckQuery, onImport: () => openImporter(), onEdit: (id) => openImporter(id), onDelete: deleteDeck, onPick: (id) => { if (id === chosenDeckId) return; $('deck-pick').value = id; $('deck-pick').dispatchEvent(new Event('change')); } });
   if (decks.length > 0) ensureCards(); // (the card list is 1.4 MB: only fetched when there is something it is needed for)
@@ -625,6 +641,42 @@ async function deleteDeck(id, button) {
   say(`Deleted "${entry.deck.name}".`);
   refreshDeckPicker();
 }
+// ---- preconstructed decks (shared/precons.mjs, /precons/commander.json from MTGJSON, about 170 KB compressed): fetched the first time the tab is opened ----
+function loadPrecons() {
+  preconsLoading ??= fetch(PRECONS_URL).then((response) => { if (!response.ok) throw new Error(String(response.status)); return response.json(); })
+    .then((raw) => { precons = readPrecons(raw) ?? []; })
+    .catch(() => { precons = []; preconsLoading = null; }) // (a later click tries again)
+    .finally(() => { if (deckTab === 'precons') drawTiles(); });
+  return preconsLoading;
+}
+function drawPrecons() {
+  ensureCards(); // (the colors of the commanders)
+  const host = $('precon-tiles');
+  if (precons === null) { host.replaceChildren(); $('precon-note').textContent = 'Loading precons...'; loadPrecons(); return; }
+  if (!precons.length) { host.replaceChildren(); $('precon-note').textContent = 'The precons could not be loaded. Try the tab again.'; return; }
+  const shown = searchPrecons(precons, deckQuery);
+  host.replaceChildren(...shown.map((deck) => {
+    const face = makeDeckFace(preconEntry(deck), cardsByName, { action: 'precon', label: `${deck.name} (${deck.set} ${deck.date.slice(0, 4)}). Add it to your decks.` });
+    face.classList.add('deck-choice', 'precon-choice');
+    face.dataset.id = deck.id;
+    const tag = document.createElement('span');
+    tag.className = 'face-set';
+    tag.textContent = `${deck.set} · ${deck.date.slice(0, 4)}`;
+    face.querySelector('.face-bottom')?.append(tag);
+    face.addEventListener('click', () => usePrecon(deck));
+    return face;
+  }));
+  $('precon-note').textContent = shown.length ? `${shown.length} of ${precons.length} Commander precons. Lists from MTGJSON.` : 'No precon matches.';
+}
+// A precon you already saved is simply chosen; otherwise it opens in the importer, which saves it as one of your decks, and Done brings it.
+async function usePrecon(deck) {
+  const have = decksOfFormat(readMyLibrary(), 'commander').find((entry) => entry.deck.name === deck.name && entry.deck.text === deck.text);
+  if (have) { deckTab = 'mine'; $('deck-pick').value = have.id; $('deck-pick').dispatchEvent(new Event('change')); drawTiles(); return; }
+  await openImporter();
+  await importerModule?.openText({ name: deck.name, text: deck.text, format: 'commander' });
+}
+for (const [id, tab] of [['tab-mine', 'mine'], ['tab-precons', 'precons']]) $(id).addEventListener('click', () => { if (deckTab === tab) return; deckTab = tab; deckQuery = ''; $('deck-search').value = ''; drawTiles(); });
+
 function drawDialogTiles() {
   const decks = decksOfFormat(readMyLibrary(), currentMeta?.format);
   drawDeckTiles($('deck-dialog-tiles'), decks, $('deck-dialog-pick').value || null, { byName: cardsByName, onPick: (id) => { $('deck-dialog-pick').value = id; drawDialogTiles(); } });
@@ -782,6 +834,7 @@ async function closeImporter() {
   readyAfterImport = false;
   await run(async () => {
     if (added && currentMeta?.status === 'lobby') {
+      deckTab = 'mine'; // (a precon just added: show it chosen among your decks)
       await bringDeck(added.id);
       // Ready was pressed with no deck, which opened this window: with the new deck brought, the player is ready, as they asked (2026-11-26 feedback)
       if (wantedReady) { await setReady(currentCode); say('You are ready.'); }

@@ -309,7 +309,10 @@ async function loadCards() {
 // saves it if they like.
 async function useSample(id) {
   if (!index) return;
-  const sample = sampleById(id);
+  await useText(sampleById(id));
+}
+// A list given as text with its name and format (a sample deck, or a preconstructed deck from the lobby, 2026-12-01): checked like a pasted list and kept like one.
+async function useText(sample) {
   // Opened before: the saved copy opens (no second copy is made each time).
   const again = library.decks.find((entry) => entry.deck.name === sample.name && entry.deck.text === sample.text);
   if (again) { await loadSaved(again.id); return; }
@@ -689,6 +692,16 @@ const cardsReady = new Promise((resolve) => { cardsArrived = resolve; });
 // Reads the saved decks again (the lobby changed them: a deck deleted from a lobby tile must not come back with this window's next autosave).
 export function refreshLibrary() { if (!mounted) return; readSavedLibrary(); renderSaved(); }
 // Opens one of the saved decks from outside (the lobby's Edit on a deck tile, 2026-11-26): its deck screen, where "Edit list" changes the list.
+// Opens a list given as text (a preconstructed deck: shared/precons.mjs) on the deck screen. Returns false when the importer is not mounted.
+export async function openText({ name, text, format }) {
+  if (!mounted) return false;
+  await cardsReady;
+  if (!index) return false;
+  await useText({ name, text, format });
+  showScreen('deck');
+  return true;
+}
+
 export async function openDeck(id) {
   if (!mounted) return false;
   await cardsReady;

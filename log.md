@@ -6996,6 +6996,38 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - `check-deck-ui` 292.
 - `npm run test:quick` 98 suites.
 
+## 335. Every Commander precon in the lobby (2026-12-01)
+
+**What I asked for**
+- I want to move away from Krenko being the only sample deck and use every precon in Magic. I asked how possible that is and whether there is a source with every precon and its set-specific printings, and asked for at least a Preconstructed tab in the lobby's deck section.
+- When Claude asked, I chose Commander decks only. I said to save them all at once instead of running a script each time, and to keep the data wherever is best and cheapest.
+
+**What changed**
+- **The source is MTGJSON** (MIT license, credited in `frontend/public/precons/credits.md`). Claude downloaded its deck list and read it: 3,164 decks, 206 of them Commander Decks. Each card in a deck file has its count, set code, collector number, foil flag and Scryfall id, so every card is the exact printing from the box.
+- **Saved all at once:** `scripts/fetch-precons.mjs` downloaded the 206 Commander decks once (one a second, about 30 MB into the git-ignored cache). It wrote them as ONE committed file, `frontend/public/precons/commander.json` (570 KB, about 170 KB compressed).
+  - Each deck is text in the pasted-list format, like `1 Ellivere of the Wild Court (WOC) 2 *F*`, plus its commanders' printing ids for the art.
+  - Vercel serves the file as it is, so nothing is downloaded on a deploy. The script is only for adding new precons when they come out.
+- **The Preconstructed tab** (Commander tables only) sits beside "My decks" in the lobby. It shows every precon as the same deck card as my own decks: commander art, colours, 100 cards, and the set and year.
+  - The search box searches the precons by name, commander, set or year.
+  - Clicking one opens it in the importer, which checks it like a pasted list and saves it as one of my decks. Done brings it to the table. A precon I already saved is simply chosen.
+- **The file is loaded only when the tab is opened.** `shared/precons.mjs` reads it strictly and searches it. The importer has `openText` for any deck given as text, and the sample deck now goes through it too.
+- **Two kinds of card needed fixing** in the conversion:
+  - A partner commander needs its own `COMMANDER:` heading, because a heading marks only the next card. The Doctor decks and Food and Fellowship had lost their second commander.
+  - A meld card or a reversible Secret Lair card is written by its front name, because MTGJSON names them "A // B".
+
+**What I checked**
+- `check-precons` (new, in `npm test`, 826 checks) runs every precon through the real card list and printing files. Every deck reads with no errors, every card is known, every printing is found, and each saves as 100 cards with its commander or partners. The first run had 10 failures, which led to the two fixes above.
+- `test-precons` (new, 4 checks): the strict reader, the search, and a precon as a deck card.
+- `check-room-live` 53 of 53 against the real project, with 4 new checks for the tab, the search, the save, and Done bringing the deck so that Alice sees Ellivere. One earlier run failed at Bob joining the table, before the precon part. The run after it and the screenshot run both passed, so it looks like a network or sign-in hiccup, not this change.
+- `check-deck-ui` 292 and `npm run test:quick` 99 suites.
+- Screenshot of the tab in the lobby at 1280 by 800.
+- Not checked: phones.
+
+**Claude's mistakes this step**
+- The editing tool turned a written character escape in `shared/precons.mjs` into invisible characters again. The hygiene check rule caught it before commit, and it was rewritten from character codes.
+- I put the tab's state variables below the function that uses them. That could have broken the lobby if the function ran early. I moved them up before testing.
+- Backticks in a shell edit stopped one edit, which then had to be done with the Edit tool.
+
 ## Where AI misread me, or I had to correct course
 - (2026-11-24, entry 277) Claude told me the tool docks remembered their layout (entries 273 and 276) when the code stored "[object Object]"; the audit for the spec found it.
 - (2026-11-23, entry 273) I said "commit and push after every big change" and meant every big prompt; Claude pushed after each of three changes.

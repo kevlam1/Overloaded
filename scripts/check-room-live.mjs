@@ -118,6 +118,20 @@ try {
   await alice.eval(`document.querySelector('#format-switch button[data-format="commander"]').click()`);
   record('and back to Commander: Bob has his deck to choose again, none chosen', Boolean(await waitFor(async () => ((await text(bob, 'table-format')) === 'Commander' && (await bob.eval(`document.querySelectorAll('#deck-tiles .deck-choice').length`)) === 1) ? true : null, 20000, 250)) && (await bob.eval(`document.querySelector('#deck-tiles .deck-choice.chosen')`)) === null);
 
+  // The Preconstructed tab (Kevin, 2026-12-01): every Commander precon, from /precons/commander.json
+  await click(bob, 'tab-precons');
+  const preconCount = await waitFor(async () => { const n = await bob.eval(`document.querySelectorAll('#precon-tiles .deck-choice').length`); return n >= 200 ? n : null; }, 20000, 250).catch(() => 0);
+  record('the Preconstructed tab lists the Commander precons as deck cards', preconCount >= 200 && !(await shown(bob, 'deck-tiles')), String(preconCount));
+  await setValue(bob, 'deck-search', 'virtue valor');
+  await bob.eval(`document.getElementById('deck-search').dispatchEvent(new Event('input'))`);
+  record('...its search finds one by name', (await bob.eval(`[...document.querySelectorAll('#precon-tiles .deck-choice')].map((t) => t.querySelector('.saved-name').textContent).join()`)) === 'Virtue and Valor');
+  if (process.argv.includes('--screenshot')) { await setValue(bob, 'deck-search', ''); await bob.eval(`document.getElementById('deck-search').dispatchEvent(new Event('input'))`); await sleep(2500); await bob.eval("document.querySelector('.room-deck').scrollTop = 120"); await sleep(300); await bob.screenshot('scratch-room-precons.png'); await setValue(bob, 'deck-search', 'virtue valor'); await bob.eval(`document.getElementById('deck-search').dispatchEvent(new Event('input'))`); }
+  await bob.eval(`document.querySelector('#precon-tiles .deck-choice').click()`);
+  const preconSaved = await waitFor(async () => ((await text(bob, 'save-state')) === 'Saved' && /Virtue and Valor/.test(await bob.eval(`localStorage.getItem('overloaded.decks')`)) ? true : null), 20000, 250).catch(() => false);
+  record('clicking it opens the deck in the importer, which saves it as one of his decks', Boolean(preconSaved) && (await shown(bob, 'import-overlay')));
+  await click(bob, 'import-close');
+  record("Done brings it: My decks shows it chosen, and Alice's page shows its commander", Boolean(await waitFor(async () => (await players(alice)).some((t) => t.includes('Bob') && t.includes('Ellivere')) || null, 20000, 250)) && !(await shown(bob, 'precon-tiles')) && /Virtue and Valor/.test(await bob.eval(`document.querySelector('#deck-tiles .deck-choice.chosen')?.textContent ?? ''`)));
+
   record('pressing the button again closes the importer panel', !(await shown(bob, 'deck-importer')));
 
   // Carol has a saved name: opening the link is enough.

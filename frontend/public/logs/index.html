@@ -13,8 +13,8 @@
 <header class="top">
   <div class="wrap">
     <p class="crumb"><a href="/">Overloaded</a> / build log</p>
-    <h1>Build log <span class="version">Version 0.334</span></h1>
-    <p class="lede">334 entries, Oct 25 to Dec 1, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
+    <h1>Build log <span class="version">Version 0.335</span></h1>
+    <p class="lede">335 entries, Oct 25 to Dec 1, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
   </div>
 </header>
 
@@ -26,7 +26,7 @@
 <a class="week-link" href="#week-1" data-target="week-1"><span class="wl-name">Week 1</span><span class="wl-range">Nov 9 to Nov 15</span><span class="wl-count">103</span></a>
 <a class="week-link" href="#week-2" data-target="week-2"><span class="wl-name">Week 2</span><span class="wl-range">Nov 16 to Nov 22</span><span class="wl-count">56</span></a>
 <a class="week-link" href="#week-3" data-target="week-3"><span class="wl-name">Week 3</span><span class="wl-range">Nov 23 to Nov 29</span><span class="wl-count">60</span></a>
-<a class="week-link" href="#week-4" data-target="week-4"><span class="wl-name">Week 4</span><span class="wl-range">Nov 30 to Dec 6</span><span class="wl-count">5</span></a>
+<a class="week-link" href="#week-4" data-target="week-4"><span class="wl-name">Week 4</span><span class="wl-range">Nov 30 to Dec 6</span><span class="wl-count">6</span></a>
 <a class="week-link" href="#reflection" data-target="reflection"><span class="wl-name">Reflection</span><span class="wl-range">misreads and decisions</span></a>
 <a class="week-link" href="#feedback" data-target="feedback"><span class="wl-name">Feedback</span><span class="wl-range">75 things friends asked for</span></a>
 <a class="week-link" href="#todo" data-target="todo"><span class="wl-name">To-do list</span><span class="wl-range">35 open, 78 done</span></a>
@@ -5592,10 +5592,10 @@
 </div>
 </section>
 <section class="week collapsed" id="week-4" aria-labelledby="week-4-title">
-<h2 class="week-head" id="week-4-title"><button type="button" aria-expanded="false" aria-controls="week-4-days"><span class="wname">Week 4</span><span class="range">Nov 30 to Dec 6</span><span class="week-count">5 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
+<h2 class="week-head" id="week-4-title"><button type="button" aria-expanded="false" aria-controls="week-4-days"><span class="wname">Week 4</span><span class="range">Nov 30 to Dec 6</span><span class="week-count">6 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
 <div class="days" id="week-4-days">
 <div class="day">
-<h3 class="day-title">Tuesday 1 December <span class="day-count">5</span></h3>
+<h3 class="day-title">Tuesday 1 December <span class="day-count">6</span></h3>
 <div class="entries">
 <article class="entry" id="entry-330" data-n="330">
   <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-330-body">
@@ -5678,6 +5678,23 @@
 <ul><li><code>mainDeckCount</code> in <code>shared/deck-preview.mjs</code> counts the commanders and the main deck. It leaves out the companion and the sideboard.</li><li>It is used on every deck card (deck page and lobby, <code>frontend/src/deck-face.js</code>) and in the deck line of both tables. Before, they added up every card saved, sideboard included.</li></ul>
 <p class="sub"><strong>What I checked</strong></p>
 <ul><li><code>test-deck-preview</code> 264 (one new check: a commander, 99 main, a companion and 10 sideboard cards count as 100).</li><li><code>check-deck-ui</code> 292.</li><li><code>npm run test:quick</code> 98 suites.</li></ul>
+  </div></div></div>
+</article>
+<article class="entry" id="entry-335" data-n="335">
+  <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-335-body">
+    <span class="num">335</span>
+    <span class="head-text"><span class="title">Every Commander precon in the lobby</span><span class="sum">I want to move away from Krenko being the only sample deck and use every precon in Magic.</span></span>
+    <span class="caret" aria-hidden="true"></span>
+  </button></h4>
+  <div class="body" id="entry-335-body"><div class="body-in"><div class="body-pad">
+<p class="sub"><strong>What I asked for</strong></p>
+<ul><li>I want to move away from Krenko being the only sample deck and use every precon in Magic. I asked how possible that is and whether there is a source with every precon and its set-specific printings, and asked for at least a Preconstructed tab in the lobby's deck section.</li><li>When Claude asked, I chose Commander decks only. I said to save them all at once instead of running a script each time, and to keep the data wherever is best and cheapest.</li></ul>
+<p class="sub"><strong>What changed</strong></p>
+<ul><li><strong>The source is MTGJSON</strong> (MIT license, credited in <code>frontend/public/precons/credits.md</code>). Claude downloaded its deck list and read it: 3,164 decks, 206 of them Commander Decks. Each card in a deck file has its count, set code, collector number, foil flag and Scryfall id, so every card is the exact printing from the box.</li><li><strong>Saved all at once:</strong> <code>scripts/fetch-precons.mjs</code> downloaded the 206 Commander decks once (one a second, about 30 MB into the git-ignored cache). It wrote them as ONE committed file, <code>frontend/public/precons/commander.json</code> (570 KB, about 170 KB compressed).<ul><li>Each deck is text in the pasted-list format, like <code>1 Ellivere of the Wild Court (WOC) 2 *F*</code>, plus its commanders' printing ids for the art.</li><li>Vercel serves the file as it is, so nothing is downloaded on a deploy. The script is only for adding new precons when they come out.</li></ul></li><li><strong>The Preconstructed tab</strong> (Commander tables only) sits beside &quot;My decks&quot; in the lobby. It shows every precon as the same deck card as my own decks: commander art, colours, 100 cards, and the set and year.<ul><li>The search box searches the precons by name, commander, set or year.</li><li>Clicking one opens it in the importer, which checks it like a pasted list and saves it as one of my decks. Done brings it to the table. A precon I already saved is simply chosen.</li></ul></li><li><strong>The file is loaded only when the tab is opened.</strong> <code>shared/precons.mjs</code> reads it strictly and searches it. The importer has <code>openText</code> for any deck given as text, and the sample deck now goes through it too.</li><li><strong>Two kinds of card needed fixing</strong> in the conversion:<ul><li>A partner commander needs its own <code>COMMANDER:</code> heading, because a heading marks only the next card. The Doctor decks and Food and Fellowship had lost their second commander.</li><li>A meld card or a reversible Secret Lair card is written by its front name, because MTGJSON names them &quot;A // B&quot;.</li></ul></li></ul>
+<p class="sub"><strong>What I checked</strong></p>
+<ul><li><code>check-precons</code> (new, in <code>npm test</code>, 826 checks) runs every precon through the real card list and printing files. Every deck reads with no errors, every card is known, every printing is found, and each saves as 100 cards with its commander or partners. The first run had 10 failures, which led to the two fixes above.</li><li><code>test-precons</code> (new, 4 checks): the strict reader, the search, and a precon as a deck card.</li><li><code>check-room-live</code> 53 of 53 against the real project, with 4 new checks for the tab, the search, the save, and Done bringing the deck so that Alice sees Ellivere. One earlier run failed at Bob joining the table, before the precon part. The run after it and the screenshot run both passed, so it looks like a network or sign-in hiccup, not this change.</li><li><code>check-deck-ui</code> 292 and <code>npm run test:quick</code> 99 suites.</li><li>Screenshot of the tab in the lobby at 1280 by 800.</li><li>Not checked: phones.</li></ul>
+<p class="sub"><strong>Claude's mistakes this step</strong></p>
+<ul><li>The editing tool turned a written character escape in <code>shared/precons.mjs</code> into invisible characters again. The hygiene check rule caught it before commit, and it was rewritten from character codes.</li><li>I put the tab's state variables below the function that uses them. That could have broken the lobby if the function ran early. I moved them up before testing.</li><li>Backticks in a shell edit stopped one edit, which then had to be done with the Edit tool.</li></ul>
   </div></div></div>
 </article>
 </div>

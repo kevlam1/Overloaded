@@ -205,3 +205,11 @@ body[data-screen="room"] #players .seat[data-seat="4"] { grid-area: s4; }
   body[data-screen="room"] .color-swatch { position: relative; display: grid; place-items: center; gap: 0; box-sizing: border-box; line-height: 0; }
   body[data-screen="room"] .color-swatch::before { grid-area: 1 / 1; margin: 0; }
 }
+
+/* The deck tabs of the lobby: your decks or the preconstructed Commander decks (2026-12-01) */
+.deck-head .deck-tabs { margin-right: auto; }
+.deck-head .deck-tabs[hidden] { display: none; }
+.deck-head .deck-tabs button { min-height: 2rem; padding: 0 0.9rem; }
+.deck-head .deck-tabs button[aria-selected="true"] { background: var(--accent); color: var(--accent-text); }
+.deck-face .face-set { flex: none; white-space: nowrap; opacity: 0.85; font-size: var(--text-xs); }
+#precon-note { margin-top: 0.6rem; }

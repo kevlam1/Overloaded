@@ -112,6 +112,10 @@
         <div class="room-deck">
           <div class="deck-head">
             <h3>Your deck</h3>
+            <div id="deck-tabs" class="segmented deck-tabs" role="tablist" aria-label="Which decks" hidden>
+              <button type="button" role="tab" id="tab-mine" aria-selected="true" aria-controls="deck-tiles">My decks</button>
+              <button type="button" role="tab" id="tab-precons" aria-selected="false" aria-controls="precon-tiles">Preconstructed</button>
+            </div>
             <label for="deck-search" class="sr-only">Search your decks by name or commander</label>
             <input id="deck-search" type="search" placeholder="Search decks" autocomplete="off" spellcheck="false" hidden>
           </div>
@@ -120,6 +124,8 @@
             <select id="deck-pick" name="deck-pick" tabindex="-1" aria-hidden="true"></select>
           </div>
           <div id="deck-tiles" class="deck-choices" role="group" aria-label="Your saved decks"></div>
+          <div id="precon-tiles" class="deck-choices" role="group" aria-label="Preconstructed Commander decks" hidden></div>
+          <p id="precon-note" class="hint" hidden></p>
           <p id="deck-note" class="hint"></p>
         </div>
 

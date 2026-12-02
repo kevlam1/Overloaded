@@ -61,6 +61,7 @@ const suites = [
   { name: 'rotating a card a quarter turn', cmd: node, args: ['scripts/test-rotate.mjs'] },
   { name: 'who goes first', cmd: node, args: ['scripts/test-first-player.mjs'] },
   { name: 'mulligans', cmd: node, args: ['scripts/test-mulligans.mjs'] },
+  { name: 'precons', cmd: node, args: ['scripts/test-precons.mjs'] },
   { name: 'the stack window (a list of card copies and text boxes, with Undo)', cmd: node, args: ['scripts/test-stack.mjs'] },
   { name: 'where the stack window arrows start and end', cmd: node, args: ['scripts/test-arrow-geometry.mjs'] },
   { name: 'the pause between the cards of Draw X', cmd: node, args: ['scripts/test-draw-pace.mjs'] },
@@ -123,6 +124,7 @@ if (!quick) {
   suites.push({ name: 'effects in headless Chrome: the commander burst and the hand hop (needs the card list)', cmd: node, args: ['scripts/check-effects-ui.mjs'] });
   suites.push({ name: 'the Settings menu and keybinds in headless Chrome (needs the card list)', cmd: node, args: ['scripts/check-settings-ui.mjs'] });
   suites.push({ name: 'the opening-hand screen in headless Chrome (needs the card list)', cmd: node, args: ['scripts/check-opening-ui.mjs'] });
+  suites.push({ name: 'every Commander precon against the card list (needs the card list)', cmd: node, args: ['scripts/check-precons.mjs'] });
   suites.push({ name: 'Create token on the solo table in headless Chrome (needs the card list and tokens file)', cmd: node, args: ['scripts/check-token-ui.mjs'] });
   suites.push({ name: 'database rules (local emulator)', cmd: process.platform === 'win32' ? 'npm.cmd' : 'npm', args: ['test'], cwd: 'backend', shell: true });
 }
