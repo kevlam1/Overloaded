@@ -11,6 +11,7 @@ import { handLayout } from '../../shared/hand-layout.mjs';
 import { handStats } from '../../shared/hand-stats.mjs';
 import { manaNode } from './mana-pips.js';
 
+const ORIGIN_Y = 1.4; // the 140% of .opening-card's transform-origin
 const SPRING = 110; // how hard a card is pulled to its place (2026-12-02: a little under-damped, like the reference game's cards, so it settles with a small overshoot in about 0.6 s)
 const DRAW_GAP = 190; // ms between two cards leaving the library
 const FLIP_AFTER = 160; // ms after a card leaves the library before it turns face up
@@ -69,7 +70,9 @@ export function mountOpeningHand({ identity = () => '', inspect = null, onMullig
   function at(rect, cardW, cardH, scale = null) {
     if (!rect || !rect.width) return { x: window.innerWidth / 2 - cardW / 2, y: window.innerHeight + cardH, a: 0, s: 0.4 };
     const s = scale ?? Math.max(0.12, Math.min(1, rect.height / cardH));
-    return { x: rect.left + rect.width / 2 - cardW / 2, y: rect.top + rect.height / 2 - cardH / 2, a: 0, s };
+    // a card turns and shrinks about a point under it (transform-origin 50% 140%, for the fan), so a shrunk card is drawn higher than its box: put the box
+    // so the card it draws is centred on the pile (Kevin, 2026-12-02: the cards landed below and beside the library)
+    return { x: rect.left + rect.width / 2 - cardW / 2, y: rect.top + rect.height / 2 - ORIGIN_Y * cardH + (ORIGIN_Y - 0.5) * cardH * s, a: 0, s };
   }
   function layout() {
     if (!state || root.hidden) return; // (while the battlefield is being looked at the room for the cards has no size: they stay where they are)
