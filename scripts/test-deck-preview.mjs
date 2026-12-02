@@ -5,7 +5,7 @@
 import { readFileSync } from 'node:fs';
 import { buildCardIndex, matchDeck, normalizeName } from '../shared/card-match.mjs';
 import { parseDeckText, MAX_CHARS, MAX_CARDS } from '../shared/deck-text.mjs';
-import { SECTIONS, SECTION_TITLES, DECK_NAME_MAX, MAX_COMMANDERS, MAX_NOTICES, SAVED_VERSION, PRINTING_PROBLEM_WORDS, printingSetsNeeded, isLegendaryCreature, describeNotices, describePrintingProblems, guessCommander, makePreview, cleanDeckName, buildSavedDeck, serializeDeck, readSavedDeck } from '../shared/deck-preview.mjs';
+import { SECTIONS, SECTION_TITLES, DECK_NAME_MAX, MAX_COMMANDERS, MAX_NOTICES, SAVED_VERSION, PRINTING_PROBLEM_WORDS, printingSetsNeeded, isLegendaryCreature, describeNotices, describePrintingProblems, guessCommander, makePreview, cleanDeckName, buildSavedDeck, serializeDeck, readSavedDeck, mainDeckCount } from '../shared/deck-preview.mjs';
 import { printingValue } from '../shared/printings.mjs';
 import { ARCHIDEKT, MOXFIELD_FOR_MOXFIELD, MOXFIELD_PLAIN } from './fixtures/exports.mjs';
 
@@ -445,5 +445,7 @@ const savedOf = (text, options = {}, cards = null, choices) => { const p = previ
   check('a commander-only deck of one card reads fine', readSavedDeck(serializeDeck(savedOf('1 Sol Ring', { commanderIds: [fixture.find((c) => c.n === 'Sol Ring').i] }).deck)) !== null);
   check('the notes, not the text, decide what a deck is: an old text does not change the cards', (() => { const copy = JSON.parse(raw); copy.text = 'completely different'; return readSavedDeck(JSON.stringify(copy)).cards.length === deck.cards.length; })());
 }
+
+check('the deck size counts the commander and the main deck, not the companion or the sideboard', mainDeckCount({ cards: [{ section: 'commander', qty: 1 }, { section: 'main', qty: 99 }, { section: 'companion', qty: 1 }, { section: 'sideboard', qty: 10 }] }) === 100 && mainDeckCount(null) === 0);
 
 console.log(`All ${checks} deck preview checks passed.`);

@@ -69,6 +69,7 @@ import { createHandSort } from '../../src/hand-sort-ui.js';
 import { sortHand, anySortOn, applyPins } from '../../../shared/hand-sort.mjs';
 import { handMenuItems, handAction, moveAllGroupId } from '../../../shared/hand-menu.mjs';
 import { takeMulligan, readMulligan, keepHand } from '../../../shared/mulligans.mjs';
+import { mainDeckCount } from '../../../shared/deck-preview.mjs';
 import { mountOpeningHand } from '../../src/opening-hand.js';
 import { handGroupItems, groupAction, needsOrder } from '../../../shared/group-menu.mjs';
 import { openOrderWindow } from '../../src/order-window.js';
@@ -892,7 +893,7 @@ async function beginGame() {
     fresh = true;
     logK = 0; // (a new game, a new history: the first save clears the old one)
     lastSaved = null; // nothing is saved for this match yet: the first save writes everything and clears an older match's cards
-    $('deck-line').textContent = `${deck.name}: ${plural(deck.cards.reduce((sum, c) => sum + c.qty, 0), 'card', 'cards')}. Your hand is dealt.`;
+    $('deck-line').textContent = `${deck.name}: ${plural(mainDeckCount(deck), 'card', 'cards')}. Your hand is dealt.`;
     say(`Dealt ${plural(game.zones.hand.length, 'card', 'cards')}. Life is ${game.life}.`);
   }
   selected = null;

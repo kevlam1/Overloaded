@@ -6982,6 +6982,20 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - In entry 331 I built this kind from my own reading ("3 random cards") and gave it a name I made up, instead of asking what it is called and how the 3 are chosen.
 - My first tip was 2 letters over the tip length limit; the unit test caught it.
 
+## 334. A deck's size counts only the main deck (2026-12-01)
+
+**What I asked for**
+- Where it says how many cards are in a deck, it should count only the main deck, not the sideboard too.
+
+**What changed**
+- `mainDeckCount` in `shared/deck-preview.mjs` counts the commanders and the main deck. It leaves out the companion and the sideboard.
+- It is used on every deck card (deck page and lobby, `frontend/src/deck-face.js`) and in the deck line of both tables. Before, they added up every card saved, sideboard included.
+
+**What I checked**
+- `test-deck-preview` 264 (one new check: a commander, 99 main, a companion and 10 sideboard cards count as 100).
+- `check-deck-ui` 292.
+- `npm run test:quick` 98 suites.
+
 ## Where AI misread me, or I had to correct course
 - (2026-11-24, entry 277) Claude told me the tool docks remembered their layout (entries 273 and 276) when the code stored "[object Object]"; the audit for the spec found it.
 - (2026-11-23, entry 273) I said "commit and push after every big change" and meant every big prompt; Claude pushed after each of three changes.

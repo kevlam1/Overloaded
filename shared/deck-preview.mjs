@@ -275,6 +275,9 @@ export function buildSavedDeck(preview, { name, text = '', commanderIds = [], al
 
 export const serializeDeck = (deck) => JSON.stringify(deck);
 
+// The number of cards a saved deck plays with: its commanders and main deck, not the companion or the sideboard (Kevin, 2026-12-01).
+export const mainDeckCount = (deck) => (deck?.cards ?? []).reduce((sum, card) => sum + (card.section === 'main' || card.section === 'commander' ? card.qty : 0), 0);
+
 // Reads a saved deck back from the browser's storage. The text there may be old, damaged or edited by hand, so every
 // field is checked; anything wrong gives null (nothing is trusted or repaired).
 export function readSavedDeck(raw) {

@@ -13,8 +13,8 @@
 <header class="top">
   <div class="wrap">
     <p class="crumb"><a href="/">Overloaded</a> / build log</p>
-    <h1>Build log <span class="version">Version 0.333</span></h1>
-    <p class="lede">333 entries, Oct 25 to Dec 1, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
+    <h1>Build log <span class="version">Version 0.334</span></h1>
+    <p class="lede">334 entries, Oct 25 to Dec 1, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
   </div>
 </header>
 
@@ -26,7 +26,7 @@
 <a class="week-link" href="#week-1" data-target="week-1"><span class="wl-name">Week 1</span><span class="wl-range">Nov 9 to Nov 15</span><span class="wl-count">103</span></a>
 <a class="week-link" href="#week-2" data-target="week-2"><span class="wl-name">Week 2</span><span class="wl-range">Nov 16 to Nov 22</span><span class="wl-count">56</span></a>
 <a class="week-link" href="#week-3" data-target="week-3"><span class="wl-name">Week 3</span><span class="wl-range">Nov 23 to Nov 29</span><span class="wl-count">60</span></a>
-<a class="week-link" href="#week-4" data-target="week-4"><span class="wl-name">Week 4</span><span class="wl-range">Nov 30 to Dec 6</span><span class="wl-count">4</span></a>
+<a class="week-link" href="#week-4" data-target="week-4"><span class="wl-name">Week 4</span><span class="wl-range">Nov 30 to Dec 6</span><span class="wl-count">5</span></a>
 <a class="week-link" href="#reflection" data-target="reflection"><span class="wl-name">Reflection</span><span class="wl-range">misreads and decisions</span></a>
 <a class="week-link" href="#feedback" data-target="feedback"><span class="wl-name">Feedback</span><span class="wl-range">75 things friends asked for</span></a>
 <a class="week-link" href="#todo" data-target="todo"><span class="wl-name">To-do list</span><span class="wl-range">35 open, 78 done</span></a>
@@ -5592,10 +5592,10 @@
 </div>
 </section>
 <section class="week collapsed" id="week-4" aria-labelledby="week-4-title">
-<h2 class="week-head" id="week-4-title"><button type="button" aria-expanded="false" aria-controls="week-4-days"><span class="wname">Week 4</span><span class="range">Nov 30 to Dec 6</span><span class="week-count">4 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
+<h2 class="week-head" id="week-4-title"><button type="button" aria-expanded="false" aria-controls="week-4-days"><span class="wname">Week 4</span><span class="range">Nov 30 to Dec 6</span><span class="week-count">5 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
 <div class="days" id="week-4-days">
 <div class="day">
-<h3 class="day-title">Tuesday 1 December <span class="day-count">4</span></h3>
+<h3 class="day-title">Tuesday 1 December <span class="day-count">5</span></h3>
 <div class="entries">
 <article class="entry" id="entry-330" data-n="330">
   <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-330-body">
@@ -5663,6 +5663,21 @@
 <ul><li><code>test-mulligans</code>: Houston gives a hand of 10, owes 3 and is once only. Keeping puts exactly the 3 picked cards on the bottom and leaves 7, and all 6 orders came up in 40 keeps.</li><li><code>check-opening-ui</code> 10: Houston shows 10 cards and asks for 3; picking 3 and Enter leaves 7 in the hand without them.</li><li><code>check-settings-ui</code> 23 (the Houston option, a hand of 10, refused the second time).</li><li><code>check-seats-live</code> 58 of 58 against the real project with 0 new accounts: Alice picks Houston in the lobby and Bob sees it. Bob's screen says &quot;Houston mulligan&quot; and shows 10 cards, and he picks 3 and keeps 7.</li><li><code>npm run test:quick</code> 98 suites.</li><li>Screenshots of the pick screen on the solo table at 1366 by 800.</li><li>Not checked: phones.</li></ul>
 <p class="sub"><strong>Claude's mistakes this step</strong></p>
 <ul><li>In entry 331 I built this kind from my own reading (&quot;3 random cards&quot;) and gave it a name I made up, instead of asking what it is called and how the 3 are chosen.</li><li>My first tip was 2 letters over the tip length limit; the unit test caught it.</li></ul>
+  </div></div></div>
+</article>
+<article class="entry" id="entry-334" data-n="334">
+  <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-334-body">
+    <span class="num">334</span>
+    <span class="head-text"><span class="title">A deck's size counts only the main deck</span><span class="sum">Where it says how many cards are in a deck, it should count only the main deck, not the sideboard too.</span></span>
+    <span class="caret" aria-hidden="true"></span>
+  </button></h4>
+  <div class="body" id="entry-334-body"><div class="body-in"><div class="body-pad">
+<p class="sub"><strong>What I asked for</strong></p>
+<ul><li>Where it says how many cards are in a deck, it should count only the main deck, not the sideboard too.</li></ul>
+<p class="sub"><strong>What changed</strong></p>
+<ul><li><code>mainDeckCount</code> in <code>shared/deck-preview.mjs</code> counts the commanders and the main deck. It leaves out the companion and the sideboard.</li><li>It is used on every deck card (deck page and lobby, <code>frontend/src/deck-face.js</code>) and in the deck line of both tables. Before, they added up every card saved, sideboard included.</li></ul>
+<p class="sub"><strong>What I checked</strong></p>
+<ul><li><code>test-deck-preview</code> 264 (one new check: a commander, 99 main, a companion and 10 sideboard cards count as 100).</li><li><code>check-deck-ui</code> 292.</li><li><code>npm run test:quick</code> 98 suites.</li></ul>
   </div></div></div>
 </article>
 </div>

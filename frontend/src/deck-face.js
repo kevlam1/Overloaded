@@ -2,6 +2,7 @@
 import { imageUrl } from '../../shared/card-image.mjs';
 import { deckFace, colorsAsCost, tintGradient, COLOR_NAMES } from '../../shared/deck-colors.mjs';
 import { manaNode } from './mana-pips.js';
+import { mainDeckCount } from '../../shared/deck-preview.mjs';
 
 function make(tag, className, content) {
   const element = document.createElement(tag);
@@ -10,7 +11,6 @@ function make(tag, className, content) {
   return element;
 }
 const plural = (count, one, many) => `${count} ${count === 1 ? one : many}`;
-const totalCards = (deck) => deck.cards.reduce((sum, card) => sum + card.qty, 0);
 
 // One saved deck as a card of CSS: the art of its commander's printing (two commanders split it diagonally, the first on the upper left) over a tint of its colors, with the deck's name, its commanders, its
 // colors as the mana symbols, its bracket (and "guess" when it was guessed) and its size. The tint shows until the art has loaded, and stays if it cannot be loaded. The whole card is a button that opens the deck;
@@ -66,7 +66,7 @@ export function makeDeckFace(entry, cardsByName, { action = '', label = '' } = {
     if (entry.bracketGuess === true) { bracket.classList.add('guessed'); bracket.title = 'Guessed from the Game Changers in the deck. Open the deck to choose one.'; }
     bottom.append(bracket);
   }
-  bottom.append(make('span', 'face-facts', plural(totalCards(deck), 'card', 'cards'))); // (Kevin, 2026-11-18: only the number of cards of the main deck, nothing else)
+  bottom.append(make('span', 'face-facts', plural(mainDeckCount(deck), 'card', 'cards'))); // (Kevin, 2026-11-18: only the number of cards of the main deck, nothing else)
   text.append(bottom);
   faceElement.append(text);
   if (face.colors) faceElement.title = `Colors: ${face.colors.split('').map((color) => COLOR_NAMES[color]).join(', ')}`;
