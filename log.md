@@ -7375,6 +7375,68 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - Two scripted edits failed on escaping and line endings and were redone.
 - The new button first had only an `aria-label`, so the lobby check's "every button has text" failed.
 
+## 343. Untap from the right, a stats panel on the mulligan screen, a smoother deck list, Always show P/T, a taller hand drop zone, the Shared camera in the top bar (2026-12-02)
+
+**What I asked for**
+- Twelve more points after trying entry 342, with four pictures and a video:
+  1. The deck list's enlarge and shrink should be more fluid.
+  2. The tap animation is fine, but untapping turned as if tapped from the left (it should come from the right), with the gray box behind the card again.
+  3. Sidebar view does not need the second zoom of the start.
+  4. The cards of the mulligan screen, and going to the hand, should move more like my site references.
+  5. The mulligan numbers as a panel like my picture, with all the commander's colors shown and only those in hand lit.
+  6. 3D dice to roll on the board, as good as the ones in my picture.
+  7. A right click on a card in the mulligan screen to see its details.
+  8. The hand's drop zone (the dashed box) about 50% taller.
+  9. In the Shared view, the second zoom and Mine should show my piles and command zone too, with my life pill, and the camera bar should move into the top bar on the right.
+  10. A setting "Always show P/T", on by default.
+  11. Dragging an Aura or Equipment should show which cards it can attach to, then attach it beside that card.
+  12. In the Shared view, holding a pile should show the circle like the other views.
+
+**What changed**
+- **Untap** (`card-nodes.js`, `style.css`): the card turns back from the right, and while it turns its box draws nothing (`.card.turning`), so no gray box shows behind it.
+- **The deck list** (`lobby.js`): it grows out of its own place and shrinks back into it (0.32 s, measured before and after), and the dimming fades in.
+- **Sidebar view:** after the table glides in there is no second move (`table.js`).
+- **The mulligan screen** (`opening-hand.js`, `styles/overlays.css`, `shared/hand-stats.mjs`):
+  - a panel of big numbers with small labels: Lands (red under 2 or over 5), Plays by T3 (cards of mana value 3 or less), Avg MV, and Colors;
+  - Colors shows every color of the commanders, lit only for those the hand's costs ask for;
+  - a right click on a card opens its details window, above the screen;
+  - the cards move on a spring with a small overshoot (about 3%), like the reference game's cards settle.
+- **The hand's drop zone** (`hand-view.js`): the area a card is dropped on, and its dashed box, is half as tall again; it may now start above the hand.
+- **Always show P/T** (`frontend/src/pt-setting.js`, `overloaded.alwaysPT`): a new checkbox under the pile settings on both tables, on by default.
+- **The Shared view** (`table.js`, `board-drag.js`, `styles/game-shell.css`):
+  - Mine and the start of a match now frame my area with my piles and command zone, with room above for my life pill;
+  - the camera's buttons sit in the top bar on the right, beside the menu, so they no longer cover the pill;
+  - the circle for holding a pile is now drawn on the window at the card's centre. Inside the zoomed and turned table it was drawn in the wrong place.
+- **Not built, on `docs/todo.md`:**
+  - 3D dice: dice that good need a 3D model and a 3D library (a new dependency), which I have to choose and approve;
+  - attaching Auras and Equipment: a new stored field and a rules change, too big for before Monday;
+  - the reference's hand motion: their code may not be copied, so only the spring changed.
+- **My own life pill was not moved:** it is in the middle cluster I chose on 2026-11-28, which the new framing leaves room for.
+
+**What I checked**
+- **Tests:**
+  - `test-hand-stats` 3 (with Plays by T3);
+  - `check-opening-ui` 15, with a right click that opens the details;
+  - `check-solo-ui` 470 (the P/T box now shows by default);
+  - `check-lobby-ui` 66;
+  - `check-room-live` 57;
+  - `check-shared-live` 18;
+  - `check-seats-live` 58;
+  - `test:quick` 101 suites.
+- **Screenshots looked at:**
+  - the stats panel with Atraxa (four colors, white and blue lit);
+  - the Shared view with the camera bar in the top bar and my piles in the frame.
+- **Not checked:**
+  - the untap and the deck list's motion by eye (only that they run);
+  - the hold circle in the Shared view by eye;
+  - the taller drop zone in a screenshot;
+  - phones.
+
+**Claude's mistakes this step**
+- I put backticks inside a double-quoted shell string, which my rules forbid; the shell ate the line and I fixed it with the Edit tool.
+- A `sed` meant for one line changed three, and two had to be put back.
+- A long shell command with nested quotes failed to parse and had to be redone from a file.
+
 ## Where AI misread me, or I had to correct course
 - (2026-11-24, entry 277) Claude told me the tool docks remembered their layout (entries 273 and 276) when the code stored "[object Object]"; the audit for the spec found it.
 - (2026-11-23, entry 273) I said "commit and push after every big change" and meant every big prompt; Claude pushed after each of three changes.

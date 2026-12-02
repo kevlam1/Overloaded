@@ -147,3 +147,18 @@ My own notes, the same night:
 - **A button to enlarge the deck list.** Done (entry 342).
 - **Copy the reference cards' smooth motion.** Partly (entry 342): its terms forbid copying its code, so the tap turn was written here with the same curve.
 - **Lands, average mana value and colors on the mulligan screen.** Done (entry 342).
+
+## List 10, 2 December (log entry 343)
+My own notes after trying entry 342:
+- **The deck list should enlarge and shrink more fluidly.** Done (entry 343).
+- **Untapping turned from the wrong side, with a gray box behind.** Done (entry 343).
+- **No second zoom in Sidebar view.** Done (entry 343).
+- **Mulligan and hand cards should move like my references.** Partly (entry 343): a small overshoot on the mulligan cards.
+- **Show all the commander's colors and light those in hand.** Done (entry 343), as a panel like my picture.
+- **3D dice on the board.** Not yet: needs a 3D library to approve.
+- **Right click a mulligan card for its details.** Done (entry 343).
+- **A taller hand drop zone.** Done (entry 343).
+- **Shared view: frame my piles and life pill, and the camera bar in the top bar.** Done (entry 343).
+- **An Always show P/T setting, on by default.** Done (entry 343).
+- **Aura and Equipment attach while dragging.** Not yet: on the to-do list.
+- **The hold circle in the Shared view.** Done (entry 343).
