@@ -49,7 +49,9 @@ try {
     const alice = await openBrowser(`seats-alice-${seats}`, Object.assign(sizeArg ? { width: Number(sizeArg.slice(7).split('x')[0]), height: Number(sizeArg.slice(7).split('x')[1]) } : { width: 1366, height: 768 }, KEEP ? { keep: `seats-alice-${seats}` } : {}));
     const bob = await openBrowser(`seats-bob-${seats}`, { width: 1366, height: 768, opening: seats === 2, keep: KEEP && `seats-bob-${seats}` });
     for (const page of [alice, bob]) if (page.kept) await page.clearSite(`http://127.0.0.1:${PORT}`); // (a kept profile: its account is reused, its saved settings wiped)
-    for (const page of [alice, bob]) { await page.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] }); await page.fakeImages('https://cards.scryfall.io/*'); }
+    const INTRO = seats === 2 && process.argv.includes('--intro'); // (--intro: Bob sees the start of the match with motion on, and the check looks at what moved)
+    if (INTRO) await bob.send('Page.addScriptToEvaluateOnNewDocument', { source: "window.__glide = { stage: 0, page: 0 }; (function tick() { const s = document.getElementById('seats-stage'); const m = document.querySelector('main.table'); if (s && m) { if (getComputedStyle(s).transform !== 'none') window.__glide.stage++; if (getComputedStyle(m).transform !== 'none') window.__glide.page++; } requestAnimationFrame(tick); })();" });
+    for (const page of [alice, bob]) { if (!(INTRO && page === bob)) await page.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] }); await page.fakeImages('https://cards.scryfall.io/*'); }
     for (const [page, name, lib] of [[alice, 'Alice', library('Goblins', 'Krenko, Mob Boss')], [bob, 'Bob', library('Elves', 'Ezuri, Renegade Leader')]]) {
       await page.goto(PAGE);
       await page.eval(`localStorage.setItem(${JSON.stringify(LIBRARY_KEY)}, ${JSON.stringify(serializeLibrary(lib))}); localStorage.setItem('overloaded.name', ${JSON.stringify(name)})`);
@@ -103,6 +105,11 @@ try {
       record("Bob's match opens on his opening hand, titled Mulligan? with the table's mulligan", screen === 'Mulligan? | Houston mulligan', String(screen));
       await sleep(1800); // (the cards come out of the library one at a time; the buttons wait for them)
       if (process.argv.includes('--screenshot')) await bob.screenshot('scratch-opening-bob.png');
+      if (INTRO) {
+        const glide = await bob.eval('window.__glide');
+        record('the match starts with the players’ areas moving, and the page round them stays still', glide.stage > 10 && glide.page === 0, JSON.stringify(glide));
+        await bob.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] }); // (the rest of the check expects no motion)
+      }
       await bob.eval(`document.querySelector('.opening-mulligan').click()`); await sleep(1500);
       const after = await bob.eval(`({ fan: document.querySelectorAll('.opening-card').length, off: document.querySelector('.opening-mulligan').disabled, status: document.getElementById('status').textContent, title: document.querySelector('.opening-title').textContent })`);
       record('...Houston on the table page shows 10 cards, asks for 3 and turns Mulligan off', after.fan === 10 && after.off && after.status === 'Houston: drew 3. Put 3 cards on the bottom.' && after.title === 'Select 0 / 3 cards to put on the bottom', JSON.stringify(after));

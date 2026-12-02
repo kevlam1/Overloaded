@@ -2,6 +2,9 @@
 // showHelpOnce(view): the first time a view opens in this browser, a small window lists its main keys and controls. "Got it" closes it (it shows again next time);
 // "Don't show again" puts it away for good. mountHelpSettings(host): a switch per view in Settings > About, on while that view's help still shows.
 import { makeSafeStore } from './safe-store.js';
+import { isMacPlatform, keyName, platformText } from '../../shared/platform-keys.mjs';
+
+const MAC = isMacPlatform(globalThis.navigator);
 import { HELP_KEY, HELP, VIEWS, VIEW_TITLES, readSeen, writeSeen, shouldShow, markSeen, unmarkSeen } from '../../shared/view-help.mjs';
 
 const store = makeSafeStore();
@@ -31,8 +34,8 @@ export function showHelpOnce(view) {
     const rows = make('dl', 'view-help-list');
     for (const [keys, words, join] of section.lines) {
       const dt = make('dt');
-      keys.forEach((key, index) => { if (index) dt.append(make('span', 'view-help-join', joiners[join] ?? 'or')); dt.append(make('kbd', 'view-help-key', key)); });
-      rows.append(dt, make('dd', '', words));
+      keys.forEach((key, index) => { if (index) dt.append(make('span', 'view-help-join', joiners[join] ?? 'or')); dt.append(make('kbd', 'view-help-key', keyName(key, MAC))); });
+      rows.append(dt, make('dd', '', platformText(words, MAC)));
     }
     block.append(rows);
     list.append(block);

@@ -69,6 +69,18 @@ export function mountPlaneCamera({ viewport, plane, controls, key, mine = () => 
   const HANDS = 120; // (the hands lie just outside the top and bottom edges: Fit shows them too)
   const fit = (options) => { const { w, h } = size(); show({ x: 0, y: -HANDS, w, h: h + 2 * HANDS }, options); };
   const showMine = (options) => { const box = mine(); if (box) show(box, options); else fit(options); };
+  // The start of a match (Kevin, 2026-12-01: the zoom is the table itself, not the page round it): the plane starts small and high in its window and glides down
+  // to the whole table. Settled at once under reduced motion and in the browser checks.
+  function arrive({ ms = GLIDE_MS } = {}) {
+    fit({ glide: false });
+    if (reduced() || window.__overloadedNoOpening || !viewport.clientHeight) return Promise.resolve();
+    const { w, h } = size(); const far = 0.4; const s = view.scale;
+    const cx = view.x + (s * w) / 2; const cy = view.y + (s * h) / 2; // (the plane turns about its middle, so the middle is the same at any turn)
+    draw({ x: cx - (far * s * w) / 2, y: cy - (far * s * h) / 2 - viewport.clientHeight * 0.55, scale: far * s, deg: view.turn * 90 });
+    plane.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: ms * 0.25, easing: 'ease-out' });
+    apply({ glide: true, ms });
+    return new Promise((done) => setTimeout(done, ms));
+  }
   function zoomAt(factor, cx, cy) {
     const next = clamp(view.scale * factor, MIN, MAX);
     if (next === view.scale) return;
@@ -160,7 +172,7 @@ export function mountPlaneCamera({ viewport, plane, controls, key, mine = () => 
         requestAnimationFrame(() => first(180));
       }
     },
-    show, fit, showMine, turnBy,
+    show, fit, showMine, arrive, turnBy,
     // the quarter turns now, and a new turn (with a box of the plane to show, in cells), as for a seat card in the rail: the table turned to that player
     turn: () => quarter(),
     turnTo(q, box, cellPx) { view = { ...view, turn: view.turn + ((((q - quarter()) % 4) + 5) % 4) - 1 }; // (the shortest way round: never more than half a turn)

@@ -259,3 +259,9 @@ body.opening-on #hand-section, body.opening-on #hand { visibility: hidden; } /* 
 .opening.closing { background-color: transparent; pointer-events: none; }
 .opening.closing .opening-title, .opening.closing .opening-sub, .opening.closing .opening-actions { opacity: 0; }
 @media (prefers-reduced-motion: reduce) { .opening, .opening-title, .opening-sub, .opening-actions { transition: none; } }
+/* The first-time help phases in instead of popping up (Kevin, 2026-12-01, log entry 340): the dimming fades in, the window rises and sharpens */
+@keyframes view-help-dim { from { background-color: rgba(5, 5, 8, 0); } }
+@keyframes view-help-in { from { opacity: 0; transform: translateY(18px) scale(0.96); filter: blur(6px); } }
+.confirm-overlay.view-help-overlay { animation: view-help-dim 0.45s ease-out both; }
+.view-help-overlay .confirm-box.view-help { animation: view-help-in 0.5s cubic-bezier(0.33, 1, 0.68, 1) 0.08s both; }
+@media (prefers-reduced-motion: reduce) { .confirm-overlay.view-help-overlay, .view-help-overlay .confirm-box.view-help { animation: none; } }

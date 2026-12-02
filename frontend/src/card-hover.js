@@ -8,9 +8,11 @@ import { makeSafeStore } from './safe-store.js';
 import { makeFoilLayer, setFoilLook } from './foil-layer.js';
 import { keybinds } from './keybinds.js';
 import { manaIcon } from './mana-icon.js';
+import { isMacPlatform, platformText } from '../../shared/platform-keys.mjs';
 
 const SMALL = `${IMAGE_HOST}/small/`;
 const NORMAL = `${IMAGE_HOST}/normal/`;
+const LARGE = `${IMAGE_HOST}/large/`;
 const BOX_WIDTH = 272; // px, the picture is 17rem wide at the normal size
 // The scroll wheel over a card while Alt is held makes the larger picture bigger or smaller (Kevin, 2026-11-13): a tenth of the normal size a notch, between half size and double, and the size is kept in this browser.
 export const HOVER_SCALE = { min: 0.5, max: 2, step: 0.1, key: 'overloaded.hoverScale' };
@@ -27,7 +29,7 @@ export function largeAddress(button) {
   const picture = button?.querySelector?.('img');
   const src = picture?.getAttribute('src') ?? '';
   if (button?.classList?.contains('noimage')) return null;
-  if (src.startsWith(NORMAL)) return src; // a card of the hand already has the normal size
+  if (src.startsWith(NORMAL) || src.startsWith(LARGE)) return src; // a card of the hand already has the normal size, and the Shared view's table the large one (2026-12-01: Alt showed nothing there)
   if (!src.startsWith(SMALL)) return null;
   return NORMAL + src.slice(SMALL.length);
 }
@@ -244,7 +246,7 @@ export function mountAltModeSetting(host) {
   const label = document.createElement('label');
   const select = document.createElement('select');
   select.id = 'alt-mode-pick';
-  for (const [value, words] of [['hold', 'Hold Alt'], ['toggle', 'Press Alt to toggle']]) {
+  for (const [value, words] of [['hold', 'Hold Alt'], ['toggle', 'Press Alt to toggle']].map(([value, words]) => [value, platformText(words, isMacPlatform(globalThis.navigator))])) {
     const option = document.createElement('option');
     option.value = value; option.textContent = words; option.selected = value === altMode();
     select.append(option);

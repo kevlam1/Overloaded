@@ -120,6 +120,8 @@ function loaded() {
   const hostile = readPublic({ life: 20, pc: { poison: 5, loyalty: 3, monarch: 4, energy: '9', experience: MAX_COUNT + 1, evil: 1 }, cd: { 1: 2, 5: 3, 0: 1, x: 4, 2: 1.5, 3: -1 } }, lookup);
   same('unknown kinds, text, fractions, zero, negatives and over-limit counts are dropped, the good ones kept', [hostile.pc, hostile.cd], [{ poison: 5 }, { 1: 2 }]);
   same('counters that are not tables read as empty', [readPublic({ life: 20, pc: 5, cd: 'x' }, lookup).pc, readPublic({ life: 20, pc: [1, 2], cd: null }, lookup).cd], [{}, {}]);
+  // (2026-12-01) Firebase hands back { 1: 3 } or { 1: 3, 2: 4 } as an ARRAY ([null, 3]): damage from seat 1 or 2 read as none and showed 0
+  same('commander damage stored by Firebase as a list reads back by seat', [readPublic({ life: 40, cd: [null, 3] }, lookup).cd, readPublic({ life: 40, cd: [null, 3, 4] }, lookup).cd, joinGame({ life: 40, turn: 1, mulligans: 0, next: 5, cd: [null, 2] }, {}, lookup).cd], [{ 1: 3 }, { 1: 3, 2: 4 }, { 1: 2 }]);
   same('joinGame drops them the same way', (({ pc, cd }) => [pc, cd])(joinGame({ life: 20, turn: 1, mulligans: 0, next: 5, pc: { poison: 5, loyalty: 3 }, cd: { 9: 1 } }, {}, lookup)), [{ poison: 5 }, undefined]);
   check('joinGame with all of them bad has neither key', (() => { const g = joinGame({ life: 20, pc: { loyalty: 1 }, cd: {} }, {}, lookup); return !('pc' in g) && !('cd' in g); })());
 }

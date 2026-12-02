@@ -71,7 +71,7 @@ import { handMenuItems, handAction, moveAllGroupId } from '../../../shared/hand-
 import { takeMulligan, readMulligan, keepHand } from '../../../shared/mulligans.mjs';
 import { mainDeckCount, readSavedDeck } from '../../../shared/deck-preview.mjs';
 import { mountOpeningHand } from '../../src/opening-hand.js';
-import { mountCamera, PAN_MS } from '../../src/match-intro.js';
+import { mountCamera, PAN_MS, GLIDE_MS } from '../../src/match-intro.js';
 import { handGroupItems, groupAction, needsOrder } from '../../../shared/group-menu.mjs';
 import { openOrderWindow } from '../../src/order-window.js';
 import { applyScry, topCards } from '../../../shared/scry.mjs';
@@ -261,7 +261,7 @@ const opening = mountOpeningHand({
   onClosed: () => { introRunning = false; render(); showHelpOnce(seatsView()); }, // (the help for this view waits until the hand is kept)
 });
 // The start of a match (src/match-intro.js, 2026-12-01): the table glides in, who goes first is shown, the view pans to your area, then the opening hand.
-const camera = mountCamera(document.querySelector('main.table')); // (not #game: on the solo table it has no box of its own)
+const camera = mountCamera($('seats-stage')); // (only the table moves: the players' areas, not the bars and pieces round them; Kevin, 2026-12-01)
 let introRunning = false; // from the deal until the hand is kept: the reveal and the help wait for their turn
 function openOpening() {
   store.set(OPENING_KEY, openingFor());
@@ -274,8 +274,8 @@ async function startSequence({ glide }) {
   const match = meta?.match;
   const still = () => game && meta?.status === 'playing' && meta.match === match;
   const shared = seatsView() === 'shared';
-  if (shared && glide) { await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))); planeCamera?.fit({ glide: false }); } // (the whole plane first: the pan then goes to your home on it)
-  if (glide) await camera.glideIn();
+  if (shared && glide) { await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))); await planeCamera?.arrive({ ms: GLIDE_MS }); } // (the plane itself comes down to the whole table: the pan then goes to your home on it)
+  else if (glide) await camera.glideIn();
   if (!still()) return;
   const reveal = maybeRevealFirst(currentTurnInfo());
   if (reveal) await reveal.closed;

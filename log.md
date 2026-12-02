@@ -7187,6 +7187,61 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - I named the opening screen after the player without asking.
 - The motion I chose (closing a share of the distance each frame) is fastest at the very start, which is what made the cards look snappy.
 
+## 340. The zoom moves only the table, Alt on the shared table, keys on a Mac, a commander damage bug, the help fades in (2026-12-02)
+
+**What I asked for**
+- I tried entry 339 in the Shared view with four seats and sent five points:
+  1. The zoom at the start should be the table itself, not the whole page with the bars and panels round it.
+  2. Alt should show the big picture of the cards on the table.
+  3. If possible, keys that work for Mac players too.
+  4. When I changed another player's commander damage it went back to 0, and only my own pill could be changed.
+  5. The first-time help should fade in instead of popping up, in every view.
+
+**What changed**
+- **The zoom** (`frontend/src/match-intro.js`, `plane-camera.js`):
+  - the camera now moves only the table: the players' areas (`#seats-stage`) in Grid and Sidebar, the battlefield on the solo table, and in the Shared view the plane itself (`arrive`: it starts at 40% of its size, high in its window, and glides down to the whole table, then to my home);
+  - the turn bar, the control bar, the Players panel and the piles stay where they are.
+- **Alt on the shared table:**
+  - cards on the plane use the large picture, and the Alt picture only knew how to turn a small or normal one into the big one, so it showed nothing;
+  - a large picture is now used as it is (`largeAddress` in `card-hover.js`).
+- **A Mac** (`shared/platform-keys.mjs`, new):
+  - on a Mac, Option with a letter types another character (Option+Q is "œ", Option+E starts an accent), so a key held with Option is now read from where it is on the keyboard;
+  - turning the big picture with Q and E therefore works there;
+  - the labels say Option, Control and Command+C on a Mac (help window, Keybinds page, the Alt choice, the stack's note, the lobby's copy fallback);
+  - Control+Q and Control+E already turned the shared table on a Mac, and Command is never used, because Command+Q quits the browser.
+- **Commander damage:**
+  - the database hands back a set of small numbered keys ({1: 3}) as a list ([empty, 3]), and the reader threw any list away, so damage from seats 1 and 2 was read as nothing and the next click started again from 0;
+  - a list is now read by its places (`cleanCounts` in `shared/game-sync.mjs`).
+- **The help window** fades in with a short dim and a slight lift and blur, and shows at once under reduced motion (`styles/overlays.css`).
+
+**What I checked**
+- **Commander damage:** `test-sync-counters` 95 checks. The new one reads `[null, 3]` back as `{1: 3}`, and it fails with the fix taken out.
+- **The live checks:**
+  - `check-shared-live --seats=4` 19 of 19 against the real project. New: Alice clicks Bot 3's chip and it stays at 1, which failed before the fix; Bob's own page shows his click, and a second click makes 2.
+  - With `--intro`, Bob sees the start of the match with motion on: the plane's scale went from 9% to 57% while the page round it never moved (0 frames). 20 of 20.
+  - `check-seats-live` 58 of 58, and 59 of 59 with `--intro`: the seats area moved in 736 frames and the page in 0.
+- **The Alt picture and the keys:**
+  - `test-card-hover` 28 checks, with a large picture used as it is.
+  - `test-keybinds` 40 checks: Option+Q typing "œ" still turns the picture left. It fails with the fix taken out.
+  - `test-platform-keys` 13 checks, new.
+- **The browser checks:** `check-opening-ui` 12, `check-view-help-ui` 5, `check-settings-ui` 23.
+- **`npm test`:** the first run had 1 of 115 suites fail, and Claude had cut the output down to the last lines, so which one is not known. The next run passed 115 of 115, and the 100 quick suites passed on their own.
+- **Screenshots:**
+  - the solo table paused a third of the way into the zoom: only the battlefield is small, and the bars, piles and history are where they belong;
+  - the Grid view on the opening screen: the zoomed seats slide under the top bar and Players column, which stay put;
+  - the help window halfway through fading in.
+- **Not checked:**
+  - a real Mac (the Option keys are tested with the key events a Mac sends, not on one);
+  - how the zoom feels;
+  - phones.
+
+**Claude's mistakes this step**
+- In entry 339 I zoomed the whole page (`main.table`), so the bars and panels flew in with the table, which is not what I meant.
+- The live check of commander damage only clicked the chip of seat 4, whose number comes back from the database as a set, never as a list, so it missed the bug for seats 1 and 2.
+- The Alt picture was never tried on the Shared view's large pictures.
+- Two of my scripted edits failed on line endings and quotes and had to be redone by hand.
+- The first `--intro` run seemed to fail six later checks, but the test had pressed Enter before Keep hand was ready, so the opening screen stayed up.
+
 ## Where AI misread me, or I had to correct course
 - (2026-11-24, entry 277) Claude told me the tool docks remembered their layout (entries 273 and 276) when the code stored "[object Object]"; the audit for the spec found it.
 - (2026-11-23, entry 273) I said "commit and push after every big change" and meant every big prompt; Claude pushed after each of three changes.

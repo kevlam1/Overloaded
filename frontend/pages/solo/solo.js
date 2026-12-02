@@ -157,7 +157,7 @@ const opening = mountOpeningHand({
   onClosed: () => { render(); showHelpOnce('solo'); }, // (the help waits until the hand is kept, 2026-12-01)
 });
 // The first game of the page glides in from above (src/match-intro.js); the whole window is your part of the table, so there is no pan.
-const camera = mountCamera(document.querySelector('main.table')); // (not #game: on the solo table it has no box of its own)
+const camera = mountCamera(document.getElementById('my-board')); // (only the battlefield moves, not the bars and pieces round it; Kevin, 2026-12-01)
 let glided = false;
 let dealCount = 0; // (a deal waiting for the glide is dropped when another game is dealt)
 

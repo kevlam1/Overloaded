@@ -2,6 +2,7 @@
 // and a table's own screen (/lobby/CODE) with only that table: joining it (one button, or no click at all when this browser has a
 // saved name), the seats, your deck, Ready and Start. All database calls live in ../../src/db.js.
 import '../../src/tooltip.js'; // (styled hover tips in place of the browser's own)
+import { isMacPlatform, copyKeys } from '../../../shared/platform-keys.mjs';
 import '../../src/look-settings.js'; // (the theme chosen in Settings)
 import { askConfirm } from '../../src/confirm-box.js';
 import { readFirst } from '../../../shared/first-player.mjs';
@@ -979,8 +980,9 @@ async function copyFrom(button, element, words) {
   let ok = false;
   try { await navigator.clipboard.writeText(text); ok = true; } catch { /* no clipboard: select it below */ }
   if (!ok) { const range = document.createRange(); range.selectNodeContents(element); const selection = getSelection(); selection.removeAllRanges(); selection.addRange(range); }
-  button.textContent = ok ? 'Copied' : 'Press Ctrl+C';
-  say(ok ? `The ${words} is copied.` : `Press Ctrl+C to copy the ${words}.`);
+  const keys = copyKeys(isMacPlatform(globalThis.navigator));
+  button.textContent = ok ? 'Copied' : `Press ${keys}`;
+  say(ok ? `The ${words} is copied.` : `Press ${keys} to copy the ${words}.`);
   setTimeout(() => { button.textContent = label; }, 1800);
 }
 $('copy-code').addEventListener('click', () => copyFrom($('copy-code'), $('code'), 'table code'));

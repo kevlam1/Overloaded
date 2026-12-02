@@ -1,6 +1,8 @@
 // The start of a match (Kevin, 2026-12-01: "WAY too many things are happening at once"): the table glides in from above, fast at first and
 // then slowing, and then the view pans to your part of the table, where the opening hand is drawn (src/opening-hand.js). After the hand is kept
-// the view goes back to the whole table. Only a transform on the stage (the game's element) changes, so nothing on the page moves for real.
+// the view goes back to the whole table. Only a transform on the stage changes, so nothing on the page moves for real. The stage is the table itself
+// (Kevin, 2026-12-01: "the literal table itself, not the outside ui"): the players' areas (#seats-stage) or the solo battlefield (#my-board); the Shared
+// view's plane has its own camera (arrive and showMine in src/plane-camera.js).
 // Under prefers-reduced-motion, and in the browser checks (window.__overloadedNoOpening), it does nothing and every promise is settled at once.
 const reduced = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 const off = () => reduced() || window.__overloadedNoOpening || typeof Element.prototype.animate !== 'function';

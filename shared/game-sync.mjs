@@ -63,7 +63,7 @@ const validCounters = (value) => {
   return !(value.p && value.m);
 };
 // A table of counts with only the allowed keys and valid whole numbers 1 to MAX_COUNT (anything else is dropped).
-const cleanCounts = (value, allowed) => Object.fromEntries(Object.entries(value && typeof value === 'object' && !Array.isArray(value) ? value : {})
+const cleanCounts = (value, allowed) => Object.fromEntries(Object.entries(value && typeof value === 'object' ? value : {})
   .filter(([key, count]) => allowed.includes(key) && Number.isInteger(count) && count >= 1 && count <= (PLAYER_FLAGS.includes(key) ? 1 : MAX_COUNT)));
 
 // The commander tax (Kevin, 2026-11-23): how many times each commander was cast, keyed by the card's uid, stored at public/{uid}/tax as its OWN write (so a database whose rules do not know it yet

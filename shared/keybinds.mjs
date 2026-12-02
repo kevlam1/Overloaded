@@ -4,6 +4,8 @@
 // An action has two slots, a first and an alternate key (tap has E and Q). A key is one printable character (a letter, a digit, a symbol), Tab, or F1 to F4 and F6 to F10, written in lowercase ("e", "tab", "f2").
 // A key may be on only one action of the same group; asking for a key that another action has SWAPS them (the other action gets the key this slot had, or an empty slot). Groups: "table" (keys pressed on the
 // table) and "picture" (keys pressed while Alt shows the big picture of a card), so Q can tap a card and also turn a picture.
+import { keyOfEvent } from './platform-keys.mjs';
+
 export const KEYBINDS_KEY = 'overloaded.keybinds';
 export const SLOTS = 2;
 // The headings of the list in Settings, in order. An action's `section` says where it is listed; its `group` says which keys it may not share ("table": keys pressed on the table, "picture": keys pressed while Alt
@@ -177,7 +179,7 @@ export const isDefault = (binds, id) => JSON.stringify(binds[id]) === JSON.strin
 export function matchEvent(binds, group, event) {
   if (!event || event.ctrlKey || event.metaKey) return null;
   if (group === 'table' && (event.altKey || event.shiftKey || event.repeat)) return null;
-  const key = normalizeKey(event.key);
+  const key = normalizeKey(keyOfEvent(event)); // (Alt, Option on a Mac, types other characters with a letter: such a key is read from where it is on the keyboard, shared/platform-keys.mjs)
   const found = whereBound(binds, group, key);
   return found ? found.id : null;
 }

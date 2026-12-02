@@ -2,6 +2,9 @@
 // the key; Escape cancels. Each action has two keys (a first and an alternate). The rules are in shared/keybinds.mjs, the saved keys in src/keybinds.js; this only draws the list and listens for the key.
 import { SECTIONS, SLOTS, actionById, actionsFor, bindKey, clearKey, resetAction, resetAll, isDefault, keyLabel, normalizeKey } from '../../shared/keybinds.mjs';
 import { askConfirm } from './confirm-box.js';
+import { isMacPlatform, platformText } from '../../shared/platform-keys.mjs';
+
+const MAC = isMacPlatform(globalThis.navigator);
 
 export const HOLD_MS = 1000; // a Reset button works only when it is held this long (2 seconds until 2026-11-26; Kevin: 1 second)
 
@@ -123,7 +126,7 @@ export function mountKeybindSettings(host, { keybinds, page = 'solo' }) {
       const actions = ACTIONS.filter((each) => each.section === group.id);
       if (actions.length === 0) return null;
       const section = make('div', 'kb-group');
-      section.append(make('h4', 'kb-group-title', group.title));
+      section.append(make('h4', 'kb-group-title', platformText(group.title, MAC)));
       const list = make('ul', 'kb-list');
       for (const action of actions) {
         const row = make('li', 'kb-row');

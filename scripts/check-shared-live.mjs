@@ -33,9 +33,11 @@ try {
   server = await createServer({ configFile: 'vite.config.js', logLevel: 'error', server: { port: PORT, strictPort: true, host: '127.0.0.1' } });
   await server.listen();
   const alice = await openBrowser('shared-alice', { width: 1366, height: 768, keep: KEEP && 'shared-alice' });
-  const bob = await openBrowser('shared-bob', { width: 1366, height: 768, keep: KEEP && 'shared-bob' });
+  const INTRO = process.argv.includes('--intro'); // (--intro: Bob sees the start of the match with motion on, and the check looks at what moved)
+  const bob = await openBrowser('shared-bob', { width: 1366, height: 768, keep: KEEP && 'shared-bob', opening: INTRO });
   for (const page of [alice, bob]) if (page.kept) await page.clearSite(`http://127.0.0.1:${PORT}`); // (a kept profile: its account is reused, its saved settings wiped)
-  for (const page of [alice, bob]) { await page.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] }); await page.fakeImages('https://cards.scryfall.io/*'); }
+  if (INTRO) await bob.send('Page.addScriptToEvaluateOnNewDocument', { source: "window.__glide = { scales: [], page: [] }; (function tick() { const p = document.getElementById('battlefield'); const m = /scale\\(([0-9.]+)\\)/.exec(p ? p.style.transform : ''); if (m && window.__glide.scales.length < 600) { window.__glide.scales.push(Number(m[1])); window.__glide.page.push(getComputedStyle(document.querySelector('main.table')).transform); } requestAnimationFrame(tick); })();" });
+  for (const page of [alice, bob]) { if (!(INTRO && page === bob)) await page.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] }); await page.fakeImages('https://cards.scryfall.io/*'); }
   for (const [page, name, lib] of [[alice, 'Alice', library('Goblins', 'Krenko, Mob Boss')], [bob, 'Bob', library('Elves', 'Ezuri, Renegade Leader')]]) {
     await page.goto(PAGE);
     await page.eval(`localStorage.setItem(${JSON.stringify(LIBRARY_KEY)}, ${JSON.stringify(serializeLibrary(lib))}); localStorage.setItem('overloaded.name', ${JSON.stringify(name)}); ${process.argv.includes('--light') ? "localStorage.setItem('overloaded.theme', 'light');" : ''}`); // (--light: the light theme)
@@ -68,6 +70,18 @@ try {
   await alice.eval(`document.querySelector('#first-switch button[data-first="1"]').click()`); await sleep(400); // (Alice goes first)
   await click(alice, 'start');
   for (const page of [alice, bob]) await waitFor(async () => ((await page.eval(`document.querySelectorAll('#hand .card').length`)) === 7) || null, 40000, 300);
+  if (INTRO) {
+    await waitFor(async () => (await bob.eval(`document.querySelector('.opening') ? !document.querySelector('.opening').hidden : false`)) || null, 20000, 200);
+    const glide = await bob.eval('window.__glide');
+    const low = Math.min(...glide.scales); const last = glide.scales.at(-1);
+    record('the match starts with the table zooming in, and the page round it stays still', low < last * 0.6 && glide.page.every((t) => t === 'none'), JSON.stringify({ low, last, frames: glide.scales.length, moved: glide.page.filter((t) => t !== 'none').length }));
+    await sleep(2500); await bob.eval(`document.querySelector('.opening-keep').click()`); // (Keep hand, once the cards have come out)
+    await waitFor(async () => (await bob.eval(`!document.querySelector('.opening') || document.querySelector('.opening').hidden`)) || null, 10000, 200);
+    await sleep(1500);
+    await bob.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] }); // (the rest of the check expects no motion)
+    await bob.eval(`document.querySelector('.plane-button[title="See the whole table"]')?.click()`); await sleep(300); // (the view as it is without the intro)
+    if (process.argv.includes('--screenshot')) { await bob.screenshot('scratch-shared-after-keep.png'); console.log(await bob.eval(`JSON.stringify({ opening: document.querySelector('.opening')?.hidden, body: document.body.className, top: document.elementFromPoint(innerWidth / 2, innerHeight / 2)?.className, transform: document.getElementById('seats-stage').getAnimations().length + '/' + document.getElementById('my-board').getAnimations().length })`)); }
+  }
   await sleep(800);
   const plane = await alice.eval(`({ view: document.body.dataset.view, homes: document.querySelectorAll('#battlefield .plane-home:not(.empty)').length, commons: Boolean(document.querySelector('#battlefield .plane-commons')), camera: !document.getElementById('plane-controls').hidden, others: document.querySelectorAll('#opponent-list .opponent.offstage').length })`);
   record('the match opens in the Shared view: one plane with a home for each player, the commons and the camera', plane.view === 'shared' && plane.homes === SEATS && plane.commons && plane.camera, JSON.stringify(plane));
@@ -146,6 +160,21 @@ try {
   await sleep(600);
   const open = await bob.eval(`getComputedStyle(document.querySelector('${pillSel} .plane-life-step')).display !== 'none'`);
   record("Bob clicks the furthest commander damage chip on Alice's pill: her damage goes up on her page, and the pill stays open under his pointer", Boolean(damaged) && open, JSON.stringify({ damaged, open }));
+  // (Kevin, 2026-12-01: the chip went back to 0 on the clicker's own screen) Bob's page shows the 1 too, and a second click makes it 2
+  const bobSees = async () => bob.eval(`[...document.querySelectorAll('${pillSel} .plane-cd')].map((c) => c.textContent).join(',')`);
+  const seenOnce = await bobSees();
+  await bob.send('Input.dispatchMouseEvent', { type: 'mousePressed', x: chip.x, y: chip.y, button: 'left', buttons: 1, clickCount: 1 }); await bob.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: chip.x, y: chip.y, button: 'left', buttons: 0, clickCount: 1 });
+  const twice = await waitFor(async () => (await alice.eval(`[...document.querySelectorAll('.plane-pill.mine .plane-cd')].some((c) => c.textContent === '2')`)) || null, 8000, 250).catch(() => null);
+  await sleep(600);
+  const seenTwice = await bobSees();
+  record("...Bob's own page shows it on her pill too (1), and a second click makes it 2 on both pages", /\b1\b/.test(seenOnce) && Boolean(twice) && /\b2\b/.test(seenTwice), JSON.stringify({ seenOnce, twice, seenTwice }));
+  if (SEATS >= 3) { // a bot has no page of its own: Alice clicks a chip on Bot 3's pill and it must stay at 1
+    const botSel = '#battlefield .plane-pill[data-name="Bot 3"]';
+    await alice.eval(`document.querySelector('${botSel} .plane-cd').click()`);
+    await sleep(2500);
+    const botChips = await alice.eval(`[...document.querySelectorAll('${botSel} .plane-cd')].map((c) => c.textContent).join(',')`);
+    record("Alice clicks a commander damage chip on Bot 3's pill and it stays at 1", /\b1\b/.test(botChips), botChips);
+  }
   const empty = await alice.eval(`document.querySelectorAll('#battlefield .plane-home.empty').length`);
   record(`with ${SEATS} players the table shows ${SEATS === 3 ? 'one empty corner' : 'no empty corner'}`, empty === (SEATS === 3 ? 1 : 0), String(empty));
   if (process.argv.includes('--screenshot')) await alice.screenshot('scratch-shared-pills.png');

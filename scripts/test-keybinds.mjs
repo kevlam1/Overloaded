@@ -57,6 +57,7 @@ same('E and e (Caps Lock) tap, F flips, D draws, Tab opens Settings', [matchEven
 same('with Ctrl, Alt, Meta or Shift held, or held down, a table key does nothing', [press('e', { ctrlKey: true }), press('e', { altKey: true }), press('e', { metaKey: true }), press('e', { shiftKey: true }), press('e', { repeat: true })].map((event) => matchEvent(defaults, 'table', event)), Array(5).fill(null));
 same('a key nobody has, and a missing event, are no action', [matchEvent(defaults, 'table', press('j')), matchEvent(defaults, 'table', null), matchEvent(defaults, 'table', press(undefined))], [null, null, null]);
 same('for the picture Alt is held and Q and E turn it left and right', [matchEvent(defaults, 'picture', press('q', { altKey: true })), matchEvent(defaults, 'picture', press('E', { altKey: true })), matchEvent(defaults, 'picture', press('q', { altKey: true, ctrlKey: true }))], ['pictureLeft', 'pictureRight', null]);
+same('on a Mac Option+Q types another letter and still turns the picture left', [matchEvent(defaults, 'picture', { key: 'œ', code: 'KeyQ', altKey: true }), matchEvent(defaults, 'picture', { key: 'Dead', code: 'KeyE', altKey: true })], ['pictureLeft', 'pictureRight']);
 const moved = bindKey(defaults, 'draw', 0, 'x').binds;
 same('after draw moves to X, X draws and D does nothing', [matchEvent(moved, 'table', press('x')), matchEvent(moved, 'table', press('d'))], ['draw', null]);
 same('the labels of an action skip empty slots', [labelsOf(defaults, 'tap'), labelsOf(defaults, 'flip'), labelsOf(defaults, 'untapAll')], [['E', 'Q'], ['F'], []]);

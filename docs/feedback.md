@@ -116,3 +116,11 @@ My own notes after trying the new start of a match:
 - **The buttons lingered after Keep hand.** Done (entry 339): the words, the buttons and the dimming fade away at once.
 - **The order: zoom in, pan to my side, THEN the mulligan, THEN the help for first-time players.** Done (entry 339): the camera now zooms in from far above with a cubic ease, the help no longer opens before the intro, and in the Shared view the pan goes to my home on the plane.
 - **"Why is it called test?"** It showed my name. Done (entry 339): it says "Mulligan?".
+
+## List 7, 2 December (log entry 340)
+My own notes after trying the Shared view with four seats:
+- **The zoom at the start should be the table itself, not the page round it.** Done (entry 340): only the players' areas, the solo battlefield or the shared plane move.
+- **Alt should work on the cards on the table.** Done (entry 340): the Shared view's large pictures now show in the Alt picture.
+- **Keys for Mac players.** Done (entry 340): Option with a letter works as Alt does, and the labels say Option, Control and Command+C on a Mac. Not tried on a real Mac.
+- **Another player's commander damage went back to 0, and only my own pill could be changed.** Done (entry 340): damage from seats 1 and 2 was thrown away when it was read back.
+- **The help should fade in rather than pop up, in every view.** Done (entry 340).

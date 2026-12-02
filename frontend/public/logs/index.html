@@ -13,8 +13,8 @@
 <header class="top">
   <div class="wrap">
     <p class="crumb"><a href="/">Overloaded</a> / build log</p>
-    <h1>Build log <span class="version">Version 0.339</span></h1>
-    <p class="lede">339 entries, Oct 25 to Dec 1, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
+    <h1>Build log <span class="version">Version 0.340</span></h1>
+    <p class="lede">340 entries, Oct 25 to Dec 2, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
   </div>
 </header>
 
@@ -26,9 +26,9 @@
 <a class="week-link" href="#week-1" data-target="week-1"><span class="wl-name">Week 1</span><span class="wl-range">Nov 9 to Nov 15</span><span class="wl-count">103</span></a>
 <a class="week-link" href="#week-2" data-target="week-2"><span class="wl-name">Week 2</span><span class="wl-range">Nov 16 to Nov 22</span><span class="wl-count">56</span></a>
 <a class="week-link" href="#week-3" data-target="week-3"><span class="wl-name">Week 3</span><span class="wl-range">Nov 23 to Nov 29</span><span class="wl-count">60</span></a>
-<a class="week-link" href="#week-4" data-target="week-4"><span class="wl-name">Week 4</span><span class="wl-range">Nov 30 to Dec 6</span><span class="wl-count">10</span></a>
+<a class="week-link" href="#week-4" data-target="week-4"><span class="wl-name">Week 4</span><span class="wl-range">Nov 30 to Dec 6</span><span class="wl-count">11</span></a>
 <a class="week-link" href="#reflection" data-target="reflection"><span class="wl-name">Reflection</span><span class="wl-range">misreads and decisions</span></a>
-<a class="week-link" href="#feedback" data-target="feedback"><span class="wl-name">Feedback</span><span class="wl-range">81 things friends asked for</span></a>
+<a class="week-link" href="#feedback" data-target="feedback"><span class="wl-name">Feedback</span><span class="wl-range">86 things friends asked for</span></a>
 <a class="week-link" href="#todo" data-target="todo"><span class="wl-name">To-do list</span><span class="wl-range">35 open, 78 done</span></a>
     </div>
     <div class="tools">
@@ -5592,7 +5592,7 @@
 </div>
 </section>
 <section class="week collapsed" id="week-4" aria-labelledby="week-4-title">
-<h2 class="week-head" id="week-4-title"><button type="button" aria-expanded="false" aria-controls="week-4-days"><span class="wname">Week 4</span><span class="range">Nov 30 to Dec 6</span><span class="week-count">10 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
+<h2 class="week-head" id="week-4-title"><button type="button" aria-expanded="false" aria-controls="week-4-days"><span class="wname">Week 4</span><span class="range">Nov 30 to Dec 6</span><span class="week-count">11 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
 <div class="days" id="week-4-days">
 <div class="day">
 <h3 class="day-title">Tuesday 1 December <span class="day-count">10</span></h3>
@@ -5767,6 +5767,28 @@
 </article>
 </div>
 </div>
+<div class="day">
+<h3 class="day-title">Wednesday 2 December <span class="day-count">1</span></h3>
+<div class="entries">
+<article class="entry" id="entry-340" data-n="340">
+  <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-340-body">
+    <span class="num">340</span>
+    <span class="head-text"><span class="title">The zoom moves only the table, Alt on the shared table, keys on a Mac, a commander damage bug, the help fades in</span><span class="sum">I tried entry 339 in the Shared view with four seats and sent five points:</span></span>
+    <span class="caret" aria-hidden="true"></span>
+  </button></h4>
+  <div class="body" id="entry-340-body"><div class="body-in"><div class="body-pad">
+<p class="sub"><strong>What I asked for</strong></p>
+<ul><li>I tried entry 339 in the Shared view with four seats and sent five points:<p>1. The zoom at the start should be the table itself, not the whole page with the bars and panels round it.</p><p>2. Alt should show the big picture of the cards on the table.</p><p>3. If possible, keys that work for Mac players too.</p><p>4. When I changed another player's commander damage it went back to 0, and only my own pill could be changed.</p><p>5. The first-time help should fade in instead of popping up, in every view.</p></li></ul>
+<p class="sub"><strong>What changed</strong></p>
+<ul><li><strong>The zoom</strong> (<code>frontend/src/match-intro.js</code>, <code>plane-camera.js</code>):<ul><li>the camera now moves only the table: the players' areas (<code>#seats-stage</code>) in Grid and Sidebar, the battlefield on the solo table, and in the Shared view the plane itself (<code>arrive</code>: it starts at 40% of its size, high in its window, and glides down to the whole table, then to my home);</li><li>the turn bar, the control bar, the Players panel and the piles stay where they are.</li></ul></li><li><strong>Alt on the shared table:</strong><ul><li>cards on the plane use the large picture, and the Alt picture only knew how to turn a small or normal one into the big one, so it showed nothing;</li><li>a large picture is now used as it is (<code>largeAddress</code> in <code>card-hover.js</code>).</li></ul></li><li><strong>A Mac</strong> (<code>shared/platform-keys.mjs</code>, new):<ul><li>on a Mac, Option with a letter types another character (Option+Q is &quot;œ&quot;, Option+E starts an accent), so a key held with Option is now read from where it is on the keyboard;</li><li>turning the big picture with Q and E therefore works there;</li><li>the labels say Option, Control and Command+C on a Mac (help window, Keybinds page, the Alt choice, the stack's note, the lobby's copy fallback);</li><li>Control+Q and Control+E already turned the shared table on a Mac, and Command is never used, because Command+Q quits the browser.</li></ul></li><li><strong>Commander damage:</strong><ul><li>the database hands back a set of small numbered keys ({1: 3}) as a list ([empty, 3]), and the reader threw any list away, so damage from seats 1 and 2 was read as nothing and the next click started again from 0;</li><li>a list is now read by its places (<code>cleanCounts</code> in <code>shared/game-sync.mjs</code>).</li></ul></li><li><strong>The help window</strong> fades in with a short dim and a slight lift and blur, and shows at once under reduced motion (<code>styles/overlays.css</code>).</li></ul>
+<p class="sub"><strong>What I checked</strong></p>
+<ul><li><strong>Commander damage:</strong> <code>test-sync-counters</code> 95 checks. The new one reads <code>[null, 3]</code> back as <code>{1: 3}</code>, and it fails with the fix taken out.</li><li><strong>The live checks:</strong><ul><li><code>check-shared-live --seats=4</code> 19 of 19 against the real project. New: Alice clicks Bot 3's chip and it stays at 1, which failed before the fix; Bob's own page shows his click, and a second click makes 2.</li><li>With <code>--intro</code>, Bob sees the start of the match with motion on: the plane's scale went from 9% to 57% while the page round it never moved (0 frames). 20 of 20.</li><li><code>check-seats-live</code> 58 of 58, and 59 of 59 with <code>--intro</code>: the seats area moved in 736 frames and the page in 0.</li></ul></li><li><strong>The Alt picture and the keys:</strong><ul><li><code>test-card-hover</code> 28 checks, with a large picture used as it is.</li><li><code>test-keybinds</code> 40 checks: Option+Q typing &quot;œ&quot; still turns the picture left. It fails with the fix taken out.</li><li><code>test-platform-keys</code> 13 checks, new.</li></ul></li><li><strong>The browser checks:</strong> <code>check-opening-ui</code> 12, <code>check-view-help-ui</code> 5, <code>check-settings-ui</code> 23.</li><li><strong><code>npm test</code>:</strong> the first run had 1 of 115 suites fail, and Claude had cut the output down to the last lines, so which one is not known. The next run passed 115 of 115, and the 100 quick suites passed on their own.</li><li><strong>Screenshots:</strong><ul><li>the solo table paused a third of the way into the zoom: only the battlefield is small, and the bars, piles and history are where they belong;</li><li>the Grid view on the opening screen: the zoomed seats slide under the top bar and Players column, which stay put;</li><li>the help window halfway through fading in.</li></ul></li><li><strong>Not checked:</strong><ul><li>a real Mac (the Option keys are tested with the key events a Mac sends, not on one);</li><li>how the zoom feels;</li><li>phones.</li></ul></li></ul>
+<p class="sub"><strong>Claude's mistakes this step</strong></p>
+<ul><li>In entry 339 I zoomed the whole page (<code>main.table</code>), so the bars and panels flew in with the table, which is not what I meant.</li><li>The live check of commander damage only clicked the chip of seat 4, whose number comes back from the database as a set, never as a list, so it missed the bug for seats 1 and 2.</li><li>The Alt picture was never tried on the Shared view's large pictures.</li><li>Two of my scripted edits failed on line endings and quotes and had to be redone by hand.</li><li>The first <code>--intro</code> run seemed to fail six later checks, but the test had pressed Enter before Keep hand was ready, so the opening screen stayed up.</li></ul>
+  </div></div></div>
+</article>
+</div>
+</div>
 </div>
 </section>
 <section class="week collapsed" id="reflection" aria-labelledby="reflection-title">
@@ -5795,7 +5817,7 @@
 </div></div></div>
 </section>
 <section class="week collapsed" id="feedback" aria-labelledby="feedback-title">
-<h2 class="week-head" id="feedback-title"><button type="button" aria-expanded="false" aria-controls="feedback-days"><span class="wname">Feedback</span><span class="range">81 things my friends asked for, and what changed</span><span class="caret" aria-hidden="true"></span></button></h2>
+<h2 class="week-head" id="feedback-title"><button type="button" aria-expanded="false" aria-controls="feedback-days"><span class="wname">Feedback</span><span class="range">86 things my friends asked for, and what changed</span><span class="caret" aria-hidden="true"></span></button></h2>
 <div class="days" id="feedback-days"><div class="day">
 <div class="todo-intro"><p>My friends played the game and gave me feedback, and I passed their lists to the AI as they were written. This page keeps each thing they asked for, what I changed because of it, and the log entry where the change is written up. It answers two comments from my professor: &quot;For Artifact 5, record in the log when someone outside the team plays the game and what they said&quot;, and &quot;When you do the UI overhaul, note in the log which friend feedback led to each change.&quot;</p></div>
 <div class="entries">
@@ -5884,6 +5906,17 @@
   <div class="body" id="feedback-7-body"><div class="body-in"><div class="body-pad">
 <p>My own notes after trying the new start of a match:</p>
 <ul><li><strong>The cards in the mulligan screen were cropped,</strong> and should be their normal size. Done (entry 339): most likely the bug below, which threw the cards to the corner at the wrong size; at 1920 by 946 they now show whole, sized to fit the window.</li><li><strong>View battlefield, dragging a card off the library, then back to the hand left the mulligan screen somewhere else.</strong> Done (entry 339): the cards are not laid out while the battlefield is shown, and are laid out again on the way back.</li><li><strong>Houston's draw of the next three looked buggy and snappy.</strong> Done (entry 339): every card now moves on a spring that starts gently, and they come out of the library more slowly.</li><li><strong>The buttons lingered after Keep hand.</strong> Done (entry 339): the words, the buttons and the dimming fade away at once.</li><li><strong>The order: zoom in, pan to my side, THEN the mulligan, THEN the help for first-time players.</strong> Done (entry 339): the camera now zooms in from far above with a cubic ease, the help no longer opens before the intro, and in the Shared view the pan goes to my home on the plane.</li><li><strong>&quot;Why is it called test?&quot;</strong> It showed my name. Done (entry 339): it says &quot;Mulligan?&quot;.</li></ul>
+  </div></div></div>
+</article>
+<article class="entry" id="feedback-8" data-n="•">
+  <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="feedback-8-body">
+    <span class="num">•</span>
+    <span class="head-text"><span class="title">List 7, 2 December (log entry 340)</span><span class="sum">5 items</span></span>
+    <span class="caret" aria-hidden="true"></span>
+  </button></h4>
+  <div class="body" id="feedback-8-body"><div class="body-in"><div class="body-pad">
+<p>My own notes after trying the Shared view with four seats:</p>
+<ul><li><strong>The zoom at the start should be the table itself, not the page round it.</strong> Done (entry 340): only the players' areas, the solo battlefield or the shared plane move.</li><li><strong>Alt should work on the cards on the table.</strong> Done (entry 340): the Shared view's large pictures now show in the Alt picture.</li><li><strong>Keys for Mac players.</strong> Done (entry 340): Option with a letter works as Alt does, and the labels say Option, Control and Command+C on a Mac. Not tried on a real Mac.</li><li><strong>Another player's commander damage went back to 0, and only my own pill could be changed.</strong> Done (entry 340): damage from seats 1 and 2 was thrown away when it was read back.</li><li><strong>The help should fade in rather than pop up, in every view.</strong> Done (entry 340).</li></ul>
   </div></div></div>
 </article>
 </div></div></div>

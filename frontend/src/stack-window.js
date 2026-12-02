@@ -5,6 +5,7 @@
 // Cards are drawn with their own set of card buttons (read-only, keyed by the copy's own uid), so counters, power and toughness and badges look like they do on the battlefield.
 import { makeCardNodes, sharpenPicture } from './card-nodes.js';
 import { openCardMenu } from './card-menu.js';
+import { isMacPlatform, platformText } from '../../shared/platform-keys.mjs';
 import { emptyStack, addCard, addText, setText, moveItem, removeItem, resolveTop, clearStack, undo, canUndo, cardCount, summary, addArrow, removeArrow, removeArrowsOf, arrowsOf, MAX_TEXT } from '../../shared/stack.mjs';
 import { arrowPath, overlaps, visible } from '../../shared/arrow-geometry.mjs';
 import { mountFloatingBar } from './floating-bar.js';
@@ -332,7 +333,7 @@ export function mountStackWindow({ root, printedStats = () => null, say = () => 
     li.dataset.id = item.id;
     li.dataset.kind = 'text';
     li.tabIndex = 0;
-    li.setAttribute('aria-label', 'Note. Alt+arrows move, Delete removes.');
+    li.setAttribute('aria-label', platformText('Note. Alt+arrows move, Delete removes.', isMacPlatform(globalThis.navigator)));
     const grip = make('span', 'stack-grip');
     grip.setAttribute('aria-hidden', 'true');
     grip.title = 'Drag';

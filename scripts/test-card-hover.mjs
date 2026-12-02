@@ -12,6 +12,7 @@ const button = (src, classes = []) => ({ querySelector: (selector) => (selector 
 const id = '00000000-0000-4000-8000-000000000001';
 
 same('the small picture becomes the normal one, same card, same face', largeAddress(button(`https://cards.scryfall.io/small/front/0/0/${id}.jpg`)), `https://cards.scryfall.io/normal/front/0/0/${id}.jpg`);
+same('a large picture on the Shared view table is used as it is', largeAddress(button(`https://cards.scryfall.io/large/front/0/0/${id}.jpg`)), `https://cards.scryfall.io/large/front/0/0/${id}.jpg`);
 same('the back face stays the back face', largeAddress(button(`https://cards.scryfall.io/small/back/0/0/${id}.jpg`)), `https://cards.scryfall.io/normal/back/0/0/${id}.jpg`);
 same('a card with no picture (a name only) has no larger picture', largeAddress(button(`https://cards.scryfall.io/small/front/0/0/${id}.jpg`, ['noimage'])), null);
 same('a button with no picture element has none', largeAddress(button(undefined)), null);
