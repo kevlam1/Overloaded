@@ -812,7 +812,7 @@ async function doMulligan() {
   if (mulliganing || !game) return;
   handView.clearLift();
   const kind = readMulligan(meta?.mulligan); // the host's choice in the lobby (shared/mulligans.mjs)
-  if (kind === 'drawthree') { // the hand is kept: 3 cards are drawn and 3 random ones go to the bottom, so the hand does not go back into the library
+  if (kind === 'drawthree') { // Houston: the hand is kept and 3 cards are drawn (it does not go back into the library); the player then picks 3 for the bottom
     const before = game;
     let result;
     try { result = takeMulligan(game, kind); } catch (error) { say(error.message, true); return; }

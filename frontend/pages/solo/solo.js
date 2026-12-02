@@ -512,12 +512,12 @@ async function doMulligan() {
   if (mulliganing) return;
   handView.clearLift();
   const kind = readMulligan(store.get(MULLIGAN_KEY)); // the choice in Settings > General (shared/mulligans.mjs)
-  if (kind === 'drawthree') { // the hand is kept: 3 cards are drawn and 3 random ones go to the bottom
+  if (kind === 'drawthree') { // Houston: the hand is kept and 3 cards are drawn; the player then picks 3 for the bottom (the opening screen, keepHand)
     let result;
     try { result = takeMulligan(game, kind); } catch (error) { say(error.message, true); return; }
     game = result.game; undoState = emptyUndo();
     play('draw');
-    record('Mulligan: drew 3, 3 random to the bottom.');
+    record('Houston: drew 3.');
     render();
     say(result.message);
     return;

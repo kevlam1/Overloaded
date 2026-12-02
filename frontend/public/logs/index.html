@@ -13,8 +13,8 @@
 <header class="top">
   <div class="wrap">
     <p class="crumb"><a href="/">Overloaded</a> / build log</p>
-    <h1>Build log <span class="version">Version 0.332</span></h1>
-    <p class="lede">332 entries, Oct 25 to Dec 1, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
+    <h1>Build log <span class="version">Version 0.333</span></h1>
+    <p class="lede">333 entries, Oct 25 to Dec 1, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
   </div>
 </header>
 
@@ -26,7 +26,7 @@
 <a class="week-link" href="#week-1" data-target="week-1"><span class="wl-name">Week 1</span><span class="wl-range">Nov 9 to Nov 15</span><span class="wl-count">103</span></a>
 <a class="week-link" href="#week-2" data-target="week-2"><span class="wl-name">Week 2</span><span class="wl-range">Nov 16 to Nov 22</span><span class="wl-count">56</span></a>
 <a class="week-link" href="#week-3" data-target="week-3"><span class="wl-name">Week 3</span><span class="wl-range">Nov 23 to Nov 29</span><span class="wl-count">60</span></a>
-<a class="week-link" href="#week-4" data-target="week-4"><span class="wl-name">Week 4</span><span class="wl-range">Nov 30 to Dec 6</span><span class="wl-count">3</span></a>
+<a class="week-link" href="#week-4" data-target="week-4"><span class="wl-name">Week 4</span><span class="wl-range">Nov 30 to Dec 6</span><span class="wl-count">4</span></a>
 <a class="week-link" href="#reflection" data-target="reflection"><span class="wl-name">Reflection</span><span class="wl-range">misreads and decisions</span></a>
 <a class="week-link" href="#feedback" data-target="feedback"><span class="wl-name">Feedback</span><span class="wl-range">75 things friends asked for</span></a>
 <a class="week-link" href="#todo" data-target="todo"><span class="wl-name">To-do list</span><span class="wl-range">35 open, 78 done</span></a>
@@ -5592,10 +5592,10 @@
 </div>
 </section>
 <section class="week collapsed" id="week-4" aria-labelledby="week-4-title">
-<h2 class="week-head" id="week-4-title"><button type="button" aria-expanded="false" aria-controls="week-4-days"><span class="wname">Week 4</span><span class="range">Nov 30 to Dec 6</span><span class="week-count">3 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
+<h2 class="week-head" id="week-4-title"><button type="button" aria-expanded="false" aria-controls="week-4-days"><span class="wname">Week 4</span><span class="range">Nov 30 to Dec 6</span><span class="week-count">4 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
 <div class="days" id="week-4-days">
 <div class="day">
-<h3 class="day-title">Tuesday 1 December <span class="day-count">3</span></h3>
+<h3 class="day-title">Tuesday 1 December <span class="day-count">4</span></h3>
 <div class="entries">
 <article class="entry" id="entry-330" data-n="330">
   <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-330-body">
@@ -5646,6 +5646,23 @@
 <ul><li><code>test-mulligans</code>: 8 new checks (cards owed for each kind, when another mulligan is allowed, keeping with the right and the wrong picks).</li><li><code>check-opening-ui</code> (new, 9 checks, in <code>npm test</code>): the screen at a new game, View battlefield and back, M for a London mulligan, picking a card, Enter keeping it with the card in the library, and Draw 3 turning Mulligan off.</li><li><code>check-seats-live</code> 58 of 58 against the real project with 0 new accounts. Three of the new checks are on the live table: Alice picks Draw 3 in the lobby and Bob sees it; Bob's match opens on his own screen titled &quot;Bob&quot; and &quot;Draw 3 mulligan&quot;; Draw 3 and Keep work.</li><li>Also before this: the switch was pressed on a real lobby (London, Draw 3) after my paste.</li><li><code>check-solo-ui</code> 470, <code>check-settings-ui</code> 23, <code>npm run test:quick</code> 98 suites.</li><li>Screenshots at 1600 by 900 and 1366 by 768 on the solo table, and Bob's on the live table.</li><li>Not checked: the reopening after a refresh before keeping (written, not driven by a check), phones.</li></ul>
 <p class="sub"><strong>Claude's mistakes this step</strong></p>
 <ul><li>Backticks inside a double-quoted shell command emptied a line twice more (once in a check, once half-applying an edit to the live check). Both were caught and fixed with the Edit tool.</li><li>The title came out tiny on the first screenshot (the table pages' heading rule beat it), and the fan ran off both sides of the window twice: first because the overlap was fixed, then because each card turned around a point far below it. Both were seen on screenshots and fixed.</li><li>My first check of where the picked card went guessed the library window's markup and looked for a Forest by name, in a deck of 24 Forests; it now checks the card's own id.</li></ul>
+  </div></div></div>
+</article>
+<article class="entry" id="entry-333" data-n="333">
+  <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-333-body">
+    <span class="num">333</span>
+    <span class="head-text"><span class="title">Draw 3 is Houston, and I pick the 3</span><span class="sum">The Draw 3 mulligan is called Houston, and it is not 3 random cards: I pick 3 to put on the bottom of the library, and they go there in a random order.</span></span>
+    <span class="caret" aria-hidden="true"></span>
+  </button></h4>
+  <div class="body" id="entry-333-body"><div class="body-in"><div class="body-pad">
+<p class="sub"><strong>What I asked for</strong></p>
+<ul><li>The Draw 3 mulligan is called Houston, and it is not 3 random cards: I pick 3 to put on the bottom of the library, and they go there in a random order.</li></ul>
+<p class="sub"><strong>What changed</strong></p>
+<ul><li><strong>The name:</strong> Houston in the lobby switch, its tip, Settings on the solo table and the opening screen. The tip is &quot;Once: draw 3, then pick 3 to go to the bottom in a random order.&quot;</li><li><strong>What it does:</strong> Houston keeps my 7 and draws 3, so the opening screen shows 10 cards and asks &quot;Select 0 / 3 cards to put on the bottom&quot;. Keep hand puts the 3 I picked on the bottom in a random order (<code>keepHand</code> in <code>shared/mulligans.mjs</code>). It is still once per game.<ul><li>The picked cards say &quot;Bottom&quot; with no number, since the order is random.</li></ul></li><li><strong>No new rules paste:</strong> the stored name stays <code>drawthree</code> behind the scenes, so only the label changed.</li><li><strong>The opening screen's buttons:</strong> a turned-off Mulligan or Keep hand is now solid grey. Before, the pile names showed through it. The &quot;Bottom&quot; mark sits at the left of a card, where the next card does not cover it.</li></ul>
+<p class="sub"><strong>What I checked</strong></p>
+<ul><li><code>test-mulligans</code>: Houston gives a hand of 10, owes 3 and is once only. Keeping puts exactly the 3 picked cards on the bottom and leaves 7, and all 6 orders came up in 40 keeps.</li><li><code>check-opening-ui</code> 10: Houston shows 10 cards and asks for 3; picking 3 and Enter leaves 7 in the hand without them.</li><li><code>check-settings-ui</code> 23 (the Houston option, a hand of 10, refused the second time).</li><li><code>check-seats-live</code> 58 of 58 against the real project with 0 new accounts: Alice picks Houston in the lobby and Bob sees it. Bob's screen says &quot;Houston mulligan&quot; and shows 10 cards, and he picks 3 and keeps 7.</li><li><code>npm run test:quick</code> 98 suites.</li><li>Screenshots of the pick screen on the solo table at 1366 by 800.</li><li>Not checked: phones.</li></ul>
+<p class="sub"><strong>Claude's mistakes this step</strong></p>
+<ul><li>In entry 331 I built this kind from my own reading (&quot;3 random cards&quot;) and gave it a name I made up, instead of asking what it is called and how the 3 are chosen.</li><li>My first tip was 2 letters over the tip length limit; the unit test caught it.</li></ul>
   </div></div></div>
 </article>
 </div>

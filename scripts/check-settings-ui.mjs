@@ -128,12 +128,12 @@ try {
   await start();
   const status = () => ev("document.getElementById('status').textContent");
   const pickKind = (kind) => ev(`(() => { document.getElementById('settings-button').click(); const s = document.getElementById('mulligan-kind'); s.value = '${kind}'; s.dispatchEvent(new Event('change')); document.getElementById('settings-close').click(); return document.querySelector('.mulligan-tip').textContent; })()`);
-  check('Settings has the mulligan kinds, Commander first, and the chosen one is explained under it', (await ev("[...document.querySelectorAll('#mulligan-kind option')].map((o) => o.textContent).join()")) === 'Commander,London,Paris,Draw 3,Unlimited' && /First one is free/.test(await ev("document.querySelector('.mulligan-tip').textContent")));
+  check('Settings has the mulligan kinds, Commander first, and the chosen one is explained under it', (await ev("[...document.querySelectorAll('#mulligan-kind option')].map((o) => o.textContent).join()")) === 'Commander,London,Paris,Houston,Unlimited' && /First one is free/.test(await ev("document.querySelector('.mulligan-tip').textContent")));
   const tip = await pickKind('drawthree');
   await ev("document.getElementById('mulligan').click()"); await sleep(300);
-  check('Draw 3 keeps a hand of 7 and says 3 random cards went to the bottom', (await hand()) === 7 && (await status()) === 'Drew 3 cards and put 3 random cards on the bottom.' && /random cards go to the bottom/.test(tip), await status());
+  check('Houston keeps the hand, draws 3 and asks for 3 on the bottom', (await hand()) === 10 && (await status()) === 'Houston: drew 3. Put 3 cards on the bottom.' && /random order/.test(tip), await status());
   await ev("document.getElementById('mulligan').click()"); await sleep(300);
-  check('...and is refused the second time', (await status()) === 'Draw 3 can be used once.', await status());
+  check('...and is refused the second time', (await status()) === 'Houston can be used once.', await status());
   await pickKind('paris');
   await start(); // (a new game after a reload: the choice comes from the browser)
   await ev("document.getElementById('mulligan').click()"); await sleep(1500);

@@ -10,7 +10,7 @@ const refused = (label, run, pattern) => { checks++; try { run(); } catch (error
 same('the kinds, Commander first and the default', [MULLIGAN_IDS, DEFAULT_MULLIGAN], [['commander', 'london', 'paris', 'drawthree', 'unlimited'], 'commander']);
 same('every kind has a short tip', MULLIGANS.every((m) => m.tip.length > 10 && m.tip.length <= 80), true);
 same('an unknown or missing kind reads as Commander', [readMulligan('x'), readMulligan(undefined), readMulligan('constructor'), readMulligan('paris')], ['commander', 'commander', 'commander', 'paris']);
-same('labels', ['drawthree', 'nope'].map(mulliganLabel), ['Draw 3', 'Commander']);
+same('labels', ['drawthree', 'nope'].map(mulliganLabel), ['Houston', 'Commander']);
 
 const id = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const deck = { cards: Array.from({ length: 40 }, (_, i) => ({ i: id(i + 1), n: `Card ${i + 1}`, qty: 1, section: 'main' })), commander: [] };
@@ -25,14 +25,19 @@ same('the count of mulligans goes up each time', (() => { let g = fresh(); for (
 refused('Paris stops when no smaller hand is left', () => { let g = fresh(); for (let i = 0; i < 7; i++) g = takeMulligan(g, 'paris').game; }, /No smaller hand/);
 {
   const before = fresh();
-  const r = takeMulligan(before, 'drawthree', { random: seededRandom(5) });
-  const kept = before.zones.hand.filter((c) => r.game.zones.hand.some((h) => h.uid === c.uid)).length;
-  const bottom = r.game.zones.library.slice(-3).map((c) => c.uid);
-  same('Draw 3: the hand stays 7, 3 cards went to the bottom, nothing for the player to do', [r.game.zones.hand.length, r.game.zones.library.length, r.bottom, r.kept, checkGame(r.game).length], [7, before.zones.library.length - 3 + 3, 0, true, 0]);
-  same('...the 3 on the bottom came from the hand of 10', bottom.every((uid) => [...before.zones.hand, ...before.zones.library.slice(0, 3)].some((c) => c.uid === uid)), true);
-  same('...and at least 4 of the first 7 are still in hand', kept >= 4, true);
-  same('...it says what happened', r.message, 'Drew 3 cards and put 3 random cards on the bottom.');
-  refused('Draw 3 is once only', () => takeMulligan(r.game, 'drawthree'), /once/);
+  const r = takeMulligan(before, 'drawthree');
+  same('Houston: the first 7 stay, 3 are drawn (a hand of 10) and the player owes 3', [r.game.zones.hand.length, before.zones.hand.every((c) => r.game.zones.hand.some((h) => h.uid === c.uid)), r.bottom, r.kept, checkGame(r.game).length], [10, true, 3, true, 0]);
+  same('...it says what to do', r.message, 'Houston: drew 3. Put 3 cards on the bottom.');
+  refused('Houston is once only', () => takeMulligan(r.game, 'drawthree'), /once/);
+  const picked = r.game.zones.hand.slice(2, 5).map((c) => c.uid);
+  const orders = new Set();
+  for (let seed = 1; seed <= 40; seed++) {
+    const kept = keepHand(r.game, 'drawthree', picked, { random: seededRandom(seed) });
+    const bottom = kept.zones.library.slice(-3).map((c) => c.uid);
+    if (kept.zones.hand.length !== 7 || checkGame(kept).length || [...bottom].sort().join() !== [...picked].sort().join()) fail('Houston keep', JSON.stringify(bottom));
+    orders.add(bottom.join());
+  }
+  same('...keeping puts exactly the 3 picked on the bottom, leaving 7, in a random order (all 6 orders seen in 40 keeps)', orders.size, 6);
 }
 same('the Commander message says the first is free and later ones say how many to put on the bottom', (() => { const a = takeMulligan(fresh(), 'commander'); return [a.message, takeMulligan(a.game, 'commander').message]; })(), ['Mulligan 1 (free): a new hand of 7 cards.', 'Mulligan 2: a new hand of 7 cards. Put 1 card on the bottom.']);
 console.log(`All ${checks} mulligan checks passed.`);
@@ -41,10 +46,10 @@ console.log(`All ${checks} mulligan checks passed.`);
 {
   let checks2 = 0;
   const ok2 = (label, actual, expected) => { checks2++; if (JSON.stringify(actual) !== JSON.stringify(expected)) { console.log(`FAILED CHECK: ${label}: expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`); process.exit(1); } };
-  ok2('cards owed after 0 to 3 mulligans: Commander, London, Paris, Draw 3, Unlimited', ['commander', 'london', 'paris', 'drawthree', 'unlimited'].map((k) => [0, 1, 2, 3].map((m) => bottomOwed(k, m))), [[0, 0, 1, 2], [0, 1, 2, 3], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]]);
+  ok2('cards owed after 0 to 3 mulligans: Commander, London, Paris, Houston, Unlimited', ['commander', 'london', 'paris', 'drawthree', 'unlimited'].map((k) => [0, 1, 2, 3].map((m) => bottomOwed(k, m))), [[0, 0, 1, 2], [0, 1, 2, 3], [0, 0, 0, 0], [0, 3, 3, 3], [0, 0, 0, 0]]);
   const g0 = fresh(3);
   const g1 = takeMulligan(g0, 'drawthree').game;
-  ok2('Draw 3 can be taken at the start and not after', [canMulligan(g0, 'drawthree'), canMulligan(g1, 'drawthree')], [true, false]);
+  ok2('Houston can be taken at the start and not after', [canMulligan(g0, 'drawthree'), canMulligan(g1, 'drawthree')], [true, false]);
   let paris = g0; for (let i = 0; i < 6; i++) paris = takeMulligan(paris, 'paris').game;
   ok2('Paris stops at a hand of 1, London never stops', [canMulligan(paris, 'paris'), canMulligan(paris, 'london')], [false, true]);
   const london2 = takeMulligan(takeMulligan(g0, 'london').game, 'london').game;

@@ -63,7 +63,11 @@ try {
 
   await start('drawthree');
   await ev("document.querySelector('.opening-mulligan').click()"); await sleep(400);
-  check('Draw 3 keeps 7 cards, owes nothing, and Mulligan turns off', (await fan()) === 7 && (await title()) === 'Your opening hand' && (await ev("document.querySelector('.opening-mulligan').disabled")) && !(await keepOff()));
+  check('Houston keeps the hand and draws 3: 10 cards, 3 to pick, Mulligan off', (await fan()) === 10 && (await title()) === 'Select 0 / 3 cards to put on the bottom' && (await ev("document.querySelector('.opening-mulligan').disabled")) && (await keepOff()), await title());
+  const three = await ev("[...document.querySelectorAll('.opening-card')].slice(0, 3).map((c) => { c.click(); return c.dataset.uid; })");
+  await sleep(150);
+  await press('Enter', 'Enter', 13);
+  check('picking 3 and keeping leaves 7 in the hand, and the 3 are gone from it', !(await shown()) && (await ev("document.querySelectorAll('#hand > .card').length")) === 7 && (await ev(JSON.stringify(three) + ".every((u) => !document.querySelector('#hand > .card[data-uid=\"' + u + '\"]'))")), JSON.stringify(three));
   check('no page errors', (await ev('window.__errors || []')).length === 0, JSON.stringify(await ev('window.__errors || []')));
   await closeAllBrowsers();
 } finally {

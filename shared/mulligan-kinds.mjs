@@ -4,7 +4,7 @@ export const MULLIGANS = [
   { id: 'commander', label: 'Commander', tip: 'First one is free (a new 7). After that, London.' },
   { id: 'london', label: 'London', tip: 'New 7 each time, then put 1 card on the bottom per mulligan.' },
   { id: 'paris', label: 'Paris', tip: 'Each new hand is 1 card smaller. Nothing goes to the bottom.' },
-  { id: 'drawthree', label: 'Draw 3', tip: 'Once: keep your hand, draw 3, then 3 random cards go to the bottom.' },
+  { id: 'drawthree', label: 'Houston', tip: 'Once: draw 3, then pick 3 to go to the bottom in a random order.' },
   { id: 'unlimited', label: 'Unlimited', tip: 'A new 7 as often as you like. Nothing goes to the bottom.' },
 ];
 export const MULLIGAN_IDS = MULLIGANS.map((m) => m.id);

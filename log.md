@@ -6957,6 +6957,31 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - The title came out tiny on the first screenshot (the table pages' heading rule beat it), and the fan ran off both sides of the window twice: first because the overlap was fixed, then because each card turned around a point far below it. Both were seen on screenshots and fixed.
 - My first check of where the picked card went guessed the library window's markup and looked for a Forest by name, in a deck of 24 Forests; it now checks the card's own id.
 
+## 333. Draw 3 is Houston, and I pick the 3 (2026-12-01)
+
+**What I asked for**
+- The Draw 3 mulligan is called Houston, and it is not 3 random cards: I pick 3 to put on the bottom of the library, and they go there in a random order.
+
+**What changed**
+- **The name:** Houston in the lobby switch, its tip, Settings on the solo table and the opening screen. The tip is "Once: draw 3, then pick 3 to go to the bottom in a random order."
+- **What it does:** Houston keeps my 7 and draws 3, so the opening screen shows 10 cards and asks "Select 0 / 3 cards to put on the bottom". Keep hand puts the 3 I picked on the bottom in a random order (`keepHand` in `shared/mulligans.mjs`). It is still once per game.
+  - The picked cards say "Bottom" with no number, since the order is random.
+- **No new rules paste:** the stored name stays `drawthree` behind the scenes, so only the label changed.
+- **The opening screen's buttons:** a turned-off Mulligan or Keep hand is now solid grey. Before, the pile names showed through it. The "Bottom" mark sits at the left of a card, where the next card does not cover it.
+
+**What I checked**
+- `test-mulligans`: Houston gives a hand of 10, owes 3 and is once only. Keeping puts exactly the 3 picked cards on the bottom and leaves 7, and all 6 orders came up in 40 keeps.
+- `check-opening-ui` 10: Houston shows 10 cards and asks for 3; picking 3 and Enter leaves 7 in the hand without them.
+- `check-settings-ui` 23 (the Houston option, a hand of 10, refused the second time).
+- `check-seats-live` 58 of 58 against the real project with 0 new accounts: Alice picks Houston in the lobby and Bob sees it. Bob's screen says "Houston mulligan" and shows 10 cards, and he picks 3 and keeps 7.
+- `npm run test:quick` 98 suites.
+- Screenshots of the pick screen on the solo table at 1366 by 800.
+- Not checked: phones.
+
+**Claude's mistakes this step**
+- In entry 331 I built this kind from my own reading ("3 random cards") and gave it a name I made up, instead of asking what it is called and how the 3 are chosen.
+- My first tip was 2 letters over the tip length limit; the unit test caught it.
+
 ## Where AI misread me, or I had to correct course
 - (2026-11-24, entry 277) Claude told me the tool docks remembered their layout (entries 273 and 276) when the code stored "[object Object]"; the audit for the spec found it.
 - (2026-11-23, entry 273) I said "commit and push after every big change" and meant every big prompt; Claude pushed after each of three changes.

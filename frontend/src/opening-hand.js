@@ -55,7 +55,7 @@ export function mountOpeningHand({ onMulligan, onKeep }) {
       const at = state.picked.indexOf(card.uid);
       node.classList.toggle('picked', at >= 0);
       node.setAttribute('aria-pressed', String(at >= 0));
-      node.querySelector('.opening-mark').textContent = at >= 0 ? `Bottom ${at + 1}` : '';
+      node.querySelector('.opening-mark').textContent = at < 0 ? '' : state.kind === 'drawthree' ? 'Bottom' : `Bottom ${at + 1}`; // (Houston's go in a random order: no number)
       node.disabled = owed() === 0 || state.busy;
       return node;
     });
