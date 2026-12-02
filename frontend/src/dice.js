@@ -85,9 +85,12 @@ export function openDiceWindow({ onRoll, returnFocus = null }) {
 }
 
 // The dice tumble onto the middle of host (the battlefield) and settle on their results, then fade. Returns a promise that ends when they have settled.
-export function showRoll(roll, host) {
+export async function showRoll(roll, host) {
   const box = host?.getBoundingClientRect();
-  if (!box || !box.width) return Promise.resolve();
+  if (!box || !box.width) return;
+  if (!still()) { // real 3D dice (three.js, loaded on the first roll); the flat dice below if it cannot run (no WebGL)
+    try { const { throwDice } = await import('./dice3d.js'); return await throwDice(roll, box); } catch { /* (the flat dice instead) */ }
+  }
   const layer = make('div', 'dice-layer');
   document.body.append(layer);
   const id = roll.coin ? 'coin' : (DICE.find((die) => !die.coin && die.sides === roll.sides)?.id ?? 'custom');
