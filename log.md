@@ -7326,6 +7326,55 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - A CSS rule meant to hide the points elsewhere hid them on the home page too, caught by the screenshot.
 - One solo check run failed two checks (Discard hand) that passed in the next three runs; the cause is not known.
 
+## 342. A tick for the spin, a floating card and lined-up boxes on the home page, an enlarged deck list, hand numbers on the mulligan screen, cards that turn when tapped (2026-12-02)
+
+**What I asked for**
+- The new tap sound was meant for cards (it is), and `tap archived.mp3` is the old one. The names spinning for who goes first should have their own sound, found online or anything that fits.
+- On the home page: no numbered steps and no "or", the name box lined up with the others, and the card a bit larger, still sharp, floating up and down.
+- A see-through button with two arrows to opposite corners that enlarges the deck list, so decks and precons are easier to browse.
+- Claude may copy code from my site references, mostly how their cards move so smoothly.
+- The mulligan screen should show the hand's numbers: lands, average mana value, and its colors as mana symbols.
+- Cut useless tests if it saves usage, and finish strong before the show and tell on Monday.
+
+**What changed**
+- **The spin's sound:** `tick.wav`, a short soft tick that Claude made (two tones with a fast decay), so it has no outside source or licence. It is written at the site's shared level, so its gain is 1 (`shared/sound-settings.mjs`). Each name in the spin plays it; the winner still hears the ding (`first-reveal.js`).
+- **The home page** (`pages/lobby/index.html`, `styles/pages.css`, `react/hero.jsx`):
+  - the numbers and the "or" are gone;
+  - the name box has a Name label above it like Seats and Table code, so all three boxes are at the same height;
+  - the card is 250 px wide (it was 170), drawn from the large picture, and floats gently up and down (still under reduced motion).
+- **The deck list** (`lobby.js`, `#deck-expand`): a see-through button at the end of the deck list's header lays the section over most of the window. The same button, Escape, or picking a deck makes it small again.
+- **The mulligan screen** (`shared/hand-stats.mjs`, `opening-hand.js`): under the kind of mulligan, three pills show the number of lands, the average mana value of the other cards, and the colors their costs ask for, as mana symbols.
+- **Tapping:**
+  - a tap or an untap now turns the card with a small overshoot instead of snapping (0.34 s, `card-nodes.js`);
+  - the curve is the one the reference game's cards settle with;
+  - none under reduced motion, and not when a page first loads with tapped cards.
+- **The site references:** Claude did not copy their code. The game reference's own terms forbid copying it, by people or AI tools, and my repo is public, so taking it would break them even with my OK. Most of its motion is minified script anyway. Claude took the one curve and timing from its style sheet and wrote the animation itself.
+- **The tests were not cut:** running them costs no usage, only reading their output does, and Claude only reads the totals. `log.md` was not split for the same reason: Claude never reads it whole, only adds to its end.
+
+**What I checked**
+- **Unit tests:**
+  - `test-hand-stats` 3 checks, new (lands, average, colors in WUBRG order);
+  - `test-sound-settings` 58.
+- **Browser checks:**
+  - `check-opening-ui` 14, with the numbers line;
+  - `check-room-live` 57 of 57, with the enlarge button: the list covered more than 80% of the window and Escape made it small;
+  - `check-lobby-ui` 66, which caught the button having no text (it now has hidden words);
+  - `check-solo-ui` 470;
+  - `npm run test:quick` 101 suites.
+- **The tap:** in Chrome, 90 ms into a tap the card stood at about 64 degrees, and it ended at 90.
+- **Screenshots looked at:**
+  - the home page at 1366 by 800 (the three boxes at 680 px, and the large picture 672 px wide);
+  - the mulligan screen with its numbers (3 lands, 1.3, blue and green);
+  - the enlarged deck list.
+- **Not checked:**
+  - how the tick sounds;
+  - the floating card's motion itself (only its rule);
+  - phones.
+
+**Claude's mistakes this step**
+- Two scripted edits failed on escaping and line endings and were redone.
+- The new button first had only an `aria-label`, so the lobby check's "every button has text" failed.
+
 ## Where AI misread me, or I had to correct course
 - (2026-11-24, entry 277) Claude told me the tool docks remembered their layout (entries 273 and 276) when the code stored "[object Object]"; the audit for the spec found it.
 - (2026-11-23, entry 273) I said "commit and push after every big change" and meant every big prompt; Claude pushed after each of three changes.

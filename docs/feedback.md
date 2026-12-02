@@ -138,3 +138,12 @@ My own notes after another try:
 - **Make the front page look better.** Done (entry 341).
 - **Look at my site references.** Done (entry 341): ideas only, nothing copied or committed.
 - **No "At the table" screen after the match starts.** Done (entry 341).
+
+## List 9, 2 December (log entry 342)
+My own notes, the same night:
+- **The spin for who goes first needs its own sound.** Done (entry 342): a soft tick made for the site.
+- **No numbered steps or "or" on the home page, and the name box lined up.** Done (entry 342).
+- **A larger, sharp card that floats.** Done (entry 342).
+- **A button to enlarge the deck list.** Done (entry 342).
+- **Copy the reference cards' smooth motion.** Partly (entry 342): its terms forbid copying its code, so the tap turn was written here with the same curve.
+- **Lands, average mana value and colors on the mulligan screen.** Done (entry 342).

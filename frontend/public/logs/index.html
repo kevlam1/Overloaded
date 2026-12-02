@@ -13,8 +13,8 @@
 <header class="top">
   <div class="wrap">
     <p class="crumb"><a href="/">Overloaded</a> / build log</p>
-    <h1>Build log <span class="version">Version 0.341</span></h1>
-    <p class="lede">341 entries, Oct 25 to Dec 2, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
+    <h1>Build log <span class="version">Version 0.342</span></h1>
+    <p class="lede">342 entries, Oct 25 to Dec 2, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
   </div>
 </header>
 
@@ -26,9 +26,9 @@
 <a class="week-link" href="#week-1" data-target="week-1"><span class="wl-name">Week 1</span><span class="wl-range">Nov 9 to Nov 15</span><span class="wl-count">103</span></a>
 <a class="week-link" href="#week-2" data-target="week-2"><span class="wl-name">Week 2</span><span class="wl-range">Nov 16 to Nov 22</span><span class="wl-count">56</span></a>
 <a class="week-link" href="#week-3" data-target="week-3"><span class="wl-name">Week 3</span><span class="wl-range">Nov 23 to Nov 29</span><span class="wl-count">60</span></a>
-<a class="week-link" href="#week-4" data-target="week-4"><span class="wl-name">Week 4</span><span class="wl-range">Nov 30 to Dec 6</span><span class="wl-count">12</span></a>
+<a class="week-link" href="#week-4" data-target="week-4"><span class="wl-name">Week 4</span><span class="wl-range">Nov 30 to Dec 6</span><span class="wl-count">13</span></a>
 <a class="week-link" href="#reflection" data-target="reflection"><span class="wl-name">Reflection</span><span class="wl-range">misreads and decisions</span></a>
-<a class="week-link" href="#feedback" data-target="feedback"><span class="wl-name">Feedback</span><span class="wl-range">97 things friends asked for</span></a>
+<a class="week-link" href="#feedback" data-target="feedback"><span class="wl-name">Feedback</span><span class="wl-range">103 things friends asked for</span></a>
 <a class="week-link" href="#todo" data-target="todo"><span class="wl-name">To-do list</span><span class="wl-range">35 open, 78 done</span></a>
     </div>
     <div class="tools">
@@ -5592,7 +5592,7 @@
 </div>
 </section>
 <section class="week collapsed" id="week-4" aria-labelledby="week-4-title">
-<h2 class="week-head" id="week-4-title"><button type="button" aria-expanded="false" aria-controls="week-4-days"><span class="wname">Week 4</span><span class="range">Nov 30 to Dec 6</span><span class="week-count">12 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
+<h2 class="week-head" id="week-4-title"><button type="button" aria-expanded="false" aria-controls="week-4-days"><span class="wname">Week 4</span><span class="range">Nov 30 to Dec 6</span><span class="week-count">13 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
 <div class="days" id="week-4-days">
 <div class="day">
 <h3 class="day-title">Tuesday 1 December <span class="day-count">10</span></h3>
@@ -5768,7 +5768,7 @@
 </div>
 </div>
 <div class="day">
-<h3 class="day-title">Wednesday 2 December <span class="day-count">2</span></h3>
+<h3 class="day-title">Wednesday 2 December <span class="day-count">3</span></h3>
 <div class="entries">
 <article class="entry" id="entry-340" data-n="340">
   <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-340-body">
@@ -5804,6 +5804,23 @@
 <ul><li>In entry 339 I said the mulligan cards showed whole, but my screenshot was taken outside a game, where the button padding does not apply.</li><li>The tap step-aside was never wired to the Shared view's plane when that view was built.</li><li>The first precon loader retried forever when the list could not load.</li><li>An early return skipped loading the card list on the deck page.</li><li>A CSS rule meant to hide the points elsewhere hid them on the home page too, caught by the screenshot.</li><li>One solo check run failed two checks (Discard hand) that passed in the next three runs; the cause is not known.</li></ul>
   </div></div></div>
 </article>
+<article class="entry" id="entry-342" data-n="342">
+  <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-342-body">
+    <span class="num">342</span>
+    <span class="head-text"><span class="title">A tick for the spin, a floating card and lined-up boxes on the home page, an enlarged deck list, hand numbers on the mulligan screen, cards that turn when tapped</span><span class="sum">The new tap sound was meant for cards (it is), and tap archived.mp3 is the old one.</span></span>
+    <span class="caret" aria-hidden="true"></span>
+  </button></h4>
+  <div class="body" id="entry-342-body"><div class="body-in"><div class="body-pad">
+<p class="sub"><strong>What I asked for</strong></p>
+<ul><li>The new tap sound was meant for cards (it is), and <code>tap archived.mp3</code> is the old one. The names spinning for who goes first should have their own sound, found online or anything that fits.</li><li>On the home page: no numbered steps and no &quot;or&quot;, the name box lined up with the others, and the card a bit larger, still sharp, floating up and down.</li><li>A see-through button with two arrows to opposite corners that enlarges the deck list, so decks and precons are easier to browse.</li><li>Claude may copy code from my site references, mostly how their cards move so smoothly.</li><li>The mulligan screen should show the hand's numbers: lands, average mana value, and its colors as mana symbols.</li><li>Cut useless tests if it saves usage, and finish strong before the show and tell on Monday.</li></ul>
+<p class="sub"><strong>What changed</strong></p>
+<ul><li><strong>The spin's sound:</strong> <code>tick.wav</code>, a short soft tick that Claude made (two tones with a fast decay), so it has no outside source or licence. It is written at the site's shared level, so its gain is 1 (<code>shared/sound-settings.mjs</code>). Each name in the spin plays it; the winner still hears the ding (<code>first-reveal.js</code>).</li><li><strong>The home page</strong> (<code>pages/lobby/index.html</code>, <code>styles/pages.css</code>, <code>react/hero.jsx</code>):<ul><li>the numbers and the &quot;or&quot; are gone;</li><li>the name box has a Name label above it like Seats and Table code, so all three boxes are at the same height;</li><li>the card is 250 px wide (it was 170), drawn from the large picture, and floats gently up and down (still under reduced motion).</li></ul></li><li><strong>The deck list</strong> (<code>lobby.js</code>, <code>#deck-expand</code>): a see-through button at the end of the deck list's header lays the section over most of the window. The same button, Escape, or picking a deck makes it small again.</li><li><strong>The mulligan screen</strong> (<code>shared/hand-stats.mjs</code>, <code>opening-hand.js</code>): under the kind of mulligan, three pills show the number of lands, the average mana value of the other cards, and the colors their costs ask for, as mana symbols.</li><li><strong>Tapping:</strong><ul><li>a tap or an untap now turns the card with a small overshoot instead of snapping (0.34 s, <code>card-nodes.js</code>);</li><li>the curve is the one the reference game's cards settle with;</li><li>none under reduced motion, and not when a page first loads with tapped cards.</li></ul></li><li><strong>The site references:</strong> Claude did not copy their code. The game reference's own terms forbid copying it, by people or AI tools, and my repo is public, so taking it would break them even with my OK. Most of its motion is minified script anyway. Claude took the one curve and timing from its style sheet and wrote the animation itself.</li><li><strong>The tests were not cut:</strong> running them costs no usage, only reading their output does, and Claude only reads the totals. <code>log.md</code> was not split for the same reason: Claude never reads it whole, only adds to its end.</li></ul>
+<p class="sub"><strong>What I checked</strong></p>
+<ul><li><strong>Unit tests:</strong><ul><li><code>test-hand-stats</code> 3 checks, new (lands, average, colors in WUBRG order);</li><li><code>test-sound-settings</code> 58.</li></ul></li><li><strong>Browser checks:</strong><ul><li><code>check-opening-ui</code> 14, with the numbers line;</li><li><code>check-room-live</code> 57 of 57, with the enlarge button: the list covered more than 80% of the window and Escape made it small;</li><li><code>check-lobby-ui</code> 66, which caught the button having no text (it now has hidden words);</li><li><code>check-solo-ui</code> 470;</li><li><code>npm run test:quick</code> 101 suites.</li></ul></li><li><strong>The tap:</strong> in Chrome, 90 ms into a tap the card stood at about 64 degrees, and it ended at 90.</li><li><strong>Screenshots looked at:</strong><ul><li>the home page at 1366 by 800 (the three boxes at 680 px, and the large picture 672 px wide);</li><li>the mulligan screen with its numbers (3 lands, 1.3, blue and green);</li><li>the enlarged deck list.</li></ul></li><li><strong>Not checked:</strong><ul><li>how the tick sounds;</li><li>the floating card's motion itself (only its rule);</li><li>phones.</li></ul></li></ul>
+<p class="sub"><strong>Claude's mistakes this step</strong></p>
+<ul><li>Two scripted edits failed on escaping and line endings and were redone.</li><li>The new button first had only an <code>aria-label</code>, so the lobby check's &quot;every button has text&quot; failed.</li></ul>
+  </div></div></div>
+</article>
 </div>
 </div>
 </div>
@@ -5834,7 +5851,7 @@
 </div></div></div>
 </section>
 <section class="week collapsed" id="feedback" aria-labelledby="feedback-title">
-<h2 class="week-head" id="feedback-title"><button type="button" aria-expanded="false" aria-controls="feedback-days"><span class="wname">Feedback</span><span class="range">97 things my friends asked for, and what changed</span><span class="caret" aria-hidden="true"></span></button></h2>
+<h2 class="week-head" id="feedback-title"><button type="button" aria-expanded="false" aria-controls="feedback-days"><span class="wname">Feedback</span><span class="range">103 things my friends asked for, and what changed</span><span class="caret" aria-hidden="true"></span></button></h2>
 <div class="days" id="feedback-days"><div class="day">
 <div class="todo-intro"><p>My friends played the game and gave me feedback, and I passed their lists to the AI as they were written. This page keeps each thing they asked for, what I changed because of it, and the log entry where the change is written up. It answers two comments from my professor: &quot;For Artifact 5, record in the log when someone outside the team plays the game and what they said&quot;, and &quot;When you do the UI overhaul, note in the log which friend feedback led to each change.&quot;</p></div>
 <div class="entries">
@@ -5945,6 +5962,17 @@
   <div class="body" id="feedback-9-body"><div class="body-in"><div class="body-pad">
 <p>My own notes after another try:</p>
 <ul><li><strong>Tapped lands should step to the side as on the solo table, and the tap symbol should not show over a card on top.</strong> Done (entry 341): the Shared view now works it out where the cards show, and a card's marks stay inside it.</li><li><strong>The mulligan pictures were still cut at the sides.</strong> Done (entry 341): a style for every button in a game had narrowed them.</li><li><strong>A foil's shine should keep going when it moves, on one timer.</strong> Done (entry 341).</li><li><strong>Use the new tap sound.</strong> Done (entry 341).</li><li><strong>No more &quot;Try a sample deck&quot;; precons on the solo table too.</strong> Done (entry 341).</li><li><strong>Import a deck had two Cancel buttons.</strong> Done (entry 341): one Cancel at the top right, and Add deck.</li><li><strong>The lobby's deck scrollbar stuck out of its section.</strong> Done (entry 341).</li><li><strong>A sound for the spin of who goes first, and a ding for the winner.</strong> Done (entry 341).</li><li><strong>Make the front page look better.</strong> Done (entry 341).</li><li><strong>Look at my site references.</strong> Done (entry 341): ideas only, nothing copied or committed.</li><li><strong>No &quot;At the table&quot; screen after the match starts.</strong> Done (entry 341).</li></ul>
+  </div></div></div>
+</article>
+<article class="entry" id="feedback-10" data-n="•">
+  <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="feedback-10-body">
+    <span class="num">•</span>
+    <span class="head-text"><span class="title">List 9, 2 December (log entry 342)</span><span class="sum">6 items</span></span>
+    <span class="caret" aria-hidden="true"></span>
+  </button></h4>
+  <div class="body" id="feedback-10-body"><div class="body-in"><div class="body-pad">
+<p>My own notes, the same night:</p>
+<ul><li><strong>The spin for who goes first needs its own sound.</strong> Done (entry 342): a soft tick made for the site.</li><li><strong>No numbered steps or &quot;or&quot; on the home page, and the name box lined up.</strong> Done (entry 342).</li><li><strong>A larger, sharp card that floats.</strong> Done (entry 342).</li><li><strong>A button to enlarge the deck list.</strong> Done (entry 342).</li><li><strong>Copy the reference cards' smooth motion.</strong> Partly (entry 342): its terms forbid copying its code, so the tap turn was written here with the same curve.</li><li><strong>Lands, average mana value and colors on the mulligan screen.</strong> Done (entry 342).</li></ul>
   </div></div></div>
 </article>
 </div></div></div>
