@@ -186,4 +186,4 @@ My own notes after trying entry 345:
 - **A Left, Top, Right or Bottom setting for attachments.** Done (entry 346).
 - **Flashing corner marks on the card it would go on.** Done (entry 346).
 - **Mulligan buttons above the cards.** Done (entry 346).
-- **Real 3D dice.** Waiting: needs a 3D library, which I have to approve.
+- **Real 3D dice.** Done (entry 347), with three.js, which I approved.

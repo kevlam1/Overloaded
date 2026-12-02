@@ -7586,6 +7586,48 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 **Claude's mistakes this step**
 - The new check reused a variable name already in the file, and the file would not run until I renamed it.
 
+## 347. Real 3D dice with three.js (2026-12-02)
+
+**What I asked for**
+- Real 3D modelled dice like the picture I showed earlier. The flat D100 looked like a shriveled thing.
+- Claude asked first, because it needs a 3D library. I chose three.js over plain CSS 3D (only the D6 could be a real cube that way) or keeping the flat dice.
+
+**What changed**
+- **New dependency:** `three` 0.187.0 (MIT, free), pinned exactly.
+- **`frontend/src/dice3d.js`:**
+  - real 3D dice: a D4 (tetrahedron), D6 (cube), D8, D10 (a pentagonal trapezohedron built by hand, with its tip height worked out so every kite face is flat), D12 and D20;
+  - a D100 is two D10s, tens (00 to 90) and units (0 to 9);
+  - a coin is a gold disc with H and T;
+  - a custom die is drawn as a D20 carrying its own numbers;
+  - each face has its number (a line under 6 and 9), lit by a sun and a sky light, with soft shadows on the table.
+- **The throw:**
+  - there is no physics engine: each die flies in from a side, hops three times and spins down into the one resting place that shows the result;
+  - the result is decided before the throw, by the same fair roll as before;
+  - the result face ends turned between straight up and the player, so it is the face read first, and its number is upright;
+  - a D4 lands on a face and is read at its top corner, like a real one;
+  - up to five dice to a row; after landing they stay 2.6 seconds and fade.
+- **Loading:** three.js is loaded only the first time someone rolls, as its own file of 135 KB compressed; no page got bigger.
+- **Fallbacks:** under reduced motion, or with no 3D graphics in the browser, the flat dice of entry 345 are shown.
+
+**What I checked**
+- **Every die in real headless Chrome:** three D20s, a D12, two D10s, two D6s, two D4s, a D8, two D100s and three coins. I looked at pictures of every die after landing and of the D20s mid-throw.
+- **What the pictures caught:**
+  - at first the result face pointed straight up, so the face turned most to the camera showed another number;
+  - turned toward the camera, the D6 looked flat;
+  - the D4 numbers were too small;
+  - the coin was dull and its T would have been upside down;
+  - all four are fixed, and in the final pictures each die shows the number the banner says.
+- **The build:** the dice are a separate file and the solo and table pages did not grow.
+- **Tests:** `test:quick` 103 suites, `check-solo-ui` 470, and `check-seats-live` 59 (Alice rolls a D20 and Bob's banner says so).
+- **Not checked:**
+  - the tails side of a coin after the fix;
+  - a slow computer or a phone;
+  - how the dice look in the light theme.
+
+**Claude's mistakes this step**
+- My first pictures showed four faults the plan had not foreseen, listed above.
+- My throwaway script for the picture sheet broke on a backslash in a shell heredoc and had to be fixed.
+
 ## Where AI misread me, or I had to correct course
 - (2026-11-24, entry 277) Claude told me the tool docks remembered their layout (entries 273 and 276) when the code stored "[object Object]"; the audit for the spec found it.
 - (2026-11-23, entry 273) I said "commit and push after every big change" and meant every big prompt; Claude pushed after each of three changes.

@@ -13,8 +13,8 @@
 <header class="top">
   <div class="wrap">
     <p class="crumb"><a href="/">Overloaded</a> / build log</p>
-    <h1>Build log <span class="version">Version 0.346</span></h1>
-    <p class="lede">346 entries, Oct 25 to Dec 2, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
+    <h1>Build log <span class="version">Version 0.347</span></h1>
+    <p class="lede">347 entries, Oct 25 to Dec 2, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
   </div>
 </header>
 
@@ -26,7 +26,7 @@
 <a class="week-link" href="#week-1" data-target="week-1"><span class="wl-name">Week 1</span><span class="wl-range">Nov 9 to Nov 15</span><span class="wl-count">103</span></a>
 <a class="week-link" href="#week-2" data-target="week-2"><span class="wl-name">Week 2</span><span class="wl-range">Nov 16 to Nov 22</span><span class="wl-count">56</span></a>
 <a class="week-link" href="#week-3" data-target="week-3"><span class="wl-name">Week 3</span><span class="wl-range">Nov 23 to Nov 29</span><span class="wl-count">60</span></a>
-<a class="week-link" href="#week-4" data-target="week-4"><span class="wl-name">Week 4</span><span class="wl-range">Nov 30 to Dec 6</span><span class="wl-count">17</span></a>
+<a class="week-link" href="#week-4" data-target="week-4"><span class="wl-name">Week 4</span><span class="wl-range">Nov 30 to Dec 6</span><span class="wl-count">18</span></a>
 <a class="week-link" href="#reflection" data-target="reflection"><span class="wl-name">Reflection</span><span class="wl-range">misreads and decisions</span></a>
 <a class="week-link" href="#feedback" data-target="feedback"><span class="wl-name">Feedback</span><span class="wl-range">131 things friends asked for</span></a>
 <a class="week-link" href="#todo" data-target="todo"><span class="wl-name">To-do list</span><span class="wl-range">35 open, 78 done</span></a>
@@ -5592,7 +5592,7 @@
 </div>
 </section>
 <section class="week collapsed" id="week-4" aria-labelledby="week-4-title">
-<h2 class="week-head" id="week-4-title"><button type="button" aria-expanded="false" aria-controls="week-4-days"><span class="wname">Week 4</span><span class="range">Nov 30 to Dec 6</span><span class="week-count">17 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
+<h2 class="week-head" id="week-4-title"><button type="button" aria-expanded="false" aria-controls="week-4-days"><span class="wname">Week 4</span><span class="range">Nov 30 to Dec 6</span><span class="week-count">18 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
 <div class="days" id="week-4-days">
 <div class="day">
 <h3 class="day-title">Tuesday 1 December <span class="day-count">10</span></h3>
@@ -5768,7 +5768,7 @@
 </div>
 </div>
 <div class="day">
-<h3 class="day-title">Wednesday 2 December <span class="day-count">7</span></h3>
+<h3 class="day-title">Wednesday 2 December <span class="day-count">8</span></h3>
 <div class="entries">
 <article class="entry" id="entry-340" data-n="340">
   <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-340-body">
@@ -5887,6 +5887,23 @@
 <ul><li><strong>Tests:</strong><ul><li><code>test-attach</code> 7 (with the Left side);</li><li><code>test:quick</code> 103 suites;</li><li><code>check-solo-ui</code> 470;</li><li><code>check-opening-ui</code> 15;</li><li><code>check-settings-ui</code> 23;</li><li><code>check-shared-live</code> 19 with a new check. Its decks are now Grizzly Bears and Bonesplitters instead of Islands. Alice dropped a Bonesplitter on her Bears in the Shared view, it went 1 cell above and drawn behind, and Bob saw it in the same place.</li></ul></li><li><strong>Screenshots looked at:</strong> the corner marks round the Bears under a carried Bonesplitter on the solo table.</li><li><strong>Not checked:</strong><ul><li>moving an attached card's host in the Shared view in a browser (the same carry code as the solo table, on plane cells);</li><li>the Left, Right and Bottom settings in a browser (unit test only);</li><li>the mulligan buttons over a flying card in a screenshot (my screenshot was taken before the cards left); the stacking order is what keeps them on top;</li><li>phones.</li></ul></li></ul>
 <p class="sub"><strong>Claude's mistakes this step</strong></p>
 <ul><li>The new check reused a variable name already in the file, and the file would not run until I renamed it.</li></ul>
+  </div></div></div>
+</article>
+<article class="entry" id="entry-347" data-n="347">
+  <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-347-body">
+    <span class="num">347</span>
+    <span class="head-text"><span class="title">Real 3D dice with three.js</span><span class="sum">Real 3D modelled dice like the picture I showed earlier.</span></span>
+    <span class="caret" aria-hidden="true"></span>
+  </button></h4>
+  <div class="body" id="entry-347-body"><div class="body-in"><div class="body-pad">
+<p class="sub"><strong>What I asked for</strong></p>
+<ul><li>Real 3D modelled dice like the picture I showed earlier. The flat D100 looked like a shriveled thing.</li><li>Claude asked first, because it needs a 3D library. I chose three.js over plain CSS 3D (only the D6 could be a real cube that way) or keeping the flat dice.</li></ul>
+<p class="sub"><strong>What changed</strong></p>
+<ul><li><strong>New dependency:</strong> <code>three</code> 0.187.0 (MIT, free), pinned exactly.</li><li><strong><code>frontend/src/dice3d.js</code>:</strong><ul><li>real 3D dice: a D4 (tetrahedron), D6 (cube), D8, D10 (a pentagonal trapezohedron built by hand, with its tip height worked out so every kite face is flat), D12 and D20;</li><li>a D100 is two D10s, tens (00 to 90) and units (0 to 9);</li><li>a coin is a gold disc with H and T;</li><li>a custom die is drawn as a D20 carrying its own numbers;</li><li>each face has its number (a line under 6 and 9), lit by a sun and a sky light, with soft shadows on the table.</li></ul></li><li><strong>The throw:</strong><ul><li>there is no physics engine: each die flies in from a side, hops three times and spins down into the one resting place that shows the result;</li><li>the result is decided before the throw, by the same fair roll as before;</li><li>the result face ends turned between straight up and the player, so it is the face read first, and its number is upright;</li><li>a D4 lands on a face and is read at its top corner, like a real one;</li><li>up to five dice to a row; after landing they stay 2.6 seconds and fade.</li></ul></li><li><strong>Loading:</strong> three.js is loaded only the first time someone rolls, as its own file of 135 KB compressed; no page got bigger.</li><li><strong>Fallbacks:</strong> under reduced motion, or with no 3D graphics in the browser, the flat dice of entry 345 are shown.</li></ul>
+<p class="sub"><strong>What I checked</strong></p>
+<ul><li><strong>Every die in real headless Chrome:</strong> three D20s, a D12, two D10s, two D6s, two D4s, a D8, two D100s and three coins. I looked at pictures of every die after landing and of the D20s mid-throw.</li><li><strong>What the pictures caught:</strong><ul><li>at first the result face pointed straight up, so the face turned most to the camera showed another number;</li><li>turned toward the camera, the D6 looked flat;</li><li>the D4 numbers were too small;</li><li>the coin was dull and its T would have been upside down;</li><li>all four are fixed, and in the final pictures each die shows the number the banner says.</li></ul></li><li><strong>The build:</strong> the dice are a separate file and the solo and table pages did not grow.</li><li><strong>Tests:</strong> <code>test:quick</code> 103 suites, <code>check-solo-ui</code> 470, and <code>check-seats-live</code> 59 (Alice rolls a D20 and Bob's banner says so).</li><li><strong>Not checked:</strong><ul><li>the tails side of a coin after the fix;</li><li>a slow computer or a phone;</li><li>how the dice look in the light theme.</li></ul></li></ul>
+<p class="sub"><strong>Claude's mistakes this step</strong></p>
+<ul><li>My first pictures showed four faults the plan had not foreseen, listed above.</li><li>My throwaway script for the picture sheet broke on a backslash in a shell heredoc and had to be fixed.</li></ul>
   </div></div></div>
 </article>
 </div>
@@ -6084,7 +6101,7 @@
   </button></h4>
   <div class="body" id="feedback-14-body"><div class="body-in"><div class="body-pad">
 <p>My own notes after trying entry 345:</p>
-<ul><li><strong>Attaching in the Shared view.</strong> Done (entry 346).</li><li><strong>Attachments closer to their card, and closer to each other.</strong> Done (entry 346).</li><li><strong>A Left, Top, Right or Bottom setting for attachments.</strong> Done (entry 346).</li><li><strong>Flashing corner marks on the card it would go on.</strong> Done (entry 346).</li><li><strong>Mulligan buttons above the cards.</strong> Done (entry 346).</li><li><strong>Real 3D dice.</strong> Waiting: needs a 3D library, which I have to approve.</li></ul>
+<ul><li><strong>Attaching in the Shared view.</strong> Done (entry 346).</li><li><strong>Attachments closer to their card, and closer to each other.</strong> Done (entry 346).</li><li><strong>A Left, Top, Right or Bottom setting for attachments.</strong> Done (entry 346).</li><li><strong>Flashing corner marks on the card it would go on.</strong> Done (entry 346).</li><li><strong>Mulligan buttons above the cards.</strong> Done (entry 346).</li><li><strong>Real 3D dice.</strong> Done (entry 347), with three.js, which I approved.</li></ul>
   </div></div></div>
 </article>
 </div></div></div>
@@ -6137,11 +6154,11 @@
 <article class="entry" id="todo-5" data-n="9">
   <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="todo-5-body">
     <span class="num">9</span>
-    <span class="head-text"><span class="title">Gameplay and table, still open</span><span class="sum">9 open, 1 done, 1 item</span></span>
+    <span class="head-text"><span class="title">Gameplay and table, still open</span><span class="sum">9 open, 1 done</span></span>
     <span class="caret" aria-hidden="true"></span>
   </button></h4>
   <div class="body" id="todo-5-body"><div class="body-in"><div class="body-pad">
-<ul class="todo-list"><li><strong>3D dice on the board (Kevin, 2026-12-02):</strong> flat dice and a coin are built (entry 345); real 3D dice need a 3D library (three.js was deferred on 2026-10-27): show the licence and cost, and ask, before adding one.</li><li class="todo todo-open"><span class="visually-hidden">Open: </span><strong>Menus (<code>docs/menus.md</code>).</strong> The library, hand, hand group and battlefield card menus, card details and Add counter are built. The rest of that plan (command zone, life, turn, graveyard and exile extras) was not re-audited, and a menu for a picked group on the battlefield is not built.</li><li class="todo todo-done"><span class="visually-hidden">Done: </span><strong>Tokens.</strong> Create token (from Scryfall's token list, with the tokens of your deck first) works on the solo and live tables since 2026-11-19 and 2026-11-20. Emblems on the live table are built (log entry 250), waiting for the rules paste.</li><li class="todo todo-open"><span class="visually-hidden">Open: </span><strong>Emblems.</strong> The card list drops them, but they should go to the command zone. First check whether Scryfall links a planeswalker to its emblem through <code>all_parts</code>.</li><li class="todo todo-open"><span class="visually-hidden">Open: </span><strong>Two-sided cards.</strong> Flip cards, meld cards and reversible printings are not covered, and a copy of a back face takes its keywords from the whole card.</li><li class="todo todo-open"><span class="visually-hidden">Open: </span><strong>Commander damage.</strong> Two partner commanders of one seat share one number, and the page with a Standard table is not tested.</li><li class="todo todo-open"><span class="visually-hidden">Open: </span><strong>Deck page.</strong> Partner suggestions from keywords, a companion pick, moving cards to the sideboard, a Scryfall lookup for names newer than the list, and ManaBox's export text. Link import stays paste only until a site agrees.</li><li class="todo todo-open"><span class="visually-hidden">Open: </span><strong>Lobby.</strong> Previewing your own deck with sideboard swaps, and a 60-card Standard sample deck (only the Commander sample exists).</li><li class="todo todo-open"><span class="visually-hidden">Open: </span><strong>Playmats and card-back uploads,</strong> kept in the uploader's browser only (<code>docs/tokens-counters.md</code>).</li><li class="todo todo-open"><span class="visually-hidden">Open: </span><strong>Phones and tablets (on hold since 2026-10-28).</strong> Desktop only for now. Later: phone-width and dark-mode screenshots, a real-phone test, touch versions of the hover features, and a long-press menu.</li><li class="todo todo-open"><span class="visually-hidden">Open: </span><strong>The Stack, a shared zone (parked until after Dec 7).</strong> Spells and abilities from every seat, newest on top, anyone may remove one. It needs research first (<code>docs/stack.md</code> was never written) and a database rules change.</li></ul>
+<ul class="todo-list"><li class="todo todo-open"><span class="visually-hidden">Open: </span><strong>Menus (<code>docs/menus.md</code>).</strong> The library, hand, hand group and battlefield card menus, card details and Add counter are built. The rest of that plan (command zone, life, turn, graveyard and exile extras) was not re-audited, and a menu for a picked group on the battlefield is not built.</li><li class="todo todo-done"><span class="visually-hidden">Done: </span><strong>Tokens.</strong> Create token (from Scryfall's token list, with the tokens of your deck first) works on the solo and live tables since 2026-11-19 and 2026-11-20. Emblems on the live table are built (log entry 250), waiting for the rules paste.</li><li class="todo todo-open"><span class="visually-hidden">Open: </span><strong>Emblems.</strong> The card list drops them, but they should go to the command zone. First check whether Scryfall links a planeswalker to its emblem through <code>all_parts</code>.</li><li class="todo todo-open"><span class="visually-hidden">Open: </span><strong>Two-sided cards.</strong> Flip cards, meld cards and reversible printings are not covered, and a copy of a back face takes its keywords from the whole card.</li><li class="todo todo-open"><span class="visually-hidden">Open: </span><strong>Commander damage.</strong> Two partner commanders of one seat share one number, and the page with a Standard table is not tested.</li><li class="todo todo-open"><span class="visually-hidden">Open: </span><strong>Deck page.</strong> Partner suggestions from keywords, a companion pick, moving cards to the sideboard, a Scryfall lookup for names newer than the list, and ManaBox's export text. Link import stays paste only until a site agrees.</li><li class="todo todo-open"><span class="visually-hidden">Open: </span><strong>Lobby.</strong> Previewing your own deck with sideboard swaps, and a 60-card Standard sample deck (only the Commander sample exists).</li><li class="todo todo-open"><span class="visually-hidden">Open: </span><strong>Playmats and card-back uploads,</strong> kept in the uploader's browser only (<code>docs/tokens-counters.md</code>).</li><li class="todo todo-open"><span class="visually-hidden">Open: </span><strong>Phones and tablets (on hold since 2026-10-28).</strong> Desktop only for now. Later: phone-width and dark-mode screenshots, a real-phone test, touch versions of the hover features, and a long-press menu.</li><li class="todo todo-open"><span class="visually-hidden">Open: </span><strong>The Stack, a shared zone (parked until after Dec 7).</strong> Spells and abilities from every seat, newest on top, anyone may remove one. It needs research first (<code>docs/stack.md</code> was never written) and a database rules change.</li></ul>
   </div></div></div>
 </article>
 <article class="entry" id="todo-6" data-n="•">
