@@ -77,6 +77,10 @@ import { handGroupItems, groupAction, needsOrder } from '../../../shared/group-m
 import { openOrderWindow } from '../../src/order-window.js';
 import { applyScry, topCards } from '../../../shared/scry.mjs';
 import { openScryWindow } from '../../src/scry-window.js';
+import { openDiceWindow, showRoll, announce } from '../../src/dice.js';
+import { rollText, newRolls } from '../../../shared/dice.mjs';
+import { attachKind, attachCard, carryAttachments } from '../../../shared/attach.mjs';
+import { mountAttachUi } from '../../src/attach-ui.js';
 import { flyAway, flyDraw, shuffleAnimation, gatherIntoPile, reducedMotion } from '../../src/card-fly.js';
 import { menuItems, menuAction, turnLabel, turnMessage, playBackLabel, PLAY_BACK_ZONES, noUntapLabel, sickLabel, untapMessage } from '../../../shared/card-menu.mjs';
 import { marksSentence, markClick, printedOf } from '../../../shared/marks.mjs';
@@ -518,6 +522,19 @@ function logMove(before, after, note = null) {
   logK = Math.max(logK, lastK(publicAll[myUid]?.match === meta?.match ? publicAll[myUid]?.log : null)) + 1;
   const entry = makeEntry({ k: logK, text, turn: after.turn, at: SERVER_TIME });
   saving = saving.then(() => saveGame(tableCode, { [`public/${myUid}/log/${logSlotFor(entry.k)}`]: entry })).catch(() => {}); // (after the game's own save, so the first save of a match, which clears the old history, comes first)
+}
+// Roll dice / Flip coin (2026-12-02): the roll is one entry of my shared history ("rolled a 17 on a D20"), so the other pages see it with no new database path;
+// they show it in a banner when it arrives (newRolls).
+function logText(text) {
+  if (!myUid || !tableCode || !game) return;
+  logK = Math.max(logK, lastK(publicAll[myUid]?.match === meta?.match ? publicAll[myUid]?.log : null)) + 1;
+  const entry = makeEntry({ k: logK, text, turn: game.turn, at: SERVER_TIME });
+  saving = saving.then(() => saveGame(tableCode, { [`public/${myUid}/log/${logSlotFor(entry.k)}`]: entry })).catch(() => {});
+}
+const rollOnTable = () => openDiceWindow({ returnFocus: $('battlefield'), onRoll: (roll) => { const text = rollText(roll); logText(text); showRoll(roll, $('my-board')).then(() => announce(`You ${text}.`)); } });
+const rollsSeen = new Map();
+function announceRolls() {
+  for (const { uid, text } of newRolls(rollsSeen, publicAll, { me: myUid, match: meta?.match ?? null })) announce(`${members[uid]?.name ?? 'A player'} ${text}.`);
 }
 function renderHistory() {
   const names = Object.fromEntries(Object.entries(members).map(([uid, member]) => [uid, member.name]));
@@ -1099,6 +1116,7 @@ async function renderOpponents() {
   renderMyHead(turnNow);
   renderStatuses();
   renderHistory(); // (everyone's entries come with their public branches)
+  announceRolls();
   layoutSeats();
   if (sharedOn && game) renderPlane(); // (the other players' cards on the Shared view's plane come with their public branches)
   for (const [uid, before, after] of arrivals) celebrate(uid, before, after); // (after everything is drawn, so the effect is on the card where it now is)
@@ -2131,7 +2149,7 @@ async function openTokens(returnFocus, kind = 'token') {
 $('battlefield').addEventListener('contextmenu', (event) => {
   if (event.defaultPrevented || event.target.closest('.card, [data-mark], [data-badge]') || !game) return;
   event.preventDefault();
-  openCardMenu({ title: 'Battlefield', items: [{ id: 'token', label: 'Create token...' }, { id: 'emblem', label: 'Create emblem...' }, { id: 'card', label: 'Add a card...' }], x: event.clientX, y: event.clientY, returnFocus: $('battlefield'), onPick: (id) => { if (id === 'token' || id === 'emblem') openTokens($('battlefield'), id); else if (id === 'card') openAdder(); } });
+  openCardMenu({ title: 'Battlefield', items: [{ id: 'token', label: 'Create token...' }, { id: 'emblem', label: 'Create emblem...' }, { id: 'card', label: 'Add a card...' }, { id: 'dice', label: 'Roll dice / Flip coin...' }], x: event.clientX, y: event.clientY, returnFocus: $('battlefield'), onPick: (id) => { if (id === 'token' || id === 'emblem') openTokens($('battlefield'), id); else if (id === 'card') openAdder(); else if (id === 'dice') rollOnTable(); } });
 });
 // A right click on the command zone (not on a card) offers an emblem too.
 $('command-zone').addEventListener('contextmenu', (event) => {
@@ -2150,6 +2168,10 @@ mountCardHover(document, { notesFor: (button) => { // a larger picture of any ca
 } });
 // ---- the battlefield grid: drag and drop, Auto-arrange and Alt+arrow keys (shared/board-grid.mjs, src/board-drag.js) ----
 // A card dropped on a cell of your battlefield: from the hand it is played there (a taken cell is refused); from the battlefield it moves there, or swaps places with the card that is there.
+// Attaching (2026-12-02): an Aura, Equipment or Fortification let go on a card it can go on is put behind it (shared/attach.mjs); what is attached follows its card.
+const typeLineOf = (card) => card?.tt ?? lookup?.(card)?.t ?? '';
+const attachable = (card) => attachKind(typeLineOf(card)) !== null;
+const attaching = mountAttachUi({ board: () => $('battlefield'), kindOf: (uid) => attachKind(typeLineOf(findCard(uid)?.card)), typeOf: (uid) => typeLineOf(game?.zones.battlefield.find((c) => c.uid === uid)), enabled: () => !document.body.classList.contains('plane') });
 function dropOnBoard({ uid, from, col, row, whole = false, group = null }) {
   if (!game) return;
   const found = findCard(uid);
@@ -2162,6 +2184,13 @@ function dropOnBoard({ uid, from, col, row, whole = false, group = null }) {
     col = rel.col; row = rel.row;
   }
   try {
+    const host = attaching.take();
+    if (host && host !== uid && !group && !whole) {
+      const placed = from === 'battlefield' ? game : moveCard(game, uid, 'battlefield', { cell: { col, row } });
+      const after = attachCard(placed, uid, host, attachable);
+      apply(() => after, `Attached ${found.card.n} to ${after.zones.battlefield.find((c) => c.uid === host)?.n ?? 'a card'}.`);
+      return;
+    }
     if (group && from === 'hand') { // the cards picked in the hand: the one dragged is put where it was let go, the others each two columns and a row further up and to the left (as on the solo table)
       const ordered = game.zones.hand.filter((card) => group.includes(card.uid)).map((card) => card.uid);
       multi.clear(); selected = null;
@@ -2172,17 +2201,18 @@ function dropOnBoard({ uid, from, col, row, whole = false, group = null }) {
     if (group && from === 'battlefield') { // the cards picked with a rectangle, moved together: each keeps its place relative to the others
       const moved = placeGroup(game, group, uid, col, row);
       if (moved.moved === 0) return;
-      apply(() => moved.game, `Moved ${moved.moved} cards.`);
+      apply(() => carryAttachments(game, moved.game, attachable), `Moved ${moved.moved} cards.`);
       return;
     }
     if (whole && from === 'battlefield') { // a whole pile (Shift while dragging, or the corner handle)
       const moved = placeStack(game, uid, col, row);
       if (moved.game === game) return;
-      apply(() => moved.game, `Moved the pile of ${moved.moved} ${found.card.n}.`);
+      apply(() => carryAttachments(game, moved.game, attachable), `Moved the pile of ${moved.moved} ${found.card.n}.`);
       return;
     }
     if (from !== 'battlefield') { apply(() => moveCard(game, uid, 'battlefield', { cell: { col, row } }), from === 'hand' ? `Played ${found.card.n}.` : `Moved ${from === 'library' ? 'the top card of your library' : found.card.n} to the battlefield.`); return; }
     const result = placeCard(game, uid, col, row);
+    result.game = carryAttachments(game, result.game, attachable);
     if (result.game === game) return; // dropped on its own cell
     const other = result.swapped ? result.game.zones.battlefield.find((card) => card.uid === result.swapped) : null;
     apply(() => result.game, other ? `Swapped ${found.card.n} with ${other.n}.` : `Moved ${found.card.n}.`);

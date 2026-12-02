@@ -288,4 +288,43 @@ body:has(.opening:not([hidden])) .details-overlay { z-index: 75; }
 .opening-colors .cost.lit[data-color="B"] { --glow: #b08bd9; }
 .opening-colors .cost.lit[data-color="R"] { --glow: #ff6a4d; }
 .opening-colors .cost.lit[data-color="G"] { --glow: #4fd07a; }
+.opening-colors .cost.lit { animation: mana-glow 1.8s ease-in-out infinite alternate; }
+@keyframes mana-glow { from { filter: drop-shadow(0 0 2px var(--glow)) drop-shadow(0 0 4px var(--glow)); transform: scale(1); } to { filter: drop-shadow(0 0 5px var(--glow)) drop-shadow(0 0 12px var(--glow)); transform: scale(1.08); } }
+@media (prefers-reduced-motion: reduce) { .opening-colors .cost.lit { animation: none; } }
 .opening-colors .cost .pip-img { width: 24px; height: 24px; }
+
+/* Dice and coins (2026-12-02, frontend/src/dice.js) */
+.dice-overlay { position: fixed; inset: 0; z-index: 70; display: grid; place-items: center; background: rgba(0, 0, 0, 0.45); }
+.dice-window { width: min(27rem, calc(100vw - 2rem)); padding: 1.1rem 1.2rem 1.2rem; border: 1px solid var(--line); border-radius: 0.9rem; background: var(--bg); color: var(--text); box-shadow: 0 1.2rem 3rem rgba(0, 0, 0, 0.6); animation: dice-in 0.22s cubic-bezier(.2, .8, .2, 1); }
+@keyframes dice-in { from { opacity: 0; transform: translateY(10px) scale(0.97); } }
+.dice-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.9rem; }
+.dice-title { margin: 0; font-size: 1.15rem; }
+.dice-close, .dice-step { min-height: 0; padding: 0 0.4rem; border: 0; background: none; color: var(--muted); font-size: 1.3rem; box-shadow: none; }
+.dice-close:hover, .dice-step:hover:not(:disabled) { color: var(--text); }
+.dice-count { display: flex; align-items: center; gap: 0.6rem; padding: 0.6rem 0.8rem; border: 1px solid var(--line); border-radius: 0.6rem; background: var(--surface-glass, var(--card)); }
+.dice-count-label { flex: 1; color: var(--text-2, var(--text)); }
+.dice-count-value { min-width: 1.6rem; text-align: center; font-weight: 700; }
+.dice-step:disabled { opacity: 0.35; }
+.dice-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.4rem; margin: 0.9rem 0 0.3rem; }
+.dice-pick { display: grid; justify-items: center; gap: 0.35rem; min-height: 0; padding: 0.7rem 0.2rem; border: 1px solid transparent; border-radius: 0.6rem; background: none; color: var(--text); box-shadow: none; transition: background 0.15s, transform 0.15s; }
+.dice-pick:hover, .dice-pick:focus-visible { background: var(--surface-3, var(--card)); border-color: var(--line); transform: translateY(-2px); }
+.dice-pick-label { font-size: 0.8rem; font-weight: 700; }
+.dice-or { display: flex; align-items: center; gap: 0.6rem; margin: 0.6rem 0; color: var(--muted); font-size: 0.72rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
+.dice-or::before, .dice-or::after { content: ''; flex: 1; border-top: 1px solid var(--line); }
+.dice-custom { display: flex; align-items: center; gap: 0.5rem; padding: 0.35rem 0.4rem 0.35rem 0.8rem; border: 1px solid var(--line); border-radius: 0.6rem; background: var(--surface-glass, var(--card)); }
+.dice-custom-d { font-weight: 700; }
+.dice-custom-input { flex: 1; min-width: 0; border: 0; background: none; color: var(--text); font: inherit; outline: none; }
+.dice-custom-roll { min-height: 0; padding: 0.4rem 0.9rem; }
+.dice-custom-roll:disabled { opacity: 0.4; }
+.dice-layer { position: fixed; inset: 0; z-index: 66; pointer-events: none; transition: opacity 0.4s; }
+.dice-layer.fading { opacity: 0; }
+.dice-die { position: absolute; width: 72px; height: 72px; display: grid; place-items: center; color: var(--text); filter: drop-shadow(0 10px 12px rgba(0, 0, 0, 0.55)); }
+.dice-die > svg { position: absolute; inset: 4px; width: 64px; height: 64px; stroke-width: 1.4; }
+.dice-die > svg > * { fill: color-mix(in srgb, var(--card, #222) 92%, transparent); }
+.dice-die.settled > svg > * { fill: color-mix(in srgb, var(--accent) 16%, var(--card, #222)); }
+.dice-face { position: relative; font-size: 1.35rem; font-weight: 800; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8); }
+.dice-die.coin .dice-face { font-size: 1.6rem; }
+.dice-die.settled { color: var(--accent); }
+.roll-banner { position: fixed; top: calc(var(--bar-h, 44px) + 10px); left: 50%; z-index: 72; padding: 0.55rem 1.2rem; border: 1px solid var(--line); border-radius: 999px; background: var(--surface-glass, var(--card)); color: var(--text); font-weight: 700; box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45); pointer-events: none; opacity: 0; transform: translate(-50%, -16px); transition: opacity 0.3s, transform 0.3s cubic-bezier(.2, .8, .2, 1); }
+.roll-banner.shown { opacity: 1; transform: translate(-50%, 0); }
+@media (prefers-reduced-motion: reduce) { .dice-window { animation: none; } .roll-banner, .dice-layer { transition: none; } }

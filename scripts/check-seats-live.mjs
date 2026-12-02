@@ -117,6 +117,13 @@ try {
       await bob.eval(`document.querySelector('.opening-keep').click()`); await sleep(2200); // (the picked cards go to the library, the view goes back, the rest go to the hand)
       record('...he picks 3 and Keep hand closes it with 7 cards in his hand', (await bob.eval(`document.querySelector('.opening').hidden && document.querySelectorAll('#hand .card').length === 7`)));
     }
+    if (seats === 2) { // dice (Kevin, 2026-12-02): Alice rolls from the battlefield's right-click menu; the roll is one entry of her shared history, so Bob gets the banner
+      await alice.eval("(() => { const r = document.getElementById('my-board').getBoundingClientRect(); document.getElementById('battlefield').dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: r.x + r.width - 40, clientY: r.y + 40 })); })()"); await sleep(300);
+      await alice.eval("[...document.querySelectorAll('[role=menuitem]')].find((e) => /Roll dice/.test(e.textContent))?.click()"); await sleep(300);
+      await alice.eval("document.querySelector('[data-die=d20]')?.click()");
+      const banner = await waitFor(async () => (await bob.eval("document.querySelector('.roll-banner.shown')?.textContent ?? ''")) || null, 15000, 250).catch(() => '');
+      record('Alice rolls a D20 from the battlefield menu; Bob sees "Alice rolled ... on a D20"', /^Alice rolled an? \d+ on a D20\.$/.test(banner ?? ''), banner);
+    }
     // Bob plays a land so his battlefield has a card to see turned
     await bob.eval(`document.querySelector('#hand .card').click()`);
     await sleep(300);
