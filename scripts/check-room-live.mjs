@@ -125,6 +125,12 @@ try {
   await setValue(bob, 'deck-search', 'virtue valor');
   await bob.eval(`document.getElementById('deck-search').dispatchEvent(new Event('input'))`);
   record('...its search finds one by name', (await bob.eval(`[...document.querySelectorAll('#precon-tiles .deck-choice')].map((t) => t.querySelector('.saved-name').textContent).join()`)) === 'Virtue and Valor');
+  // (2026-12-02) the arrows button lays the deck list over most of the window, and Escape puts it back
+  await bob.eval(`document.getElementById('deck-expand').click()`); await sleep(400);
+  const large = await bob.eval(`(() => { const r = document.querySelector('.room-deck').getBoundingClientRect(); return r.width > innerWidth * 0.8 && r.height > innerHeight * 0.8; })()`);
+  if (process.argv.includes('--screenshot')) await bob.screenshot('scratch-room-deck-large.png');
+  await bob.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 }); await bob.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 }); await sleep(300);
+  record('the arrows button enlarges the deck list over the window, and Escape makes it small again', large && !(await bob.eval(`document.querySelector('.room-deck').classList.contains('expanded')`)));
   if (process.argv.includes('--screenshot')) { await setValue(bob, 'deck-search', ''); await bob.eval(`document.getElementById('deck-search').dispatchEvent(new Event('input'))`); await sleep(2500); await bob.eval("document.getElementById('precon-tiles').scrollTop = 120"); await sleep(300); await bob.screenshot('scratch-room-precons.png'); await bob.send('Emulation.setDeviceMetricsOverride', { width: 1920, height: 946, deviceScaleFactor: 1, mobile: false }); await sleep(800); await bob.screenshot('scratch-room-precons-wide.png'); await bob.send('Emulation.clearDeviceMetricsOverride'); await setValue(bob, 'deck-search', 'virtue valor'); await bob.eval(`document.getElementById('deck-search').dispatchEvent(new Event('input'))`); }
   await bob.eval(`document.querySelector('#precon-tiles .deck-choice').click()`);
   const opened = await waitFor(async () => ((await shown(bob, 'import-add')) && (await text(bob, 'import-close')) === 'Use Deck' && (await bob.eval(`document.getElementById('deck-app').dataset.screen`)) === 'deck' ? true : null), 20000, 250).catch(() => false);

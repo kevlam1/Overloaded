@@ -246,13 +246,25 @@ body:not([data-screen="start"]) .hero-points { display: none; }
 /* the card: larger, with a soft glow of the accent behind it */
 body[data-screen="start"] .hero-card { margin-right: 3.5rem; }
 body[data-screen="start"] .hero-card::before { content: ""; position: absolute; inset: 8% -18%; z-index: -1; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, var(--gold) 30%, transparent), transparent); filter: blur(18px); pointer-events: none; }
-body[data-screen="start"] .hero-card { scale: 1.2; transform-origin: center; }
+/* (250 px wide since 2026-12-02, drawn from the large picture so it stays sharp) and floating gently up and down; still under reduced motion */
+body[data-screen="start"] .hero-card { animation: hero-float 6s cubic-bezier(.45, 0, .55, 1) infinite; }
+@keyframes hero-float { 0%, 100% { translate: 0 -7px; } 50% { translate: 0 9px; } }
+@media (prefers-reduced-motion: reduce) { body[data-screen="start"] .hero-card { animation: none; } }
 /* Play with friends: one panel, a title and a hint, then the three steps */
 body[data-screen="start"] .friends { margin-top: 3.2rem; padding: 1.4rem 1.4rem 1.5rem; border: 1px solid var(--line); border-radius: 18px; background: linear-gradient(180deg, color-mix(in srgb, var(--surface-1) 92%, var(--gold)), var(--surface-1) 60%); }
 body[data-screen="start"] .friends-lede { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.3rem 0.9rem; margin: 0 0 1.1rem; }
 body[data-screen="start"] .friends-lede strong { margin: 0; }
 body[data-screen="start"] .friends-lede span { color: var(--muted); font-size: 0.95rem; }
 body[data-screen="start"] .friends-row section { border-color: var(--line); background: var(--bg, transparent); }
-.step-num { display: none; }
-body[data-screen="start"] .step-num { display: inline-grid; place-items: center; width: 1.45rem; height: 1.45rem; margin-right: 0.55rem; border-radius: 50%; background: var(--gold); color: var(--gold-ink); font-size: 0.78rem; font-weight: 800; vertical-align: 0.08em; }
-body[data-screen="start"] .step-num.or { width: auto; padding: 0 0.45rem; border-radius: 999px; background: transparent; border: 1px solid var(--line-strong); color: var(--muted); font-weight: 700; }
+/* your name has a label above its box like Seats and Table code, so the three boxes line up (2026-12-02) */
+body[data-screen="start"] #who label.sr-only { position: static; width: auto; height: auto; margin: 0 0 4px; overflow: visible; clip: auto; clip-path: none; white-space: normal; }
+
+/* the deck list's enlarge button and the large deck list (2026-12-02) */
+.deck-expand { display: inline-grid; place-items: center; width: 2.1rem; height: 2.1rem; min-height: 0; margin-left: auto; padding: 0; border: 1px solid transparent; border-radius: 8px; background: transparent; color: var(--muted); box-shadow: none; }
+.deck-expand:hover, .deck-expand:focus-visible { border-color: var(--line-strong); color: var(--text); background: transparent; }
+body:not([data-screen="room"]) .deck-expand { display: none; }
+body.deck-expanded::after { content: ""; position: fixed; inset: 0; z-index: 59; background: rgba(0, 0, 0, 0.55); }
+body[data-screen="room"] .room-deck.expanded { position: fixed; inset: 3vh max(2rem, 4vw); z-index: 60; max-height: none; margin: 0; padding: 1.2rem 1.4rem; border: 1px solid var(--line-strong); border-radius: 16px; background: var(--surface-1); box-shadow: 0 1.5rem 4rem rgba(0, 0, 0, 0.6); animation: deck-grow 0.26s cubic-bezier(.32, .72, 0, 1); }
+body[data-screen="room"] .room-deck.expanded > .deck-choices { flex: 1 1 auto; max-height: none; }
+@keyframes deck-grow { from { opacity: 0; scale: 0.97; } to { opacity: 1; scale: 1; } }
+@media (prefers-reduced-motion: reduce) { body[data-screen="room"] .room-deck.expanded { animation: none; } }

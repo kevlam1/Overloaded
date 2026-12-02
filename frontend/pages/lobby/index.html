@@ -56,16 +56,16 @@
       <p class="friends-lede"><strong>Play with friends</strong><span>Pick a name, then make a table or join one.</span></p>
       <div class="friends-row">
       <section id="who" aria-labelledby="who-heading">
-        <h2 id="who-heading"><span class="step-num" aria-hidden="true">1</span>Your name</h2>
+        <h2 id="who-heading">Your name</h2>
         <div class="field">
-          <label for="name" class="sr-only">Your name</label>
+          <label for="name" class="sr-only">Name</label>
           <input id="name" name="name" type="text" maxlength="30" autocomplete="nickname" spellcheck="false" placeholder="Name">
         </div>
       </section>
 
       <div class="start-pair">
         <section id="make-section" aria-labelledby="create-heading">
-          <h2 id="create-heading"><span class="step-num" aria-hidden="true">2</span>Make a table</h2>
+          <h2 id="create-heading">Make a table</h2>
           <div class="row">
             <div class="field">
               <label for="seats">Seats</label>
@@ -87,7 +87,7 @@
         </section>
 
         <section id="join-section" aria-labelledby="join-heading">
-          <h2 id="join-heading"><span class="step-num or" aria-hidden="true">or</span>Join a table</h2>
+          <h2 id="join-heading">Join a table</h2>
           <div class="row">
             <div class="field">
               <label for="join-code">Table code</label>
@@ -124,6 +124,7 @@
             </div>
             <label for="deck-search" class="sr-only">Search your decks by name or commander</label>
             <input id="deck-search" type="search" placeholder="Search decks" autocomplete="off" spellcheck="false" hidden>
+            <button id="deck-expand" type="button" class="deck-expand" aria-pressed="false" title="Enlarge"></button>
           </div>
           <div class="field sr-only" id="deck-pick-field">
             <label for="deck-pick">Deck for this table</label>

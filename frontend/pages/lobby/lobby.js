@@ -1093,3 +1093,26 @@ async function startRoom(code) {
 }
 
 if (roomCode) startRoom(roomCode); else startStart().then(newTableFromLink);
+
+// ---- the deck list made large (Kevin, 2026-12-02): a see-through button with two arrows to opposite corners lays the deck section over the page, so decks and precons
+// are easier to browse; the same button, Escape, or picking a deck puts it back. Nothing else moves: it is only a class on the section. ----
+{
+  const button = document.getElementById('deck-expand');
+  const section = button?.closest('.room-deck');
+  const ARROWS = { grow: 'M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7', shrink: 'M20 10h-6V4M4 14h6v6M14 10l7-7M10 14l-7 7' };
+  const icon = (which) => `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ARROWS[which]}"/></svg>`;
+  const setLarge = (on) => {
+    if (!section) return;
+    section.classList.toggle('expanded', on);
+    document.body.classList.toggle('deck-expanded', on);
+    button.setAttribute('aria-pressed', String(on));
+    button.title = on ? 'Shrink' : 'Enlarge';
+    button.innerHTML = icon(on ? 'shrink' : 'grow') + `<span class="sr-only">${on ? 'Make the deck list small again' : 'Enlarge the deck list'}</span>`;
+  };
+  if (button && section) {
+    setLarge(false);
+    button.addEventListener('click', () => setLarge(!section.classList.contains('expanded')));
+    document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && section.classList.contains('expanded') && !document.querySelector('#import-overlay:not([hidden])')) setLarge(false); });
+    section.addEventListener('click', (event) => { if (section.classList.contains('expanded') && event.target.closest?.('.deck-choices button[aria-pressed]')) setTimeout(() => setLarge(false), 150); });
+  }
+}
