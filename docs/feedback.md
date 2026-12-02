@@ -124,3 +124,17 @@ My own notes after trying the Shared view with four seats:
 - **Keys for Mac players.** Done (entry 340): Option with a letter works as Alt does, and the labels say Option, Control and Command+C on a Mac. Not tried on a real Mac.
 - **Another player's commander damage went back to 0, and only my own pill could be changed.** Done (entry 340): damage from seats 1 and 2 was thrown away when it was read back.
 - **The help should fade in rather than pop up, in every view.** Done (entry 340).
+
+## List 8, 2 December (log entry 341)
+My own notes after another try:
+- **Tapped lands should step to the side as on the solo table, and the tap symbol should not show over a card on top.** Done (entry 341): the Shared view now works it out where the cards show, and a card's marks stay inside it.
+- **The mulligan pictures were still cut at the sides.** Done (entry 341): a style for every button in a game had narrowed them.
+- **A foil's shine should keep going when it moves, on one timer.** Done (entry 341).
+- **Use the new tap sound.** Done (entry 341).
+- **No more "Try a sample deck"; precons on the solo table too.** Done (entry 341).
+- **Import a deck had two Cancel buttons.** Done (entry 341): one Cancel at the top right, and Add deck.
+- **The lobby's deck scrollbar stuck out of its section.** Done (entry 341).
+- **A sound for the spin of who goes first, and a ding for the winner.** Done (entry 341).
+- **Make the front page look better.** Done (entry 341).
+- **Look at my site references.** Done (entry 341): ideas only, nothing copied or committed.
+- **No "At the table" screen after the match starts.** Done (entry 341).

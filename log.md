@@ -7242,6 +7242,90 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - Two of my scripted edits failed on line endings and quotes and had to be redone by hand.
 - The first `--intro` run seemed to fail six later checks, but the test had pressed Enter before Keep hand was ready, so the opening screen stayed up.
 
+## 341. Tapped cards step aside on the shared table, foils keep one clock, a new tap sound and a ding, precons in place of the sample deck, a cleaner home page (2026-12-02)
+
+**What I asked for**
+- Eleven more points after trying the site:
+  1. Tapping a land on the table should look like the solo table, with the tapped card beside its pile, and the tap symbol should never show over an untapped card lying on top of it.
+  2. The mulligan screen still cut the sides of the pictures.
+  3. A foil moved to, from or around the battlefield should keep its shine going, all foils on one timer.
+  4. Use my new tap sound.
+  5. Take out "Try a sample deck" now that there are precons, and put precons on the solo table too.
+  6. "Import a deck" in the lobby had two Cancel buttons doing different things: keep the top right one and Add deck.
+  7. The lobby's deck list scrollbar stuck out of its section.
+  8. A sound for the spin of who goes first, and the notification ding for whoever wins it.
+  9. Make the front page look better.
+  10. Look through my site references for anything good to use, without committing them.
+  11. No "At the table" screen after the match starts.
+
+**What changed**
+- **Tapping on the shared table** (`runOnPlane` in `shared/plane.mjs`, `onPlane` and `stepOutOnPlane` in `table.js`):
+  - in the Shared view a card shows where its plane entry puts it, not at its stored cell, so the solo table's "a tapped card steps out of its pile" moved a cell nobody could see;
+  - a tap, an untap or Untap all now runs on the plane's cells, and every card it moves is moved on the plane; the stored cells stay as they were;
+  - the same happens when I tap another player's card there;
+  - Grid and Sidebar already used the solo table's code, so they are unchanged.
+- **The tap symbol:** every card is its own layer now (`isolation: isolate` on `.card`), so its tap symbol and badges stay inside it and are never drawn over a card lying on top.
+- **The mulligan screen:**
+  - a style for every button during a game (`body.playing button`) gave the cards side padding, so each picture was narrower than its card and the sides were cut;
+  - the cards now take no padding (`styles/overlays.css`), and they no longer overlap (`opening-hand.js`).
+- **Foils** (`frontend/src/foil-layer.js`): every foil's pass of light starts at the same moment of the page's clock, so a card carried somewhere new carries on where it was, and all foils pass together.
+- **Sounds:**
+  - `tap.wav` replaces `tap.mp3`, and `ding.wav` (my notification sound, renamed) plays for whoever goes first;
+  - each name in the spin ticks with the tap sound (`first-reveal.js`);
+  - both were measured and given gains so they play at the same level as the others (`shared/sound-settings.mjs`);
+  - my other two files, `negative.wav` and `tap archived.mp3`, are not committed.
+- **Precons instead of the sample deck:**
+  - the "Try a sample deck" buttons are gone (deck page, home page);
+  - the deck page has My decks and Preconstructed tabs (`/deck?precons` opens the second), drawn by a new `frontend/src/precon-tiles.js` that the lobby uses too;
+  - a precon opened there can be added to my decks or played on the solo table without saving it (`overloaded.soloPrecon`, `/solo?precon`);
+  - the solo table's empty screen links to "Play a precon".
+- **The lobby:**
+  - the import window has one Cancel, at the top right, and Add deck;
+  - the deck list scrolls inside its own section with a thin scrollbar;
+  - the table page no longer shows the At the table list while it loads (`body.table-page`).
+- **The home page:**
+  - a small line above the title (Free · No account · Nothing to install);
+  - a clearer line under it;
+  - Play solo as the one main button, then Play a precon and Import your deck;
+  - three short points with bold lead-ins;
+  - a slightly larger card;
+  - Play with friends as one panel with numbered steps (1 Your name, 2 Make a table, or Join a table).
+  - No id changed.
+- **My site references:**
+  - Claude read them from a copy outside the repo and took only ideas: one main button with quieter ones, bold lead-ins, the easing curve, thin scrollbars;
+  - no code, fonts or pictures were copied;
+  - one of them says its code may not be copied, and their card fonts are not free to use.
+
+**What I checked**
+- **Unit tests:**
+  - `test-plane` 20 checks: a land tapped out of a pile that was moved onto the commons steps aside there, and every stored cell is kept;
+  - `test-sound-settings` 58.
+- **Browser checks:**
+  - `check-precons-ui` 6, new;
+  - `check-deck-ui` 292, `check-solo-ui` 470 and `check-lobby-ui` 66;
+  - `check-opening-ui` 13: each picture now fills its whole card.
+- **Live checks:**
+  - `check-room-live` 56 of 56;
+  - `check-shared-live` 18 of 18 after the tap change.
+- **The foil clock:** in headless Chrome, two foils made 2.7 seconds apart showed the same time in their pass of light, and still did after one was moved.
+- **Screenshots looked at:**
+  - the home page at 1366 by 800 and 1920 by 946;
+  - the mulligan screen;
+  - the lobby's deck list at 1280 by 800 and 1920 by 946.
+- **Not checked:**
+  - the step aside on the shared table in a real browser (only the unit test and the live check that nothing else broke);
+  - how the new sounds sound;
+  - the home page in the light theme;
+  - phones.
+
+**Claude's mistakes this step**
+- In entry 339 I said the mulligan cards showed whole, but my screenshot was taken outside a game, where the button padding does not apply.
+- The tap step-aside was never wired to the Shared view's plane when that view was built.
+- The first precon loader retried forever when the list could not load.
+- An early return skipped loading the card list on the deck page.
+- A CSS rule meant to hide the points elsewhere hid them on the home page too, caught by the screenshot.
+- One solo check run failed two checks (Discard hand) that passed in the next three runs; the cause is not known.
+
 ## Where AI misread me, or I had to correct course
 - (2026-11-24, entry 277) Claude told me the tool docks remembered their layout (entries 273 and 276) when the code stored "[object Object]"; the audit for the spec found it.
 - (2026-11-23, entry 273) I said "commit and push after every big change" and meant every big prompt; Claude pushed after each of three changes.
