@@ -11,7 +11,7 @@ import { handLayout } from '../../shared/hand-layout.mjs';
 import { handStats } from '../../shared/hand-stats.mjs';
 import { manaNode } from './mana-pips.js';
 
-const SPRING = 70; // how hard a card is pulled to its place (a spring with just enough damping not to overshoot: it starts gently and settles in about 0.6 s)
+const SPRING = 110; // how hard a card is pulled to its place (2026-12-02: a little under-damped, like the reference game's cards, so it settles with a small overshoot in about 0.6 s)
 const DRAW_GAP = 190; // ms between two cards leaving the library
 const FLIP_AFTER = 160; // ms after a card leaves the library before it turns face up
 const TRAVEL = 700; // ms a card takes to get where it goes (near enough; it keeps easing after)
@@ -26,7 +26,7 @@ const wait = (ms) => new Promise((done) => setTimeout(done, reduced() ? 0 : ms))
 // onMulligan(): the page takes one mulligan and then calls update(game). onKeep(uids): the page keeps the hand with those cards on the bottom (false: refused).
 // source(): the rectangle of your library on screen (cards come out of it and go back into it). handTarget(): the rectangle of your hand.
 // beforeHand(): after Keep hand, before the cards go down into the hand (the page moves the view back). onClosed(): once they are there.
-export function mountOpeningHand({ onMulligan, onKeep, source = () => null, handTarget = () => null, beforeHand = async () => {}, onClosed = () => {} }) {
+export function mountOpeningHand({ identity = () => '', inspect = null, onMulligan, onKeep, source = () => null, handTarget = () => null, beforeHand = async () => {}, onClosed = () => {} }) {
   const root = document.createElement('div');
   root.className = 'opening';
   root.hidden = true;
@@ -97,7 +97,7 @@ export function mountOpeningHand({ onMulligan, onKeep, source = () => null, hand
   // ---- the motion: every card is pulled to its place by a critically damped spring (smooth to start, no overshoot), worked out in small steps so the frame rate does not matter ----
   let frame = 0;
   let last = 0;
-  const DAMP = 2 * Math.sqrt(SPRING);
+  const DAMP = 1.5 * Math.sqrt(SPRING); // (2 would be no overshoot at all; 1.5 gives about 3%)
   function tick(now) {
     const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
     last = now;
@@ -155,6 +155,7 @@ export function mountOpeningHand({ onMulligan, onKeep, source = () => null, hand
     backFace.append(backImg);
     inner.append(front, backFace);
     node.append(inner);
+    node.addEventListener('contextmenu', (event) => { if (!inspect) return; event.preventDefault(); inspect(card); }); // (a right click shows the card's details, 2026-12-02)
     node.addEventListener('click', () => {
       if (!state || state.busy || owed() === 0) return;
       const where = state.picked.indexOf(card.uid);
@@ -228,8 +229,19 @@ export function mountOpeningHand({ onMulligan, onKeep, source = () => null, hand
     // the hand's numbers (2026-12-02): lands, the average mana value of the rest, and the colors their costs ask for, as mana symbols
     const stats = handStats(state.game.zones.hand);
     const line = $('.opening-stats');
-    line.replaceChildren(make('span', 'opening-stat', plural(stats.lands, 'land', 'lands')), make('span', 'opening-stat', `Average mana value ${stats.average}`));
-    if (stats.colors.length) { const colors = make('span', 'opening-stat opening-colors'); colors.append(manaNode(stats.colors.map((c) => `{${c}}`).join(''))); colors.setAttribute('aria-label', `Colors: ${stats.colors.join(', ')}`); line.append(colors); }
+    // (a panel of big numbers with small labels, 2026-12-02: lands in red when there are fewer than 2 or more than 5; every color of the commanders is shown and only those
+    // the hand's costs ask for are lit)
+    const stat = (value, label, warn = false) => { const box = make('span', `opening-stat${warn ? ' warn' : ''}`); box.append(make('strong', 'opening-stat-value', String(value)), make('span', 'opening-stat-label', label)); return box; };
+    line.replaceChildren(stat(stats.lands, stats.lands === 1 ? 'Land' : 'Lands', stats.lands < 2 || stats.lands > 5), stat(stats.early, 'Plays by T3'), stat(stats.average, 'Avg MV'));
+    const shown = [...new Set([...String(identity() ?? '').toUpperCase(), ...stats.colors])].filter((c) => 'WUBRG'.includes(c)).sort((a, b) => 'WUBRG'.indexOf(a) - 'WUBRG'.indexOf(b));
+    if (shown.length) {
+      const colors = make('span', 'opening-stat opening-colors');
+      const row = make('span', 'opening-stat-value');
+      for (const color of shown) { const symbol = manaNode(`{${color}}`); symbol.classList.toggle('lit', stats.colors.includes(color)); row.append(symbol); }
+      colors.append(row, make('span', 'opening-stat-label', 'Colors'));
+      colors.setAttribute('aria-label', `Colors in hand: ${stats.colors.join(', ') || 'none'}`);
+      line.append(colors);
+    }
     $('.opening-mulligan').disabled = state.busy || !canMulligan(state.game, state.kind);
     $('.opening-keep').disabled = state.busy || state.picked.length !== need;
     for (const [uid, entry] of cards) {
@@ -281,7 +293,7 @@ export function mountOpeningHand({ onMulligan, onKeep, source = () => null, hand
   });
   // M and Enter while the screen is up; every other game key waits until the hand is kept (Tab and Escape still work)
   window.addEventListener('keydown', (event) => {
-    if (!state) return;
+    if (!state || document.querySelector('.details-overlay')) return; // (a card's details window open over it takes the keys)
     if (!back.hidden) { if (event.key === 'Escape' || event.key === 'Enter') { event.preventDefault(); event.stopPropagation(); setPeek(false); } return; }
     if (event.key === 'Tab' || event.key === 'Escape' || event.ctrlKey || event.metaKey || event.altKey) return;
     if (event.target instanceof Element && event.target.closest('input, textarea, select, [contenteditable]')) return;

@@ -271,3 +271,15 @@ body.opening-on #hand-section, body.opening-on #hand { visibility: hidden; } /* 
 .confirm-overlay.view-help-overlay { animation: view-help-dim 0.45s ease-out both; }
 .view-help-overlay .confirm-box.view-help { animation: view-help-in 0.5s cubic-bezier(0.33, 1, 0.68, 1) 0.08s both; }
 @media (prefers-reduced-motion: reduce) { .confirm-overlay.view-help-overlay, .view-help-overlay .confirm-box.view-help { animation: none; } }
+/* a card's details window opened from the opening hand (right click) sits above it */
+body:has(.opening:not([hidden])) .details-overlay { z-index: 75; }
+/* the hand's numbers as a panel (2026-12-02): big numbers with small capital labels, lands in red when there are too few or too many, the commanders' colors with the hand's lit */
+.opening-stats { gap: 0; padding: 0.55rem 0.6rem; border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 16px; background: rgba(10, 10, 12, 0.55); }
+.opening-stat { flex-direction: column; justify-content: center; gap: 0.25rem; min-width: 6.2rem; min-height: 0; padding: 0.2rem 1rem; border: 0; border-radius: 0; background: none; }
+.opening-stat-value { color: #f4efe2; font-family: var(--font-display, inherit); font-size: 1.6rem; font-weight: 700; line-height: 1; }
+.opening-stat.warn .opening-stat-value { color: #e8705a; }
+.opening-stat-label { color: rgba(241, 236, 224, 0.6); font-size: 0.66rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; }
+.opening-colors .opening-stat-value { display: inline-flex; gap: 6px; }
+.opening-colors .cost { opacity: 0.28; filter: grayscale(0.85); transition: opacity 0.22s, filter 0.22s; }
+.opening-colors .cost.lit { opacity: 1; filter: none; }
+.opening-colors .cost .pip-img { width: 24px; height: 24px; }

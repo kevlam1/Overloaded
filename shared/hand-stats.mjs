@@ -22,5 +22,6 @@ export function handStats(cards) {
   const average = spells.length ? spells.reduce((sum, card) => sum + manaValueOf(card.m ?? ''), 0) / spells.length : 0;
   const seen = new Set();
   for (const card of spells) for (const symbol of parseCost(card.m ?? '')[0] ?? []) for (const color of symbol.colors ?? []) seen.add(color);
-  return { lands, spells: spells.length, average: Math.round(average * 10) / 10, colors: COLORS.filter((color) => seen.has(color)) };
+  const early = spells.filter((card) => manaValueOf(card.m ?? '') <= 3).length; // (cards that could be cast by turn 3: mana value 3 or less)
+  return { lands, spells: spells.length, early, average: Math.round(average * 10) / 10, colors: COLORS.filter((color) => seen.has(color)) };
 }

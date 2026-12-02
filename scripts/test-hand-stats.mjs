@@ -7,6 +7,6 @@ const hand = [
   { t: 'Basic Land — Forest', m: '' }, { t: 'Basic Land — Island', m: '' },
   { t: 'Creature — Elf', m: '{G}' }, { t: 'Instant', m: '{1}{U}' }, { t: 'Sorcery', m: '{2}{W}{G}' },
 ];
-same('a hand: 2 lands, the average of the other three, and their colors in WUBRG order', handStats(hand), { lands: 2, spells: 3, average: 2.3, colors: ['W', 'U', 'G'] });
-same('an empty hand is all zeros', handStats([]), { lands: 0, spells: 0, average: 0, colors: [] });
+same('a hand: 2 lands, the average of the other three, and their colors in WUBRG order', handStats(hand), { lands: 2, spells: 3, early: 2, average: 2.3, colors: ['W', 'U', 'G'] });
+same('an empty hand is all zeros', handStats([]), { lands: 0, spells: 0, early: 0, average: 0, colors: [] });
 console.log(`All ${checks} hand stats checks passed.`);
