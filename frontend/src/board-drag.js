@@ -65,8 +65,12 @@ export function mountBoardDrag({ doc = document, board, onDrop, onCarry = () => 
     ring.setAttribute('viewBox', '0 0 44 44');
     ring.setAttribute('fill', 'none');
     ring.setAttribute('aria-hidden', 'true');
-    ring.style.left = `${card.left - box.left + card.width / 2 - 22}px`;
-    ring.style.top = `${card.top - box.top + card.height / 2 - 22}px`;
+    // (on the window, not the board, 2026-12-02: the Shared view's board is zoomed and turned, which put the ring somewhere else)
+    ring.style.position = 'fixed';
+    ring.style.zIndex = '90';
+    ring.style.left = `${card.left + card.width / 2 - 22}px`;
+    ring.style.top = `${card.top + card.height / 2 - 22}px`;
+    void box;
     ring.style.setProperty('--hold', `${STACK_HOLD_MS}ms`);
     for (const name of ['track', 'fill']) {
       const circle = doc.createElementNS(SVG, 'circle');
@@ -77,7 +81,7 @@ export function mountBoardDrag({ doc = document, board, onDrop, onCarry = () => 
       circle.setAttribute('fill', 'none');
       ring.append(circle);
     }
-    boardElement.append(ring);
+    doc.body.append(ring);
     const mine = press;
     hold = { ring, ready: false, timer: setTimeout(() => { if (hold && press === mine) { press.whole = true; hold.ready = true; ring.setAttribute('class', 'stack-hold-ring ready'); } }, STACK_HOLD_MS) };
   };

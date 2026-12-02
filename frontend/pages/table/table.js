@@ -17,6 +17,7 @@ import { cardBackUrl } from '../../../shared/card-image.mjs';
 import { play, mountSoundSettings } from '../../src/sound.js';
 import { mountTurnClock } from '../../src/turn-clock.js';
 import { mountPileStyle } from '../../src/pile-style.js';
+import { mountPtSetting } from '../../src/pt-setting.js';
 import { mountPileViewer } from '../../src/pile-viewer.js';
 import { mountSettingsMenu } from '../../src/settings-menu.js';
 import { keybinds } from '../../src/keybinds.js';
@@ -243,6 +244,8 @@ const commandZone = mountCommandZone({ root: $('command'), place, showTax: COMMA
 const OPENING_KEY = 'overloaded.opening';
 const openingFor = () => `${tableCode}:${meta?.match}`;
 const opening = mountOpeningHand({
+  identity: () => (game?.zones.command ?? []).map((card) => lookup?.(card)?.ci ?? '').join(''), // (the commanders' colors, shown on the opening screen; 2026-12-02)
+  inspect: (card) => openCardDetails({ card, info: lookup?.(card) ?? null, loader: rulesLoader, rulingsLoader }), // (a right click on a card there)
   onMulligan: () => doMulligan(),
   onKeep: (uids) => {
     if (!game) return false;
@@ -281,7 +284,7 @@ async function startSequence({ glide }) {
   if (reveal) await reveal.closed;
   if (!still()) return;
   if (shared) { planeCamera?.showMine({ ms: PAN_MS }); await new Promise((done) => setTimeout(done, reducedMotion() ? 0 : PAN_MS)); } // (in the Shared view your area is your home on the plane: its own camera glides there)
-  else await camera.panTo($('seat-me'));
+  else if (seatsView() !== 'sidebar') await camera.panTo($('seat-me')); // (Sidebar already shows your board large: no second move, Kevin 2026-12-02)
   if (!still()) return;
   openOpening();
 }
@@ -1480,6 +1483,8 @@ function setShared(on) {
   if (game) render();
 }
 const homeBox = (uid) => { const home = homeOf(String(members[uid]?.seat ?? ''), seatList()); return home ? { x: home.x * PLANE_CELL_PX, y: home.y * PLANE_CELL_PX, w: home.w * PLANE_CELL_PX, h: home.h * PLANE_CELL_PX } : null; };
+// What Mine (and the start of a match) shows (Kevin, 2026-12-02): your area AND your piles and command zone beside it, with room above for your life pill.
+const mineBox = () => { const seat = mySeatNow(); const home = homeOf(seat, seatList()); if (!home) return null; const piles = pilesOf(seat, seatList()) ?? home; const left = Math.min(home.x, piles.x); const right = Math.max(home.x + home.w, piles.x + piles.w); const top = Math.min(home.y, piles.y) - 4; const bottom = Math.max(home.y + home.h, piles.y + piles.h); return { x: left * PLANE_CELL_PX, y: top * PLANE_CELL_PX, w: (right - left) * PLANE_CELL_PX, h: (bottom - top) * PLANE_CELL_PX }; };
 // a click on a player turns the table to their seat and shows their area (2026-11-26 feedback)
 function showHomeOf(uid) { const seat = String(members[uid]?.seat ?? ''); const home = homeOf(seat, seatList()); if (home) planeCamera?.turnTo(facingOf(seat, seatList()), home, PLANE_CELL_PX); }
 let planeCamera = null;
@@ -1806,6 +1811,7 @@ const turnClock = mountTurnClock({ element: $('turn-clock'), store, serverOffset
 turnClock.mountSetting($('turn-clock-settings'));
 // ---- piles drawn diagonally or horizontally (shared/pile-style.mjs), a double click taps a card, a click on empty space deselects ----
 mountPileStyle($('pile-style-settings'));
+mountPtSetting($('pile-style-settings'));
 let viewingOther = null; // { uid, zone }: another player's graveyard or exile is open in the pile window (read-only)
 const viewer = mountPileViewer({ root: $('viewer'), nodeFor: (card) => (viewingOther ? opponents.get(viewingOther.uid)?.nodes.nodeFor(card, false) ?? cardNodes.nodeFor(card, false) : (viewing === 'hand' ? handViewNodes : cardNodes).nodeFor(card, false)), onClose: () => { viewing = null; viewingOther = null; viewTop = null; viewBottom = false; viewReveal = false; if (game) render(); } });
 viewer.onSearch(() => { if (game && (viewing || viewingOther)) renderViewer(); });
@@ -2332,7 +2338,7 @@ function pickFromHandMenu(id, amount) {
     openHandMenu({ x: fromKeyboard ? box.left + box.width / 2 : event.clientX, y: fromKeyboard ? box.top : event.clientY, element: handCaret });
   });
 }
-planeCamera = mountPlaneCamera({ viewport: $('my-board'), plane: $('battlefield'), controls: $('plane-controls'), key: () => `overloaded.camera.${tableCode}`, mine: () => homeBox(myUid), baseTurn: () => facingOf(mySeatNow(), seatList()) }); // (the table seen from your seat: 2026-11-26 feedback)
+planeCamera = mountPlaneCamera({ viewport: $('my-board'), plane: $('battlefield'), controls: $('plane-controls'), key: () => `overloaded.camera.${tableCode}`, mine: () => mineBox(), baseTurn: () => facingOf(mySeatNow(), seatList()) }); // (the table seen from your seat: 2026-11-26 feedback)
 const planeFlatten = (x, y) => (sharedOn && planeCamera ? planeCamera.flatten(x, y) : { x, y });
 const planeFlatRect = () => (sharedOn && planeCamera ? planeCamera.flatRect() : null);
 document.addEventListener('pointerdown', (event) => { // (before the drags: a card another player is carrying cannot be picked up)
