@@ -7542,6 +7542,50 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - My first attach code put a second Aura in front of the first, which would have hidden the first one's strip; I caught it before running and put it behind.
 - The first dice on the table were outlines with the number on top of the inner lines, hard to read; a screenshot showed it and they now have a solid body.
 
+## 346. Attaching in the Shared view, closer, from any side, with corner marks; the mulligan buttons stay on top (2026-12-02)
+
+**What I asked for**
+- After trying entry 345, with a picture of corner marks round a card:
+  1. Make attaching work in the Shared view too.
+  2. Attached cards should sit less far above their card, and further ones less spread out.
+  3. A setting for where attachments show: Left, Top, Right or Bottom, with Top the default.
+  4. Corner marks at right angles that flash slowly on the card the attachment would go on, while the pointer is over it.
+  5. On the mulligan screen the buttons should be above the cards, so the cards flying away do not cover them.
+  6. Real 3D dice like my earlier picture: even the D100 looked like a shriveled thing.
+
+**What changed**
+- **Closer** (`shared/attach.mjs`): an attached card now sits 1 cell from its card (it was 2), and each further one 1 cell more.
+- **Any side:**
+  - Settings has "Attachments: Top, Left, Right, Bottom" (`frontend/src/attach-setting.js`, kept as `overloaded.attachSide`, Top by default);
+  - it decides where a card goes when I attach it; when a side has no room, the card goes to the other side;
+  - a card attached on any side counts as attached, so cards attached by a player with another setting still move with their card.
+- **The Shared view** (`table.js`):
+  - attaching works there too, worked out from my cards' places on the plane in the order they are drawn;
+  - the new card is put behind the ones already attached by moving them and the card again after it;
+  - moving a card on the plane moves what is attached with it.
+  - Still nothing new is stored.
+- **Corner marks** (`frontend/src/attach-ui.js`, `style.css`): four white corners with a soft glow sit round the card under the pointer while an attachment is carried, and flash slowly. Under reduced motion they hold still.
+- **The mulligan buttons** (`styles/overlays.css`): they are drawn above every card of the screen, also those flying to the library.
+- **Not built: the 3D dice.** They need a 3D library, a new dependency, so I was asked first (see the next entry).
+
+**What I checked**
+- **Tests:**
+  - `test-attach` 7 (with the Left side);
+  - `test:quick` 103 suites;
+  - `check-solo-ui` 470;
+  - `check-opening-ui` 15;
+  - `check-settings-ui` 23;
+  - `check-shared-live` 19 with a new check. Its decks are now Grizzly Bears and Bonesplitters instead of Islands. Alice dropped a Bonesplitter on her Bears in the Shared view, it went 1 cell above and drawn behind, and Bob saw it in the same place.
+- **Screenshots looked at:** the corner marks round the Bears under a carried Bonesplitter on the solo table.
+- **Not checked:**
+  - moving an attached card's host in the Shared view in a browser (the same carry code as the solo table, on plane cells);
+  - the Left, Right and Bottom settings in a browser (unit test only);
+  - the mulligan buttons over a flying card in a screenshot (my screenshot was taken before the cards left); the stacking order is what keeps them on top;
+  - phones.
+
+**Claude's mistakes this step**
+- The new check reused a variable name already in the file, and the file would not run until I renamed it.
+
 ## Where AI misread me, or I had to correct course
 - (2026-11-24, entry 277) Claude told me the tool docks remembered their layout (entries 273 and 276) when the code stored "[object Object]"; the audit for the spec found it.
 - (2026-11-23, entry 273) I said "commit and push after every big change" and meant every big prompt; Claude pushed after each of three changes.

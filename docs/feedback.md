@@ -178,3 +178,12 @@ My own notes after trying entry 344:
 - **Attach Auras and Equipment, with a fluid animation on the cards it can go on.** Done (entry 345), not yet in the Shared view.
 - **Animate the glow of the mulligan colors.** Done (entry 345).
 - **Dice and a coin from a right click on the table, with a banner for everyone.** Done (entry 345), with a custom die of 2 to 100 sides.
+
+## List 13, 2 December (log entry 346)
+My own notes after trying entry 345:
+- **Attaching in the Shared view.** Done (entry 346).
+- **Attachments closer to their card, and closer to each other.** Done (entry 346).
+- **A Left, Top, Right or Bottom setting for attachments.** Done (entry 346).
+- **Flashing corner marks on the card it would go on.** Done (entry 346).
+- **Mulligan buttons above the cards.** Done (entry 346).
+- **Real 3D dice.** Waiting: needs a 3D library, which I have to approve.

@@ -13,8 +13,8 @@
 <header class="top">
   <div class="wrap">
     <p class="crumb"><a href="/">Overloaded</a> / build log</p>
-    <h1>Build log <span class="version">Version 0.345</span></h1>
-    <p class="lede">345 entries, Oct 25 to Dec 2, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
+    <h1>Build log <span class="version">Version 0.346</span></h1>
+    <p class="lede">346 entries, Oct 25 to Dec 2, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
   </div>
 </header>
 
@@ -26,9 +26,9 @@
 <a class="week-link" href="#week-1" data-target="week-1"><span class="wl-name">Week 1</span><span class="wl-range">Nov 9 to Nov 15</span><span class="wl-count">103</span></a>
 <a class="week-link" href="#week-2" data-target="week-2"><span class="wl-name">Week 2</span><span class="wl-range">Nov 16 to Nov 22</span><span class="wl-count">56</span></a>
 <a class="week-link" href="#week-3" data-target="week-3"><span class="wl-name">Week 3</span><span class="wl-range">Nov 23 to Nov 29</span><span class="wl-count">60</span></a>
-<a class="week-link" href="#week-4" data-target="week-4"><span class="wl-name">Week 4</span><span class="wl-range">Nov 30 to Dec 6</span><span class="wl-count">16</span></a>
+<a class="week-link" href="#week-4" data-target="week-4"><span class="wl-name">Week 4</span><span class="wl-range">Nov 30 to Dec 6</span><span class="wl-count">17</span></a>
 <a class="week-link" href="#reflection" data-target="reflection"><span class="wl-name">Reflection</span><span class="wl-range">misreads and decisions</span></a>
-<a class="week-link" href="#feedback" data-target="feedback"><span class="wl-name">Feedback</span><span class="wl-range">125 things friends asked for</span></a>
+<a class="week-link" href="#feedback" data-target="feedback"><span class="wl-name">Feedback</span><span class="wl-range">131 things friends asked for</span></a>
 <a class="week-link" href="#todo" data-target="todo"><span class="wl-name">To-do list</span><span class="wl-range">35 open, 78 done</span></a>
     </div>
     <div class="tools">
@@ -5592,7 +5592,7 @@
 </div>
 </section>
 <section class="week collapsed" id="week-4" aria-labelledby="week-4-title">
-<h2 class="week-head" id="week-4-title"><button type="button" aria-expanded="false" aria-controls="week-4-days"><span class="wname">Week 4</span><span class="range">Nov 30 to Dec 6</span><span class="week-count">16 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
+<h2 class="week-head" id="week-4-title"><button type="button" aria-expanded="false" aria-controls="week-4-days"><span class="wname">Week 4</span><span class="range">Nov 30 to Dec 6</span><span class="week-count">17 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
 <div class="days" id="week-4-days">
 <div class="day">
 <h3 class="day-title">Tuesday 1 December <span class="day-count">10</span></h3>
@@ -5768,7 +5768,7 @@
 </div>
 </div>
 <div class="day">
-<h3 class="day-title">Wednesday 2 December <span class="day-count">6</span></h3>
+<h3 class="day-title">Wednesday 2 December <span class="day-count">7</span></h3>
 <div class="entries">
 <article class="entry" id="entry-340" data-n="340">
   <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-340-body">
@@ -5872,6 +5872,23 @@
 <ul><li>I added two lines to the test list with a shell command. One of them had an apostrophe inside single quotes, which broke the file until I fixed it with the Edit tool.</li><li>My first attach code put a second Aura in front of the first, which would have hidden the first one's strip; I caught it before running and put it behind.</li><li>The first dice on the table were outlines with the number on top of the inner lines, hard to read; a screenshot showed it and they now have a solid body.</li></ul>
   </div></div></div>
 </article>
+<article class="entry" id="entry-346" data-n="346">
+  <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-346-body">
+    <span class="num">346</span>
+    <span class="head-text"><span class="title">Attaching in the Shared view, closer, from any side, with corner marks; the mulligan buttons stay on top</span><span class="sum">After trying entry 345, with a picture of corner marks round a card:</span></span>
+    <span class="caret" aria-hidden="true"></span>
+  </button></h4>
+  <div class="body" id="entry-346-body"><div class="body-in"><div class="body-pad">
+<p class="sub"><strong>What I asked for</strong></p>
+<ul><li>After trying entry 345, with a picture of corner marks round a card:<p>1. Make attaching work in the Shared view too.</p><p>2. Attached cards should sit less far above their card, and further ones less spread out.</p><p>3. A setting for where attachments show: Left, Top, Right or Bottom, with Top the default.</p><p>4. Corner marks at right angles that flash slowly on the card the attachment would go on, while the pointer is over it.</p><p>5. On the mulligan screen the buttons should be above the cards, so the cards flying away do not cover them.</p><p>6. Real 3D dice like my earlier picture: even the D100 looked like a shriveled thing.</p></li></ul>
+<p class="sub"><strong>What changed</strong></p>
+<ul><li><strong>Closer</strong> (<code>shared/attach.mjs</code>): an attached card now sits 1 cell from its card (it was 2), and each further one 1 cell more.</li><li><strong>Any side:</strong><ul><li>Settings has &quot;Attachments: Top, Left, Right, Bottom&quot; (<code>frontend/src/attach-setting.js</code>, kept as <code>overloaded.attachSide</code>, Top by default);</li><li>it decides where a card goes when I attach it; when a side has no room, the card goes to the other side;</li><li>a card attached on any side counts as attached, so cards attached by a player with another setting still move with their card.</li></ul></li><li><strong>The Shared view</strong> (<code>table.js</code>):<ul><li>attaching works there too, worked out from my cards' places on the plane in the order they are drawn;</li><li>the new card is put behind the ones already attached by moving them and the card again after it;</li><li>moving a card on the plane moves what is attached with it.</li><li>Still nothing new is stored.</li></ul></li><li><strong>Corner marks</strong> (<code>frontend/src/attach-ui.js</code>, <code>style.css</code>): four white corners with a soft glow sit round the card under the pointer while an attachment is carried, and flash slowly. Under reduced motion they hold still.</li><li><strong>The mulligan buttons</strong> (<code>styles/overlays.css</code>): they are drawn above every card of the screen, also those flying to the library.</li><li><strong>Not built: the 3D dice.</strong> They need a 3D library, a new dependency, so I was asked first (see the next entry).</li></ul>
+<p class="sub"><strong>What I checked</strong></p>
+<ul><li><strong>Tests:</strong><ul><li><code>test-attach</code> 7 (with the Left side);</li><li><code>test:quick</code> 103 suites;</li><li><code>check-solo-ui</code> 470;</li><li><code>check-opening-ui</code> 15;</li><li><code>check-settings-ui</code> 23;</li><li><code>check-shared-live</code> 19 with a new check. Its decks are now Grizzly Bears and Bonesplitters instead of Islands. Alice dropped a Bonesplitter on her Bears in the Shared view, it went 1 cell above and drawn behind, and Bob saw it in the same place.</li></ul></li><li><strong>Screenshots looked at:</strong> the corner marks round the Bears under a carried Bonesplitter on the solo table.</li><li><strong>Not checked:</strong><ul><li>moving an attached card's host in the Shared view in a browser (the same carry code as the solo table, on plane cells);</li><li>the Left, Right and Bottom settings in a browser (unit test only);</li><li>the mulligan buttons over a flying card in a screenshot (my screenshot was taken before the cards left); the stacking order is what keeps them on top;</li><li>phones.</li></ul></li></ul>
+<p class="sub"><strong>Claude's mistakes this step</strong></p>
+<ul><li>The new check reused a variable name already in the file, and the file would not run until I renamed it.</li></ul>
+  </div></div></div>
+</article>
 </div>
 </div>
 </div>
@@ -5902,7 +5919,7 @@
 </div></div></div>
 </section>
 <section class="week collapsed" id="feedback" aria-labelledby="feedback-title">
-<h2 class="week-head" id="feedback-title"><button type="button" aria-expanded="false" aria-controls="feedback-days"><span class="wname">Feedback</span><span class="range">125 things my friends asked for, and what changed</span><span class="caret" aria-hidden="true"></span></button></h2>
+<h2 class="week-head" id="feedback-title"><button type="button" aria-expanded="false" aria-controls="feedback-days"><span class="wname">Feedback</span><span class="range">131 things my friends asked for, and what changed</span><span class="caret" aria-hidden="true"></span></button></h2>
 <div class="days" id="feedback-days"><div class="day">
 <div class="todo-intro"><p>My friends played the game and gave me feedback, and I passed their lists to the AI as they were written. This page keeps each thing they asked for, what I changed because of it, and the log entry where the change is written up. It answers two comments from my professor: &quot;For Artifact 5, record in the log when someone outside the team plays the game and what they said&quot;, and &quot;When you do the UI overhaul, note in the log which friend feedback led to each change.&quot;</p></div>
 <div class="entries">
@@ -6059,6 +6076,17 @@
 <ul><li><strong>Shared view: the mulligan cards should go into the library on the table.</strong> Done (entry 345), in every view.</li><li><strong>Attach Auras and Equipment, with a fluid animation on the cards it can go on.</strong> Done (entry 345), not yet in the Shared view.</li><li><strong>Animate the glow of the mulligan colors.</strong> Done (entry 345).</li><li><strong>Dice and a coin from a right click on the table, with a banner for everyone.</strong> Done (entry 345), with a custom die of 2 to 100 sides.</li></ul>
   </div></div></div>
 </article>
+<article class="entry" id="feedback-14" data-n="•">
+  <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="feedback-14-body">
+    <span class="num">•</span>
+    <span class="head-text"><span class="title">List 13, 2 December (log entry 346)</span><span class="sum">6 items</span></span>
+    <span class="caret" aria-hidden="true"></span>
+  </button></h4>
+  <div class="body" id="feedback-14-body"><div class="body-in"><div class="body-pad">
+<p>My own notes after trying entry 345:</p>
+<ul><li><strong>Attaching in the Shared view.</strong> Done (entry 346).</li><li><strong>Attachments closer to their card, and closer to each other.</strong> Done (entry 346).</li><li><strong>A Left, Top, Right or Bottom setting for attachments.</strong> Done (entry 346).</li><li><strong>Flashing corner marks on the card it would go on.</strong> Done (entry 346).</li><li><strong>Mulligan buttons above the cards.</strong> Done (entry 346).</li><li><strong>Real 3D dice.</strong> Waiting: needs a 3D library, which I have to approve.</li></ul>
+  </div></div></div>
+</article>
 </div></div></div>
 </section>
 <section class="week collapsed" id="todo" aria-labelledby="todo-title">
@@ -6109,11 +6137,11 @@
 <article class="entry" id="todo-5" data-n="9">
   <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="todo-5-body">
     <span class="num">9</span>
-    <span class="head-text"><span class="title">Gameplay and table, still open</span><span class="sum">9 open, 1 done, 2 items</span></span>
+    <span class="head-text"><span class="title">Gameplay and table, still open</span><span class="sum">9 open, 1 done, 1 item</span></span>
     <span class="caret" aria-hidden="true"></span>
   </button></h4>
   <div class="body" id="todo-5-body"><div class="body-in"><div class="body-pad">
-<ul class="todo-list"><li><strong>3D dice on the board (Kevin, 2026-12-02):</strong> flat dice and a coin are built (entry 345); real 3D dice need a 3D library (three.js was deferred on 2026-10-27): show the licence and cost, and ask, before adding one.</li><li><strong>Attaching in the Shared view (2026-12-02):</strong> attaching is built for the solo table, Grid and Sidebar (entry 345); the Shared view keeps places on the plane, so it is off there.</li><li class="todo todo-open"><span class="visually-hidden">Open: </span><strong>Menus (<code>docs/menus.md</code>).</strong> The library, hand, hand group and battlefield card menus, card details and Add counter are built. The rest of that plan (command zone, life, turn, graveyard and exile extras) was not re-audited, and a menu for a picked group on the battlefield is not built.</li><li class="todo todo-done"><span class="visually-hidden">Done: </span><strong>Tokens.</strong> Create token (from Scryfall's token list, with the tokens of your deck first) works on the solo and live tables since 2026-11-19 and 2026-11-20. Emblems on the live table are built (log entry 250), waiting for the rules paste.</li><li class="todo todo-open"><span class="visually-hidden">Open: </span><strong>Emblems.</strong> The card list drops them, but they should go to the command zone. First check whether Scryfall links a planeswalker to its emblem through <code>all_parts</code>.</li><li class="todo todo-open"><span class="visually-hidden">Open: </span><strong>Two-sided cards.</strong> Flip cards, meld cards and reversible printings are not covered, and a copy of a back face takes its keywords from the whole card.</li><li class="todo todo-open"><span class="visually-hidden">Open: </span><strong>Commander damage.</strong> Two partner commanders of one seat share one number, and the page with a Standard table is not tested.</li><li class="todo todo-open"><span class="visually-hidden">Open: </span><strong>Deck page.</strong> Partner suggestions from keywords, a companion pick, moving cards to the sideboard, a Scryfall lookup for names newer than the list, and ManaBox's export text. Link import stays paste only until a site agrees.</li><li class="todo todo-open"><span class="visually-hidden">Open: </span><strong>Lobby.</strong> Previewing your own deck with sideboard swaps, and a 60-card Standard sample deck (only the Commander sample exists).</li><li class="todo todo-open"><span class="visually-hidden">Open: </span><strong>Playmats and card-back uploads,</strong> kept in the uploader's browser only (<code>docs/tokens-counters.md</code>).</li><li class="todo todo-open"><span class="visually-hidden">Open: </span><strong>Phones and tablets (on hold since 2026-10-28).</strong> Desktop only for now. Later: phone-width and dark-mode screenshots, a real-phone test, touch versions of the hover features, and a long-press menu.</li><li class="todo todo-open"><span class="visually-hidden">Open: </span><strong>The Stack, a shared zone (parked until after Dec 7).</strong> Spells and abilities from every seat, newest on top, anyone may remove one. It needs research first (<code>docs/stack.md</code> was never written) and a database rules change.</li></ul>
+<ul class="todo-list"><li><strong>3D dice on the board (Kevin, 2026-12-02):</strong> flat dice and a coin are built (entry 345); real 3D dice need a 3D library (three.js was deferred on 2026-10-27): show the licence and cost, and ask, before adding one.</li><li class="todo todo-open"><span class="visually-hidden">Open: </span><strong>Menus (<code>docs/menus.md</code>).</strong> The library, hand, hand group and battlefield card menus, card details and Add counter are built. The rest of that plan (command zone, life, turn, graveyard and exile extras) was not re-audited, and a menu for a picked group on the battlefield is not built.</li><li class="todo todo-done"><span class="visually-hidden">Done: </span><strong>Tokens.</strong> Create token (from Scryfall's token list, with the tokens of your deck first) works on the solo and live tables since 2026-11-19 and 2026-11-20. Emblems on the live table are built (log entry 250), waiting for the rules paste.</li><li class="todo todo-open"><span class="visually-hidden">Open: </span><strong>Emblems.</strong> The card list drops them, but they should go to the command zone. First check whether Scryfall links a planeswalker to its emblem through <code>all_parts</code>.</li><li class="todo todo-open"><span class="visually-hidden">Open: </span><strong>Two-sided cards.</strong> Flip cards, meld cards and reversible printings are not covered, and a copy of a back face takes its keywords from the whole card.</li><li class="todo todo-open"><span class="visually-hidden">Open: </span><strong>Commander damage.</strong> Two partner commanders of one seat share one number, and the page with a Standard table is not tested.</li><li class="todo todo-open"><span class="visually-hidden">Open: </span><strong>Deck page.</strong> Partner suggestions from keywords, a companion pick, moving cards to the sideboard, a Scryfall lookup for names newer than the list, and ManaBox's export text. Link import stays paste only until a site agrees.</li><li class="todo todo-open"><span class="visually-hidden">Open: </span><strong>Lobby.</strong> Previewing your own deck with sideboard swaps, and a 60-card Standard sample deck (only the Commander sample exists).</li><li class="todo todo-open"><span class="visually-hidden">Open: </span><strong>Playmats and card-back uploads,</strong> kept in the uploader's browser only (<code>docs/tokens-counters.md</code>).</li><li class="todo todo-open"><span class="visually-hidden">Open: </span><strong>Phones and tablets (on hold since 2026-10-28).</strong> Desktop only for now. Later: phone-width and dark-mode screenshots, a real-phone test, touch versions of the hover features, and a long-press menu.</li><li class="todo todo-open"><span class="visually-hidden">Open: </span><strong>The Stack, a shared zone (parked until after Dec 7).</strong> Spells and abilities from every seat, newest on top, anyone may remove one. It needs research first (<code>docs/stack.md</code> was never written) and a database rules change.</li></ul>
   </div></div></div>
 </article>
 <article class="entry" id="todo-6" data-n="•">
