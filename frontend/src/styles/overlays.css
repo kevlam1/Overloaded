@@ -247,6 +247,7 @@ body.playing button.opening-card, button.opening-card { padding: 0; min-height: 
 .opening-mark:empty { display: none; }
 .opening-mark { position: absolute; left: 6%; bottom: 10%; padding: 0.25rem 0.7rem; border-radius: 999px; background: var(--gold); color: var(--gold-ink); font-weight: 700; font-size: var(--text-sm); white-space: nowrap; }
 .opening-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.75rem; }
+.opening-actions { position: relative; z-index: 100; } /* (above every card, also those flying to the library: 2026-12-02) */
 .opening-actions button, .opening-back { display: inline-flex; align-items: center; gap: 0.7rem; min-width: 11rem; min-height: 2.8rem; justify-content: center; padding: 0 1.2rem; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); background: var(--surface-1); color: var(--text); font: 700 1rem/1 var(--font-ui); cursor: pointer; }
 .opening-actions button:hover:not(:disabled), .opening-back:hover { background: var(--surface-3); }
 .opening-actions .opening-mulligan { border-color: var(--warn); background: var(--surface-1); color: var(--warn); }
