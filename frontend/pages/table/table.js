@@ -71,7 +71,7 @@ import { handMenuItems, handAction, moveAllGroupId } from '../../../shared/hand-
 import { takeMulligan, readMulligan, keepHand } from '../../../shared/mulligans.mjs';
 import { mainDeckCount, readSavedDeck } from '../../../shared/deck-preview.mjs';
 import { mountOpeningHand } from '../../src/opening-hand.js';
-import { mountCamera } from '../../src/match-intro.js';
+import { mountCamera, PAN_MS } from '../../src/match-intro.js';
 import { handGroupItems, groupAction, needsOrder } from '../../../shared/group-menu.mjs';
 import { openOrderWindow } from '../../src/order-window.js';
 import { applyScry, topCards } from '../../../shared/scry.mjs';
@@ -273,12 +273,15 @@ async function startSequence({ glide }) {
   render();
   const match = meta?.match;
   const still = () => game && meta?.status === 'playing' && meta.match === match;
+  const shared = seatsView() === 'shared';
+  if (shared && glide) { await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))); planeCamera?.fit({ glide: false }); } // (the whole plane first: the pan then goes to your home on it)
   if (glide) await camera.glideIn();
   if (!still()) return;
   const reveal = maybeRevealFirst(currentTurnInfo());
   if (reveal) await reveal.closed;
   if (!still()) return;
-  await camera.panTo($('seat-me'));
+  if (shared) { planeCamera?.showMine({ ms: PAN_MS }); await new Promise((done) => setTimeout(done, reducedMotion() ? 0 : PAN_MS)); } // (in the Shared view your area is your home on the plane: its own camera glides there)
+  else await camera.panTo($('seat-me'));
   if (!still()) return;
   openOpening();
 }
@@ -939,14 +942,14 @@ async function beginGame() {
   viewing = null;
   undoState = emptyUndo();
   cardNodes.clear();
+  const opens = fresh || store.get(OPENING_KEY) === openingFor();
+  if (opens) { introRunning = true; opening.hold(); } // (before the seats are laid out, which would show the help at once, and before anything draws: log entry 339)
   $('game').hidden = false;
   document.body.classList.add('playing', 'seats'); // the Seats table: every player's area looks like the solo table (src/style.css)
   dockPlayers(true);
   renderMyHead();
   layoutSeats();
   clearCorner();
-  const opens = fresh || store.get(OPENING_KEY) === openingFor();
-  if (opens) introRunning = true; // (before anything draws: the help and the reveal wait)
   render();
   sync();
   if (opens) startSequence({ glide: fresh }); // the table glides in (not after a refresh), who goes first, the pan, then the hand comes out of the library

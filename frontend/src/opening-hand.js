@@ -9,10 +9,10 @@ import { imageUrl, cardBackUrl } from '../../shared/card-image.mjs';
 import { bottomOwed, canMulligan, mulliganLabel } from '../../shared/mulligans.mjs';
 import { handLayout } from '../../shared/hand-layout.mjs';
 
-const EASE_RATE = 11; // per second (the hand uses 24: these travel much further, so they glide)
-const DRAW_GAP = 150; // ms between two cards leaving the library
+const SPRING = 70; // how hard a card is pulled to its place (a spring with just enough damping not to overshoot: it starts gently and settles in about 0.6 s)
+const DRAW_GAP = 190; // ms between two cards leaving the library
 const FLIP_AFTER = 160; // ms after a card leaves the library before it turns face up
-const TRAVEL = 600; // ms a card takes to get where it goes (near enough; it keeps easing after)
+const TRAVEL = 700; // ms a card takes to get where it goes (near enough; it keeps easing after)
 const MIN_STEP = 0.85; // of a card's width: how close the cards may come before they are made smaller
 const HOVER_LIFT = 0.06; // of a card's height
 const PICK_LIFT = 0.14;
@@ -68,7 +68,7 @@ export function mountOpeningHand({ onMulligan, onKeep, source = () => null, hand
     return { x: rect.left + rect.width / 2 - cardW / 2, y: rect.top + rect.height / 2 - cardH / 2, a: 0, s };
   }
   function layout() {
-    if (!state) return;
+    if (!state || root.hidden) return; // (while the battlefield is being looked at the room for the cards has no size: they stay where they are)
     const { box, usable, cardH, cardW } = size();
     const hand = state.game.zones.hand.filter((card) => cards.has(card.uid) && !cards.get(card.uid).leaving);
     const placed = hand.filter((card) => !cards.get(card.uid).out);
@@ -90,20 +90,24 @@ export function mountOpeningHand({ onMulligan, onKeep, source = () => null, hand
   }
   const paint = (entry) => { entry.node.style.transform = `translate(${entry.x}px, ${entry.y}px) rotate(${entry.a}deg) scale(${entry.s})`; };
 
-  // ---- the motion: each frame every card closes the same share of what is left ----
+  // ---- the motion: every card is pulled to its place by a critically damped spring (smooth to start, no overshoot), worked out in small steps so the frame rate does not matter ----
   let frame = 0;
   let last = 0;
+  const DAMP = 2 * Math.sqrt(SPRING);
   function tick(now) {
     const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
     last = now;
-    const share = 1 - Math.exp(-EASE_RATE * dt);
     let moving = false;
     for (const entry of cards.values()) {
+      entry.v ??= { x: 0, y: 0, a: 0, s: 0 };
       for (const [p, rest] of [['x', 0.3], ['y', 0.3], ['a', 0.05], ['s', 0.002]]) {
         const target = entry[`t${p}`];
-        const gap = target - entry[p];
-        if (Math.abs(gap) <= rest) entry[p] = target;
-        else { entry[p] += gap * share; moving = true; }
+        for (let left = dt; left > 0; left -= 1 / 240) {
+          const h = Math.min(left, 1 / 240);
+          entry.v[p] += (SPRING * (target - entry[p]) - DAMP * entry.v[p]) * h;
+          entry[p] += entry.v[p] * h;
+        }
+        if (Math.abs(target - entry[p]) <= rest && Math.abs(entry.v[p]) <= rest * 4) { entry[p] = target; entry.v[p] = 0; } else moving = true;
       }
       paint(entry);
     }
@@ -214,7 +218,7 @@ export function mountOpeningHand({ onMulligan, onKeep, source = () => null, hand
   function draw() {
     if (!state) return;
     const need = state.kept ? 0 : owed(); // (once kept, the title stops asking while the cards go)
-    $('.opening-title').textContent = state.kept ? 'Hand kept' : need ? `Select ${state.picked.length} / ${need} ${need === 1 ? 'card' : 'cards'} to put on the bottom` : state.name;
+    $('.opening-title').textContent = state.kept ? 'Hand kept' : need ? `Select ${state.picked.length} / ${need} ${need === 1 ? 'card' : 'cards'} to put on the bottom` : 'Mulligan?';
     const taken = state.game.mulligans;
     $('.opening-sub').textContent = `${mulliganLabel(state.kind)} mulligan${taken ? ` · ${plural(taken, 'mulligan', 'mulligans')} taken` : ''}`;
     $('.opening-mulligan').disabled = state.busy || !canMulligan(state.game, state.kind);
@@ -232,7 +236,7 @@ export function mountOpeningHand({ onMulligan, onKeep, source = () => null, hand
   function setPeek(on) {
     root.hidden = on;
     back.hidden = !on;
-    if (!on) $('.opening-keep').focus({ preventScroll: true });
+    if (!on) { layout(); $('.opening-keep').focus({ preventScroll: true }); }
   }
   async function busyWhile(job) {
     state.busy = true;
@@ -258,6 +262,7 @@ export function mountOpeningHand({ onMulligan, onKeep, source = () => null, hand
     busyWhile(async () => {
       if (onKeep(picked) === false) return;
       state.kept = true;
+      root.classList.add('closing'); // (the words, the buttons and the dimming fade away while the cards go)
       await sendAway(picked.filter((uid) => cards.has(uid)), source()); // to the bottom of the library
       await beforeHand();
       await sendAway([...cards.keys()], handTarget(), { faceDown: false, scale: 0.35 }); // and the rest down into the hand
@@ -284,6 +289,7 @@ export function mountOpeningHand({ onMulligan, onKeep, source = () => null, hand
     state = { name, kind, game, picked: [], busy: false };
     document.body.classList.add('opening-on'); // (the hand underneath stays hidden until the hand is kept)
     root.classList.toggle('still', reduced());
+    root.classList.remove('closing');
     setPeek(false);
     draw();
     busyWhile(() => drawIn(game.zones.hand));

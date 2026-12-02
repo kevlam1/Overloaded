@@ -107,3 +107,12 @@ Step 7, the Shared view:
 - **Each player's hand face down below their board.** Done in step 7 (entry 307).
 - **The piles and command zones on the board,** at each player's edge. Done (entry 311): a column at each player's outer edge, the command zones on top, then exile, library and graveyard; the strip under the table is gone and the hand rests over it.
 - **Tapping and dragging other players' cards,** several at once. Tapping done in step 7 (entry 307, after the rules paste); dragging several of anyone's at once still planned.
+
+## List 6, 1 December (log entries 338 and 339)
+My own notes after trying the new start of a match:
+- **The cards in the mulligan screen were cropped,** and should be their normal size. Done (entry 339): most likely the bug below, which threw the cards to the corner at the wrong size; at 1920 by 946 they now show whole, sized to fit the window.
+- **View battlefield, dragging a card off the library, then back to the hand left the mulligan screen somewhere else.** Done (entry 339): the cards are not laid out while the battlefield is shown, and are laid out again on the way back.
+- **Houston's draw of the next three looked buggy and snappy.** Done (entry 339): every card now moves on a spring that starts gently, and they come out of the library more slowly.
+- **The buttons lingered after Keep hand.** Done (entry 339): the words, the buttons and the dimming fade away at once.
+- **The order: zoom in, pan to my side, THEN the mulligan, THEN the help for first-time players.** Done (entry 339): the camera now zooms in from far above with a cubic ease, the help no longer opens before the intro, and in the Shared view the pan goes to my home on the plane.
+- **"Why is it called test?"** It showed my name. Done (entry 339): it says "Mulligan?".

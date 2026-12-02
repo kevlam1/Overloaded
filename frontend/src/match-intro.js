@@ -5,10 +5,10 @@
 const reduced = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 const off = () => reduced() || window.__overloadedNoOpening || typeof Element.prototype.animate !== 'function';
 
-export const GLIDE_MS = 1300;
+export const GLIDE_MS = 1600;
 export const PAN_MS = 900;
 export const BACK_MS = 600;
-const GLIDE_EASE = 'cubic-bezier(0.12, 0.75, 0.2, 1)'; // quick at first, then a long slow settle
+const GLIDE_EASE = 'cubic-bezier(0.33, 1, 0.68, 1)'; // a cubic ease-out: quick at first, then a long slow settle
 const PAN_EASE = 'cubic-bezier(0.45, 0, 0.2, 1)';
 const MAX_ZOOM = 1.35;
 const MIN_ZOOM = 1.2; // (an area as wide as the window still gets a little closer, or there would be no pan at all)
@@ -24,11 +24,14 @@ export function mountCamera(stage) {
     running = stage.animate(keyframes, { fill: 'forwards', ...options });
     return done(running);
   }
-  // The table comes down from above the window.
+  // The camera comes down onto the table: it starts above it and far away (the table small and high in the window) and zooms in to the whole table.
   function glideIn() {
     if (!stage || off()) return Promise.resolve();
     now = 'none';
-    const animation = move([{ transform: 'translateY(-85vh) scale(0.94)', opacity: 0.15 }, { transform: 'none', opacity: 1 }], { duration: GLIDE_MS, easing: GLIDE_EASE });
+    const box = stage.getBoundingClientRect();
+    const far = 0.4;
+    const start = `translate(${((1 - far) * box.width) / 2}px, ${((1 - far) * box.height) / 2 - window.innerHeight * 0.55}px) scale(${far})`; // (scaled about the middle; the stage turns about its top left corner)
+    const animation = move([{ transform: start, opacity: 0 }, { opacity: 1, offset: 0.25 }, { transform: 'none', opacity: 1 }], { duration: GLIDE_MS, easing: GLIDE_EASE });
     // (once down, nothing is left on the stage: a held transform animation would make it the box its fixed pieces are placed in)
     return animation.then(() => { if (now === 'none') { running?.cancel(); running = null; stage.style.transformOrigin = ''; } });
   }

@@ -13,8 +13,8 @@
 <header class="top">
   <div class="wrap">
     <p class="crumb"><a href="/">Overloaded</a> / build log</p>
-    <h1>Build log <span class="version">Version 0.338</span></h1>
-    <p class="lede">338 entries, Oct 25 to Dec 1, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
+    <h1>Build log <span class="version">Version 0.339</span></h1>
+    <p class="lede">339 entries, Oct 25 to Dec 1, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
   </div>
 </header>
 
@@ -26,9 +26,9 @@
 <a class="week-link" href="#week-1" data-target="week-1"><span class="wl-name">Week 1</span><span class="wl-range">Nov 9 to Nov 15</span><span class="wl-count">103</span></a>
 <a class="week-link" href="#week-2" data-target="week-2"><span class="wl-name">Week 2</span><span class="wl-range">Nov 16 to Nov 22</span><span class="wl-count">56</span></a>
 <a class="week-link" href="#week-3" data-target="week-3"><span class="wl-name">Week 3</span><span class="wl-range">Nov 23 to Nov 29</span><span class="wl-count">60</span></a>
-<a class="week-link" href="#week-4" data-target="week-4"><span class="wl-name">Week 4</span><span class="wl-range">Nov 30 to Dec 6</span><span class="wl-count">9</span></a>
+<a class="week-link" href="#week-4" data-target="week-4"><span class="wl-name">Week 4</span><span class="wl-range">Nov 30 to Dec 6</span><span class="wl-count">10</span></a>
 <a class="week-link" href="#reflection" data-target="reflection"><span class="wl-name">Reflection</span><span class="wl-range">misreads and decisions</span></a>
-<a class="week-link" href="#feedback" data-target="feedback"><span class="wl-name">Feedback</span><span class="wl-range">75 things friends asked for</span></a>
+<a class="week-link" href="#feedback" data-target="feedback"><span class="wl-name">Feedback</span><span class="wl-range">81 things friends asked for</span></a>
 <a class="week-link" href="#todo" data-target="todo"><span class="wl-name">To-do list</span><span class="wl-range">35 open, 78 done</span></a>
     </div>
     <div class="tools">
@@ -5592,10 +5592,10 @@
 </div>
 </section>
 <section class="week collapsed" id="week-4" aria-labelledby="week-4-title">
-<h2 class="week-head" id="week-4-title"><button type="button" aria-expanded="false" aria-controls="week-4-days"><span class="wname">Week 4</span><span class="range">Nov 30 to Dec 6</span><span class="week-count">9 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
+<h2 class="week-head" id="week-4-title"><button type="button" aria-expanded="false" aria-controls="week-4-days"><span class="wname">Week 4</span><span class="range">Nov 30 to Dec 6</span><span class="week-count">10 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
 <div class="days" id="week-4-days">
 <div class="day">
-<h3 class="day-title">Tuesday 1 December <span class="day-count">9</span></h3>
+<h3 class="day-title">Tuesday 1 December <span class="day-count">10</span></h3>
 <div class="entries">
 <article class="entry" id="entry-330" data-n="330">
   <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-330-body">
@@ -5748,6 +5748,23 @@
 <ul><li>I first moved <code>#game</code>, which on the solo table has no box of its own (<code>display: contents</code>). The glide only faded and nothing moved. I found it by recording each frame, and the stage is now <code>main.table</code>.</li><li>The first cards were too large for a hand of 7, and the outer ones went off the window.</li><li>With two seats my area is as wide as the window, so my first zoom rule came out at 1 and there was no pan at all. It now zooms at least 1.2.</li><li>During Keep the title went back to &quot;Select 0 / 1&quot;.</li></ul>
   </div></div></div>
 </article>
+<article class="entry" id="entry-339" data-n="339">
+  <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-339-body">
+    <span class="num">339</span>
+    <span class="head-text"><span class="title">The match start, fixed after I tried it</span><span class="sum">I tried entry 338 on a real table (Shared view, 1920 by 946) and found:</span></span>
+    <span class="caret" aria-hidden="true"></span>
+  </button></h4>
+  <div class="body" id="entry-339-body"><div class="body-in"><div class="body-pad">
+<p class="sub"><strong>What I asked for</strong></p>
+<ul><li>I tried entry 338 on a real table (Shared view, 1920 by 946) and found:<ul><li>the cards in the mulligan screen were badly cropped;</li><li>View battlefield, dragging a card off my library and going back left the screen somewhere else;</li><li>Houston's draw of the next three was snappy and jarring;</li><li>the buttons lingered after Keep hand;</li><li>the screen was titled with my name (&quot;test&quot;).</li></ul></li><li>The order I asked for was still not there. I wanted the screen to zoom in with a cubic ease, then pan to my side, THEN the mulligan. After keeping, THEN the help for first-time players, which had been ignored.</li></ul>
+<p class="sub"><strong>What changed</strong></p>
+<ul><li><strong>The help came first because of an ordering bug.</strong> The table page laid out the seats, which opens the help for the view, a moment BEFORE it marked the intro as running. The mark is now set first (<code>beginGame</code> in <code>table.js</code>), so the help waits for Keep hand.</li><li><strong>View battlefield:</strong><ul><li>while the battlefield shows, the room for the cards has no size, and laying them out then threw them to the top left at full window size (my best reading of the cropped cards in my screenshot);</li><li>the cards are no longer laid out while it shows, and are laid out again on the way back.</li></ul></li><li><strong>The camera</strong> (<code>frontend/src/match-intro.js</code>):<ul><li>it now starts far above the table, with the table at 40% of its size, and zooms in to the whole table over 1.6 s with a cubic ease-out;</li><li>then the first-player reveal, then the pan.</li><li>In the Shared view the pan is the plane's own camera: it starts on the whole plane and glides to my home over 0.9 s (<code>show(box, { ms })</code> in <code>plane-camera.js</code>).</li></ul></li><li><strong>The motion of the cards</strong> (<code>frontend/src/opening-hand.js</code>):<ul><li>every card is pulled to its place by a spring with just enough damping not to overshoot, so it starts gently instead of jumping. It used to close a share of the distance each frame, which is fastest at the start.</li><li>Cards come out of the library a little more slowly (190 ms apart).</li></ul></li><li><strong>Keep hand:</strong> the title, the buttons and the dimming fade out at once while the cards go.</li><li><strong>The title</strong> is &quot;Mulligan?&quot; instead of my name.</li></ul>
+<p class="sub"><strong>What I checked</strong></p>
+<ul><li><code>check-opening-ui</code> 12 of 12. Its &quot;back to the hand&quot; check now resizes the window while the battlefield shows and needs every card inside the window afterwards.<ul><li>With both fixes taken out on purpose, that check failed. With only one taken out it still passed, because either fix alone puts the cards back.</li></ul></li><li><code>check-seats-live</code> 58 of 58 and <code>check-shared-live</code> 17 of 17 against the real project, and <code>npm run test:quick</code> 99 suites.</li><li>Screenshots at 1920 by 946 with real motion and real pictures, on the solo table:<ul><li>two frames of the zoom-in;</li><li>the settled hand;</li><li>one card up close (whole, the right shape: 279 by 389 px);</li><li>Houston's 3 new cards coming out;</li><li>Keep with the buttons gone;</li><li>the help after the hand is in.</li></ul></li><li>Not checked:<ul><li>the zoom and pan with real motion on the live table, in the Seats and Shared views (the live checks run with reduced motion);</li><li>how it feels;</li><li>phones.</li></ul></li><li>If my computer has Windows animation effects turned off, the browser reports reduced motion and the site skips the zoom and the pan on purpose.</li></ul>
+<p class="sub"><strong>Claude's mistakes this step</strong></p>
+<ul><li>In entry 338 I wrote that the help waited for Keep hand, but I only tested the solo table and a check where no help is allowed. I never tested the live table's order, so I missed that laying out the seats opened the help first.</li><li>I named the opening screen after the player without asking.</li><li>The motion I chose (closing a share of the distance each frame) is fastest at the very start, which is what made the cards look snappy.</li></ul>
+  </div></div></div>
+</article>
 </div>
 </div>
 </div>
@@ -5778,7 +5795,7 @@
 </div></div></div>
 </section>
 <section class="week collapsed" id="feedback" aria-labelledby="feedback-title">
-<h2 class="week-head" id="feedback-title"><button type="button" aria-expanded="false" aria-controls="feedback-days"><span class="wname">Feedback</span><span class="range">75 things my friends asked for, and what changed</span><span class="caret" aria-hidden="true"></span></button></h2>
+<h2 class="week-head" id="feedback-title"><button type="button" aria-expanded="false" aria-controls="feedback-days"><span class="wname">Feedback</span><span class="range">81 things my friends asked for, and what changed</span><span class="caret" aria-hidden="true"></span></button></h2>
 <div class="days" id="feedback-days"><div class="day">
 <div class="todo-intro"><p>My friends played the game and gave me feedback, and I passed their lists to the AI as they were written. This page keeps each thing they asked for, what I changed because of it, and the log entry where the change is written up. It answers two comments from my professor: &quot;For Artifact 5, record in the log when someone outside the team plays the game and what they said&quot;, and &quot;When you do the UI overhaul, note in the log which friend feedback led to each change.&quot;</p></div>
 <div class="entries">
@@ -5856,6 +5873,17 @@
 <ul><li><strong>Foil on other players' boards.</strong> Done in step 6b (entry 304): foil is stored with the card, so others see it and a reload keeps it.</li><li><strong>Rotate a card 90 degrees,</strong> separate from tapping. Done in step 6b (entry 304).</li><li><strong>The pinger closes a ping for everyone,</strong> and the pinged player can acknowledge it. Done in step 6b (entry 304): Close for all, and Seen.</li><li><strong>Choosing who goes first in the lobby,</strong> with a slot-machine animation. Done in step 6b (entry 304).</li><li><strong>Swapping seats, kicking a player, a &quot;Ready?&quot; ping from the host,</strong> and the lobby's seat order deciding where players sit. Done in step 6b (entry 304): Sit here, the host's seat menu (move or swap), Ready? and Remove.</li><li><strong>Other players' hand and piles turned like their board.</strong> Done in step 6a (entry 303): &quot;Turned, with hand and piles&quot; in Settings.</li><li><strong>&quot;Add a card&quot; from the battlefield's menu,</strong> from the card list. Done in step 6a (entry 303).</li><li><strong>Random token art,</strong> and choosing an art also changes the token's front. Done in step 6a (entry 303).</li><li><strong>Flipping cards in the hand,</strong> playing them face down, and face-down exile that others must ask to see. Cut from step 6 (entry 304): the largest item; still on the to-do list.</li></ul>
 <p>Step 7, the Shared view:</p>
 <ul><li><strong>The table turned to each player's seat,</strong> Ctrl+Q and Ctrl+E to turn it, and clicking a player turns to their board. Done in step 7 (entry 307): a top seat sees the table turned half a turn, and cards face their owner.</li><li><strong>A 12-dot gap between the left and right players.</strong> Done in step 7 (entry 307).</li><li><strong>No &quot;Commons&quot; text.</strong> Done in step 7 (entry 307).</li><li><strong>Name, life and hand count pills in the middle of each board,</strong> life adjusted there, and Life gone from the control bar. Done in step 7 (entry 307): every pill has - and +, another player's after the rules paste.</li><li><strong>Each player's hand face down below their board.</strong> Done in step 7 (entry 307).</li><li><strong>The piles and command zones on the board,</strong> at each player's edge. Done (entry 311): a column at each player's outer edge, the command zones on top, then exile, library and graveyard; the strip under the table is gone and the hand rests over it.</li><li><strong>Tapping and dragging other players' cards,</strong> several at once. Tapping done in step 7 (entry 307, after the rules paste); dragging several of anyone's at once still planned.</li></ul>
+  </div></div></div>
+</article>
+<article class="entry" id="feedback-7" data-n="•">
+  <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="feedback-7-body">
+    <span class="num">•</span>
+    <span class="head-text"><span class="title">List 6, 1 December (log entries 338 and 339)</span><span class="sum">6 items</span></span>
+    <span class="caret" aria-hidden="true"></span>
+  </button></h4>
+  <div class="body" id="feedback-7-body"><div class="body-in"><div class="body-pad">
+<p>My own notes after trying the new start of a match:</p>
+<ul><li><strong>The cards in the mulligan screen were cropped,</strong> and should be their normal size. Done (entry 339): most likely the bug below, which threw the cards to the corner at the wrong size; at 1920 by 946 they now show whole, sized to fit the window.</li><li><strong>View battlefield, dragging a card off the library, then back to the hand left the mulligan screen somewhere else.</strong> Done (entry 339): the cards are not laid out while the battlefield is shown, and are laid out again on the way back.</li><li><strong>Houston's draw of the next three looked buggy and snappy.</strong> Done (entry 339): every card now moves on a spring that starts gently, and they come out of the library more slowly.</li><li><strong>The buttons lingered after Keep hand.</strong> Done (entry 339): the words, the buttons and the dimming fade away at once.</li><li><strong>The order: zoom in, pan to my side, THEN the mulligan, THEN the help for first-time players.</strong> Done (entry 339): the camera now zooms in from far above with a cubic ease, the help no longer opens before the intro, and in the Shared view the pan goes to my home on the plane.</li><li><strong>&quot;Why is it called test?&quot;</strong> It showed my name. Done (entry 339): it says &quot;Mulligan?&quot;.</li></ul>
   </div></div></div>
 </article>
 </div></div></div>

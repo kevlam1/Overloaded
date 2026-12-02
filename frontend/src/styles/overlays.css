@@ -253,3 +253,9 @@ body .opening h2.opening-title { margin: 0; color: var(--text); font: 700 clamp(
 .opening.still .opening-inner { transition: none; }
 @media (prefers-reduced-motion: reduce) { .opening-inner { transition: none; } }
 body.opening-on #hand-section, body.opening-on #hand { visibility: hidden; } /* (the hand shows once it is kept) */
+/* On Keep hand the words, the buttons and the dimming fade away while the cards go down into the hand (log entry 339) */
+.opening { transition: background-color 0.35s ease; }
+.opening-title, .opening-sub, .opening-actions { transition: opacity 0.2s ease; }
+.opening.closing { background-color: transparent; pointer-events: none; }
+.opening.closing .opening-title, .opening.closing .opening-sub, .opening.closing .opening-actions { opacity: 0; }
+@media (prefers-reduced-motion: reduce) { .opening, .opening-title, .opening-sub, .opening-actions { transition: none; } }

@@ -7139,6 +7139,54 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - With two seats my area is as wide as the window, so my first zoom rule came out at 1 and there was no pan at all. It now zooms at least 1.2.
 - During Keep the title went back to "Select 0 / 1".
 
+## 339. The match start, fixed after I tried it (2026-12-01)
+
+**What I asked for**
+- I tried entry 338 on a real table (Shared view, 1920 by 946) and found:
+  - the cards in the mulligan screen were badly cropped;
+  - View battlefield, dragging a card off my library and going back left the screen somewhere else;
+  - Houston's draw of the next three was snappy and jarring;
+  - the buttons lingered after Keep hand;
+  - the screen was titled with my name ("test").
+- The order I asked for was still not there. I wanted the screen to zoom in with a cubic ease, then pan to my side, THEN the mulligan. After keeping, THEN the help for first-time players, which had been ignored.
+
+**What changed**
+- **The help came first because of an ordering bug.** The table page laid out the seats, which opens the help for the view, a moment BEFORE it marked the intro as running. The mark is now set first (`beginGame` in `table.js`), so the help waits for Keep hand.
+- **View battlefield:**
+  - while the battlefield shows, the room for the cards has no size, and laying them out then threw them to the top left at full window size (my best reading of the cropped cards in my screenshot);
+  - the cards are no longer laid out while it shows, and are laid out again on the way back.
+- **The camera** (`frontend/src/match-intro.js`):
+  - it now starts far above the table, with the table at 40% of its size, and zooms in to the whole table over 1.6 s with a cubic ease-out;
+  - then the first-player reveal, then the pan.
+  - In the Shared view the pan is the plane's own camera: it starts on the whole plane and glides to my home over 0.9 s (`show(box, { ms })` in `plane-camera.js`).
+- **The motion of the cards** (`frontend/src/opening-hand.js`):
+  - every card is pulled to its place by a spring with just enough damping not to overshoot, so it starts gently instead of jumping. It used to close a share of the distance each frame, which is fastest at the start.
+  - Cards come out of the library a little more slowly (190 ms apart).
+- **Keep hand:** the title, the buttons and the dimming fade out at once while the cards go.
+- **The title** is "Mulligan?" instead of my name.
+
+**What I checked**
+- `check-opening-ui` 12 of 12. Its "back to the hand" check now resizes the window while the battlefield shows and needs every card inside the window afterwards.
+  - With both fixes taken out on purpose, that check failed. With only one taken out it still passed, because either fix alone puts the cards back.
+- `check-seats-live` 58 of 58 and `check-shared-live` 17 of 17 against the real project, and `npm run test:quick` 99 suites.
+- Screenshots at 1920 by 946 with real motion and real pictures, on the solo table:
+  - two frames of the zoom-in;
+  - the settled hand;
+  - one card up close (whole, the right shape: 279 by 389 px);
+  - Houston's 3 new cards coming out;
+  - Keep with the buttons gone;
+  - the help after the hand is in.
+- Not checked:
+  - the zoom and pan with real motion on the live table, in the Seats and Shared views (the live checks run with reduced motion);
+  - how it feels;
+  - phones.
+- If my computer has Windows animation effects turned off, the browser reports reduced motion and the site skips the zoom and the pan on purpose.
+
+**Claude's mistakes this step**
+- In entry 338 I wrote that the help waited for Keep hand, but I only tested the solo table and a check where no help is allowed. I never tested the live table's order, so I missed that laying out the seats opened the help first.
+- I named the opening screen after the player without asking.
+- The motion I chose (closing a share of the distance each frame) is fastest at the very start, which is what made the cards look snappy.
+
 ## Where AI misread me, or I had to correct course
 - (2026-11-24, entry 277) Claude told me the tool docks remembered their layout (entries 273 and 276) when the code stored "[object Object]"; the audit for the spec found it.
 - (2026-11-23, entry 273) I said "commit and push after every big change" and meant every big prompt; Claude pushed after each of three changes.

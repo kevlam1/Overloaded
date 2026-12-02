@@ -35,7 +35,7 @@ export function mountPlaneCamera({ viewport, plane, controls, key, mine = () => 
     shown = at;
     plane.style.transform = `translate(${Math.round(at.x)}px, ${Math.round(at.y)}px) scale(${at.scale}) translate(${w / 2}px, ${h / 2}px) rotate(${at.deg}deg) translate(${-w / 2}px, ${-h / 2}px)`;
   }
-  function apply({ glide = false } = {}) {
+  function apply({ glide = false, ms = GLIDE_MS } = {}) { // ms: how long a glide takes (the start of a match takes longer, src/match-intro.js)
     plane.style.transformOrigin = '0 0';
     plane.style.transition = 'none';
     const target = { x: view.x, y: view.y, scale: view.scale, deg: view.turn * 90 };
@@ -44,7 +44,7 @@ export function mountPlaneCamera({ viewport, plane, controls, key, mine = () => 
     else {
       const from = shown; const start = performance.now();
       const step = (now) => {
-        const t = Math.min(1, (now - start) / GLIDE_MS); const k = ease(t);
+        const t = Math.min(1, (now - start) / ms); const k = ease(t);
         draw({ x: from.x + (target.x - from.x) * k, y: from.y + (target.y - from.y) * k, scale: from.scale + (target.scale - from.scale) * k, deg: from.deg + (target.deg - from.deg) * k });
         if (t < 1) glideFrame = requestAnimationFrame(step);
       };
@@ -57,14 +57,14 @@ export function mountPlaneCamera({ viewport, plane, controls, key, mine = () => 
   }
   const size = () => ({ w: plane.offsetWidth, h: plane.offsetHeight });
   // The camera showing a box of the plane (in the plane's own pixels) as large as fits, in the middle of the window.
-  function show(box, { glide = true } = {}) {
+  function show(box, { glide = true, ms } = {}) {
     const vw = viewport.clientWidth; const vh = viewport.clientHeight;
     if (!vw || !vh || !box.w || !box.h) return;
     const [bw, bh] = quarter() % 2 ? [box.h, box.w] : [box.w, box.h]; // (on its side the box is as wide as it was tall)
     const scale = clamp(Math.min(vw / bw, vh / bh) * 0.96, MIN, MAX);
     const middle = turnPoint({ x: box.x + box.w / 2, y: box.y + box.h / 2 });
     view = { ...view, scale, x: vw / 2 - middle.x * scale, y: vh / 2 - middle.y * scale };
-    apply({ glide });
+    apply({ glide, ms });
   }
   const HANDS = 120; // (the hands lie just outside the top and bottom edges: Fit shows them too)
   const fit = (options) => { const { w, h } = size(); show({ x: 0, y: -HANDS, w, h: h + 2 * HANDS }, options); };

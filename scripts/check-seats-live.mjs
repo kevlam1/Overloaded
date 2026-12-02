@@ -100,7 +100,7 @@ try {
     await waitFor(async () => ((await bob.eval(`document.querySelectorAll('#hand .card').length`)) === 7) || null, 40000, 300);
     if (seats === 2) { // Bob's opening-hand screen (only his browser shows it in this run)
       const screen = await waitFor(async () => (await bob.eval(`!document.querySelector('.opening').hidden && document.querySelector('.opening-title').textContent + ' | ' + document.querySelector('.opening-sub').textContent`)) || null, 15000, 200).catch(() => '');
-      record("Bob's match opens on his opening hand, titled with his name and the table's mulligan", screen === 'Bob | Houston mulligan', String(screen));
+      record("Bob's match opens on his opening hand, titled Mulligan? with the table's mulligan", screen === 'Mulligan? | Houston mulligan', String(screen));
       await sleep(1800); // (the cards come out of the library one at a time; the buttons wait for them)
       if (process.argv.includes('--screenshot')) await bob.screenshot('scratch-opening-bob.png');
       await bob.eval(`document.querySelector('.opening-mulligan').click()`); await sleep(1500);

@@ -45,12 +45,14 @@ try {
   const keepOff = () => ev("document.querySelector('.opening-keep').disabled");
 
   await start('london');
-  check('a new game shows the opening hand: 7 cards large, with View battlefield, Mulligan and Keep hand', (await shown()) && (await fan()) === 7 && (await title()) === 'Your opening hand' && (await ev("[...document.querySelectorAll('.opening-actions button')].map((b) => b.textContent.replace(/\\s+/g, ' ').trim()).join()")) === 'View battlefield,Mulligan M,Keep hand Enter');
+  check('a new game shows the opening hand: 7 cards large, with View battlefield, Mulligan and Keep hand', (await shown()) && (await fan()) === 7 && (await title()) === 'Mulligan?' && (await ev("[...document.querySelectorAll('.opening-actions button')].map((b) => b.textContent.replace(/\\s+/g, ' ').trim()).join()")) === 'View battlefield,Mulligan M,Keep hand Enter');
   check('the hand underneath stays hidden and no help shows while deciding', (await ev("getComputedStyle(document.getElementById('hand-section')).visibility")) === 'hidden' && !(await ev("Boolean(document.querySelector('.view-help-overlay'))")));
   await ev("document.querySelector('.opening-view').click()");
   check('View battlefield hides it and leaves a button to come back', !(await shown()) && (await ev("!document.querySelector('.opening-back').hidden")));
+  await ev("dispatchEvent(new Event('resize'))"); // (anything that lays the cards out again while the battlefield is shown: a resize, a card moved)
   await ev("document.querySelector('.opening-back').click()");
-  check('...which brings it back', await shown());
+  const inside = await ev("[...document.querySelectorAll('.opening-card')].every((c) => { const r = c.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight; })");
+  check('...which brings it back with every card where it was, inside the window', (await shown()) && inside);
   await press('m', 'KeyM', 77); await sleep(400);
   check('M takes a London mulligan: 1 card to pick, Keep off until it is picked', (await title()) === 'Select 0 / 1 card to put on the bottom' && (await keepOff()) && (await ev("/1 mulligan taken/.test(document.querySelector('.opening-sub').textContent)")), await title());
   const libraryBefore = Number(await ev("document.getElementById('pile-library').dataset.count"));
