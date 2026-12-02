@@ -13,8 +13,8 @@
 <header class="top">
   <div class="wrap">
     <p class="crumb"><a href="/">Overloaded</a> / build log</p>
-    <h1>Build log <span class="version">Version 0.335</span></h1>
-    <p class="lede">335 entries, Oct 25 to Dec 1, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
+    <h1>Build log <span class="version">Version 0.336</span></h1>
+    <p class="lede">336 entries, Oct 25 to Dec 1, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
   </div>
 </header>
 
@@ -26,7 +26,7 @@
 <a class="week-link" href="#week-1" data-target="week-1"><span class="wl-name">Week 1</span><span class="wl-range">Nov 9 to Nov 15</span><span class="wl-count">103</span></a>
 <a class="week-link" href="#week-2" data-target="week-2"><span class="wl-name">Week 2</span><span class="wl-range">Nov 16 to Nov 22</span><span class="wl-count">56</span></a>
 <a class="week-link" href="#week-3" data-target="week-3"><span class="wl-name">Week 3</span><span class="wl-range">Nov 23 to Nov 29</span><span class="wl-count">60</span></a>
-<a class="week-link" href="#week-4" data-target="week-4"><span class="wl-name">Week 4</span><span class="wl-range">Nov 30 to Dec 6</span><span class="wl-count">6</span></a>
+<a class="week-link" href="#week-4" data-target="week-4"><span class="wl-name">Week 4</span><span class="wl-range">Nov 30 to Dec 6</span><span class="wl-count">7</span></a>
 <a class="week-link" href="#reflection" data-target="reflection"><span class="wl-name">Reflection</span><span class="wl-range">misreads and decisions</span></a>
 <a class="week-link" href="#feedback" data-target="feedback"><span class="wl-name">Feedback</span><span class="wl-range">75 things friends asked for</span></a>
 <a class="week-link" href="#todo" data-target="todo"><span class="wl-name">To-do list</span><span class="wl-range">35 open, 78 done</span></a>
@@ -5592,10 +5592,10 @@
 </div>
 </section>
 <section class="week collapsed" id="week-4" aria-labelledby="week-4-title">
-<h2 class="week-head" id="week-4-title"><button type="button" aria-expanded="false" aria-controls="week-4-days"><span class="wname">Week 4</span><span class="range">Nov 30 to Dec 6</span><span class="week-count">6 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
+<h2 class="week-head" id="week-4-title"><button type="button" aria-expanded="false" aria-controls="week-4-days"><span class="wname">Week 4</span><span class="range">Nov 30 to Dec 6</span><span class="week-count">7 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
 <div class="days" id="week-4-days">
 <div class="day">
-<h3 class="day-title">Tuesday 1 December <span class="day-count">6</span></h3>
+<h3 class="day-title">Tuesday 1 December <span class="day-count">7</span></h3>
 <div class="entries">
 <article class="entry" id="entry-330" data-n="330">
   <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-330-body">
@@ -5695,6 +5695,23 @@
 <ul><li><code>check-precons</code> (new, in <code>npm test</code>, 826 checks) runs every precon through the real card list and printing files. Every deck reads with no errors, every card is known, every printing is found, and each saves as 100 cards with its commander or partners. The first run had 10 failures, which led to the two fixes above.</li><li><code>test-precons</code> (new, 4 checks): the strict reader, the search, and a precon as a deck card.</li><li><code>check-room-live</code> 53 of 53 against the real project, with 4 new checks for the tab, the search, the save, and Done bringing the deck so that Alice sees Ellivere. One earlier run failed at Bob joining the table, before the precon part. The run after it and the screenshot run both passed, so it looks like a network or sign-in hiccup, not this change.</li><li><code>check-deck-ui</code> 292 and <code>npm run test:quick</code> 99 suites.</li><li>Screenshot of the tab in the lobby at 1280 by 800.</li><li>Not checked: phones.</li></ul>
 <p class="sub"><strong>Claude's mistakes this step</strong></p>
 <ul><li>The editing tool turned a written character escape in <code>shared/precons.mjs</code> into invisible characters again. The hygiene check rule caught it before commit, and it was rewritten from character codes.</li><li>I put the tab's state variables below the function that uses them. That could have broken the lobby if the function ran early. I moved them up before testing.</li><li>Backticks in a shell edit stopped one edit, which then had to be done with the Edit tool.</li></ul>
+  </div></div></div>
+</article>
+<article class="entry" id="entry-336" data-n="336">
+  <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-336-body">
+    <span class="num">336</span>
+    <span class="head-text"><span class="title">A star for a precon's Collector's Edition</span><span class="sum">When a deck has a Collector's Edition, put a four-pointed star at the top right of the normal version's card that uses the Collector's Edition instead.</span></span>
+    <span class="caret" aria-hidden="true"></span>
+  </button></h4>
+  <div class="body" id="entry-336-body"><div class="body-in"><div class="body-pad">
+<p class="sub"><strong>What I asked for</strong></p>
+<ul><li>When a deck has a Collector's Edition, put a four-pointed star at the top right of the normal version's card that uses the Collector's Edition instead. Hovering it says &quot;Use Collector's Edition&quot;.</li></ul>
+<p class="sub"><strong>What changed</strong></p>
+<ul><li><strong>The pairing:</strong> 20 of the 206 precons are Collector's Editions (Star Trek, Marvel, Final Fantasy, Modern Horizons 3, Warhammer 40,000). <code>pairCollectors</code> in <code>shared/precons.mjs</code> gives each one to its normal deck: the same set and commanders, and the same name once &quot; Collector's Edition&quot; is taken out. All 20 found their normal deck. A Collector's Edition with no normal deck would stay in the list on its own.</li><li><strong>The tab</strong> now shows 186 cards, without the separate Collector's Edition cards.</li><li><strong>The star:</strong> the normal deck's card has a small round four-pointed star button at its top right. Its hover tip is &quot;Use Collector's Edition&quot;, and a click opens and saves the Collector's Edition list. A click anywhere else on the card still gives the normal deck.</li><li><strong>No data change:</strong> the committed file was not rebuilt. The pairing happens when the lobby reads it.</li></ul>
+<p class="sub"><strong>What I checked</strong></p>
+<ul><li><code>test-precons</code>: the pairing, a Collector's Edition with no normal deck, and one from another set.</li><li>On the real file: 206 decks become 186 cards, 20 with a star, none left on their own.</li><li><code>check-room-live</code> 55 of 55 against the real project, with 2 new checks:<ul><li>Searching &quot;federation fleet&quot; shows one card, with a star titled &quot;Use Collector's Edition&quot;.</li><li>The star saves &quot;Federation Fleet Collector's Edition&quot;.</li></ul></li><li><code>npm run test:quick</code> 99 suites.</li><li>Screenshot of the card with its star.</li><li>Not checked: the hover tip on screen (only its text, through the check), phones.</li></ul>
+<p class="sub"><strong>Claude's mistakes this step</strong></p>
+<ul><li>The first run of the lobby check still waited for 200 precon cards, which was no longer true once the Collector's Editions were folded in, so I lowered it. The same run had one more failure later on, about coming back to the table. It did not come back in the next two runs, so I treated it as flaky without finding the cause.</li><li>My first screenshot was scrolled past the top of the card, where the star is, and had to be taken again.</li><li>Before this I had started a Sidebar view check for the two outlines question, and you stopped it. I checked that it left no browser or check running and deleted its screenshots. The table it made was not deleted by the check; it closes by itself once idle.</li></ul>
   </div></div></div>
 </article>
 </div>

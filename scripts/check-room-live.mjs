@@ -120,8 +120,8 @@ try {
 
   // The Preconstructed tab (Kevin, 2026-12-01): every Commander precon, from /precons/commander.json
   await click(bob, 'tab-precons');
-  const preconCount = await waitFor(async () => { const n = await bob.eval(`document.querySelectorAll('#precon-tiles .deck-choice').length`); return n >= 200 ? n : null; }, 20000, 250).catch(() => 0);
-  record('the Preconstructed tab lists the Commander precons as deck cards', preconCount >= 200 && !(await shown(bob, 'deck-tiles')), String(preconCount));
+  const preconCount = await waitFor(async () => { const n = await bob.eval(`document.querySelectorAll('#precon-tiles .deck-choice').length`); return n >= 180 ? n : null; }, 20000, 250).catch(() => 0);
+  record('the Preconstructed tab lists the Commander precons as deck cards', preconCount >= 180 && !(await shown(bob, 'deck-tiles')), String(preconCount));
   await setValue(bob, 'deck-search', 'virtue valor');
   await bob.eval(`document.getElementById('deck-search').dispatchEvent(new Event('input'))`);
   record('...its search finds one by name', (await bob.eval(`[...document.querySelectorAll('#precon-tiles .deck-choice')].map((t) => t.querySelector('.saved-name').textContent).join()`)) === 'Virtue and Valor');
@@ -131,6 +131,16 @@ try {
   record('clicking it opens the deck in the importer, which saves it as one of his decks', Boolean(preconSaved) && (await shown(bob, 'import-overlay')));
   await click(bob, 'import-close');
   record("Done brings it: My decks shows it chosen, and Alice's page shows its commander", Boolean(await waitFor(async () => (await players(alice)).some((t) => t.includes('Bob') && t.includes('Ellivere')) || null, 20000, 250)) && !(await shown(bob, 'precon-tiles')) && /Virtue and Valor/.test(await bob.eval(`document.querySelector('#deck-tiles .deck-choice.chosen')?.textContent ?? ''`)));
+  await click(bob, 'tab-precons');
+  await setValue(bob, 'deck-search', 'federation fleet');
+  await bob.eval(`document.getElementById('deck-search').dispatchEvent(new Event('input'))`);
+  const fleet = await waitFor(async () => { const r = await bob.eval(`({ cards: document.querySelectorAll('#precon-tiles .deck-choice').length, stars: [...document.querySelectorAll('#precon-tiles .precon-collector')].map((s) => s.title) })`); return r.cards ? r : null; }, 20000, 250).catch(() => null);
+  record("a deck with a Collector's Edition is one card, with a star saying Use Collector's Edition", JSON.stringify(fleet) === JSON.stringify({ cards: 1, stars: ["Use Collector's Edition"] }), JSON.stringify(fleet));
+  if (process.argv.includes('--screenshot')) { await bob.eval("document.querySelector('#precon-tiles').scrollIntoView({ block: 'start' })"); await sleep(1500); await bob.screenshot('scratch-room-collector.png'); }
+  await bob.eval(`document.querySelector('#precon-tiles .precon-collector').click()`);
+  const ceSaved = await waitFor(async () => ((await text(bob, 'save-state')) === 'Saved' && /Federation Fleet Collector's Edition/.test(await bob.eval(`localStorage.getItem('overloaded.decks')`)) ? true : null), 20000, 250).catch(() => false);
+  record("...and the star saves the Collector's Edition list", Boolean(ceSaved));
+  await click(bob, 'import-close');
 
   record('pressing the button again closes the importer panel', !(await shown(bob, 'deck-importer')));
 

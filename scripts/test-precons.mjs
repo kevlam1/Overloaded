@@ -1,5 +1,5 @@
 // Tests for shared/precons.mjs: the reader of /precons/commander.json, the search, and a precon as a deck card. No browser, no network.
-import { readPrecons, searchPrecons, preconEntry } from '../shared/precons.mjs';
+import { readPrecons, searchPrecons, preconEntry, pairCollectors } from '../shared/precons.mjs';
 import { mainDeckCount } from '../shared/deck-preview.mjs';
 
 let checks = 0;
@@ -14,3 +14,14 @@ same('search by name, commander (accents do not matter), set and year', ['valor'
 const entry = preconEntry(decks[0]);
 same('as a deck card: a Commander deck of 100 with its commander and printing', [entry.format, mainDeckCount(entry.deck), entry.deck.cards[0].p, entry.deck.cards[0].section], ['commander', 100, P, 'commander']);
 console.log(`All ${checks} precon checks passed.`);
+
+// Collector's Editions ride on their normal deck
+{
+  const base = { ...good, id: 'Limit_FIC', name: 'Limit Break (FINAL FANTASY VII)', set: 'FIC' };
+  const ce = { ...base, id: 'LimitCE_FIC', name: "Limit Break Collector's Edition (FINAL FANTASY VII)" };
+  const lone = { ...base, id: 'Lone_FIC', name: "Lone Collector's Edition" };
+  const other = { ...ce, id: 'OtherSet', set: 'XYZ' };
+  const list = pairCollectors(readPrecons({ decks: [base, ce, lone, other] }));
+  same("a Collector's Edition is carried by its normal deck (same set and commander), not listed alone; one with no normal deck stays", list.map((d) => [d.id, d.collector?.id ?? null]), [['Limit_FIC', 'LimitCE_FIC'], ['Lone_FIC', null], ['OtherSet', null]]);
+  console.log("All Collector's Edition checks passed.");
+}

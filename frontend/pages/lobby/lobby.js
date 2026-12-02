@@ -12,7 +12,7 @@ import { presenceStatus, presenceText, ownConnectionText, hostIsGone } from '../
 import { startKeepAlive } from '../../src/keep-alive.js';
 import { drawDeckTiles } from '../../src/deck-tiles.js';
 import { makeDeckFace } from '../../src/deck-face.js';
-import { PRECONS_URL, readPrecons, searchPrecons, preconEntry } from '../../../shared/precons.mjs';
+import { PRECONS_URL, readPrecons, searchPrecons, preconEntry, pairCollectors } from '../../../shared/precons.mjs';
 import { imageUrl } from '../../../shared/card-image.mjs';
 import { loadCardList } from '../../src/card-list.js';
 import { mountSiteHeader } from '../../src/site-header.js';
@@ -644,7 +644,7 @@ async function deleteDeck(id, button) {
 // ---- preconstructed decks (shared/precons.mjs, /precons/commander.json from MTGJSON, about 170 KB compressed): fetched the first time the tab is opened ----
 function loadPrecons() {
   preconsLoading ??= fetch(PRECONS_URL).then((response) => { if (!response.ok) throw new Error(String(response.status)); return response.json(); })
-    .then((raw) => { precons = readPrecons(raw) ?? []; })
+    .then((raw) => { precons = pairCollectors(readPrecons(raw) ?? []); })
     .catch(() => { precons = []; preconsLoading = null; }) // (a later click tries again)
     .finally(() => { if (deckTab === 'precons') drawTiles(); });
   return preconsLoading;
@@ -664,9 +664,32 @@ function drawPrecons() {
     tag.textContent = `${deck.set} · ${deck.date.slice(0, 4)}`;
     face.querySelector('.face-bottom')?.append(tag);
     face.addEventListener('click', () => usePrecon(deck));
-    return face;
+    if (!deck.collector) return face;
+    // its Collector's Edition: a four-pointed star at the top right uses that list instead (Kevin, 2026-12-01)
+    const wrap = document.createElement('div');
+    wrap.className = 'precon-wrap';
+    const star = document.createElement('button');
+    star.type = 'button';
+    star.className = 'precon-collector';
+    star.title = "Use Collector's Edition";
+    star.setAttribute('aria-label', `Use Collector's Edition: ${deck.name}`);
+    star.append(starIcon());
+    star.addEventListener('click', (event) => { event.stopPropagation(); usePrecon(deck.collector); });
+    wrap.append(face, star);
+    return wrap;
   }));
   $('precon-note').textContent = shown.length ? `${shown.length} of ${precons.length} Commander precons. Lists from MTGJSON.` : 'No precon matches.';
+}
+// A four-pointed star (inline SVG with its size and fill set directly)
+function starIcon() {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  for (const [name, value] of [['viewBox', '0 0 16 16'], ['width', '16'], ['height', '16'], ['fill', 'currentColor'], ['aria-hidden', 'true'], ['focusable', 'false']]) svg.setAttribute(name, value);
+  const path = document.createElementNS(ns, 'path');
+  path.setAttribute('d', 'M8 0 9.7 6.3 16 8 9.7 9.7 8 16 6.3 9.7 0 8 6.3 6.3Z');
+  path.setAttribute('fill', 'currentColor');
+  svg.append(path);
+  return svg;
 }
 // A precon you already saved is simply chosen; otherwise it opens in the importer, which saves it as one of your decks, and Done brings it.
 async function usePrecon(deck) {

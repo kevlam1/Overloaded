@@ -213,3 +213,7 @@ body[data-screen="room"] #players .seat[data-seat="4"] { grid-area: s4; }
 .deck-head .deck-tabs button[aria-selected="true"] { background: var(--accent); color: var(--accent-text); }
 .deck-face .face-set { flex: none; white-space: nowrap; opacity: 0.85; font-size: var(--text-xs); }
 #precon-note { margin-top: 0.6rem; }
+/* A precon's Collector's Edition: a star at the top right of the normal deck's card */
+.precon-wrap { position: relative; display: grid; }
+.precon-collector { position: absolute; top: 0.5rem; right: 0.5rem; z-index: 2; display: inline-grid; place-items: center; width: 2rem; height: 2rem; min-height: 0; padding: 0; border: 1px solid color-mix(in srgb, var(--gold) 60%, transparent); border-radius: 999px; background: color-mix(in srgb, black 55%, transparent); color: var(--gold); box-shadow: none; cursor: pointer; }
+.precon-collector:hover, .precon-collector:focus-visible { background: var(--gold); color: var(--gold-ink); }

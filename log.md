@@ -7028,6 +7028,32 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - I put the tab's state variables below the function that uses them. That could have broken the lobby if the function ran early. I moved them up before testing.
 - Backticks in a shell edit stopped one edit, which then had to be done with the Edit tool.
 
+## 336. A star for a precon's Collector's Edition (2026-12-01)
+
+**What I asked for**
+- When a deck has a Collector's Edition, put a four-pointed star at the top right of the normal version's card that uses the Collector's Edition instead. Hovering it says "Use Collector's Edition".
+
+**What changed**
+- **The pairing:** 20 of the 206 precons are Collector's Editions (Star Trek, Marvel, Final Fantasy, Modern Horizons 3, Warhammer 40,000). `pairCollectors` in `shared/precons.mjs` gives each one to its normal deck: the same set and commanders, and the same name once " Collector's Edition" is taken out. All 20 found their normal deck. A Collector's Edition with no normal deck would stay in the list on its own.
+- **The tab** now shows 186 cards, without the separate Collector's Edition cards.
+- **The star:** the normal deck's card has a small round four-pointed star button at its top right. Its hover tip is "Use Collector's Edition", and a click opens and saves the Collector's Edition list. A click anywhere else on the card still gives the normal deck.
+- **No data change:** the committed file was not rebuilt. The pairing happens when the lobby reads it.
+
+**What I checked**
+- `test-precons`: the pairing, a Collector's Edition with no normal deck, and one from another set.
+- On the real file: 206 decks become 186 cards, 20 with a star, none left on their own.
+- `check-room-live` 55 of 55 against the real project, with 2 new checks:
+  - Searching "federation fleet" shows one card, with a star titled "Use Collector's Edition".
+  - The star saves "Federation Fleet Collector's Edition".
+- `npm run test:quick` 99 suites.
+- Screenshot of the card with its star.
+- Not checked: the hover tip on screen (only its text, through the check), phones.
+
+**Claude's mistakes this step**
+- The first run of the lobby check still waited for 200 precon cards, which was no longer true once the Collector's Editions were folded in, so I lowered it. The same run had one more failure later on, about coming back to the table. It did not come back in the next two runs, so I treated it as flaky without finding the cause.
+- My first screenshot was scrolled past the top of the card, where the star is, and had to be taken again.
+- Before this I had started a Sidebar view check for the two outlines question, and you stopped it. I checked that it left no browser or check running and deleted its screenshots. The table it made was not deleted by the check; it closes by itself once idle.
+
 ## Where AI misread me, or I had to correct course
 - (2026-11-24, entry 277) Claude told me the tool docks remembered their layout (entries 273 and 276) when the code stored "[object Object]"; the audit for the spec found it.
 - (2026-11-23, entry 273) I said "commit and push after every big change" and meant every big prompt; Claude pushed after each of three changes.

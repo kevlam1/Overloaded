@@ -23,6 +23,25 @@ export function readPrecons(raw) {
   return decks;
 }
 
+// Collector's Editions (Kevin, 2026-12-01): a deck named like another of the same set with " Collector's Edition" in it, and the same
+// commanders, is that deck's Collector's Edition. It is not listed on its own: the normal deck carries it as `collector`, and the
+// lobby shows a star on the normal deck's card to use it. A Collector's Edition with no normal deck stays in the list.
+const COLLECTOR = " Collector's Edition";
+const commanderKey = (deck) => deck.commanders.map((card) => card.n).join('|');
+export function pairCollectors(decks) {
+  const used = new Set();
+  const paired = new Map();
+  for (const deck of decks) {
+    if (!deck.name.includes(COLLECTOR)) continue;
+    const base = deck.name.replace(COLLECTOR, '');
+    const normal = decks.find((other) => other !== deck && other.set === deck.set && other.name === base && commanderKey(other) === commanderKey(deck));
+    if (!normal || paired.has(normal.id)) continue;
+    paired.set(normal.id, deck);
+    used.add(deck.id);
+  }
+  return decks.filter((deck) => !used.has(deck.id)).map((deck) => (paired.has(deck.id) ? { ...deck, collector: paired.get(deck.id) } : deck));
+}
+
 // A precon as the lobby's deck card draws a saved deck (frontend/src/deck-face.js): its commanders with their printings, and the rest of its size as one stand-in line.
 export function preconEntry(deck) {
   const commanders = deck.commanders.map((card) => ({ i: card.p, n: card.n, p: card.p, qty: 1, section: 'commander' }));
