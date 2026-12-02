@@ -27,7 +27,7 @@ let server = null;
 try {
   server = await createServer({ configFile: 'vite.config.js', logLevel: 'error', server: { port: PORT, strictPort: true, host: '127.0.0.1' } });
   await server.listen();
-  const browser = await openBrowser('opening-ui', { width: 1366, height: 800, opening: true });
+  const browser = await openBrowser('opening-ui', { width: 1366, height: 800, opening: true, help: true });
   const ev = (expression) => browser.eval(expression);
   await browser.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
   await browser.fakeImages('https://cards.scryfall.io/*', () => ({ type: 'image/svg+xml', text: '<svg xmlns="http://www.w3.org/2000/svg" width="146" height="204"><rect width="146" height="204" fill="#456"/></svg>' }));
@@ -46,6 +46,7 @@ try {
 
   await start('london');
   check('a new game shows the opening hand: 7 cards large, with View battlefield, Mulligan and Keep hand', (await shown()) && (await fan()) === 7 && (await title()) === 'Your opening hand' && (await ev("[...document.querySelectorAll('.opening-actions button')].map((b) => b.textContent.replace(/\\s+/g, ' ').trim()).join()")) === 'View battlefield,Mulligan M,Keep hand Enter');
+  check('the hand underneath stays hidden and no help shows while deciding', (await ev("getComputedStyle(document.getElementById('hand-section')).visibility")) === 'hidden' && !(await ev("Boolean(document.querySelector('.view-help-overlay'))")));
   await ev("document.querySelector('.opening-view').click()");
   check('View battlefield hides it and leaves a button to come back', !(await shown()) && (await ev("!document.querySelector('.opening-back').hidden")));
   await ev("document.querySelector('.opening-back').click()");
@@ -59,6 +60,8 @@ try {
   await press('Enter', 'Enter', 13);
   const after = await ev("({ hand: document.querySelectorAll('#hand > .card').length, status: document.getElementById('status').textContent })");
   check('Enter keeps the hand: the screen closes and 6 cards are left', !(await shown()) && after.hand === 6 && after.status === 'Kept your hand. 1 card went to the bottom.', JSON.stringify(after));
+  check('...then the hand shows and the help for the view opens', (await ev("getComputedStyle(document.getElementById('hand-section')).visibility")) === 'visible' && (await ev("Boolean(document.querySelector('.view-help-overlay'))")));
+  await ev("document.querySelector('.view-help-overlay')?.remove()");
   check('...and the picked card left the hand for the library', !(await ev(`Boolean(document.querySelector('#hand > .card[data-uid="${pickedUid}"]'))`)) && Number(await ev("document.getElementById('pile-library').dataset.count")) === libraryBefore + 1, pickedUid);
 
   await start('drawthree');

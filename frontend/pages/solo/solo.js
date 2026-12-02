@@ -29,6 +29,7 @@ import { handMenuItems, handAction, moveAllGroupId } from '../../../shared/hand-
 import { takeMulligan, readMulligan, MULLIGAN_KEY, MULLIGANS, keepHand } from '../../../shared/mulligans.mjs';
 import { mainDeckCount } from '../../../shared/deck-preview.mjs';
 import { mountOpeningHand } from '../../src/opening-hand.js';
+import { mountCamera } from '../../src/match-intro.js';
 import { handGroupItems, groupAction, needsOrder } from '../../../shared/group-menu.mjs';
 import { openOrderWindow } from '../../src/order-window.js';
 import { openCardDetails } from '../../src/card-details.js';
@@ -151,7 +152,14 @@ const opening = mountOpeningHand({
     render();
     return true;
   },
+  source: () => $('pile-library')?.getBoundingClientRect() ?? null,
+  handTarget: () => $('hand-section')?.getBoundingClientRect() ?? null,
+  onClosed: () => { render(); showHelpOnce('solo'); }, // (the help waits until the hand is kept, 2026-12-01)
 });
+// The first game of the page glides in from above (src/match-intro.js); the whole window is your part of the table, so there is no pan.
+const camera = mountCamera(document.querySelector('main.table')); // (not #game: on the solo table it has no box of its own)
+let glided = false;
+let dealCount = 0; // (a deal waiting for the glide is dropped when another game is dealt)
 
 // The hand is shown one card at a time with the draw sound for each (shared/deal-sequence.mjs). Only what is SHOWN is staged: the game was dealt all at once, so
 // what is saved and what other players see never waits for the animation. A refresh in the middle just shows the whole hand.
@@ -448,13 +456,20 @@ function deal({ pause = 0 } = {}) {
   $('game').hidden = false;
   document.body.classList.add('playing', 'solo'); // the one-screen layout (src/style.css)
   shell(true);
-  showHelpOnce('solo'); // (the first time in this browser: the main keys and controls, 2026-11-26 feedback)
   requestAnimationFrame(() => { if (fitBoard()) requestAnimationFrame(() => { if (fitBoard() && game) render(); }); }); // (the board's place and grid, once the table shows)
   $('blocked').hidden = true;
-  dealer.start(game.zones.hand.length, { pause }); // draws the table, and deals the hand one card at a time
+  opening.hold(); // (the hand stays hidden until it is kept: the opening screen draws it out of the library)
+  render();
   historyBar.clear();
   record(`New game: ${plural(game.zones.hand.length, 'card', 'cards')} dealt.`);
-  opening.open({ name: 'Your opening hand', kind: readMulligan(store.get(MULLIGAN_KEY)), game });
+  const dealt = ++dealCount;
+  const glide = glided ? Promise.resolve() : camera.glideIn();
+  glided = true;
+  glide.then(() => new Promise((done) => setTimeout(done, pause))).then(() => {
+    if (dealt !== dealCount || !game) return; // (another game was dealt meanwhile)
+    // the first time in this browser the help shows once the hand is kept (2026-11-26 feedback); without the opening screen (the browser checks) at once
+    if (!opening.open({ name: 'Your opening hand', kind: readMulligan(store.get(MULLIGAN_KEY)), game })) { render(); showHelpOnce('solo'); }
+  });
   say(`Dealt ${plural(game.zones.hand.length, 'card', 'cards')}. ${game.zones.command.length ? `Your commander is in the command zone. Life is ${game.life}.` : `Life is ${game.life}.`}`);
 }
 
@@ -513,6 +528,16 @@ async function doMulligan() {
   if (mulliganing) return;
   handView.clearLift();
   const kind = readMulligan(store.get(MULLIGAN_KEY)); // the choice in Settings > General (shared/mulligans.mjs)
+  if (opening.isOpen()) { // the opening screen moves its own cards (back into the library, then the new hand out of it)
+    let result;
+    try { result = takeMulligan(game, kind); } catch (error) { say(error.message, true); return; }
+    game = result.game; undoState = emptyUndo();
+    play(kind === 'drawthree' ? 'draw' : 'shuffle');
+    record(kind === 'drawthree' ? 'Houston: drew 3.' : `Mulligan ${game.mulligans}.`);
+    render();
+    say(result.message);
+    return;
+  }
   if (kind === 'drawthree') { // Houston: the hand is kept and 3 cards are drawn; the player then picks 3 for the bottom (the opening screen, keepHand)
     let result;
     try { result = takeMulligan(game, kind); } catch (error) { say(error.message, true); return; }

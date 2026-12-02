@@ -13,8 +13,8 @@
 <header class="top">
   <div class="wrap">
     <p class="crumb"><a href="/">Overloaded</a> / build log</p>
-    <h1>Build log <span class="version">Version 0.337</span></h1>
-    <p class="lede">337 entries, Oct 25 to Dec 1, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
+    <h1>Build log <span class="version">Version 0.338</span></h1>
+    <p class="lede">338 entries, Oct 25 to Dec 1, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
   </div>
 </header>
 
@@ -26,7 +26,7 @@
 <a class="week-link" href="#week-1" data-target="week-1"><span class="wl-name">Week 1</span><span class="wl-range">Nov 9 to Nov 15</span><span class="wl-count">103</span></a>
 <a class="week-link" href="#week-2" data-target="week-2"><span class="wl-name">Week 2</span><span class="wl-range">Nov 16 to Nov 22</span><span class="wl-count">56</span></a>
 <a class="week-link" href="#week-3" data-target="week-3"><span class="wl-name">Week 3</span><span class="wl-range">Nov 23 to Nov 29</span><span class="wl-count">60</span></a>
-<a class="week-link" href="#week-4" data-target="week-4"><span class="wl-name">Week 4</span><span class="wl-range">Nov 30 to Dec 6</span><span class="wl-count">8</span></a>
+<a class="week-link" href="#week-4" data-target="week-4"><span class="wl-name">Week 4</span><span class="wl-range">Nov 30 to Dec 6</span><span class="wl-count">9</span></a>
 <a class="week-link" href="#reflection" data-target="reflection"><span class="wl-name">Reflection</span><span class="wl-range">misreads and decisions</span></a>
 <a class="week-link" href="#feedback" data-target="feedback"><span class="wl-name">Feedback</span><span class="wl-range">75 things friends asked for</span></a>
 <a class="week-link" href="#todo" data-target="todo"><span class="wl-name">To-do list</span><span class="wl-range">35 open, 78 done</span></a>
@@ -5592,10 +5592,10 @@
 </div>
 </section>
 <section class="week collapsed" id="week-4" aria-labelledby="week-4-title">
-<h2 class="week-head" id="week-4-title"><button type="button" aria-expanded="false" aria-controls="week-4-days"><span class="wname">Week 4</span><span class="range">Nov 30 to Dec 6</span><span class="week-count">8 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
+<h2 class="week-head" id="week-4-title"><button type="button" aria-expanded="false" aria-controls="week-4-days"><span class="wname">Week 4</span><span class="range">Nov 30 to Dec 6</span><span class="week-count">9 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
 <div class="days" id="week-4-days">
 <div class="day">
-<h3 class="day-title">Tuesday 1 December <span class="day-count">8</span></h3>
+<h3 class="day-title">Tuesday 1 December <span class="day-count">9</span></h3>
 <div class="entries">
 <article class="entry" id="entry-330" data-n="330">
   <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-330-body">
@@ -5729,6 +5729,23 @@
 <ul><li><code>check-room-live</code> 56 of 56 against the real project, with the precon steps rewritten:<ul><li>Opening a precon shows both buttons and saves nothing.</li><li>Use Deck brings it so that Alice sees Ellivere. My decks stays without it, and the tab marks it.</li><li>The star opens the Collector's Edition; Add to Decks saves it and turns the button into Done, which brings it chosen in My decks.</li></ul></li><li><code>check-deck-ui</code> 292, <code>npm run test:quick</code> 99 suites.</li><li>Screenshot of the window with both buttons.</li><li>Not checked: a whole match played with a precon that was not saved (the table page's reading of it is written, not driven by a check), phones.</li></ul>
 <p class="sub"><strong>Claude's mistakes this step</strong></p>
 <ul><li>I first left the old button-label code in place behind an <code>if (false)</code> instead of deleting it; it is now deleted.</li></ul>
+  </div></div></div>
+</article>
+<article class="entry" id="entry-338" data-n="338">
+  <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-338-body">
+    <span class="num">338</span>
+    <span class="head-text"><span class="title">One thing at a time when a match starts</span><span class="sum">Way too many things happened at once when a match started.</span></span>
+    <span class="caret" aria-hidden="true"></span>
+  </button></h4>
+  <div class="body" id="entry-338-body"><div class="body-in"><div class="body-pad">
+<p class="sub"><strong>What I asked for</strong></p>
+<ul><li>Way too many things happened at once when a match started. I wanted it in order:<p>1. The screen glides in from above to the table, fast at first and then slowing.</p><p>2. It pans to my part of the table.</p><p>3. The cards are drawn from my deck, wherever I sit, and move like the hand does, fluid and on an arc.</p></li><li>The card pictures in the mulligan view looked scuffed.</li><li>My hand should not show underneath while I am still deciding whether to keep it.</li><li>The help window should show only after I keep my hand.</li></ul>
+<p class="sub"><strong>What changed</strong></p>
+<ul><li><strong>The camera</strong> (<code>frontend/src/match-intro.js</code>):<ul><li>The whole table (<code>main.table</code>) glides down from above with a fade: quick at first, then a long slow settle (1.3 s).</li><li>On the live table, who goes first is shown next, then the view pans and zooms a little toward my area (0.9 s). The zoom is 1.2 to 1.35 and never goes past the table's edges.</li><li>After I keep, the view goes back to the whole table, and nothing is left on the page.</li><li>The solo table glides in on its first game only. It has no pan, since the whole window is my part.</li><li>A refresh before keeping skips the glide and goes straight to the pan.</li></ul></li><li><strong>The opening hand</strong> (<code>frontend/src/opening-hand.js</code>, rewritten):<ul><li>The cards come out of my library one at a time, face down, and turn face up on the way.</li><li>They settle on the hand's own arc (<code>shared/hand-layout.mjs</code>), spread so each card shows whole.</li><li>Every card eases toward its place each frame, like the hand (<code>hand-view.js</code>). Hovering lifts a card a little; a picked card lifts more.</li><li>They are made smaller when the whole hand would not fit in the window.</li><li>A mulligan sends the cards back into the library and draws the new hand out of it. Houston only draws its 3 new cards.</li><li>On Keep:</li><li>the title says &quot;Hand kept&quot;;</li><li>the picked cards go to the library;</li><li>the view goes back;</li><li>the rest go down into the hand.</li></ul></li><li><strong>Clean pictures:</strong> a card is now just its large picture with rounded corners and a shadow. The dark box and border around the picture are gone.</li><li><strong>My hand</strong> stays hidden from the start of the glide until I keep (<code>body.opening-on</code>).</li><li><strong>Help:</strong> the help window for the view opens only once the hand is kept, on both tables.</li><li><strong>The first-player reveal</strong> tells the page when it has closed, so the pan waits for it.</li><li><strong>The mulligan</strong> while the opening screen is up is now just the mulligan. The screen moves its own cards, so the old fly-to-library and dealing animations are skipped there.</li><li>Under reduced motion there is no glide or pan, and the cards are placed at once.</li></ul>
+<p class="sub"><strong>What I checked</strong></p>
+<ul><li><code>check-opening-ui</code> 12 of 12, with 2 new checks: the hand stays hidden and no help shows while deciding, and the hand and the help come after Keep.</li><li><code>check-view-help-ui</code> 5, and <code>check-seats-live</code> 58 of 58 against the real project. Its waits were made longer for the card motion.</li><li>Screenshots on the solo table with real motion and real pictures:<ul><li>the cards being drawn;</li><li>the settled arc;</li><li>a picked card marked &quot;Bottom 1&quot;;</li><li>the cards leaving on Keep;</li><li>the hand and the help afterwards.</li></ul></li><li>The glide recorded frame by frame: it moved about 175 px in its first 100 ms and under 6 px per frame after about 0.9 s.</li><li>The pan tried on the solo page by hand: it zoomed toward the piles, stayed inside the table, and left no transform or animation behind when released.</li><li>Not checked:<ul><li>the whole sequence with real motion in a live match (the live checks run with reduced motion);</li><li>how it feels to a person;</li><li>phones.</li></ul></li></ul>
+<p class="sub"><strong>Claude's mistakes this step</strong></p>
+<ul><li>I first moved <code>#game</code>, which on the solo table has no box of its own (<code>display: contents</code>). The glide only faded and nothing moved. I found it by recording each frame, and the stage is now <code>main.table</code>.</li><li>The first cards were too large for a hand of 7, and the outer ones went off the window.</li><li>With two seats my area is as wide as the window, so my first zoom rule came out at 1 and there was no pan at all. It now zooms at least 1.2.</li><li>During Keep the title went back to &quot;Select 0 / 1&quot;.</li></ul>
   </div></div></div>
 </article>
 </div>

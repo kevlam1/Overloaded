@@ -27,7 +27,9 @@ export function showFirstReveal({ players, opener, mine = false }) {
   overlay.append(box);
   document.body.append(overlay);
   const timers = [];
-  const close = () => { for (const timer of timers) clearTimeout(timer); overlay.remove(); document.removeEventListener('keydown', onKey, true); };
+  let closedNow;
+  const closed = new Promise((done) => { closedNow = done; }); // (settled when the window goes: the start of a match waits for it)
+  const close = () => { for (const timer of timers) clearTimeout(timer); overlay.remove(); document.removeEventListener('keydown', onKey, true); closedNow(); };
   const onKey = (event) => { if (event.key === 'Escape' || event.key === 'Enter') { event.preventDefault(); close(); } };
   document.addEventListener('keydown', onKey, true);
   overlay.addEventListener('click', close);
@@ -43,7 +45,7 @@ export function showFirstReveal({ players, opener, mine = false }) {
     result.textContent = mine ? 'You go first!' : `${winner.name || `Seat ${winner.seat}`} goes first.`;
     timers.push(setTimeout(close, 2600));
   };
-  if (still()) { finish(); return { close }; }
+  if (still()) { finish(); return { close, closed }; }
   // the names go by quickly, then slow down: each step waits a little longer than the one before
   let at = 0;
   let delay = 60;
@@ -55,5 +57,5 @@ export function showFirstReveal({ players, opener, mine = false }) {
     delay = Math.min(360, delay * (index > total - 8 ? 1.35 : 1.06));
   });
   timers.push(setTimeout(finish, at));
-  return { close };
+  return { close, closed };
 }

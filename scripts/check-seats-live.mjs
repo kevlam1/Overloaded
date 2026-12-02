@@ -101,12 +101,13 @@ try {
     if (seats === 2) { // Bob's opening-hand screen (only his browser shows it in this run)
       const screen = await waitFor(async () => (await bob.eval(`!document.querySelector('.opening').hidden && document.querySelector('.opening-title').textContent + ' | ' + document.querySelector('.opening-sub').textContent`)) || null, 15000, 200).catch(() => '');
       record("Bob's match opens on his opening hand, titled with his name and the table's mulligan", screen === 'Bob | Houston mulligan', String(screen));
-      if (process.argv.includes('--screenshot')) { await sleep(1500); await bob.screenshot('scratch-opening-bob.png'); }
+      await sleep(1800); // (the cards come out of the library one at a time; the buttons wait for them)
+      if (process.argv.includes('--screenshot')) await bob.screenshot('scratch-opening-bob.png');
       await bob.eval(`document.querySelector('.opening-mulligan').click()`); await sleep(1500);
       const after = await bob.eval(`({ fan: document.querySelectorAll('.opening-card').length, off: document.querySelector('.opening-mulligan').disabled, status: document.getElementById('status').textContent, title: document.querySelector('.opening-title').textContent })`);
       record('...Houston on the table page shows 10 cards, asks for 3 and turns Mulligan off', after.fan === 10 && after.off && after.status === 'Houston: drew 3. Put 3 cards on the bottom.' && after.title === 'Select 0 / 3 cards to put on the bottom', JSON.stringify(after));
       await bob.eval("[...document.querySelectorAll('.opening-card')].slice(0, 3).forEach((c) => c.click())"); await sleep(300);
-      await bob.eval(`document.querySelector('.opening-keep').click()`); await sleep(500);
+      await bob.eval(`document.querySelector('.opening-keep').click()`); await sleep(2200); // (the picked cards go to the library, the view goes back, the rest go to the hand)
       record('...he picks 3 and Keep hand closes it with 7 cards in his hand', (await bob.eval(`document.querySelector('.opening').hidden && document.querySelectorAll('#hand .card').length === 7`)));
     }
     // Bob plays a land so his battlefield has a card to see turned

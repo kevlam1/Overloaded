@@ -7081,6 +7081,64 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 **Claude's mistakes this step**
 - I first left the old button-label code in place behind an `if (false)` instead of deleting it; it is now deleted.
 
+## 338. One thing at a time when a match starts (2026-12-01)
+
+**What I asked for**
+- Way too many things happened at once when a match started. I wanted it in order:
+  1. The screen glides in from above to the table, fast at first and then slowing.
+  2. It pans to my part of the table.
+  3. The cards are drawn from my deck, wherever I sit, and move like the hand does, fluid and on an arc.
+- The card pictures in the mulligan view looked scuffed.
+- My hand should not show underneath while I am still deciding whether to keep it.
+- The help window should show only after I keep my hand.
+
+**What changed**
+- **The camera** (`frontend/src/match-intro.js`):
+  - The whole table (`main.table`) glides down from above with a fade: quick at first, then a long slow settle (1.3 s).
+  - On the live table, who goes first is shown next, then the view pans and zooms a little toward my area (0.9 s). The zoom is 1.2 to 1.35 and never goes past the table's edges.
+  - After I keep, the view goes back to the whole table, and nothing is left on the page.
+  - The solo table glides in on its first game only. It has no pan, since the whole window is my part.
+  - A refresh before keeping skips the glide and goes straight to the pan.
+- **The opening hand** (`frontend/src/opening-hand.js`, rewritten):
+  - The cards come out of my library one at a time, face down, and turn face up on the way.
+  - They settle on the hand's own arc (`shared/hand-layout.mjs`), spread so each card shows whole.
+  - Every card eases toward its place each frame, like the hand (`hand-view.js`). Hovering lifts a card a little; a picked card lifts more.
+  - They are made smaller when the whole hand would not fit in the window.
+  - A mulligan sends the cards back into the library and draws the new hand out of it. Houston only draws its 3 new cards.
+  - On Keep:
+    - the title says "Hand kept";
+    - the picked cards go to the library;
+    - the view goes back;
+    - the rest go down into the hand.
+- **Clean pictures:** a card is now just its large picture with rounded corners and a shadow. The dark box and border around the picture are gone.
+- **My hand** stays hidden from the start of the glide until I keep (`body.opening-on`).
+- **Help:** the help window for the view opens only once the hand is kept, on both tables.
+- **The first-player reveal** tells the page when it has closed, so the pan waits for it.
+- **The mulligan** while the opening screen is up is now just the mulligan. The screen moves its own cards, so the old fly-to-library and dealing animations are skipped there.
+- Under reduced motion there is no glide or pan, and the cards are placed at once.
+
+**What I checked**
+- `check-opening-ui` 12 of 12, with 2 new checks: the hand stays hidden and no help shows while deciding, and the hand and the help come after Keep.
+- `check-view-help-ui` 5, and `check-seats-live` 58 of 58 against the real project. Its waits were made longer for the card motion.
+- Screenshots on the solo table with real motion and real pictures:
+  - the cards being drawn;
+  - the settled arc;
+  - a picked card marked "Bottom 1";
+  - the cards leaving on Keep;
+  - the hand and the help afterwards.
+- The glide recorded frame by frame: it moved about 175 px in its first 100 ms and under 6 px per frame after about 0.9 s.
+- The pan tried on the solo page by hand: it zoomed toward the piles, stayed inside the table, and left no transform or animation behind when released.
+- Not checked:
+  - the whole sequence with real motion in a live match (the live checks run with reduced motion);
+  - how it feels to a person;
+  - phones.
+
+**Claude's mistakes this step**
+- I first moved `#game`, which on the solo table has no box of its own (`display: contents`). The glide only faded and nothing moved. I found it by recording each frame, and the stage is now `main.table`.
+- The first cards were too large for a hand of 7, and the outer ones went off the window.
+- With two seats my area is as wide as the window, so my first zoom rule came out at 1 and there was no pan at all. It now zooms at least 1.2.
+- During Keep the title went back to "Select 0 / 1".
+
 ## Where AI misread me, or I had to correct course
 - (2026-11-24, entry 277) Claude told me the tool docks remembered their layout (entries 273 and 276) when the code stored "[object Object]"; the audit for the spec found it.
 - (2026-11-23, entry 273) I said "commit and push after every big change" and meant every big prompt; Claude pushed after each of three changes.

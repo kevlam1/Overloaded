@@ -1,14 +1,29 @@
 // The opening-hand screen (Kevin, 2026-12-01): at the start of a game your hand is shown large over the dimmed table, with
 // View battlefield, Mulligan (M) and Keep hand (Enter). After a mulligan that owes cards, you click the cards that go to the bottom
 // and Keep hand stays off until exactly that many are picked. The rules are in shared/mulligans.mjs; the page does the mulligan and the keep.
-import { imageUrl } from '../../shared/card-image.mjs';
+// The cards (redone the same day): they come out of your library one at a time, turn face up, and settle on the hand's own arc
+// (shared/hand-layout.mjs). Every card has a place and a position, and the position closes on the place by the same share each frame,
+// as the hand does (src/hand-view.js). A mulligan sends them back into the library first; on Keep the picked ones go to the library and
+// the rest down into the hand. Under prefers-reduced-motion everything is where it belongs at once.
+import { imageUrl, cardBackUrl } from '../../shared/card-image.mjs';
 import { bottomOwed, canMulligan, mulliganLabel } from '../../shared/mulligans.mjs';
+import { handLayout } from '../../shared/hand-layout.mjs';
 
+const EASE_RATE = 11; // per second (the hand uses 24: these travel much further, so they glide)
+const DRAW_GAP = 150; // ms between two cards leaving the library
+const FLIP_AFTER = 160; // ms after a card leaves the library before it turns face up
+const TRAVEL = 600; // ms a card takes to get where it goes (near enough; it keeps easing after)
+const MIN_STEP = 0.85; // of a card's width: how close the cards may come before they are made smaller
+const HOVER_LIFT = 0.06; // of a card's height
+const PICK_LIFT = 0.14;
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
-const reduced = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+const reduced = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+const wait = (ms) => new Promise((done) => setTimeout(done, reduced() ? 0 : ms));
 
-// onMulligan(): the page takes one mulligan (it may animate) and then calls update(game). onKeep(uids): the page keeps the hand with those cards on the bottom.
-export function mountOpeningHand({ onMulligan, onKeep }) {
+// onMulligan(): the page takes one mulligan and then calls update(game). onKeep(uids): the page keeps the hand with those cards on the bottom (false: refused).
+// source(): the rectangle of your library on screen (cards come out of it and go back into it). handTarget(): the rectangle of your hand.
+// beforeHand(): after Keep hand, before the cards go down into the hand (the page moves the view back). onClosed(): once they are there.
+export function mountOpeningHand({ onMulligan, onKeep, source = () => null, handTarget = () => null, beforeHand = async () => {}, onClosed = () => {} }) {
   const root = document.createElement('div');
   root.className = 'opening';
   root.hidden = true;
@@ -31,73 +46,187 @@ export function mountOpeningHand({ onMulligan, onKeep }) {
   back.textContent = 'Back to your hand';
   document.body.append(root, back);
   const $ = (selector) => root.querySelector(selector);
+  const fan = $('.opening-fan');
 
   let state = null; // { name, kind, game, picked: [uid], busy }
+  const cards = new Map(); // uid -> { node, card, x, y, a, s, tx, ty, ta, ts, out: true while still in the library, leaving, hover }
   const owed = () => (state ? bottomOwed(state.kind, state.game.mulligans) : 0);
 
-  function drawFan() {
-    const fan = $('.opening-fan');
-    const hand = state.game.zones.hand;
-    const n = hand.length;
-    const step = Math.min(4, 28 / Math.max(1, n)); // degrees between cards
-    // how much each card hides of the one before it: as little as 18%, as much as the room across the window needs (the fan stays inside the window)
-    const width = (fan.firstElementChild?.offsetWidth || Math.min(window.innerHeight * 0.44, 400) * 0.716);
-    const room = window.innerWidth * 0.86; // (the turned cards at the ends reach a little further out than their own width)
-    const overlap = n > 1 ? Math.min(0.8, Math.max(0.18, 1 - (room - width) / ((n - 1) * width))) : 0;
-    fan.style.setProperty('--overlap', overlap.toFixed(3));
-    const old = new Map([...fan.children].map((node) => [node.dataset.uid, node]));
-    const nodes = hand.map((card, i) => {
-      const node = old.get(card.uid) ?? makeCard(card);
-      const off = i - (n - 1) / 2;
-      node.style.setProperty('--turn', `${(off * step).toFixed(2)}deg`);
-      node.style.setProperty('--drop', `${(off * off * 2.2).toFixed(1)}px`);
-      node.style.zIndex = String(i + 1);
-      const at = state.picked.indexOf(card.uid);
-      node.classList.toggle('picked', at >= 0);
-      node.setAttribute('aria-pressed', String(at >= 0));
-      node.querySelector('.opening-mark').textContent = at < 0 ? '' : state.kind === 'drawthree' ? 'Bottom' : `Bottom ${at + 1}`; // (Houston's go in a random order: no number)
-      node.disabled = owed() === 0 || state.busy;
-      return node;
+  // ---- where everything goes ----
+  // The cards are as tall as the room for them, but smaller when the whole hand (overlapping at most a little) would not fit in 90% of the width.
+  function size() {
+    const box = fan.getBoundingClientRect();
+    const n = Math.max(1, state?.game.zones.hand.length ?? 7);
+    const usable = (box.width || window.innerWidth) * 0.9;
+    const cardH = Math.min(box.height || window.innerHeight * 0.44, usable / ((1 + MIN_STEP * (n - 1)) * 0.716));
+    return { box, usable, cardH, cardW: cardH * 0.716 };
+  }
+  // A card in or at the given rectangle (the library, the hand): centred on it, as tall as it (at most a card).
+  function at(rect, cardW, cardH, scale = null) {
+    if (!rect || !rect.width) return { x: window.innerWidth / 2 - cardW / 2, y: window.innerHeight + cardH, a: 0, s: 0.4 };
+    const s = scale ?? Math.max(0.12, Math.min(1, rect.height / cardH));
+    return { x: rect.left + rect.width / 2 - cardW / 2, y: rect.top + rect.height / 2 - cardH / 2, a: 0, s };
+  }
+  function layout() {
+    if (!state) return;
+    const { box, usable, cardH, cardW } = size();
+    const hand = state.game.zones.hand.filter((card) => cards.has(card.uid) && !cards.get(card.uid).leaving);
+    const placed = hand.filter((card) => !cards.get(card.uid).out);
+    // The hand's arc (its turns and drops), but spread so every card shows whole while there is room: you are reading them to decide
+    const n = placed.length;
+    const slots = handLayout({ count: n, width: box.width, cardWidth: cardW, cardHeight: cardH }).slots;
+    const step = n > 1 ? Math.min(cardW * 1.04, (usable - cardW) / (n - 1)) : 0;
+    const startX = (box.width - (cardW + step * (n - 1))) / 2;
+    placed.forEach((card, k) => {
+      const entry = cards.get(card.uid);
+      const lift = state.picked.includes(card.uid) ? PICK_LIFT : entry.hover ? HOVER_LIFT : 0;
+      Object.assign(entry, { tx: box.left + startX + k * step, ty: box.top + slots[k].y - lift * cardH, ta: slots[k].angle, ts: 1 });
+      entry.node.style.zIndex = String(k + 1);
     });
-    fan.replaceChildren(...nodes);
+    for (const entry of cards.values()) { entry.node.style.width = `${cardW}px`; entry.node.style.height = `${cardH}px`; }
+    if (reduced()) for (const entry of cards.values()) Object.assign(entry, { x: entry.tx, y: entry.ty, a: entry.ta, s: entry.ts });
+    for (const entry of cards.values()) paint(entry);
+    kick();
+  }
+  const paint = (entry) => { entry.node.style.transform = `translate(${entry.x}px, ${entry.y}px) rotate(${entry.a}deg) scale(${entry.s})`; };
+
+  // ---- the motion: each frame every card closes the same share of what is left ----
+  let frame = 0;
+  let last = 0;
+  function tick(now) {
+    const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
+    last = now;
+    const share = 1 - Math.exp(-EASE_RATE * dt);
+    let moving = false;
+    for (const entry of cards.values()) {
+      for (const [p, rest] of [['x', 0.3], ['y', 0.3], ['a', 0.05], ['s', 0.002]]) {
+        const target = entry[`t${p}`];
+        const gap = target - entry[p];
+        if (Math.abs(gap) <= rest) entry[p] = target;
+        else { entry[p] += gap * share; moving = true; }
+      }
+      paint(entry);
+    }
+    frame = moving ? requestAnimationFrame(tick) : 0;
+  }
+  function kick() {
+    if (frame || reduced() || typeof requestAnimationFrame !== 'function') return;
+    last = performance.now();
+    frame = requestAnimationFrame(tick);
   }
 
+  // ---- cards ----
   function makeCard(card) {
     const node = document.createElement('button');
     node.type = 'button';
     node.className = 'opening-card';
     node.dataset.uid = card.uid;
     node.setAttribute('aria-label', card.n);
+    const inner = document.createElement('span');
+    inner.className = 'opening-inner';
+    const front = document.createElement('span');
+    front.className = 'opening-front';
     const img = document.createElement('img');
     img.alt = '';
     img.draggable = false;
-    img.src = imageUrl(card.p ?? card.i, 'normal');
+    img.decoding = 'async';
+    img.src = imageUrl(card.p ?? card.i, 'large');
     img.addEventListener('error', () => { img.remove(); node.classList.add('no-picture'); }, { once: true });
     const name = document.createElement('span');
     name.className = 'opening-name';
     name.textContent = card.n;
     const mark = document.createElement('span');
     mark.className = 'opening-mark';
-    node.append(img, name, mark);
+    front.append(img, name, mark);
+    const backFace = document.createElement('span');
+    backFace.className = 'opening-cardback';
+    const backImg = document.createElement('img');
+    backImg.alt = '';
+    backImg.draggable = false;
+    backImg.src = cardBackUrl('normal');
+    backFace.append(backImg);
+    inner.append(front, backFace);
+    node.append(inner);
     node.addEventListener('click', () => {
       if (!state || state.busy || owed() === 0) return;
-      const at = state.picked.indexOf(card.uid);
-      if (at >= 0) state.picked.splice(at, 1);
+      const where = state.picked.indexOf(card.uid);
+      if (where >= 0) state.picked.splice(where, 1);
       else if (state.picked.length < owed()) state.picked.push(card.uid);
       draw();
     });
+    node.addEventListener('pointerenter', () => { const entry = cards.get(card.uid); if (entry) { entry.hover = true; layout(); } });
+    node.addEventListener('pointerleave', () => { const entry = cards.get(card.uid); if (entry) { entry.hover = false; layout(); } });
+    fan.append(node);
     return node;
   }
+  // Cards come out of the library one at a time, face down, and turn face up on the way.
+  async function drawIn(hand) {
+    if (!hand.length) return;
+    const { cardH, cardW } = size();
+    const start = at(source(), cardW, cardH);
+    for (const card of hand) {
+      const node = makeCard(card);
+      cards.set(card.uid, { node, card, ...start, tx: start.x, ty: start.y, ta: start.a, ts: start.s, out: true, leaving: false, hover: false });
+      paint(cards.get(card.uid));
+    }
+    draw();
+    for (const card of hand) {
+      const entry = cards.get(card.uid);
+      if (!entry || !state) return;
+      entry.out = false;
+      layout();
+      const flip = () => entry.node.classList.add('face-up');
+      if (reduced()) flip(); else setTimeout(flip, FLIP_AFTER);
+      await wait(DRAW_GAP);
+    }
+    await wait(TRAVEL - DRAW_GAP);
+  }
+  // Cards go to a rectangle (the library face down, or the hand) and are taken away when they get there.
+  async function sendAway(uids, rect, { faceDown = true, scale = null } = {}) {
+    if (!uids.length) return;
+    const { cardH, cardW } = size();
+    const end = at(rect, cardW, cardH, scale);
+    for (const uid of uids) {
+      const entry = cards.get(uid);
+      if (!entry) continue;
+      entry.leaving = true;
+      if (faceDown) entry.node.classList.remove('face-up');
+      Object.assign(entry, { tx: end.x, ty: end.y, ta: 0, ts: end.s });
+      entry.node.classList.add('leaving');
+    }
+    layout();
+    await wait(TRAVEL);
+    for (const uid of uids) { cards.get(uid)?.node.remove(); cards.delete(uid); }
+    layout();
+  }
+  // Brings the cards on screen in line with the hand: cards no longer in it go back to the library, new ones are drawn.
+  async function follow() {
+    if (!state) return;
+    const hand = state.game.zones.hand;
+    const gone = [...cards.keys()].filter((uid) => !cards.get(uid).leaving && !hand.some((card) => card.uid === uid));
+    const fresh = hand.filter((card) => !cards.has(card.uid));
+    if (gone.length) await sendAway(gone, source());
+    if (fresh.length) await drawIn(fresh);
+    layout();
+  }
 
+  // ---- the words and buttons ----
   function draw() {
     if (!state) return;
-    const need = owed();
-    $('.opening-title').textContent = need ? `Select ${state.picked.length} / ${need} ${need === 1 ? 'card' : 'cards'} to put on the bottom` : state.name;
+    const need = state.kept ? 0 : owed(); // (once kept, the title stops asking while the cards go)
+    $('.opening-title').textContent = state.kept ? 'Hand kept' : need ? `Select ${state.picked.length} / ${need} ${need === 1 ? 'card' : 'cards'} to put on the bottom` : state.name;
     const taken = state.game.mulligans;
     $('.opening-sub').textContent = `${mulliganLabel(state.kind)} mulligan${taken ? ` · ${plural(taken, 'mulligan', 'mulligans')} taken` : ''}`;
     $('.opening-mulligan').disabled = state.busy || !canMulligan(state.game, state.kind);
     $('.opening-keep').disabled = state.busy || state.picked.length !== need;
-    drawFan();
+    for (const [uid, entry] of cards) {
+      const where = state.picked.indexOf(uid);
+      entry.node.classList.toggle('picked', where >= 0);
+      entry.node.setAttribute('aria-pressed', String(where >= 0));
+      entry.node.querySelector('.opening-mark').textContent = where < 0 ? '' : state.kind === 'drawthree' ? 'Bottom' : `Bottom ${where + 1}`; // (Houston's go in a random order: no number)
+      entry.node.disabled = need === 0 || state.busy;
+    }
+    layout();
   }
 
   function setPeek(on) {
@@ -105,18 +234,36 @@ export function mountOpeningHand({ onMulligan, onKeep }) {
     back.hidden = !on;
     if (!on) $('.opening-keep').focus({ preventScroll: true });
   }
+  async function busyWhile(job) {
+    state.busy = true;
+    draw();
+    try { await job(); } finally { if (state) { state.busy = false; draw(); } }
+  }
 
   $('.opening-view').addEventListener('click', () => setPeek(true));
   back.addEventListener('click', () => setPeek(false));
-  $('.opening-mulligan').addEventListener('click', async () => {
+  $('.opening-mulligan').addEventListener('click', () => {
     if (!state || state.busy || !canMulligan(state.game, state.kind)) return;
-    state.busy = true; state.picked = []; draw();
-    try { await onMulligan(); } finally { if (state) { state.busy = false; draw(); } }
+    state.picked = [];
+    busyWhile(async () => {
+      // A new hand: the cards go back into the library first (Houston keeps them: only its 3 new ones come out)
+      if (state.kind !== 'drawthree') await sendAway([...cards.keys()], source());
+      await onMulligan();
+      await follow();
+    });
   });
   $('.opening-keep').addEventListener('click', () => {
     if (!state || state.busy || state.picked.length !== owed()) return;
     const picked = [...state.picked];
-    if (onKeep(picked) !== false) close();
+    busyWhile(async () => {
+      if (onKeep(picked) === false) return;
+      state.kept = true;
+      await sendAway(picked.filter((uid) => cards.has(uid)), source()); // to the bottom of the library
+      await beforeHand();
+      await sendAway([...cards.keys()], handTarget(), { faceDown: false, scale: 0.35 }); // and the rest down into the hand
+      close();
+      onClosed();
+    });
   });
   // M and Enter while the screen is up; every other game key waits until the hand is kept (Tab and Escape still work)
   window.addEventListener('keydown', (event) => {
@@ -128,14 +275,22 @@ export function mountOpeningHand({ onMulligan, onKeep }) {
     if (event.key === 'm' || event.key === 'M') { event.preventDefault(); $('.opening-mulligan').click(); }
     else if (event.key === 'Enter' && !(event.target instanceof Element && event.target.closest('.opening-card, .opening-view'))) { event.preventDefault(); $('.opening-keep').click(); }
   }, true);
+  window.addEventListener('resize', () => { if (state) layout(); });
 
   function open({ name, kind, game }) {
-    if (window.__overloadedNoOpening) return; // (the browser checks, whose clicks it would block: scripts/lib/browser.mjs)
+    if (window.__overloadedNoOpening) { document.body.classList.remove('opening-on'); return false; } // (the browser checks, whose clicks it would block: scripts/lib/browser.mjs)
+    for (const entry of cards.values()) entry.node.remove();
+    cards.clear();
     state = { name, kind, game, picked: [], busy: false };
+    document.body.classList.add('opening-on'); // (the hand underneath stays hidden until the hand is kept)
     root.classList.toggle('still', reduced());
-    draw();
     setPeek(false);
+    draw();
+    busyWhile(() => drawIn(game.zones.hand));
+    return true;
   }
+  // Hides the hand before the screen opens (while the table glides in): open() or close() shows it again.
+  const hold = () => { if (!window.__overloadedNoOpening) document.body.classList.add('opening-on'); };
   // A new game state while the screen is up (after a mulligan, or a save coming back): picks of cards no longer in the hand are dropped.
   function update(game) {
     if (!state || !game) return;
@@ -143,6 +298,13 @@ export function mountOpeningHand({ onMulligan, onKeep }) {
     state.picked = state.picked.filter((uid) => game.zones.hand.some((card) => card.uid === uid)).slice(0, owed());
     draw();
   }
-  function close() { state = null; root.hidden = true; back.hidden = true; }
-  return { open, update, close, isOpen: () => state !== null };
+  function close() {
+    state = null;
+    root.hidden = true;
+    back.hidden = true;
+    for (const entry of cards.values()) entry.node.remove();
+    cards.clear();
+    document.body.classList.remove('opening-on');
+  }
+  return { open, hold, update, close, isOpen: () => state !== null };
 }

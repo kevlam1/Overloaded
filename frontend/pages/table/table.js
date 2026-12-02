@@ -71,6 +71,7 @@ import { handMenuItems, handAction, moveAllGroupId } from '../../../shared/hand-
 import { takeMulligan, readMulligan, keepHand } from '../../../shared/mulligans.mjs';
 import { mainDeckCount, readSavedDeck } from '../../../shared/deck-preview.mjs';
 import { mountOpeningHand } from '../../src/opening-hand.js';
+import { mountCamera } from '../../src/match-intro.js';
 import { handGroupItems, groupAction, needsOrder } from '../../../shared/group-menu.mjs';
 import { openOrderWindow } from '../../src/order-window.js';
 import { applyScry, topCards } from '../../../shared/scry.mjs';
@@ -254,10 +255,32 @@ const opening = mountOpeningHand({
     say(uids.length ? `Kept your hand. ${plural(uids.length, 'card', 'cards')} went to the bottom.` : 'Kept your hand.');
     return true;
   },
+  source: () => $('pile-library')?.getBoundingClientRect() ?? null,
+  handTarget: () => $('hand-section')?.getBoundingClientRect() ?? null,
+  beforeHand: () => camera.release(),
+  onClosed: () => { introRunning = false; render(); showHelpOnce(seatsView()); }, // (the help for this view waits until the hand is kept)
 });
+// The start of a match (src/match-intro.js, 2026-12-01): the table glides in, who goes first is shown, the view pans to your area, then the opening hand.
+const camera = mountCamera(document.querySelector('main.table')); // (not #game: on the solo table it has no box of its own)
+let introRunning = false; // from the deal until the hand is kept: the reveal and the help wait for their turn
 function openOpening() {
   store.set(OPENING_KEY, openingFor());
-  opening.open({ name: members[myUid]?.name ?? 'Your opening hand', kind: readMulligan(meta?.mulligan), game });
+  if (!opening.open({ name: members[myUid]?.name ?? 'Your opening hand', kind: readMulligan(meta?.mulligan), game })) { introRunning = false; camera.release(); render(); showHelpOnce(seatsView()); }
+}
+async function startSequence({ glide }) {
+  introRunning = true;
+  opening.hold(); // (your hand stays hidden until it is kept)
+  render();
+  const match = meta?.match;
+  const still = () => game && meta?.status === 'playing' && meta.match === match;
+  if (glide) await camera.glideIn();
+  if (!still()) return;
+  const reveal = maybeRevealFirst(currentTurnInfo());
+  if (reveal) await reveal.closed;
+  if (!still()) return;
+  await camera.panTo($('seat-me'));
+  if (!still()) return;
+  openOpening();
 }
 
 // The hand is shown one card at a time with the draw sound for each (shared/deal-sequence.mjs). Only what is SHOWN is staged: the game was dealt all at once, so
@@ -755,18 +778,18 @@ $('undo').addEventListener('click', doUndo);
 
 // Who goes first, revealed once per match on every page (2026-11-26 feedback; src/first-reveal.js): only while nobody has passed yet, and remembered for this tab so a refresh does not replay it.
 function maybeRevealFirst(info) {
-  if (!meta?.opener || meta.status !== 'playing' || info.last || !tableCode) return;
+  if (!meta?.opener || meta.status !== 'playing' || info.last || !tableCode) return null;
   const key = `overloaded.firstShown.${tableCode}.${meta.match}`;
-  try { if (sessionStorage.getItem(key)) return; sessionStorage.setItem(key, '1'); } catch { /* without storage it may show again after a refresh */ }
+  try { if (sessionStorage.getItem(key)) return null; sessionStorage.setItem(key, '1'); } catch { /* without storage it may show again after a refresh */ }
   const players = Object.entries(members).filter(([, m]) => ['1', '2', '3', '4'].includes(String(m?.seat))).sort((a, b) => Number(a[1].seat) - Number(b[1].seat))
     .map(([uid, m]) => ({ seat: String(m.seat), name: typeof m.name === 'string' ? m.name : '', color: playerColor(uid) }));
-  showFirstReveal({ players, opener: meta.opener, mine: members[myUid]?.seat === meta.opener });
+  return showFirstReveal({ players, opener: meta.opener, mine: members[myUid]?.seat === meta.opener });
 }
 function renderTurn() {
   if (!game) return;
   if (lastStartMatch !== (meta?.match ?? null)) { lastStartMatch = meta?.match ?? null; lastStartTried = null; }
   const info = currentTurnInfo();
-  maybeRevealFirst(info);
+  if (!introRunning) maybeRevealFirst(info); // (at the start of a match the sequence shows it, after the glide)
   const mine = Boolean(myUid) && info.uid === myUid;
   const wanted = turnToStart(info, members[myUid]?.seat, game);
   // A player who has conceded does not start turns (a pass can only name them if they conceded after it was written).
@@ -813,6 +836,17 @@ async function doMulligan() {
   if (mulliganing || !game) return;
   handView.clearLift();
   const kind = readMulligan(meta?.mulligan); // the host's choice in the lobby (shared/mulligans.mjs)
+  if (opening.isOpen()) { // the opening screen moves its own cards (back into the library, then the new hand out of it)
+    const before = game;
+    let result;
+    try { result = takeMulligan(game, kind); } catch (error) { say(error.message, true); return; }
+    game = result.game; undoState = emptyUndo();
+    play(kind === 'drawthree' ? 'draw' : 'shuffle');
+    logMove(before, game);
+    render(); sync();
+    say(result.message);
+    return;
+  }
   if (kind === 'drawthree') { // Houston: the hand is kept and 3 cards are drawn (it does not go back into the library); the player then picks 3 for the bottom
     const before = game;
     let result;
@@ -911,10 +945,11 @@ async function beginGame() {
   renderMyHead();
   layoutSeats();
   clearCorner();
-  if (fresh) dealer.start(game.zones.hand.length); // a new hand is dealt one card at a time; a game put back after a refresh shows whole
-  else render();
+  const opens = fresh || store.get(OPENING_KEY) === openingFor();
+  if (opens) introRunning = true; // (before anything draws: the help and the reveal wait)
+  render();
   sync();
-  if (fresh || store.get(OPENING_KEY) === openingFor()) openOpening();
+  if (opens) startSequence({ glide: fresh }); // the table glides in (not after a refresh), who goes first, the pan, then the hand comes out of the library
 }
 
 // Called whenever the table's status may have changed: the game is dealt once the match is on, and hidden when it is not.
@@ -924,6 +959,8 @@ function checkStart() {
   begun = false;
   game = null;
   opening.close();
+  introRunning = false;
+  camera.release();
   $('game').hidden = true;
   document.body.classList.remove('playing', 'seats');
   dockPlayers(false);
@@ -1496,7 +1533,7 @@ function layoutSeats() {
   const sidebar = viewNow === 'sidebar';
   const shared = viewNow === 'shared'; // (everyone on one plane: only your area shows, and it holds the plane)
   document.body.dataset.view = viewNow;
-  if (game !== null) showHelpOnce(viewNow); // (the first time this view opens in this browser: its main keys and controls, 2026-11-26 feedback)
+  if (game !== null && !introRunning) showHelpOnce(viewNow); // (the first time this view opens in this browser: its main keys and controls, 2026-11-26 feedback)
   const me = $('seat-me');
   const hand = $('hand-section');
   const areaOf = (uid) => (uid === myUid ? me : opponents.get(uid)?.section ?? null);
