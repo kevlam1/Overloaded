@@ -118,10 +118,10 @@ try {
   // ---- no deck, then a damaged deck ----
   await open(null);
   check('with no saved deck the table says so and offers the import page', !(await $hidden('blocked')) && (await $hidden('game')) && /no deck yet/.test(await $text('blocked-message')) && (await ev(`document.getElementById('blocked-link').getAttribute('href')`)) === '/deck');
-  check('and offers a sample deck too, as a link that opens the deck page with the sample loaded', !(await $hidden('blocked-sample')) && (await ev(`document.getElementById('blocked-sample').getAttribute('href')`)) === '/deck?sample&play' && /sample/i.test(await $text('blocked-sample')));
+  check('and offers the precons too, as a link to the deck page on its Preconstructed tab', !(await $hidden('blocked-sample')) && (await ev(`document.getElementById('blocked-sample').getAttribute('href')`)) === '/deck?precons' && /precon/i.test(await $text('blocked-sample')));
   check('and does not fetch the card list or any picture for nothing', asked.length === 0 && browser.events.every((e) => e.method !== 'Network.requestWillBeSent' || !/cards\.json/.test(e.params.request.url)));
   await open('{ not a deck');
-  check('a damaged saved deck is refused with a message and the import link and the sample link', !(await $hidden('blocked')) && /could not be read/.test(await $text('blocked-message')) && !(await $hidden('blocked-link')) && !(await $hidden('blocked-sample')));
+  check('a damaged saved deck is refused with a message and the import link and the precon link', !(await $hidden('blocked')) && /could not be read/.test(await $text('blocked-message')) && !(await $hidden('blocked-link')) && !(await $hidden('blocked-sample')));
 
   // ---- a good deal ----
   asked.length = 0;
@@ -765,7 +765,7 @@ try {
   check('the right click also selected the card', (await $text('selected-line')).startsWith('Llanowar Elves'), await $text('selected-line'));
   await ev(`window.__plays = []; HTMLMediaElement.prototype.play = function () { window.__plays.push({ src: new URL(this.src).pathname, volume: Math.round(this.volume * 10000) / 10000 }); return Promise.resolve(); };`);
   await clickMenuItem('Tap');
-  check('Tap from the right-click menu plays the tap sound', JSON.stringify(await ev(`window.__plays.map((p) => p.src)`)) === JSON.stringify(['/sfx/tap.mp3']), JSON.stringify(await ev(`window.__plays`)));
+  check('Tap from the right-click menu plays the tap sound', JSON.stringify(await ev(`window.__plays.map((p) => p.src)`)) === JSON.stringify(['/sfx/tap.wav']), JSON.stringify(await ev(`window.__plays`)));
   check('Tap taps the card, closes the menu, says so and gives the focus back to the card', (await menuState()) === null && (await ev(`document.querySelector('#battlefield .card[data-kind="other"]').classList.contains('tapped')`)) && (await $text('status')) === 'Tapped Llanowar Elves.' && (await activeIsCard()), `${await $text('status')} ${await activeIsCard()}`);
   await mouse('#battlefield .card[data-kind="other"]', { button: 'right', dy: 64 });
   menu = await menuState();

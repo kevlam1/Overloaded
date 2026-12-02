@@ -169,7 +169,16 @@ body[data-screen="room"] .seat-sit { margin-top: 0.7rem; } /* (Swap on an empty 
   body[data-screen="room"] section#table { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
   body[data-screen="room"] .room-layout { flex: 1 1 auto; min-height: 0; align-items: stretch; gap: 1rem; }
   body[data-screen="room"] .room-main { display: flex; flex-direction: column; min-height: 0; }
-  body[data-screen="room"] .room-deck { flex: 1 1 auto; min-height: 6rem; margin: 0; overflow-y: auto; }
+  /* the section stays put and only its decks scroll, inside its border (Kevin, 2026-12-02: the scrollbar stuck out over the rounded edge) */
+  body[data-screen="room"] .room-deck { flex: 1 1 auto; min-height: 6rem; margin: 0; overflow: hidden; display: flex; flex-direction: column; }
+  body[data-screen="room"] .room-main { overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--line) transparent; } /* (a short window: the seats and decks scroll together, so a row of decks always has room) */
+  body[data-screen="room"] .room-deck { flex-shrink: 0; min-height: 15rem; }
+  body[data-screen="room"] .room-main:has(.room-deck) .room-deck { flex: 1 0 15rem; }
+  body[data-screen="room"] .room-deck > .deck-choices { flex: 1 1 auto; min-height: 9.5rem; overflow-y: auto; overscroll-behavior: contain; align-content: start; margin: 0 -0.5rem 0 0; padding: 0.35rem 0.5rem 0.5rem 0; scrollbar-width: thin; scrollbar-color: var(--line) transparent; scrollbar-gutter: stable; }
+  body[data-screen="room"] .room-deck > .deck-choices::-webkit-scrollbar { width: 10px; }
+  body[data-screen="room"] .room-deck > .deck-choices::-webkit-scrollbar-track { background: transparent; }
+  body[data-screen="room"] .room-deck > .deck-choices::-webkit-scrollbar-thumb { background: var(--line); border: 3px solid transparent; border-radius: 10px; background-clip: content-box; }
+  body[data-screen="room"] .room-deck > .deck-choices::-webkit-scrollbar-thumb:hover { background-color: var(--muted); }
   body[data-screen="room"] .room-side { min-height: 0; overflow-y: auto; overflow-x: hidden; gap: 0.8rem; align-content: start; }
   body[data-screen="room"] .room-side .room-head { gap: 0.6rem; padding: 0.8rem 1rem; }
   body[data-screen="room"] .color-pick { margin: 0; }

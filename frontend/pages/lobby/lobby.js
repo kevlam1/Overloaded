@@ -12,9 +12,8 @@ import { PLAYER_COLORS, tableColors, takenColors, colorValue } from '../../../sh
 import { presenceStatus, presenceText, ownConnectionText, hostIsGone } from '../../../shared/presence.mjs';
 import { startKeepAlive } from '../../src/keep-alive.js';
 import { drawDeckTiles } from '../../src/deck-tiles.js';
-import { makeDeckFace } from '../../src/deck-face.js';
 import { readSavedDeck } from '../../../shared/deck-preview.mjs';
-import { PRECONS_URL, readPrecons, searchPrecons, preconEntry, pairCollectors } from '../../../shared/precons.mjs';
+import { drawPrecons as drawPreconTiles } from '../../src/precon-tiles.js';
 import { imageUrl } from '../../../shared/card-image.mjs';
 import { loadCardList } from '../../src/card-list.js';
 import { mountSiteHeader } from '../../src/site-header.js';
@@ -125,8 +124,6 @@ let restoredFor = null; // the table whose remembered deck has been looked at al
 let currentPresence = {};
 let deckQuery = ''; // what is typed in the deck search box
 let deckTab = 'mine'; // the deck tab shown: your decks or the preconstructed ones
-let precons = null; // the precons: null until loaded, [] when they could not be loaded
-let preconsLoading = null;
 let usingPrecon = null; // the precon open in the import window without being saved
 let editingName = null; // null, or { draft } while your own name is being changed
 let lastFormat; // the table's format the last time its meta was seen (undefined before the first look)
@@ -660,58 +657,10 @@ async function deleteDeck(id, button) {
   say(`Deleted "${entry.deck.name}".`);
   refreshDeckPicker();
 }
-// ---- preconstructed decks (shared/precons.mjs, /precons/commander.json from MTGJSON, about 170 KB compressed): fetched the first time the tab is opened ----
-function loadPrecons() {
-  preconsLoading ??= fetch(PRECONS_URL).then((response) => { if (!response.ok) throw new Error(String(response.status)); return response.json(); })
-    .then((raw) => { precons = pairCollectors(readPrecons(raw) ?? []); })
-    .catch(() => { precons = []; preconsLoading = null; }) // (a later click tries again)
-    .finally(() => { if (deckTab === 'precons') drawTiles(); });
-  return preconsLoading;
-}
-function drawPrecons() {
+// ---- preconstructed decks: drawn by src/precon-tiles.js (the deck page has the same tab), fetched the first time the tab is opened ----
+function drawPrecons({ retry = false } = {}) {
   ensureCards(); // (the colors of the commanders)
-  const host = $('precon-tiles');
-  if (precons === null) { host.replaceChildren(); $('precon-note').textContent = 'Loading precons...'; loadPrecons(); return; }
-  if (!precons.length) { host.replaceChildren(); $('precon-note').textContent = 'The precons could not be loaded. Try the tab again.'; return; }
-  const shown = searchPrecons(precons, deckQuery);
-  host.replaceChildren(...shown.map((deck) => {
-    const face = makeDeckFace(preconEntry(deck), cardsByName, { action: 'precon', label: `${deck.name} (${deck.set} ${deck.date.slice(0, 4)}). Add it to your decks.` });
-    face.classList.add('deck-choice', 'precon-choice');
-    face.dataset.id = deck.id;
-    const tag = document.createElement('span');
-    tag.className = 'face-set';
-    tag.textContent = `${deck.set} · ${deck.date.slice(0, 4)}`;
-    face.querySelector('.face-bottom')?.append(tag);
-    const inUse = [deck.id, deck.collector?.id].some((id) => id && chosenDeckId === `${BORROWED}${id}`);
-    face.classList.toggle('chosen', inUse);
-    face.setAttribute('aria-pressed', String(inUse));
-    face.addEventListener('click', () => usePrecon(deck));
-    if (!deck.collector) return face;
-    // its Collector's Edition: a four-pointed star at the top right uses that list instead (Kevin, 2026-12-01)
-    const wrap = document.createElement('div');
-    wrap.className = 'precon-wrap';
-    const star = document.createElement('button');
-    star.type = 'button';
-    star.className = 'precon-collector';
-    star.title = "Use Collector's Edition";
-    star.setAttribute('aria-label', `Use Collector's Edition: ${deck.name}`);
-    star.append(starIcon());
-    star.addEventListener('click', (event) => { event.stopPropagation(); usePrecon(deck.collector); });
-    wrap.append(face, star);
-    return wrap;
-  }));
-  $('precon-note').textContent = shown.length ? `${shown.length} of ${precons.length} Commander precons. Lists from MTGJSON.` : 'No precon matches.';
-}
-// A four-pointed star (inline SVG with its size and fill set directly)
-function starIcon() {
-  const ns = 'http://www.w3.org/2000/svg';
-  const svg = document.createElementNS(ns, 'svg');
-  for (const [name, value] of [['viewBox', '0 0 16 16'], ['width', '16'], ['height', '16'], ['fill', 'currentColor'], ['aria-hidden', 'true'], ['focusable', 'false']]) svg.setAttribute(name, value);
-  const path = document.createElementNS(ns, 'path');
-  path.setAttribute('d', 'M8 0 9.7 6.3 16 8 9.7 9.7 8 16 6.3 9.7 0 8 6.3 6.3Z');
-  path.setAttribute('fill', 'currentColor');
-  svg.append(path);
-  return svg;
+  drawPreconTiles($('precon-tiles'), $('precon-note'), { query: deckQuery, byName: cardsByName, retry, chosen: (id) => chosenDeckId === `${BORROWED}${id}`, onPick: usePrecon, redraw: () => { if (deckTab === 'precons') drawTiles(); } });
 }
 // A precon you already saved is simply chosen; otherwise it opens in the importer, which saves it as one of your decks, and Done brings it.
 async function usePrecon(deck) {
@@ -753,7 +702,7 @@ async function useBorrowed() {
   });
   refreshDeckPicker();
 }
-for (const [id, tab] of [['tab-mine', 'mine'], ['tab-precons', 'precons']]) $(id).addEventListener('click', () => { if (deckTab === tab) return; deckTab = tab; deckQuery = ''; $('deck-search').value = ''; drawTiles(); });
+for (const [id, tab] of [['tab-mine', 'mine'], ['tab-precons', 'precons']]) $(id).addEventListener('click', () => { if (deckTab === tab) { if (tab === 'precons') drawPrecons({ retry: true }); return; } deckTab = tab; deckQuery = ''; $('deck-search').value = ''; drawTiles(); if (tab === 'precons') drawPrecons({ retry: true }); });
 
 function drawDialogTiles() {
   const decks = decksOfFormat(readMyLibrary(), currentMeta?.format);

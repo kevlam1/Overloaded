@@ -27,7 +27,7 @@ import { taxAction } from '../../../shared/commander-zone.mjs';
 import { pileMenuItems, pileAction } from '../../../shared/pile-menu.mjs';
 import { handMenuItems, handAction, moveAllGroupId } from '../../../shared/hand-menu.mjs';
 import { takeMulligan, readMulligan, MULLIGAN_KEY, MULLIGANS, keepHand } from '../../../shared/mulligans.mjs';
-import { mainDeckCount } from '../../../shared/deck-preview.mjs';
+import { mainDeckCount, readSavedDeck } from '../../../shared/deck-preview.mjs';
 import { mountOpeningHand } from '../../src/opening-hand.js';
 import { mountCamera } from '../../src/match-intro.js';
 import { handGroupItems, groupAction, needsOrder } from '../../../shared/group-menu.mjs';
@@ -46,7 +46,7 @@ import { mountHand } from '../../src/hand-view.js';
 import { stepFrom, setBoardSize, CARD_COLS, CARD_ROWS } from '../../../shared/board-grid.mjs';
 import { createDealer, SHUFFLE_PAUSE_MS } from '../../../shared/deal-sequence.mjs';
 import { loadCardList } from '../../src/card-list.js';
-import { LIBRARY_KEY, LEGACY_KEY, readLibrary, selectedEntry } from '../../../shared/deck-library.mjs';
+import { LIBRARY_KEY, LEGACY_KEY, SOLO_PRECON_KEY, readLibrary, selectedEntry } from '../../../shared/deck-library.mjs';
 import { makeLookup } from '../../../shared/card-lookup.mjs';
 import { cardBackUrl } from '../../../shared/card-image.mjs';
 import { makeCardNodes } from '../../src/card-nodes.js';
@@ -583,10 +583,12 @@ function showBlocked(message, { link = true, retry = false } = {}) {
 async function start() {
   // The deck that is selected on the deck page (an older single saved deck counts as the first deck, see shared/deck-library.mjs).
   const saved = readLibrary(store.get(LIBRARY_KEY), store.get(LEGACY_KEY));
-  deck = selectedEntry(saved.library)?.deck ?? null;
+  // /solo?precon: a precon opened on the deck page and played without adding it to your decks (Kevin, 2026-12-02)
+  const precon = new URLSearchParams(location.search).has('precon') ? readSavedDeck(store.get(SOLO_PRECON_KEY) ?? '') : null;
+  deck = precon ?? selectedEntry(saved.library)?.deck ?? null;
   if (!deck) {
     $('deck-line').textContent = 'No deck.';
-    showBlocked(saved.source === 'damaged' || saved.skipped > 0 ? 'Your saved deck could not be read, so it was ignored. Import it again.' : 'You have no deck yet. Play the sample deck to try the table right away, or import your own.');
+    showBlocked(saved.source === 'damaged' || saved.skipped > 0 ? 'Your saved deck could not be read, so it was ignored. Import it again.' : 'You have no deck yet. Play a precon, or import your own.');
     return;
   }
   const total = mainDeckCount(deck);

@@ -125,6 +125,7 @@ if (!quick) {
   suites.push({ name: 'effects in headless Chrome: the commander burst and the hand hop (needs the card list)', cmd: node, args: ['scripts/check-effects-ui.mjs'] });
   suites.push({ name: 'the Settings menu and keybinds in headless Chrome (needs the card list)', cmd: node, args: ['scripts/check-settings-ui.mjs'] });
   suites.push({ name: 'the opening-hand screen in headless Chrome (needs the card list)', cmd: node, args: ['scripts/check-opening-ui.mjs'] });
+  suites.push({ name: 'the precons on the deck page and the solo table in headless Chrome (needs the card list)', cmd: node, args: ['scripts/check-precons-ui.mjs'] });
   suites.push({ name: 'every Commander precon against the card list (needs the card list)', cmd: node, args: ['scripts/check-precons.mjs'] });
   suites.push({ name: 'Create token on the solo table in headless Chrome (needs the card list and tokens file)', cmd: node, args: ['scripts/check-token-ui.mjs'] });
   suites.push({ name: 'database rules (local emulator)', cmd: process.platform === 'win32' ? 'npm.cmd' : 'npm', args: ['test'], cwd: 'backend', shell: true });

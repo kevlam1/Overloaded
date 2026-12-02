@@ -440,6 +440,8 @@ body.playing .actions-panel { flex: 0 0 auto; padding: 0.3rem 0.4rem; border: 1p
 body.playing .actions-panel .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 0.3rem; margin: 0; }
 body.playing .actions-panel .actions button { width: 100%; padding: 0.1rem 0.3rem; }
 body.playing .players-slot { flex: 0 1 auto; display: flex; flex-direction: column; min-height: 0; max-height: 40%; }
+/* The table page before the game shows (loading, or on its way back to the lobby): no "At the table" list, only the code and the status line (Kevin, 2026-12-02) */
+body.table-page:not(.playing) .players-section { display: none; }
 body.playing .players-section { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 0.3rem 0.5rem; border: 1px solid var(--line); border-radius: 0.5rem; }
 body.playing #players { margin: 0; padding-left: 1rem; font-size: 0.8rem; }
 body.playing #match-state { margin: 0 0 0.15rem; font-size: 0.8rem; }

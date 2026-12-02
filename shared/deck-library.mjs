@@ -13,6 +13,8 @@ import { BRACKETS } from './deck-fields.mjs';
 export { FORMATS, FORMAT_TITLES };
 export const LIBRARY_KEY = 'overloaded.decks';
 export const LEGACY_KEY = 'overloaded.deck';
+// A precon played on the solo table without being added to your decks (Kevin, 2026-12-02): the saved deck itself, read by /solo?precon.
+export const SOLO_PRECON_KEY = 'overloaded.soloPrecon';
 export const LIBRARY_VERSION = 1;
 export const MAX_DECKS = 20;
 const ID = /^d[a-z0-9]{10}$/;

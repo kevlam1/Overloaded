@@ -17,7 +17,8 @@ import { openCardMenu } from './card-menu.js';
 import { setPrintingInText, setFinishInText } from '../../shared/deck-text-edit.mjs';
 import { makePrintsLoader } from './card-prints.js';
 import { openPrintingPicker } from './printing-picker.js';
-import { LIBRARY_KEY, LEGACY_KEY, emptyLibrary, readLibrary, serializeLibrary, addDeck, replaceDeck, uniqueName, removeDeck, selectDeck } from '../../shared/deck-library.mjs';
+import { drawPrecons } from './precon-tiles.js';
+import { LIBRARY_KEY, LEGACY_KEY, SOLO_PRECON_KEY, emptyLibrary, readLibrary, serializeLibrary, addDeck, replaceDeck, uniqueName, removeDeck, selectDeck } from '../../shared/deck-library.mjs';
 import { makeSafeStore } from './safe-store.js';
 import { loadCardList } from './card-list.js';
 import { makePrintingLoader } from './printings.js';
@@ -125,6 +126,24 @@ function build() {
   savedHeading.id = 'saved-heading';
   savedHeading.tabIndex = -1;
   savedHead.append(savedHeading, button('new-deck', 'New deck'));
+  // My decks and Preconstructed (Kevin, 2026-12-02: precons on the solo table too), on the deck page only: the lobby has its own tabs. Ids start saved- so they never meet the lobby's.
+  const savedTabs = make('div', 'segmented deck-tabs');
+  savedTabs.id = 'saved-tabs';
+  savedTabs.setAttribute('role', 'tablist');
+  savedTabs.setAttribute('aria-label', 'Which decks');
+  savedTabs.append(button('saved-tab-mine', 'My decks', '', { role: 'tab', 'aria-selected': 'true' }), button('saved-tab-precons', 'Preconstructed', '', { role: 'tab', 'aria-selected': 'false' }));
+  const preconSearch = make('input', 'deck-search');
+  preconSearch.type = 'search';
+  preconSearch.id = 'saved-precon-search';
+  preconSearch.placeholder = 'Search precons';
+  preconSearch.setAttribute('aria-label', 'Search precons');
+  preconSearch.hidden = true;
+  const preconTiles = make('div', 'deck-choices saved-precons');
+  preconTiles.id = 'saved-precons';
+  preconTiles.hidden = true;
+  const preconNote = make('p', 'hint');
+  preconNote.id = 'saved-precon-note';
+  preconNote.hidden = true;
   const savedSummary = make('p');
   savedSummary.id = 'saved-summary';
   const savedList = make('ul', 'saved-list');
@@ -138,7 +157,7 @@ function build() {
   addTile.id = 'add-deck-tile';
   addTile.append(make('span', 'saved-add-plus', '+'), make('span', 'saved-add-text', 'Add a deck'));
   savedGrid.append(savedList, addTile);
-  saved.append(savedHead, savedSummary, savedGrid, savedEmpty);
+  saved.append(savedHead, ...(solo ? [savedTabs, preconSearch] : []), savedSummary, savedGrid, savedEmpty, ...(solo ? [preconTiles, preconNote] : []));
 
   // screen 2: pasting a list
   const paste = make('section');
@@ -157,9 +176,7 @@ function build() {
   const pasteActions = make('div', 'actions');
   const check = button('check', 'Add deck'); // ("Update deck" while a saved deck's list is being changed: showScreen)
   check.disabled = true;
-  const sample = button('sample', 'Try a sample deck', 'secondary');
-  sample.disabled = true;
-  pasteActions.append(check, sample, button('cancel-paste', 'Cancel', 'secondary'));
+  pasteActions.append(check, button('cancel-paste', 'Cancel', 'secondary')); // (no "Try a sample deck" since the precons: Kevin, 2026-12-02)
   const listState = make('p', 'hint', 'Loading the card list...');
   listState.id = 'list-state';
   const retry = button('retry', 'Try again', 'secondary');
@@ -215,7 +232,7 @@ function build() {
   // A small button back to the list of decks (Kevin, 2026-11-18: on the deck page too, not only in the lobby; the header's Decks link does the same)
   deckNav.append(button('back-to-decks', '\u2039 All decks', 'link-button'));
   deckNav.append(button('edit-list', 'Edit list', 'link-button'));
-  if (solo) deckNav.append(button('deck-play-solo', 'Play solo', 'link-button')); // (Kevin, 2026-11-13: the deck being looked at can be used for the solo table from here too)
+  if (solo) deckNav.append(button('deck-play-solo', 'Play solo', 'link-button'), button('deck-add-precon', 'Add to Decks', 'link-button', { hidden: '' })); // (Kevin, 2026-11-13: the deck being looked at can be used for the solo table from here too)
   const summary = make('p');
   summary.id = 'summary';
   const toggle = make('div', 'view-toggle');
@@ -270,13 +287,13 @@ function showScreen(name) {
   if (name === 'list') $('saved-heading').focus();
   else if (name === 'paste') { $('deck-text').focus(); $('check').textContent = currentId ? 'Update deck' : 'Add deck'; } // (it was "Check deck": Kevin, 2026-11-26)
   else if (name === 'deck') $('preview-heading').focus();
-  $('cancel-paste').hidden = !(preview || library.decks.length > 0 || libraryRead.source === 'damaged');
+  $('cancel-paste').hidden = !solo || !(preview || library.decks.length > 0 || libraryRead.source === 'damaged'); // (in the lobby the window's top-right button cancels: Kevin, 2026-12-02)
+  $('deck-add-precon')?.toggleAttribute('hidden', !borrowing);
 }
 
 // ---- the card list ----
 async function loadCards() {
   $('check').disabled = true;
-  $('sample').disabled = true;
   $('retry').hidden = true;
   $('list-state').textContent = 'Loading the card list...';
   $('list-state').title = '';
@@ -285,12 +302,11 @@ async function loadCards() {
     index = buildCardIndex(cards);
     cardsArrived?.();
     cardsByName = new Map(cards.map((card) => [card.n, card]));
-    renderSaved(); // the saved decks now get their colors
+    if ($('saved-tabs')) drawSavedTab(); else renderSaved(); // the saved decks (and the precons) now get their colors
     $('list-state').textContent = '';
     $('list-state').title = `${cards.length.toLocaleString('en-US')} cards in the card list. Cards newer than the list show as not found; the list is refreshed every week.`;
     $('check').disabled = false;
-    $('sample').disabled = false;
-    if (pendingSample !== undefined) {
+      if (pendingSample !== undefined) {
       const id = pendingSample;
       pendingSample = undefined;
       const playAfter = pendingPlay;
@@ -592,7 +608,28 @@ function renderCommander() {
 // opened, so opening a deck never writes it back with a guess.
 let currentId = null;
 let suppressAutosave = false;
-let borrowing = false; // a precon opened from the lobby's tab: shown, but not saved until Add to Decks (saveNow)
+let borrowing = false; // a precon opened from the lobby's tab or the deck page's: shown, but not saved until Add to Decks (saveNow)
+
+// The deck page's tabs: your decks, or the precons (src/precon-tiles.js). A precon you already saved opens as that deck; any other opens without being saved.
+let savedTab = 'mine';
+let preconQuery = '';
+function drawSavedTab({ retry = false } = {}) {
+  if (!$('saved-tabs')) return;
+  const precons = savedTab === 'precons';
+  $('saved-tab-mine').setAttribute('aria-selected', String(!precons));
+  $('saved-tab-precons').setAttribute('aria-selected', String(precons));
+  for (const id of ['saved-precons', 'saved-precon-note', 'saved-precon-search']) $(id).hidden = !precons;
+  root.querySelector('.saved-grid').hidden = precons;
+  if (!precons) { renderSaved(); return; }
+  $('saved-summary').hidden = true;
+  $('saved-empty').hidden = true;
+  drawPrecons($('saved-precons'), $('saved-precon-note'), { query: preconQuery, byName: cardsByName ?? new Map(), retry, onPick: openPrecon, redraw: () => { if (savedTab === 'precons') drawSavedTab(); } });
+}
+async function openPrecon(deck) {
+  const have = library.decks.find((entry) => entry.deck.name === deck.name && entry.deck.text === deck.text);
+  if (have) { borrowing = false; await loadSaved(have.id); return; }
+  await openText({ name: deck.name, text: deck.text, format: 'commander' }, { save: false });
+}
 function setSaveState(message, isError = false) {
   $('save-state').textContent = message;
   $('save-state').classList.toggle('error', isError);
@@ -695,6 +732,7 @@ function renderSaved() {
     item.append(deckCard(entry), actions);
     return item;
   }));
+  if (savedTab === 'precons') { $('saved-summary').hidden = true; $('saved-empty').hidden = true; }
 }
 
 // A promise that settles once the card list has loaded (opening a saved deck needs it), for openDeck below.
@@ -772,7 +810,7 @@ function setView(next) {
 // ---- starting ----
 // root: the element to build the manager in. Options: sampleId (undefined, or the sample deck a /deck?sample address asks for: '' is the first), onLibraryChange (called after
 // the saved decks change, so a page that lists them can look again), play (the saved decks get a "Play solo" button; not inside the lobby). Call it once; a second call does nothing.
-export function mountDeckImporter({ root: container, sampleId, autoPlay = false, onLibraryChange: onChange = () => {}, play = true, startOn = null, format = null } = {}) {
+export function mountDeckImporter({ root: container, sampleId, autoPlay = false, onLibraryChange: onChange = () => {}, play = true, startOn = null, format = null } = {}) { // startOn: 'paste', or 'precons' (the deck page's Preconstructed tab: /deck?precons)
   if (mounted || !container) return;
   mounted = true;
   root = container;
@@ -810,7 +848,6 @@ export function mountDeckImporter({ root: container, sampleId, autoPlay = false,
 
   $('check').addEventListener('click', runCheck);
   $('retry').addEventListener('click', loadCards);
-  $('sample').addEventListener('click', () => useSample());
   $('add-deck-tile').addEventListener('click', () => $('new-deck').click());
   $('new-deck').addEventListener('click', () => { borrowing = false; currentId = null; setSaveState(''); $('deck-text').value = ''; text = ''; preview = null; choices = {}; picksTouched = false; formatTouched = false; $('deck-bracket').value = ''; $('deck-name').value = ''; applyFormatPolicy(); checkRun++; say(''); showScreen('paste'); });
   $('cancel-paste').addEventListener('click', () => { say(''); showScreen(preview ? 'deck' : 'list'); });
@@ -823,7 +860,16 @@ export function mountDeckImporter({ root: container, sampleId, autoPlay = false,
     });
   }
   $('edit-list').addEventListener('click', () => { say(''); showScreen('paste'); });
+  $('saved-tab-mine')?.addEventListener('click', () => { savedTab = 'mine'; drawSavedTab(); });
+  $('saved-tab-precons')?.addEventListener('click', () => { savedTab = 'precons'; drawSavedTab({ retry: true }); });
+  $('saved-precon-search')?.addEventListener('input', () => { preconQuery = $('saved-precon-search').value; drawSavedTab(); });
+  $('deck-add-precon')?.addEventListener('click', () => { if (saveNow()) { say(''); $('deck-add-precon').hidden = true; renderSaved(); } });
   $('deck-play-solo')?.addEventListener('click', () => {
+    if (borrowing) { // a precon not in your decks: the solo table plays it as it is (SOLO_PRECON_KEY), and your decks are left alone
+      const entry = borrowedDeck();
+      if (entry && store.set(SOLO_PRECON_KEY, JSON.stringify(entry.deck))) location.assign('/solo?precon');
+      return;
+    }
     const entry = library.decks.find((candidate) => candidate.id === currentId);
     if (!entry) { say('Not saved yet: fix the problems first.', true); return; }
     if (commit(selectDeck(library, entry.id), `"${entry.deck.name}" is now the deck for the solo table.`)) location.assign('/solo');
@@ -881,7 +927,8 @@ export function mountDeckImporter({ root: container, sampleId, autoPlay = false,
   setupCardPeek({ root, peek: document.getElementById('card-peek'), image: document.getElementById('card-peek-image'), note: document.getElementById('card-peek-note') });
   // With saved decks (or a message about decks that could not be read) the page starts at the list; with none it starts at the box to paste into.
   const somethingToShow = library.decks.length > 0 || libraryRead.source === 'damaged' || libraryRead.skipped > 0;
-  showScreen(startOn === 'paste' || !(somethingToShow && pendingSample === undefined) ? 'paste' : 'list');
+  if (startOn === 'precons' && solo) { savedTab = 'precons'; drawSavedTab(); showScreen('list'); }
+  else showScreen(startOn === 'paste' || !(somethingToShow && pendingSample === undefined) ? 'paste' : 'list');
   applyFormatPolicy();
   loadCards();
 }

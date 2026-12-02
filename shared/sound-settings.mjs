@@ -3,7 +3,7 @@
 export const SOUND_KEY = 'overloaded.sound';
 export const DEFAULT_SOUND = { on: true, volume: 1, mix: { game: 1, turn: 1, commander: 1 } }; // sound is on by default and the slider starts at 100% (Kevin, 2026-11-06)
 // The sounds the pages know. The files are in frontend/public/sfx/ and served at /sfx/NAME.mp3 (credits.md there says where each came from).
-export const SOUND_FILES = { draw: '/sfx/draw.mp3', shuffle: '/sfx/shuffle.mp3', tap: '/sfx/tap.mp3', yourturn: '/sfx/yourturn.mp3',
+export const SOUND_FILES = { draw: '/sfx/draw.mp3', shuffle: '/sfx/shuffle.mp3', tap: '/sfx/tap.wav', yourturn: '/sfx/yourturn.mp3', ding: '/sfx/ding.wav',
   'commander-boom': '/sfx/commander-play-impact-bass-boom.mp3', 'commander-piano': '/sfx/commander-play-piano-hit.mp3', 'commander-smash': '/sfx/commander-play-smash.mp3' };
 // How loud each sound is at a slider of 100% (an audio element's volume, 0 to 1). The files differ a lot in loudness, so each has its own gain, chosen so that all
 // four have the SAME average level, and quiet: about -51.6 dBFS at a slider of 100% (Kevin, 2026-11-06: even them out and lower them all, draw was still loud).
@@ -16,8 +16,10 @@ export const SOUND_FILES = { draw: '/sfx/draw.mp3', shuffle: '/sfx/shuffle.mp3',
 // LOUDER (2026-11-26 feedback, measured 2026-11-27): the shared level is now -39.6 dBFS, 12 dB above -51.6, so every gain is 10 ^ ((-39.6 - average) / 20). Tap needs 3.98, above 1, so
 // frontend/src/sound.js plays through a Web Audio gain node, not the audio element's volume. Peaks measured the same day (dBFS): draw -0.5, shuffle -5.7, tap -29.7, yourturn -4.1, boom -3,
 // piano -0.1, smash -3.9; with these gains the loudest peak is draw at -8.7, so nothing clips.
-export const SOUND_GAIN = { draw: 0.389, shuffle: 0.38, tap: 3.98, yourturn: 0.184, 'commander-boom': 0.0457, 'commander-piano': 0.0646, 'commander-smash': 0.0955 };
-export const SOUND_PEAK_DB = { draw: -0.5, shuffle: -5.7, tap: -29.7, yourturn: -4.1, 'commander-boom': -3, 'commander-piano': -0.1, 'commander-smash': -3.9 };
+// NEW TAP AND THE DING (Kevin, 2026-12-02; tap.wav replaces tap.mp3, ding.wav is the first-player win): measured in a browser the same way, tap -27.1 average and -6.1 peak, ding -35.3 and -8.8,
+// so tap 10 ^ ((-39.6 + 27.1) / 20) = 0.237 and ding 0.610.
+export const SOUND_GAIN = { draw: 0.389, shuffle: 0.38, tap: 0.237, yourturn: 0.184, ding: 0.61, 'commander-boom': 0.0457, 'commander-piano': 0.0646, 'commander-smash': 0.0955 };
+export const SOUND_PEAK_DB = { draw: -0.5, shuffle: -5.7, tap: -6.1, yourturn: -4.1, ding: -8.8, 'commander-boom': -3, 'commander-piano': -0.1, 'commander-smash': -3.9 };
 
 const cleanVolume = (value) => (typeof value === 'number' && Number.isFinite(value) ? Math.round(Math.min(1, Math.max(0, value)) * 100) / 100 : DEFAULT_SOUND.volume);
 
@@ -42,8 +44,8 @@ export const soundVolume = (settings) => (settings.on ? settings.volume : 0);
 
 // The kinds of sound, each with its own slider under the main Volume (Kevin, 2026-11-29: "split the volume slider up into pieces"): [group, label].
 export const SOUND_GROUPS = [['game', 'Game sounds'], ['turn', 'Your turn'], ['commander', 'Commander']];
-// Which kind a sound is: the commander effects, the your-turn chime, and the rest (draw, shuffle, tap).
-export const groupOf = (name) => (String(name).startsWith('commander-') ? 'commander' : name === 'yourturn' ? 'turn' : 'game');
+// Which kind a sound is: the commander effects, the your-turn chime and the first-player ding, and the rest (draw, shuffle, tap).
+export const groupOf = (name) => (String(name).startsWith('commander-') ? 'commander' : name === 'yourturn' || name === 'ding' ? 'turn' : 'game');
 
 // How loud a named sound plays: the main slider (or 0 when Sound is off) times the slider of its kind times that sound's own gain. 0 means play nothing.
 export const soundLevel = (settings, name) => soundVolume(settings) * (settings.mix?.[groupOf(name)] ?? 1) * (Object.hasOwn(SOUND_GAIN, name) ? SOUND_GAIN[name] : 1);

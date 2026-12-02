@@ -69,6 +69,7 @@ try {
   const deleteAllSaved = async () => { for (let n = 0; n < 25 && (await ev(`document.querySelectorAll('#saved-list .deck-face').length`)); n++) await clickSaved('delete'); };
   const ready = () => waitFor(async () => (await ev(`Boolean(document.getElementById('check')) && !document.getElementById('check').disabled`)) || null, 15000, 50);
   const load = async () => { await browser.goto(PAGE); await ready(); };
+  const useSample = async () => { await browser.goto(`${PAGE}?sample`); await ready(); await waitFor(async () => (await ev(`document.getElementById('deck-text').value.length > 0`)) || null, 15000, 50); await settled(); };
 
   const started = Date.now();
   await browser.goto(PAGE);
@@ -418,9 +419,9 @@ check('there are no commander or partner boxes; the Commander heading says to ri
   const savedCount = async () => (await library())?.decks.length ?? 0;
   await load();
   await deleteAllSaved();
-  check('the sample button is there and works once the card list has loaded', (await ev(`document.getElementById('sample') !== null && !document.getElementById('sample').disabled`)));
+  check('there is no sample button (the precons replace it, 2026-12-02)', (await ev(`document.getElementById('sample') === null`)));
   check('the box is empty before it is used', (await ev(`document.getElementById('deck-text').value`)) === '');
-  await ev(`document.getElementById('sample').click()`);
+  await useSample(); // (/deck?sample still opens the sample deck)
   await settled();
   const sampleText = await ev(`document.getElementById('deck-text').value`);
   check('the sample is put in the box with the Commander line on top', /^Commander\n1 Krenko, Mob Boss \(SLD\) 2407 \*F\*\n/.test(sampleText) && sampleText.split('\n').length === 86, sampleText.slice(0, 80));
@@ -637,7 +638,7 @@ check('there are no commander or partner boxes; the Commander heading says to ri
 
   // ---- the groups flow in columns, and a card's menu (the "..." button or a right-click) makes it the commander or the partner ----
   await load(); await deleteAllSaved(); await load();
-  await ev(`document.getElementById('sample').click()`); await settled();
+  await useSample(); await settled();
   await ev(`document.querySelector('[data-view="text"]').click()`);
   const flow = await ev(`(() => { const box = document.getElementById('sections'); const lefts = new Set([...box.querySelectorAll('.deck-group')].map((g) => Math.round(g.getBoundingClientRect().left))); const costs = [...box.querySelectorAll('.card-line')].slice(0, 20).map((li) => { const c = li.querySelector('.cost').getBoundingClientRect(); const n = li.querySelector('.name').getBoundingClientRect(); const r = li.getBoundingClientRect(); return { rightGap: Math.round(r.right - c.right), width: Math.round(c.width) }; }); return { columns: lefts.size, columnWidth: getComputedStyle(box).columnWidth, costs }; })()`);
   check('the text view flows in columns (two on a 1280 window, with the card display beside the list), not one long list', flow.columns >= 2 && flow.columnWidth !== 'auto', JSON.stringify({ c: flow.columns, w: flow.columnWidth }));
@@ -767,7 +768,7 @@ check('there are no commander or partner boxes; the Commander heading says to ri
   await browser.send('Emulation.setFocusEmulationEnabled', { enabled: true }); // the page counts as focused, so :focus applies to a box focused by script
   const focusFacts = await ev(`(() => { const t = document.getElementById('deck-text'); t.focus(); const c = getComputedStyle(t); const accent = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim(); return { outline: c.outlineStyle, shadow: c.boxShadow, border: c.borderTopColor, accent, usesAccent: [c.outlineColor, c.boxShadow, c.borderTopColor].some((v) => accent && v.includes(accent)) }; })()`);
   check('clicking into the paste box shows no blue ring: no outline, a quiet grey edge', focusFacts.outline === 'none' && focusFacts.shadow !== 'none' && !/rgb\(1[0-9][0-9], 1[0-9][0-9], 2[0-9][0-9]\)/.test(focusFacts.shadow), JSON.stringify(focusFacts));
-  await ev(`document.getElementById('sample').click()`); await settled();
+  await useSample(); await settled();
   const order = await ev(`[...document.querySelectorAll('#sections .deck-group')].map((g) => g.dataset.group).join()`);
   check('the planeswalkers group is above the creatures group', /commander,planeswalker,creature,/.test(order), order);
   await ev(`document.querySelector('[data-view="images"]').click()`); await sleep(400);
@@ -984,10 +985,10 @@ check('there are no commander or partner boxes; the Commander heading says to ri
   await browser.send('Network.setBlockedURLs', { urls: ['*cards.json'] });
   await browser.goto(PAGE);
   await waitFor(async () => !(await $hidden('retry')) || null, 8000, 50);
-  check('a card list that cannot load says so, offers to retry, and Check and the sample button stay off', /could not be loaded/.test(await $text('list-state')) && !(await $hidden('retry')) && (await ev(`document.getElementById('check').disabled`)) && (await ev(`document.getElementById('sample').disabled`)));
+  check('a card list that cannot load says so, offers to retry, and Check stays off', /could not be loaded/.test(await $text('list-state')) && !(await $hidden('retry')) && (await ev(`document.getElementById('check').disabled`)));
   await browser.send('Network.setBlockedURLs', { urls: [] });
   await press('retry');
-  check('after the network is back, Try again works and the sample button comes back too', Boolean(await ready()) && (await $hidden('retry')) && !(await ev(`document.getElementById('sample').disabled`)));
+  check('after the network is back, Try again works', Boolean(await ready()) && (await $hidden('retry')));
 
   // ---- storage blocked ----
   await browser.send('Page.addScriptToEvaluateOnNewDocument', { source: `Object.defineProperty(window, 'localStorage', { get() { throw new DOMException('blocked', 'SecurityError'); } });` });
@@ -1031,7 +1032,7 @@ check('there are no commander or partner boxes; the Commander heading says to ri
     // the deck page at 1920 wide with the real pictures: the stacks view with its card display, then the information below
     await browser.send('Fetch.disable').catch(() => {});
     await browser.send('Emulation.setDeviceMetricsOverride', { width: 1920, height: 1080, deviceScaleFactor: 1, mobile: false });
-    await load(); await ev(`document.getElementById('sample').click()`); await settled();
+    await useSample(); await settled();
     await ev(`document.getElementById('bracket-info').click()`); await sleep(400);
     await browser.screenshot('scratch-deck-bracket.png');
     await ev(`document.getElementById('bracket-info').click()`);

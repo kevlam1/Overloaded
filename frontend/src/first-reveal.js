@@ -1,7 +1,9 @@
 // The slot-machine reveal of who goes first (2026-11-26 feedback): a window that runs through the players' names, slowing down, and stops on the one who opens the match
 // (meta/opener, chosen at Start: shared/first-player.mjs). Every page shows it once per match. Under prefers-reduced-motion it shows the result at once.
 // A click, Escape or Enter closes it; it also closes by itself a moment after it stops.
+// Sound (Kevin, 2026-12-02): a tick for each name that goes by, and the ding for the player who goes first only.
 import { revealSequence } from '../../shared/first-player.mjs';
+import { play } from './sound.js';
 
 const make = (tag, className, text) => { const node = document.createElement(tag); if (className) node.className = className; if (text !== undefined) node.textContent = text; return node; };
 const still = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -37,12 +39,13 @@ export function showFirstReveal({ players, opener, mine = false }) {
     name.textContent = player.name || `Seat ${player.seat}`;
     name.style.color = player.color ?? '';
     name.classList.toggle('settled', settled);
-    if (!settled) { name.classList.remove('tick'); void name.offsetWidth; name.classList.add('tick'); }
+    if (!settled) { name.classList.remove('tick'); void name.offsetWidth; name.classList.add('tick'); play('tap'); }
   };
   const finish = () => {
     const winner = steps.at(-1);
     showName(winner, true);
     result.textContent = mine ? 'You go first!' : `${winner.name || `Seat ${winner.seat}`} goes first.`;
+    if (mine) play('ding');
     timers.push(setTimeout(close, 2600));
   };
   if (still()) { finish(); return { close, closed }; }

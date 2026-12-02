@@ -1,0 +1,54 @@
+// Short browser check of the precons on the deck page and the solo table (Kevin, 2026-12-02: no sample deck, precons on the solo table too). One check per player action.
+// Real headless Chrome, the real card list and precon file, stand-in pictures. Run from the repo root: node scripts/check-precons-ui.mjs (skipped without a card list).
+import { existsSync } from 'node:fs';
+import { createServer } from 'vite';
+import { openBrowser, closeAllBrowsers, waitFor, sleep } from './lib/browser.mjs';
+
+if (!existsSync('frontend/public/data/cards.json')) { console.log('Precon checks skipped: no card list here yet. Run `npm run cards`.'); process.exit(0); }
+
+const PORT = 5194;
+const ORIGIN = `http://127.0.0.1:${PORT}`;
+let checks = 0;
+const failures = [];
+const check = (label, pass, detail = '') => { checks++; if (!pass) { failures.push(label); console.log(`FAIL  ${label}${detail ? '  (' + detail + ')' : ''}`); } };
+
+let server = null;
+try {
+  server = await createServer({ configFile: 'vite.config.js', logLevel: 'error', server: { port: PORT, strictPort: true, host: '127.0.0.1' } });
+  await server.listen();
+  const browser = await openBrowser('precons-ui', { width: 1366, height: 800 });
+  const ev = (expression) => browser.eval(expression);
+  await browser.fakeImages('https://cards.scryfall.io/*');
+  const savedCount = () => ev(`(JSON.parse(localStorage.getItem('overloaded.decks') ?? '{"decks":[]}').decks ?? []).length`);
+
+  await browser.goto(`${ORIGIN}/solo`);
+  const link = await waitFor(async () => (await ev(`!document.getElementById('blocked').hidden && document.getElementById('blocked-sample').getAttribute('href')`)) || null, 15000, 100).catch(() => null);
+  check('with no deck the solo table offers the precons', link === '/deck?precons', String(link));
+
+  await browser.goto(`${ORIGIN}/deck?precons`);
+  const tiles = await waitFor(async () => (await ev(`document.querySelectorAll('#saved-precons .precon-choice').length`)) || null, 20000, 200).catch(() => 0);
+  check('/deck?precons opens on the Preconstructed tab, with no sample button', tiles > 100 && (await ev(`document.getElementById('saved-tab-precons').getAttribute('aria-selected') === 'true' && document.getElementById('sample') === null`)), String(tiles));
+
+  await ev(`document.querySelector('#saved-precons .precon-choice').click()`);
+  const opened = await waitFor(async () => (await ev(`document.getElementById('deck-app').dataset.screen === 'deck' && document.getElementById('save-state').textContent`)) || null, 20000, 200).catch(() => null);
+  check('a precon opens without being saved, with Add to Decks', opened === 'Not in your decks' && !(await ev(`document.getElementById('deck-add-precon').hidden`)) && (await savedCount()) === 0, `${opened} | saved ${await savedCount()}`);
+
+  const name = await ev(`document.getElementById('deck-name').value`);
+  await ev(`document.getElementById('deck-play-solo').click()`);
+  const dealt = await waitFor(async () => (await ev(`location.search === '?precon' && document.querySelectorAll('#hand .card').length === 7 && document.getElementById('deck-line').textContent`)) || null, 20000, 200).catch(() => null);
+  check('Play solo plays it on the solo table and still saves nothing', Boolean(dealt) && dealt.startsWith(`${name}:`) && (await savedCount()) === 0, `${dealt} | saved ${await savedCount()}`);
+
+  await browser.goto(`${ORIGIN}/deck?precons`);
+  await waitFor(async () => (await ev(`document.querySelectorAll('#saved-precons .precon-choice').length`)) || null, 20000, 200);
+  await ev(`document.querySelector('#saved-precons .precon-choice').click()`);
+  await waitFor(async () => (await ev(`document.getElementById('deck-app').dataset.screen === 'deck' && !document.getElementById('deck-add-precon').hidden`)) || null, 20000, 200);
+  await ev(`document.getElementById('deck-add-precon').click()`); await sleep(300);
+  check('Add to Decks saves it once', (await savedCount()) === 1 && (await ev(`document.getElementById('deck-add-precon').hidden`)), `saved ${await savedCount()}`);
+
+  check('no page errors', (await ev('window.__errors || []')).length === 0, JSON.stringify(await ev('window.__errors || []')));
+} finally {
+  await closeAllBrowsers();
+  await server?.close();
+}
+if (failures.length) { console.log(`${checks - failures.length} of ${checks} precon checks passed.`); process.exit(1); }
+console.log(`All ${checks} precon checks passed.`);
