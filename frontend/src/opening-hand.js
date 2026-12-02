@@ -8,6 +8,8 @@
 import { imageUrl, cardBackUrl } from '../../shared/card-image.mjs';
 import { bottomOwed, canMulligan, mulliganLabel } from '../../shared/mulligans.mjs';
 import { handLayout } from '../../shared/hand-layout.mjs';
+import { handStats } from '../../shared/hand-stats.mjs';
+import { manaNode } from './mana-pips.js';
 
 const SPRING = 70; // how hard a card is pulled to its place (a spring with just enough damping not to overshoot: it starts gently and settles in about 0.6 s)
 const DRAW_GAP = 190; // ms between two cards leaving the library
@@ -16,6 +18,7 @@ const TRAVEL = 700; // ms a card takes to get where it goes (near enough; it kee
 const MIN_STEP = 1.08; // of a card's width: how close the cards may come before they are made smaller (never overlapping: Kevin, 2026-12-02, the sides were cut; 8% leaves room for the turned corners)
 const HOVER_LIFT = 0.06; // of a card's height
 const PICK_LIFT = 0.14;
+const make = (tag, className, text) => { const element = document.createElement(tag); element.className = className; if (text !== undefined) element.textContent = text; return element; };
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 const reduced = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 const wait = (ms) => new Promise((done) => setTimeout(done, reduced() ? 0 : ms));
@@ -33,6 +36,7 @@ export function mountOpeningHand({ onMulligan, onKeep, source = () => null, hand
   root.innerHTML = `
     <h2 class="opening-title" id="opening-title"></h2>
     <p class="opening-sub"></p>
+    <p class="opening-stats" aria-live="polite"></p>
     <div class="opening-fan" role="group" aria-label="Your opening hand"></div>
     <div class="opening-actions">
       <button type="button" class="opening-view">View battlefield</button>
@@ -221,6 +225,11 @@ export function mountOpeningHand({ onMulligan, onKeep, source = () => null, hand
     $('.opening-title').textContent = state.kept ? 'Hand kept' : need ? `Select ${state.picked.length} / ${need} ${need === 1 ? 'card' : 'cards'} to put on the bottom` : 'Mulligan?';
     const taken = state.game.mulligans;
     $('.opening-sub').textContent = `${mulliganLabel(state.kind)} mulligan${taken ? ` · ${plural(taken, 'mulligan', 'mulligans')} taken` : ''}`;
+    // the hand's numbers (2026-12-02): lands, the average mana value of the rest, and the colors their costs ask for, as mana symbols
+    const stats = handStats(state.game.zones.hand);
+    const line = $('.opening-stats');
+    line.replaceChildren(make('span', 'opening-stat', plural(stats.lands, 'land', 'lands')), make('span', 'opening-stat', `Average mana value ${stats.average}`));
+    if (stats.colors.length) { const colors = make('span', 'opening-stat opening-colors'); colors.append(manaNode(stats.colors.map((c) => `{${c}}`).join(''))); colors.setAttribute('aria-label', `Colors: ${stats.colors.join(', ')}`); line.append(colors); }
     $('.opening-mulligan').disabled = state.busy || !canMulligan(state.game, state.kind);
     $('.opening-keep').disabled = state.busy || state.picked.length !== need;
     for (const [uid, entry] of cards) {

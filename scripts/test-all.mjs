@@ -80,6 +80,7 @@ const suites = [
   { name: "the players' colors: ten, seat defaults, no two alike", cmd: node, args: ['scripts/test-player-colors.mjs'] },
   { name: 'the phase of a turn and undo', cmd: node, args: ['scripts/test-phase-undo.mjs'] },
   { name: 'the notes beside the Alt picture: keywords, counters, state', cmd: node, args: ['scripts/test-card-notes.mjs'] },
+  { name: 'the opening-hand numbers: lands, average mana value, colors', cmd: node, args: ['scripts/test-hand-stats.mjs'] },
   { name: "the Shared view's plane: homes, the commons, where a card shows", cmd: node, args: ['scripts/test-plane.mjs'] },
   { name: 'counters a card can be given: the catalog and named counters', cmd: node, args: ['scripts/test-counter-catalog.mjs'] },
   { name: 'card rules: the files the details window reads', cmd: node, args: ['scripts/test-card-rules.mjs'] },

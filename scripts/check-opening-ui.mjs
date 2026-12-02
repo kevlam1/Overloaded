@@ -48,6 +48,7 @@ try {
   check('a new game shows the opening hand: 7 cards large, with View battlefield, Mulligan and Keep hand', (await shown()) && (await fan()) === 7 && (await title()) === 'Mulligan?' && (await ev("[...document.querySelectorAll('.opening-actions button')].map((b) => b.textContent.replace(/\\s+/g, ' ').trim()).join()")) === 'View battlefield,Mulligan M,Keep hand Enter');
   const sizes = await ev("[...document.querySelectorAll('.opening-card')].map((c) => [c.offsetWidth, c.querySelector('.opening-front').offsetWidth, c.offsetHeight, c.querySelector('.opening-front').offsetHeight])");
   check('each picture fills its whole card, so no side is cut (2026-12-02)', sizes.length === 7 && sizes.every(([cw, pw, ch, ph]) => Math.abs(cw - pw) <= 1 && Math.abs(ch - ph) <= 1), JSON.stringify(sizes[0]));
+  check('the hand\'s numbers show: lands and the average mana value (2026-12-02)', /^\d+ lands?Average mana value \d+(\.\d)?/.test(await ev("document.querySelector('.opening-stats').textContent")), await ev("document.querySelector('.opening-stats').textContent"));
   check('the hand underneath stays hidden and no help shows while deciding', (await ev("getComputedStyle(document.getElementById('hand-section')).visibility")) === 'hidden' && !(await ev("Boolean(document.querySelector('.view-help-overlay'))")));
   await ev("document.querySelector('.opening-view').click()");
   check('View battlefield hides it and leaves a button to come back', !(await shown()) && (await ev("!document.querySelector('.opening-back').hidden")));
