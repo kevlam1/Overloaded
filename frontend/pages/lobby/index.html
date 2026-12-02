@@ -29,14 +29,20 @@
       <div class="hero-wrap">
         <div id="hero-dots" class="tw-island hero-dots" aria-hidden="true"></div>
         <div class="hero-text">
+      <p class="hero-eyebrow"><span class="hero-eyebrow-dot" aria-hidden="true"></span>Free · No account · Nothing to install</p>
       <h1 id="page-title">Welcome to Overloaded</h1>
       <div id="intro" class="hero">
-        <p class="lede">Paste a deck and play. Free, no account.</p>
+        <p class="lede">Paste a deck, share a link, and play with friends in your browser.</p>
         <div class="hero-actions">
           <a id="play-solo" class="button-link big" href="/solo">Play solo</a>
-          <a id="try-sample" class="button-link quiet" href="/deck?sample">Try a sample deck</a>
+          <a id="play-precon" class="button-link quiet" href="/deck?precons">Play a precon</a>
           <a id="import-deck" class="button-link quiet" href="/deck">Import your deck</a>
         </div>
+        <ul class="hero-points" aria-label="What you get">
+          <li><strong>Any deck.</strong> Paste a list from your deck site.</li>
+          <li><strong>Up to four.</strong> Share a code or a link.</li>
+          <li><strong>Three views.</strong> Grid, sidebar or shared.</li>
+        </ul>
         <p id="resume" class="hint" hidden>You are at table <strong id="resume-code"></strong>. The Lobby link above goes back to it.</p>
       </div>
         </div>
@@ -47,10 +53,10 @@
       <div id="banner" class="banner" role="status" aria-live="polite" hidden></div>
 
       <div class="friends">
-      <p class="friends-lede"><strong>Play with friends</strong></p>
+      <p class="friends-lede"><strong>Play with friends</strong><span>Pick a name, then make a table or join one.</span></p>
       <div class="friends-row">
       <section id="who" aria-labelledby="who-heading">
-        <h2 id="who-heading">Your name</h2>
+        <h2 id="who-heading"><span class="step-num" aria-hidden="true">1</span>Your name</h2>
         <div class="field">
           <label for="name" class="sr-only">Your name</label>
           <input id="name" name="name" type="text" maxlength="30" autocomplete="nickname" spellcheck="false" placeholder="Name">
@@ -59,7 +65,7 @@
 
       <div class="start-pair">
         <section id="make-section" aria-labelledby="create-heading">
-          <h2 id="create-heading">Make a table</h2>
+          <h2 id="create-heading"><span class="step-num" aria-hidden="true">2</span>Make a table</h2>
           <div class="row">
             <div class="field">
               <label for="seats">Seats</label>
@@ -81,7 +87,7 @@
         </section>
 
         <section id="join-section" aria-labelledby="join-heading">
-          <h2 id="join-heading">Join a table</h2>
+          <h2 id="join-heading"><span class="step-num or" aria-hidden="true">or</span>Join a table</h2>
           <div class="row">
             <div class="field">
               <label for="join-code">Table code</label>
