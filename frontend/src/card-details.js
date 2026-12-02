@@ -52,6 +52,18 @@ export function openCardDetails({ card, info = null, loader, rulingsLoader = nul
   panel.append(picture, side);
   overlay.append(panel);
   document.body.append(overlay);
+  // Depth (2026-12-02): the card leans toward the pointer; held still under reduced motion.
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    picture.addEventListener('pointermove', (event) => {
+      const box = picture.getBoundingClientRect();
+      const x = (event.clientX - box.left) / box.width - 0.5;
+      const y = (event.clientY - box.top) / box.height - 0.5;
+      picture.style.setProperty('--tilt-x', (-y * 14).toFixed(2) + 'deg');
+      picture.style.setProperty('--tilt-y', (x * 18).toFixed(2) + 'deg');
+      picture.classList.add('leaning');
+    });
+    picture.addEventListener('pointerleave', () => { picture.classList.remove('leaning'); picture.style.setProperty('--tilt-x', '0deg'); picture.style.setProperty('--tilt-y', '0deg'); });
+  }
 
   function drawPicture() {
     picture.replaceChildren();

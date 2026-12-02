@@ -282,4 +282,10 @@ body:has(.opening:not([hidden])) .details-overlay { z-index: 75; }
 .opening-colors .opening-stat-value { display: inline-flex; gap: 6px; }
 .opening-colors .cost { opacity: 0.28; filter: grayscale(0.85); transition: opacity 0.22s, filter 0.22s; }
 .opening-colors .cost.lit { opacity: 1; filter: none; }
+/* a lit colour glows in its own colour (2026-12-02) */
+.opening-colors .cost.lit { --glow: #fff6c8; filter: drop-shadow(0 0 3px var(--glow)) drop-shadow(0 0 7px var(--glow)); }
+.opening-colors .cost.lit[data-color="U"] { --glow: #4ea6ff; }
+.opening-colors .cost.lit[data-color="B"] { --glow: #b08bd9; }
+.opening-colors .cost.lit[data-color="R"] { --glow: #ff6a4d; }
+.opening-colors .cost.lit[data-color="G"] { --glow: #4fd07a; }
 .opening-colors .cost .pip-img { width: 24px; height: 24px; }

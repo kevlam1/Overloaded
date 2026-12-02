@@ -237,7 +237,7 @@ export function mountOpeningHand({ identity = () => '', inspect = null, onMullig
     if (shown.length) {
       const colors = make('span', 'opening-stat opening-colors');
       const row = make('span', 'opening-stat-value');
-      for (const color of shown) { const symbol = manaNode(`{${color}}`); symbol.classList.toggle('lit', stats.colors.includes(color)); row.append(symbol); }
+      for (const color of shown) { const symbol = manaNode(`{${color}}`); symbol.classList.toggle('lit', stats.colors.includes(color)); symbol.dataset.color = color; row.append(symbol); }
       colors.append(row, make('span', 'opening-stat-label', 'Colors'));
       colors.setAttribute('aria-label', `Colors in hand: ${stats.colors.join(', ') || 'none'}`);
       line.append(colors);
