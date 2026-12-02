@@ -226,6 +226,8 @@ body .opening h2.opening-title { margin: 0; color: var(--text); font: 700 clamp(
 .opening-fan { height: min(44vh, 25rem); width: 100%; margin: 1.5rem 0 2.2rem; } /* (only the room: the cards are placed over it, in the window, by opening-hand.js) */
 .opening-card { position: fixed; left: 0; top: 0; padding: 0; border: 0; background: none; perspective: 1600px; transform-origin: 50% 140%; cursor: default; will-change: transform; }
 .opening-inner { position: relative; display: block; width: 100%; height: 100%; transform-style: preserve-3d; transform: rotateY(180deg); transition: transform 0.38s cubic-bezier(0.3, 0.7, 0.3, 1); }
+/* (body.playing button gives every button in a game side padding: on a card that made the picture's box narrower than a card, and object-fit: cover cut its sides. Kevin, 2026-12-02) */
+body.playing button.opening-card, button.opening-card { padding: 0; min-height: 0; min-width: 0; }
 .opening-card.face-up .opening-inner { transform: none; }
 .opening-front, .opening-cardback { position: absolute; inset: 0; border-radius: 4.8% / 3.4%; overflow: hidden; backface-visibility: hidden; box-shadow: 0 14px 34px rgba(0, 0, 0, 0.55); }
 .opening-cardback { transform: rotateY(180deg); }

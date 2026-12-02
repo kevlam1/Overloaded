@@ -13,7 +13,7 @@ const SPRING = 70; // how hard a card is pulled to its place (a spring with just
 const DRAW_GAP = 190; // ms between two cards leaving the library
 const FLIP_AFTER = 160; // ms after a card leaves the library before it turns face up
 const TRAVEL = 700; // ms a card takes to get where it goes (near enough; it keeps easing after)
-const MIN_STEP = 0.85; // of a card's width: how close the cards may come before they are made smaller
+const MIN_STEP = 1.08; // of a card's width: how close the cards may come before they are made smaller (never overlapping: Kevin, 2026-12-02, the sides were cut; 8% leaves room for the turned corners)
 const HOVER_LIFT = 0.06; // of a card's height
 const PICK_LIFT = 0.14;
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
@@ -53,7 +53,7 @@ export function mountOpeningHand({ onMulligan, onKeep, source = () => null, hand
   const owed = () => (state ? bottomOwed(state.kind, state.game.mulligans) : 0);
 
   // ---- where everything goes ----
-  // The cards are as tall as the room for them, but smaller when the whole hand (overlapping at most a little) would not fit in 90% of the width.
+  // The cards are as tall as the room for them, but smaller when the whole hand, side by side with a small gap, would not fit in 90% of the width.
   function size() {
     const box = fan.getBoundingClientRect();
     const n = Math.max(1, state?.game.zones.hand.length ?? 7);
@@ -75,7 +75,7 @@ export function mountOpeningHand({ onMulligan, onKeep, source = () => null, hand
     // The hand's arc (its turns and drops), but spread so every card shows whole while there is room: you are reading them to decide
     const n = placed.length;
     const slots = handLayout({ count: n, width: box.width, cardWidth: cardW, cardHeight: cardH }).slots;
-    const step = n > 1 ? Math.min(cardW * 1.04, (usable - cardW) / (n - 1)) : 0;
+    const step = n > 1 ? Math.min(cardW * MIN_STEP, (usable - cardW) / (n - 1)) : 0;
     const startX = (box.width - (cardW + step * (n - 1))) / 2;
     placed.forEach((card, k) => {
       const entry = cards.get(card.uid);
