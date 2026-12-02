@@ -68,6 +68,7 @@ import { drawPause } from '../../../shared/draw-pace.mjs';
 import { createHandSort } from '../../src/hand-sort-ui.js';
 import { sortHand, anySortOn, applyPins } from '../../../shared/hand-sort.mjs';
 import { handMenuItems, handAction, moveAllGroupId } from '../../../shared/hand-menu.mjs';
+import { takeMulligan, readMulligan } from '../../../shared/mulligans.mjs';
 import { handGroupItems, groupAction, needsOrder } from '../../../shared/group-menu.mjs';
 import { openOrderWindow } from '../../src/order-window.js';
 import { applyScry, topCards } from '../../../shared/scry.mjs';
@@ -91,7 +92,7 @@ import { askText, askTag } from '../../src/text-box.js';
 // before that the database refuses a named counter, and a refused save can lose the whole battlefield write.
 const NAMED_COUNTERS_LIVE = true; // (Kevin pasted the rules 2026-11-29: check-live-rules 148 of 148)
 import { slugOf, counterLabel } from '../../../shared/counter-catalog.mjs';
-import { setNote, changeCounter, addCard, changeCommanderDamage, setFaceDown, makeGame, draw, moveCard, shuffleLibrary, mulligan, setTapped, turnOver, untapAll, beginTurn, adjustLife, boardCells, settleBoard, isLandCard, placeCard, placeStack, placeGroup, arrangeBoard, zoneCounts, reorderHand, createToken, createEmblem } from '../../../shared/zones.mjs';
+import { setNote, changeCounter, addCard, changeCommanderDamage, setFaceDown, makeGame, draw, moveCard, shuffleLibrary, setTapped, turnOver, untapAll, beginTurn, adjustLife, boardCells, settleBoard, isLandCard, placeCard, placeStack, placeGroup, arrangeBoard, zoneCounts, reorderHand, createToken, createEmblem } from '../../../shared/zones.mjs';
 import { gameWrites, joinGame, readPublic, SERVER_TIME, taxToStore } from '../../../shared/game-sync.mjs';
 import { placeAll, stepFrom, setBoardSize, CARD_COLS, CARD_ROWS } from '../../../shared/board-grid.mjs';
 
@@ -785,6 +786,19 @@ let mulliganing = false; // the animation is running: another click waits
 async function doMulligan() {
   if (mulliganing || !game) return;
   handView.clearLift();
+  const kind = readMulligan(meta?.mulligan); // the host's choice in the lobby (shared/mulligans.mjs)
+  if (kind === 'drawthree') { // the hand is kept: 3 cards are drawn and 3 random ones go to the bottom, so the hand does not go back into the library
+    const before = game;
+    let result;
+    try { result = takeMulligan(game, kind); } catch (error) { say(error.message, true); return; }
+    game = result.game; undoState = emptyUndo();
+    play('draw');
+    logMove(before, game);
+    render(); sync();
+    say(result.message);
+    return;
+  }
+  try { takeMulligan(game, kind); } catch (error) { say(error.message, true); return; } // refused (no smaller Paris hand) before the hand flies away
   mulliganing = true;
   const nodes = [...$('hand').children].filter((child) => child.classList.contains('card'));
   if (nodes.length && !reducedMotion()) { // the hand gathers, goes into the library and the library is shuffled, then the new hand comes out of it (as on the solo table)
@@ -794,11 +808,12 @@ async function doMulligan() {
   mulliganing = false;
   if (!game) return;
   const beforeMulligan = game;
-  try { game = mulligan(game); undoState = emptyUndo(); } catch (error) { say(error.message, true); render(); return; } // (a mulligan cannot be undone: the new hand is dealt)
+  let result;
+  try { result = takeMulligan(game, kind); game = result.game; undoState = emptyUndo(); } catch (error) { say(error.message, true); render(); return; } // (a mulligan cannot be undone: the new hand is dealt)
   logMove(beforeMulligan, game);
   dealer.start(game.zones.hand.length, { pause: reducedMotion() ? SHUFFLE_PAUSE_MS : 0 }); // then the new hand one card at a time (the game is saved at once)
   sync();
-  say(`Mulligan ${game.mulligans}: a new hand of ${plural(game.zones.hand.length, 'card', 'cards')}. Put ${plural(game.mulligans, 'card', 'cards')} on the bottom of your library with the card buttons.`);
+  say(result.message);
 }
 
 // ---- starting: put back the game saved for this match, or deal a new one ----

@@ -5,7 +5,8 @@ import '../../src/tooltip.js'; // (styled hover tips in place of the browser's o
 import '../../src/look-settings.js'; // (the theme chosen in Settings)
 import { askConfirm } from '../../src/confirm-box.js';
 import { readFirst } from '../../../shared/first-player.mjs';
-import { botClient, createTable, joinTable, rejoinTable, findMyTable, watchMembers, heartbeat, watchActivity, watchMeta, setFirst, moveSeat, placePlayer, removePlayer, askReady, watchAsked, wasRemoved, watchServerOffset, startPresence, watchPresence, watchConnection, takeOverHost, setDeck, setName, setColor, setFormat, setView, setBracketLimit, closeIfExpired, setReady, clearReady, startMatch, leaveTable } from '../../src/db.js';
+import { readMulligan } from '../../../shared/mulligan-kinds.mjs';
+import { botClient, createTable, joinTable, rejoinTable, findMyTable, watchMembers, heartbeat, watchActivity, watchMeta, setFirst, moveSeat, placePlayer, removePlayer, askReady, watchAsked, wasRemoved, watchServerOffset, startPresence, watchPresence, watchConnection, takeOverHost, setDeck, setName, setColor, setFormat, setView, setMulligan, setBracketLimit, closeIfExpired, setReady, clearReady, startMatch, leaveTable } from '../../src/db.js';
 import { PLAYER_COLORS, tableColors, takenColors, colorValue } from '../../../shared/player-colors.mjs';
 import { presenceStatus, presenceText, ownConnectionText, hostIsGone } from '../../../shared/presence.mjs';
 import { startKeepAlive } from '../../src/keep-alive.js';
@@ -450,6 +451,7 @@ function renderPlayers() {
   renderFormat();
   renderView();
   renderFirst();
+  renderMulligan();
   renderLimit();
   renderStart();
 }
@@ -495,6 +497,20 @@ $('first-switch').addEventListener('click', (event) => {
   const button = event.target instanceof Element ? event.target.closest('button[data-first]') : null;
   if (!button || button.disabled || !currentCode || button.dataset.first === readFirst(currentMeta?.first)) return;
   run(async () => { await setFirst(currentCode, button.dataset.first); say(''); });
+});
+// The kind of mulligan (Kevin, 2026-12-01): the host picks it, everyone else sees it; each button's tip says what it does (shared/mulligan-kinds.mjs).
+function renderMulligan() {
+  const kind = readMulligan(currentMeta?.mulligan);
+  const canChange = Boolean(myUid) && currentHost === myUid && currentMeta?.status === 'lobby';
+  for (const button of $('mulligan-switch').querySelectorAll('button[data-mulligan]')) {
+    button.setAttribute('aria-pressed', String(button.dataset.mulligan === kind));
+    button.disabled = !canChange && button.dataset.mulligan !== kind;
+  }
+}
+$('mulligan-switch').addEventListener('click', (event) => {
+  const button = event.target instanceof Element ? event.target.closest('button[data-mulligan]') : null;
+  if (!button || button.disabled || !currentCode || button.dataset.mulligan === readMulligan(currentMeta?.mulligan)) return;
+  run(async () => { await setMulligan(currentCode, button.dataset.mulligan); say(''); });
 });
 // The bracket limit: the host picks Any or 1 to 5 in a Commander lobby; everyone else sees it. It only warns beside the name of a player whose deck is above it.
 function renderLimit() {

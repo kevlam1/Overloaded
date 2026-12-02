@@ -6891,6 +6891,39 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 **Claude's mistakes this step**
 - The first chips put the entry count on its own third line and wrapped the bar into two rows; fixed before committing.
 
+## 331. Kinds of mulligan, picked by the host in the lobby (2026-12-01)
+
+**What I asked for**
+- Mulligans in the game: in the lobby, a section where the host picks the kind of mulligan, with a tooltip that explains each one briefly and simply.
+- Commander by default (the first mulligan is free, then London), London, one where you draw 3 more and put 3 random cards on the bottom, maybe others, and for sure Unlimited.
+- When Claude asked: Draw 3 is used once only, the solo table gets its own choice in Settings, and Paris is the one older kind to add.
+
+**What changed**
+- **Five kinds** (`shared/mulligan-kinds.mjs` for the list and tips, `shared/mulligans.mjs` for what each does, `takeMulligan`):
+  - Commander (default): the first mulligan is a free new 7, after that London.
+  - London: a new 7 each time, then 1 card per mulligan on the bottom.
+  - Paris: each new hand is 1 card smaller, nothing on the bottom.
+  - Draw 3: once, keep the hand, draw 3, and 3 random cards from the hand go to the bottom by themselves.
+  - Unlimited: a new 7 as often as you like.
+- Cards a player chooses to put on the bottom are still put there by hand, as before; the message says how many.
+- **Lobby:** a Mulligan switch under First, two rows of three, each button with its tip on hover. Only the host can change it, only in the lobby (`setMulligan` in `shared/table-ops.mjs`, stored as `meta/mulligan`; nothing stored is Commander).
+- **Table page:** the Mulligan in the hand's menu (and its key) follows the table's kind. Draw 3 does not send the hand into the library; it plays the draw sound.
+- **Solo table:** Settings has a Mulligan card with a Kind dropdown and the tip under it, kept in this browser (`overloaded.soloMulligan`).
+- **Rules:** `meta/mulligan` accepts only the five kinds (`backend/database.rules.json`). Until I paste them, the live lobby refuses the switch with "The server refused that" and every table plays Commander.
+
+**What I checked**
+- `test-mulligans` 16 checks (each kind's hand sizes and bottom counts over several mulligans, Draw 3 once only, Paris stops when no smaller hand is left, the game stays whole).
+- Emulator: `test-rules-batch2` 76 (5 new: London and Draw 3 accepted, an unknown kind, a number and a non-host refused), `test-table-ops` 284 (the page's own `setMulligan` stores Paris, a player who is not the host is refused).
+- `check-settings-ui` 23 (4 new: the list and its tip, Draw 3, Draw 3 refused a second time, the choice kept after a reload and Paris dealing 6), `check-solo-ui` 470, `check-lobby-ui` 66, `npm run test:quick` 98 suites.
+- A screenshot of a real lobby on the live project with a tip showing. Pressing London was refused, as expected before the paste.
+- Not checked yet: the switch and the table page's mulligan against the published rules (after my paste), and a mutation run for the new rule.
+
+**Claude's mistakes this step**
+- A template string inside a double-quoted shell command was emptied by the shell (`{ []: kind }`), the mistake my rules warn about; caught by reading the result and fixed with the Edit tool.
+- The first version had the lobby load the whole game logic just for the list of names; the list was split into its own small file.
+- Five buttons did not fit one line of the lobby's side column ("Unlimited" was cut off); seen on the screenshot and laid out in two rows.
+- One new check claimed the choice was kept after a reload but picked it after the reload; fixed so it reloads after the pick.
+
 ## Where AI misread me, or I had to correct course
 - (2026-11-24, entry 277) Claude told me the tool docks remembered their layout (entries 273 and 276) when the code stored "[object Object]"; the audit for the spec found it.
 - (2026-11-23, entry 273) I said "commit and push after every big change" and meant every big prompt; Claude pushed after each of three changes.

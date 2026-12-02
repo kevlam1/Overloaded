@@ -51,6 +51,9 @@
           },
           "opener": {
             ".validate": "newData.isString() && (newData.val() === '1' || newData.val() === '2' || newData.val() === '3' || newData.val() === '4')"
+          },
+          "mulligan": {
+            ".validate": "newData.isString() && (newData.val() === 'commander' || newData.val() === 'london' || newData.val() === 'paris' || newData.val() === 'drawthree' || newData.val() === 'unlimited')"
           }
         },
         "activity": {

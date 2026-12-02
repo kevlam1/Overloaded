@@ -59,6 +59,13 @@ await ok('the host writes the opening seat', set(ref(alice, 'tables/FIRST1/meta/
 await denied('the opening seat is a seat', set(ref(alice, 'tables/FIRST1/meta/opener'), 'random'));
 await denied('a player who is not the host cannot pick', set(ref(bob, 'tables/FIRST1/meta/first'), '2'));
 
+console.log('the kind of mulligan');
+await ok('the host picks London', set(ref(alice, 'tables/FIRST1/meta/mulligan'), 'london'));
+await ok('...or Draw 3', set(ref(alice, 'tables/FIRST1/meta/mulligan'), 'drawthree'));
+await denied('a kind that does not exist is refused', set(ref(alice, 'tables/FIRST1/meta/mulligan'), 'vancouver'));
+await denied('...and so is a number', set(ref(alice, 'tables/FIRST1/meta/mulligan'), 1));
+await denied('a player who is not the host cannot pick it', set(ref(bob, 'tables/FIRST1/meta/mulligan'), 'unlimited'));
+
 console.log('moving to an empty seat');
 await seed('SEAT01');
 const move = (db, uid, from, to) => update(ref(db), { [`tables/SEAT01/seats/${from}`]: null, [`tables/SEAT01/seats/${to}`]: uid, [`tables/SEAT01/members/${uid}/seat`]: to });

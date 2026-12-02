@@ -123,6 +123,9 @@ body:not([data-screen="start"]) .friends { margin-top: 0; }
 .room-side .link { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .room-side .segmented { width: 100%; }
 .room-side .segmented button { flex: 1; }
+/* the five kinds of mulligan (2026-12-01) do not fit on one line of the side column: two rows of three */
+.room-side .room-mulligan .segmented { display: grid; grid-template-columns: repeat(3, 1fr); row-gap: 0.15rem; }
+.room-side .room-mulligan .segmented button { white-space: nowrap; padding: 0 0.4rem; }
 .room-side .color-pick { margin: 0; padding: 1.1rem 1.25rem; border: 1px solid var(--line); border-radius: 14px; background: var(--surface-1); }
 .room-main #players.seats { margin-bottom: 1.6rem; }
 .room-main .room-deck { margin-bottom: 0; }

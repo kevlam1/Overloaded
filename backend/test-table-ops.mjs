@@ -756,6 +756,9 @@ console.log('seats, removing a player, Ready? and who goes first (2026-11-26 fee
   check('the host removes P2: his entry and seat are gone', (await seatOf('seatp2')) === null && (await readAdmin(`tables/${T}/seats/3`)) === null);
   await throwsWith('P2 cannot join again', p2.ops.joinTable({ code: T, name: 'P2' }));
   await ho.ops.setFirst(T, '4');
+  const pickedMulligan = await ho.ops.setMulligan(T, 'paris');
+  check('the host picks the Paris mulligan and it is stored', pickedMulligan.changed && (await readAdmin(`tables/${T}/meta/mulligan`)) === 'paris');
+  await throwsWith('a player who is not the host cannot pick the mulligan', p1.ops.setMulligan(T, 'london'));
   await ho.ops.setReady(T); await p1.ops.setReady(T);
   await ho.ops.startMatch(T);
   check('the host picked seat 4 to go first, and the match opens with seat 4 (P1 sits there)', (await readAdmin(`tables/${T}/meta/opener`)) === '4');

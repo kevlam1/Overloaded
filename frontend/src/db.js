@@ -109,6 +109,7 @@ export const setColor = (...args) => tableOps().setColor(...args);
 export const setFormat = (...args) => tableOps().setFormat(...args);
 export const setView = (...args) => tableOps().setView(...args);
 export const setFirst = (...args) => tableOps().setFirst(...args);
+export const setMulligan = (...args) => tableOps().setMulligan(...args);
 export const moveSeat = (...args) => tableOps().moveSeat(...args);
 export const placePlayer = (...args) => tableOps().placePlayer(...args);
 export const removePlayer = (...args) => tableOps().removePlayer(...args);

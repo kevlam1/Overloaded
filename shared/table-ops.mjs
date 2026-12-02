@@ -10,6 +10,7 @@
 // - a host holds one table at a time: making a new one deletes the old one in the same write.
 // No browser-only or server-only code here, so Node tests can load it.
 import { FIRST_CHOICES, pickOpener } from './first-player.mjs';
+import { MULLIGAN_IDS, readMulligan } from './mulligan-kinds.mjs';
 import { isColorId, takenColors } from './player-colors.mjs';
 import { makeTableCode, isValidCode } from './table-code.mjs';
 import { cleanPlayerName } from './player-name.mjs';
@@ -452,6 +453,18 @@ export function createTableOps({ sdk, db, getUid, makeCode = makeTableCode }) {
     return { first, changed: true };
   }
 
+  // The host picks the kind of mulligan everyone at the table uses (Kevin, 2026-12-01; shared/mulligans.mjs). Only in the lobby. Nothing stored is Commander. Returns { mulligan, changed }.
+  async function setMulligan(code, kind) {
+    if (!MULLIGAN_IDS.includes(kind)) refuse('That is not a kind of mulligan.');
+    const { uid, meta, mine } = await look(code);
+    if (!meta || !mine) refuse('You are not at that table.');
+    if (meta.host !== uid) refuse('Only the host can choose the mulligan.');
+    if (meta.status !== 'lobby') refuse('The match has started.');
+    if (readMulligan(meta.mulligan) === kind) return { mulligan: kind, changed: false };
+    await update(ref(db), { [`tables/${code}/meta/mulligan`]: kind });
+    return { mulligan: kind, changed: true };
+  }
+
   // You give up the current match. It cannot be taken back during the match.
   async function concede(code) {
     const { uid, meta, mine } = await look(code);
@@ -719,5 +732,5 @@ export function createTableOps({ sdk, db, getUid, makeCode = makeTableCode }) {
     );
   }
 
-  return { findMyTable, createTable, closeIfExpired, rejoinTable, joinTable, watchMembers, setReady, clearReady, setName, setColor, setFormat, setView, setFirst, moveSeat, placePlayer, removePlayer, askReady, watchAsked, wasRemoved, writeShared, setBracketLimit, setDeck, startMatch, concede, endMatch, endTable, leaveTable, passHost, takeOverHost, claimHostSlot, heartbeat, watchActivity, watchMeta, watchServerOffset, watchConnection, startPresence, watchPresence, saveGame, loadGame, watchPublic, saveStack, watchStack, savePlaneMove, clearPlaneEntries, watchPlane, setCarry, armCarry, watchCarry };
+  return { findMyTable, createTable, closeIfExpired, rejoinTable, joinTable, watchMembers, setReady, clearReady, setName, setColor, setFormat, setView, setFirst, setMulligan, moveSeat, placePlayer, removePlayer, askReady, watchAsked, wasRemoved, writeShared, setBracketLimit, setDeck, startMatch, concede, endMatch, endTable, leaveTable, passHost, takeOverHost, claimHostSlot, heartbeat, watchActivity, watchMeta, watchServerOffset, watchConnection, startPresence, watchPresence, saveGame, loadGame, watchPublic, saveStack, watchStack, savePlaneMove, clearPlaneEntries, watchPlane, setCarry, armCarry, watchCarry };
 }

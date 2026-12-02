@@ -284,7 +284,7 @@ try {
   await shuffleViaMenu();
   check('Shuffle keeps the same cards and says so', (await pileCount('library')) === libCount && (await $text('status')) === 'Shuffled your library.');
   await press('mulligan');
-  check('a mulligan deals a new hand of 7, counts itself and tells you what to do', (await count('#hand .card')) === 7 && (await $text('mulligan')) === 'Mulligan (1 so far)' && /^Mulligan 1: a new hand of 7 cards\. Put 1 card on the bottom of your library/.test(await $text('status')), await $text('status'));
+  check('a mulligan deals a new hand of 7, counts itself and says the first one is free (Commander is the default kind, 2026-12-01)', (await count('#hand .card')) === 7 && (await $text('mulligan')) === 'Mulligan (1 so far)' && /^Mulligan 1 \(free\): a new hand of 7 cards\.$/.test(await $text('status')), await $text('status'));
   // ---- Q and E tap, D draws, Tab opens Settings, a rectangle picks several cards, costs show on hover, and the command zone's words ----
   {
     await browser.goto(PAGE); await waitFor(async () => (await count('#hand .card')) === 7 || null, 8000, 25); await sleep(1500);
@@ -910,7 +910,7 @@ try {
     await motion('reduce');
     const dealt = await waitFor(async () => (await handSize()) === 7 || null, 15000, 100);
     await sleep(500);
-    check('Mulligan from the menu does what the button does: a new hand of seven, the graveyard is untouched', Boolean(dealt) && (await gy()) === 2 && /^Mulligan 1:/.test(await $text('status')), JSON.stringify([await handSize(), await gy(), await $text('status')]));
+    check('Mulligan from the menu does what the button does: a new hand of seven, the graveyard is untouched', Boolean(dealt) && (await gy()) === 2 && /^Mulligan 1 \(free\):/.test(await $text('status')), JSON.stringify([await handSize(), await gy(), await $text('status')]));
     // Shuffle hand into library
     const libraryBefore = await lib();
     await openHandMenuByArrow(); await pressMenuItem('Shuffle hand into library'); await sleep(300);

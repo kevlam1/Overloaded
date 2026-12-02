@@ -160,6 +160,16 @@
               <button type="button" data-first="4" title="Seat 4 goes first">4</button>
             </div>
           </div>
+          <div class="room-share room-mulligan">
+            <span class="eyebrow" id="mulligan-label">Mulligan</span>
+            <div id="mulligan-switch" class="segmented" role="group" aria-labelledby="mulligan-label">
+              <button type="button" data-mulligan="commander" title="First one is free (a new 7). After that, London.">Commander</button>
+              <button type="button" data-mulligan="london" title="New 7 each time, then put 1 card on the bottom per mulligan.">London</button>
+              <button type="button" data-mulligan="paris" title="Each new hand is 1 card smaller. Nothing goes to the bottom.">Paris</button>
+              <button type="button" data-mulligan="drawthree" title="Once: keep your hand, draw 3, then 3 random cards go to the bottom.">Draw 3</button>
+              <button type="button" data-mulligan="unlimited" title="A new 7 as often as you like. Nothing goes to the bottom.">Unlimited</button>
+            </div>
+          </div>
           <div class="room-share room-limit">
             <span class="eyebrow" id="limit-label">Bracket limit</span>
             <div id="limit-switch" class="segmented" role="group" aria-labelledby="limit-label">

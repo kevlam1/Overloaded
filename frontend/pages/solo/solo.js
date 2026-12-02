@@ -26,6 +26,7 @@ import { mountCommandZone } from '../../src/command-zone.js';
 import { taxAction } from '../../../shared/commander-zone.mjs';
 import { pileMenuItems, pileAction } from '../../../shared/pile-menu.mjs';
 import { handMenuItems, handAction, moveAllGroupId } from '../../../shared/hand-menu.mjs';
+import { takeMulligan, readMulligan, MULLIGAN_KEY, MULLIGANS } from '../../../shared/mulligans.mjs';
 import { handGroupItems, groupAction, needsOrder } from '../../../shared/group-menu.mjs';
 import { openOrderWindow } from '../../src/order-window.js';
 import { openCardDetails } from '../../src/card-details.js';
@@ -57,7 +58,7 @@ import { flyAway, flyDraw, shuffleAnimation, gatherIntoPile, reducedMotion } fro
 import { menuItems, menuAction, turnLabel, turnMessage, playBackLabel, PLAY_BACK_ZONES, noUntapLabel, sickLabel, untapMessage } from '../../../shared/card-menu.mjs';
 import { marksSentence, markClick, printedOf } from '../../../shared/marks.mjs';
 import { chipEntries, playerMenuItems, playerAction, playerAddItems } from '../../../shared/player-counters.mjs';
-import { setNote, addCard, createToken, createEmblem, changeCounter, setFaceDown, makeGame, draw, moveCard, shuffleLibrary, mulligan, setTapped, turnOver, untapAll, heldTapped, adjustLife, nextTurn, boardCells, placeCard, placeStack, placeGroup, zoneCounts, reorderHand } from '../../../shared/zones.mjs';
+import { setNote, addCard, createToken, createEmblem, changeCounter, setFaceDown, makeGame, draw, moveCard, shuffleLibrary, setTapped, turnOver, untapAll, heldTapped, adjustLife, nextTurn, boardCells, placeCard, placeStack, placeGroup, zoneCounts, reorderHand } from '../../../shared/zones.mjs';
 import { createToolDocks } from '../../src/tool-dock.js';
 import { emptyUndo, remember, canUndo, takeBack, undoWords } from '../../../shared/undo.mjs';
 import { nextStep, PHASES, LAST_PHASE } from '../../../shared/phase.mjs';
@@ -493,6 +494,18 @@ let mulliganing = false; // the animation is running: another click waits
 async function doMulligan() {
   if (mulliganing) return;
   handView.clearLift();
+  const kind = readMulligan(store.get(MULLIGAN_KEY)); // the choice in Settings > General (shared/mulligans.mjs)
+  if (kind === 'drawthree') { // the hand is kept: 3 cards are drawn and 3 random ones go to the bottom
+    let result;
+    try { result = takeMulligan(game, kind); } catch (error) { say(error.message, true); return; }
+    game = result.game; undoState = emptyUndo();
+    play('draw');
+    record('Mulligan: drew 3, 3 random to the bottom.');
+    render();
+    say(result.message);
+    return;
+  }
+  try { takeMulligan(game, kind); } catch (error) { say(error.message, true); return; } // refused (no smaller Paris hand) before the hand flies away
   mulliganing = true;
   const nodes = [...$('hand').children].filter((child) => child.classList.contains('card'));
   if (nodes.length && !reducedMotion()) { // the hand gathers, goes into the library and the library is shuffled, and then the new hand comes out of it
@@ -500,10 +513,11 @@ async function doMulligan() {
     try { await gatherIntoPile(nodes, $('hand').getBoundingClientRect(), $('pile-library'), cardBackUrl('small')); play('shuffle'); await shuffleAnimation($('pile-library'), cardBackUrl('small')); } finally { $('hand').style.visibility = ''; }
   } else play('shuffle');
   mulliganing = false;
-  try { game = mulligan(game); undoState = emptyUndo(); } catch (error) { say(error.message, true); render(); return; } // (a mulligan cannot be undone: the new hand is dealt)
+  let result;
+  try { result = takeMulligan(game, kind); game = result.game; undoState = emptyUndo(); } catch (error) { say(error.message, true); render(); return; } // (a mulligan cannot be undone: the new hand is dealt)
   dealer.start(game.zones.hand.length, { pause: reducedMotion() ? SHUFFLE_PAUSE_MS : 0 }); // (under reduced motion the shuffle sound still gets its pause; otherwise the animation was the pause) then the new hand one card at a time
   record(`Mulligan ${game.mulligans}.`);
-  say(`Mulligan ${game.mulligans}: a new hand of ${plural(game.zones.hand.length, 'card', 'cards')}. Put ${plural(game.mulligans, 'card', 'cards')} on the bottom of your library with the card buttons.`);
+  say(result.message);
 }
 
 function togglePile(zone) {
@@ -561,6 +575,28 @@ mountEffectSettings($('look-settings'));
 mountSoundSettings($('sound-settings'));
 // ---- piles drawn diagonally or horizontally (shared/pile-style.mjs), a double click taps a card, a click on empty space deselects ----
 mountPileStyle($('pile-style-settings'));
+// The kind of mulligan for the solo table (Kevin, 2026-12-01): a choice kept in this browser, with what it does written under it.
+{
+  const host = $('mulligan-settings');
+  const wrap = document.createElement('label');
+  const select = document.createElement('select');
+  select.id = 'mulligan-kind';
+  const tip = document.createElement('p');
+  tip.className = 'hint mulligan-tip';
+  const show = () => { const kind = MULLIGANS.find((m) => m.id === readMulligan(select.value)); select.title = kind.tip; tip.textContent = kind.tip; };
+  for (const kind of MULLIGANS) {
+    const option = document.createElement('option');
+    option.value = kind.id;
+    option.textContent = kind.label;
+    option.title = kind.tip;
+    option.selected = kind.id === readMulligan(store.get(MULLIGAN_KEY));
+    select.append(option);
+  }
+  select.addEventListener('change', () => { store.set(MULLIGAN_KEY, readMulligan(select.value)); show(); });
+  wrap.append('Kind ', select);
+  host.replaceChildren(wrap, tip);
+  show();
+}
 // ---- Undo and the step of the turn (the redesign, step 4: shared/undo.mjs, shared/phase.mjs) ----
 let undoState = emptyUndo();
 let phaseStep = 0; // the step of the turn you are on (solo: kept in the page)
