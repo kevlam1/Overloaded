@@ -246,7 +246,16 @@ export function makeCardNodes({ onSelect = () => {}, isSelected = () => false, r
       nodes.set(card.uid, button);
     }
     const selected = !readOnly && isSelected(card.uid);
+    const wasTapped = button.classList.contains('tapped');
     button.classList.toggle('tapped', card.tapped);
+    // a tap or an untap turns the card with a small overshoot instead of snapping (2026-12-02; the curve is the one the reference game's cards settle with). Only on a card
+    // already drawn, so a page that loads with tapped cards does not spin them; none under reduced motion.
+    if (button.dataset.drawn && wasTapped !== Boolean(card.tapped) && !(typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches)) {
+      const face = button.querySelector(':scope > .face');
+      const turned = 'translate(-50%, -50%) rotate(90deg)';
+      face?.animate(card.tapped ? [{ transform: 'translate(-50%, -50%) rotate(0deg)' }, { transform: turned }] : [{ transform: 'rotate(-90deg)' }, { transform: 'rotate(0deg)' }], { duration: 340, easing: 'cubic-bezier(.34, 1.15, .4, 1)' });
+    }
+    button.dataset.drawn = '1';
     if (card.rt) button.dataset.rt = String(card.rt); else delete button.dataset.rt; // (Rotate 90 degrees: quarter turns, apart from tapping; style.css)
     // a tapped card is greyed (the style sheet) and has the tap symbol in the middle of it; in a pile of tapped cards only the top one shows it (the style sheet hides the others')
     const tapMark = button.querySelector(':scope > .tap-mark');
