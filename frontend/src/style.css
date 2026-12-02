@@ -2203,3 +2203,11 @@ body.playing.seats .opp-hand-pill { right: auto; left: calc(var(--bl) + var(--hw
 .details-picture.leaning > .details-card, .details-picture.leaning > .foil-frame { transition-duration: 0.08s; }
 @keyframes details-pop { from { opacity: 0; transform: translateY(1.2rem) scale(0.86) rotateX(14deg); } }
 @media (prefers-reduced-motion: reduce) { .details-picture > .details-card, .details-picture > .foil-frame { animation: none; transition: none; } }
+
+/* Attaching (2026-12-02, frontend/src/attach-ui.js): the cards a carried Aura or Equipment can go on breathe a soft glow; the one under the pointer lifts and glows brighter. */
+.card.attach-target > .face { animation: attach-in 0.25s ease-out, attach-breathe 1.4s ease-in-out 0.25s infinite alternate; box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 70%, transparent), 0 0 12px color-mix(in srgb, var(--accent) 45%, transparent); transition: scale 0.18s cubic-bezier(.2, .8, .2, 1), box-shadow 0.18s; }
+.card.attach-hover > .face { scale: 1.06; animation: none; box-shadow: 0 0 0 3px var(--accent), 0 0 26px var(--accent); }
+.card.attach-hover { z-index: 5; }
+@keyframes attach-in { from { box-shadow: 0 0 0 0 transparent; } }
+@keyframes attach-breathe { to { box-shadow: 0 0 0 2px var(--accent), 0 0 20px color-mix(in srgb, var(--accent) 70%, transparent); } }
+@media (prefers-reduced-motion: reduce) { .card.attach-target > .face { animation: none; transition: none; } }
