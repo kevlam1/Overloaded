@@ -10,10 +10,17 @@ export function mountAttachUi({ board, kindOf, typeOf, enabled = () => true }) {
   let hover = null; // the card element under the pointer
   let dropped = null;
   let looked = false; // (whether this drag was already looked at)
+  let brackets = null; // the four corner marks round the card under the pointer (2026-12-02: they flash slowly while it is there)
+  const showBrackets = (element) => {
+    if (!element) { brackets?.remove(); brackets = null; return; }
+    if (!brackets) { brackets = document.createElement('div'); brackets.className = 'attach-brackets'; brackets.setAttribute('aria-hidden', 'true'); for (const corner of ['tl', 'tr', 'bl', 'br']) { const mark = document.createElement('span'); mark.className = corner; brackets.append(mark); } document.body.append(brackets); }
+    const box = element.getBoundingClientRect();
+    Object.assign(brackets.style, { left: `${box.left - 7}px`, top: `${box.top - 7}px`, width: `${box.width + 14}px`, height: `${box.height + 14}px` });
+  };
 
   const clear = () => {
     for (const element of document.querySelectorAll('.attach-target, .attach-hover')) element.classList.remove('attach-target', 'attach-hover');
-    carried = null; hover = null; looked = false;
+    carried = null; hover = null; looked = false; showBrackets(null);
   };
   window.addEventListener('pointerdown', () => { dropped = null; clear(); }, true);
   window.addEventListener('pointermove', (event) => {
@@ -29,6 +36,7 @@ export function mountAttachUi({ board, kindOf, typeOf, enabled = () => true }) {
     }
     if (!carried) return;
     const under = document.elementsFromPoint(event.clientX, event.clientY).find((element) => element.classList?.contains('attach-target')) ?? null;
+    showBrackets(under);
     if (under === hover) return;
     hover?.classList.remove('attach-hover');
     hover = under;

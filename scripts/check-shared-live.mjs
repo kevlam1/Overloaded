@@ -23,7 +23,7 @@ const accountsOf = (browser) => browser.eval(`new Promise((resolve) => { const o
 const results = [];
 const record = (name, pass, detail = '') => { results.push({ name, pass }); console.log(`${pass ? 'PASS' : 'FAIL'}  ${name}${detail ? '  (' + detail + ')' : ''}`); };
 const uuid = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
-const savedDeck = (name, commander) => ({ version: 1, name, savedAt: new Date().toISOString(), skipped: 0, text: '', commander: [uuid(100)], cards: [{ i: uuid(100), n: commander, qty: 1, section: 'commander' }, { i: uuid(1), n: 'Island', qty: 30, section: 'main' }] });
+const savedDeck = (name, commander) => ({ version: 1, name, savedAt: new Date().toISOString(), skipped: 0, text: '', commander: [uuid(100)], cards: [{ i: uuid(100), n: commander, qty: 1, section: 'commander' }, { i: uuid(1), n: 'Grizzly Bears', qty: 15, section: 'main' }, { i: uuid(2), n: 'Bonesplitter', qty: 15, section: 'main' }] });
 let idNumber = 0;
 const library = (name, commander) => addDeck(emptyLibrary(), savedDeck(name, commander), { format: 'commander', bracket: 2, newId: () => `d${String(++idNumber).padStart(10, '0')}` }).library;
 
@@ -194,6 +194,20 @@ try {
   record('Ctrl+E five times keeps turning the same way, past a whole turn (450 degrees, never back to 90), and every hand count reads upright', endTurn - startTurn === 450 && counts.length > 0 && counts.every((d) => d === 0), JSON.stringify({ startTurn, endTurn, counts }));
   const sizes = await bob.eval("[...document.querySelectorAll('#battlefield .card .face img')].map((i) => (i.getAttribute('src') ?? '').split('/')[3] + ':' + (i.closest('.card').parentElement.className))");
   record('every card on the shared table asks for the large picture (sharp when zoomed in)', sizes.length > 0 && sizes.every((size) => size.startsWith('large')), JSON.stringify(sizes));
+  // Attaching on the plane (2026-12-02): Alice plays a Grizzly Bears, then drops a Bonesplitter from her hand on it; it goes 1 cell above it, behind it, and Bob sees it there
+  await alice.eval(`document.querySelector('.plane-button[aria-label="See the whole table"]').click()`); await sleep(400);
+  const handCard = (name) => alice.eval(`(() => { const c = [...document.querySelectorAll('#hand > .card')].find((e) => (e.textContent + (e.querySelector('img')?.alt ?? '')).includes('${name}')); if (!c) return null; const r = c.getBoundingClientRect(); return { x: r.left + r.width / 2, y: Math.min(r.top + 30, innerHeight - 8), uid: c.dataset.uid }; })()`);
+  const bears = await handCard('Grizzly Bears');
+  if (bears) await drag(alice, bears, await cellPoint(alice, 60, 20));
+  await sleep(600);
+  const host = bears && await cardCentre(alice, `#battlefield > .card[data-uid="${bears.uid}"]`);
+  const sword = await handCard('Bonesplitter');
+  if (host && sword) await drag(alice, sword, host);
+  await sleep(800);
+  const placeOf = (page, uid) => page.eval(`(() => { const c = document.querySelector('#battlefield .card[data-uid="${uid}"]'); return c ? [Number(c.dataset.col), Number(c.dataset.row), [...c.parentElement.children].indexOf(c)] : null; })()`);
+  const [hostAt, swordAt] = host && sword ? [await placeOf(alice, bears.uid), await placeOf(alice, sword.uid)] : [null, null];
+  const swordOnBob = swordAt && await waitFor(async () => { const p = await bob.eval(`(() => { const c = document.querySelector('#battlefield .plane-layer > .card[data-uid="${sword.uid}"]'); return c ? [Number(c.dataset.col), Number(c.dataset.row)] : null; })()`); return p && p[0] === swordAt[0] && p[1] === swordAt[1] ? p : null; }, 15000, 250).catch(() => null);
+  record('Alice drops a Bonesplitter on her Grizzly Bears: it sits 1 cell above it, drawn behind it, and Bob sees it there', Boolean(hostAt && swordAt && swordOnBob) && swordAt[0] === hostAt[0] && swordAt[1] === hostAt[1] - 1 && swordAt[2] < hostAt[2], JSON.stringify({ hostAt, swordAt, swordOnBob, status: await alice.eval("document.getElementById('status').textContent") }));
   record('no page errors', ![alice, bob].some((b) => b.logs.some((l) => /^exception:/.test(l))), [alice, bob].flatMap((b) => b.logs).filter((l) => /^exception:/.test(l)).join(' | ').slice(0, 300));
   newAccounts += [alice, bob].reduce((n, page) => n + page.events.filter((e) => e.method === 'Network.requestWillBeSent' && /accounts:signUp/.test(e.params?.request?.url ?? '')).length, 0); // (every new anonymous account, the bots' included)
   if (!KEEP) accounts.push(...(await accountsOf(alice)), ...(await accountsOf(bob))); // (kept accounts are reused next time, not deleted)

@@ -11,6 +11,7 @@ import { makeSafeStore } from '../../src/safe-store.js';
 import { play, mountSoundSettings } from '../../src/sound.js';
 import { mountPileStyle } from '../../src/pile-style.js';
 import { mountPtSetting } from '../../src/pt-setting.js';
+import { mountAttachSetting, attachSide } from '../../src/attach-setting.js';
 import { restHidden, mountHandRestSetting } from '../../src/hand-rest.js';
 import { mountHandSizeSetting } from '../../src/hand-size.js';
 import { mountPileViewer } from '../../src/pile-viewer.js';
@@ -628,6 +629,7 @@ mountSoundSettings($('sound-settings'));
 // ---- piles drawn diagonally or horizontally (shared/pile-style.mjs), a double click taps a card, a click on empty space deselects ----
 mountPileStyle($('pile-style-settings'));
 mountPtSetting($('pile-style-settings'));
+mountAttachSetting($('pile-style-settings'));
 // The kind of mulligan for the solo table (Kevin, 2026-12-01): a choice kept in this browser, with what it does written under it.
 {
   const host = $('mulligan-settings');
@@ -1017,7 +1019,7 @@ function dropOnBoard({ uid, from, col, row, whole = false, group = null }) {
     const host = attaching.take();
     if (host && host !== uid && !group && !whole) {
       const placed = from === 'battlefield' ? game : moveCard(game, uid, 'battlefield', { cell: { col, row } });
-      const after = attachCard(placed, uid, host, attachable);
+      const after = attachCard(placed, uid, host, attachable, { side: attachSide() });
       apply(() => after, `Attached ${found.card.n} to ${after.zones.battlefield.find((c) => c.uid === host)?.n ?? 'a card'}.`);
       return;
     }

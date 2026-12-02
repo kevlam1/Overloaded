@@ -18,6 +18,7 @@ import { play, mountSoundSettings } from '../../src/sound.js';
 import { mountTurnClock } from '../../src/turn-clock.js';
 import { mountPileStyle } from '../../src/pile-style.js';
 import { mountPtSetting } from '../../src/pt-setting.js';
+import { mountAttachSetting, attachSide } from '../../src/attach-setting.js';
 import { mountPileViewer } from '../../src/pile-viewer.js';
 import { mountSettingsMenu } from '../../src/settings-menu.js';
 import { keybinds } from '../../src/keybinds.js';
@@ -51,7 +52,7 @@ import { mountStackWindow } from '../../src/stack-window.js';
 import { createToolDocks } from '../../src/tool-dock.js';
 import { summarizeBoard } from '../../../shared/board-summary.mjs';
 import { tableColors, colorValue, inkOn } from '../../../shared/player-colors.mjs';
-import { PLANE_COLS, PLANE_ROWS, HOME_COLS, HOME_ROWS, homeOf, facingOf, cornerOf, pilesOf, emptyHomes, readPlaneEntry, planeCell, entryFor, runOnPlane } from '../../../shared/plane.mjs';
+import { PLANE_COLS, PLANE_ROWS, HOME_COLS, HOME_ROWS, homeOf, facingOf, cornerOf, pilesOf, emptyHomes, readPlaneEntry, planeCell, entryFor, runOnPlane, MAX_X, MAX_Y } from '../../../shared/plane.mjs';
 import { mountPlaneCamera } from '../../src/plane-camera.js';
 import { mountPlaneDrag } from '../../src/plane-drag.js';
 import { emptyUndo, remember, canUndo, takeBack, undoWords } from '../../../shared/undo.mjs';
@@ -79,7 +80,7 @@ import { applyScry, topCards } from '../../../shared/scry.mjs';
 import { openScryWindow } from '../../src/scry-window.js';
 import { openDiceWindow, showRoll, announce } from '../../src/dice.js';
 import { rollText, newRolls } from '../../../shared/dice.mjs';
-import { attachKind, attachCard, carryAttachments } from '../../../shared/attach.mjs';
+import { attachKind, attachCard, attachPlace, attachmentsOf, carryAttachments } from '../../../shared/attach.mjs';
 import { mountAttachUi } from '../../src/attach-ui.js';
 import { flyAway, flyDraw, shuffleAnimation, gatherIntoPile, reducedMotion } from '../../src/card-fly.js';
 import { menuItems, menuAction, turnLabel, turnMessage, playBackLabel, PLAY_BACK_ZONES, noUntapLabel, sickLabel, untapMessage } from '../../../shared/card-menu.mjs';
@@ -1213,6 +1214,24 @@ function onPlane(run) {
   return done.game;
 }
 // Your own cards moved on the plane: one, a pile (Shift or held) or the cards you picked, each by the same number of cells.
+// Attaching in the Shared view (2026-12-02): the same rules as elsewhere (shared/attach.mjs), worked out on my cards' plane cells in the order they are drawn.
+// The new card goes behind the ones already attached, so they are moved again after it, and the card they are on last: each move draws a card on top.
+const PLANE_MAX = { col: MAX_X, row: MAX_Y };
+function planeList() {
+  const cells = myPlaneCells();
+  return byPlaneZ(game.zones.battlefield, mySeatNow()).map((card) => ({ ...card, px: cells.get(card.uid).col, py: cells.get(card.uid).row }));
+}
+function attachOnPlane(uid, hostUid, name) {
+  const place = attachPlace(planeList(), uid, hostUid, attachable, { side: attachSide(), max: PLANE_MAX });
+  if (!place) return;
+  const seat = mySeatNow();
+  const cells = myPlaneCells();
+  movePlane(seat, uid, place.cell, { draw: false });
+  for (const rider of [...place.riders].reverse()) movePlane(seat, rider.uid, cells.get(rider.uid), { draw: false });
+  movePlane(seat, hostUid, cells.get(hostUid), { draw: false });
+  say(`Attached ${name} to ${game.zones.battlefield.find((c) => c.uid === hostUid)?.n ?? 'a card'}.`);
+  render();
+}
 function dropOnPlane({ uid, col, row, whole, group, name }) {
   const cells = myPlaneCells();
   const start = cells.get(uid);
@@ -1221,7 +1240,13 @@ function dropOnPlane({ uid, col, row, whole, group, name }) {
   if (group) uids = group.filter((each) => cells.has(each));
   else if (whole) uids = game.zones.battlefield.filter((card) => { const at = cells.get(card.uid); return at && at.col === start.col && at.row === start.row; }).map((card) => card.uid);
   const seat = mySeatNow();
-  for (const each of uids) { const at = cells.get(each); movePlane(seat, each, { col: at.col + col - start.col, row: at.row + row - start.row }, { draw: false }); }
+  const list = planeList(); // (what is attached to a moved card goes with it, behind it: moved first, the farthest first)
+  const moving = [];
+  for (const each of uids) {
+    for (const rider of [...attachmentsOf(list, each, attachable, PLANE_MAX)].reverse()) if (!uids.includes(rider.uid) && !moving.includes(rider.uid)) moving.push(rider.uid);
+    if (!moving.includes(each)) moving.push(each);
+  }
+  for (const each of moving) { const at = cells.get(each); movePlane(seat, each, { col: at.col + col - start.col, row: at.row + row - start.row }, { draw: false }); }
   say(uids.length > 1 ? `Moved ${uids.length} cards.` : `Moved ${name}.`);
   render();
 }
@@ -1838,6 +1863,7 @@ turnClock.mountSetting($('turn-clock-settings'));
 // ---- piles drawn diagonally or horizontally (shared/pile-style.mjs), a double click taps a card, a click on empty space deselects ----
 mountPileStyle($('pile-style-settings'));
 mountPtSetting($('pile-style-settings'));
+mountAttachSetting($('pile-style-settings'));
 let viewingOther = null; // { uid, zone }: another player's graveyard or exile is open in the pile window (read-only)
 const viewer = mountPileViewer({ root: $('viewer'), nodeFor: (card) => (viewingOther ? opponents.get(viewingOther.uid)?.nodes.nodeFor(card, false) ?? cardNodes.nodeFor(card, false) : (viewing === 'hand' ? handViewNodes : cardNodes).nodeFor(card, false)), onClose: () => { viewing = null; viewingOther = null; viewTop = null; viewBottom = false; viewReveal = false; if (game) render(); } });
 viewer.onSearch(() => { if (game && (viewing || viewingOther)) renderViewer(); });
@@ -2171,12 +2197,18 @@ mountCardHover(document, { notesFor: (button) => { // a larger picture of any ca
 // Attaching (2026-12-02): an Aura, Equipment or Fortification let go on a card it can go on is put behind it (shared/attach.mjs); what is attached follows its card.
 const typeLineOf = (card) => card?.tt ?? lookup?.(card)?.t ?? '';
 const attachable = (card) => attachKind(typeLineOf(card)) !== null;
-const attaching = mountAttachUi({ board: () => $('battlefield'), kindOf: (uid) => attachKind(typeLineOf(findCard(uid)?.card)), typeOf: (uid) => typeLineOf(game?.zones.battlefield.find((c) => c.uid === uid)), enabled: () => !document.body.classList.contains('plane') });
+const attaching = mountAttachUi({ board: () => $('battlefield'), kindOf: (uid) => attachKind(typeLineOf(findCard(uid)?.card)), typeOf: (uid) => typeLineOf(game?.zones.battlefield.find((c) => c.uid === uid)), enabled: () => true });
 function dropOnBoard({ uid, from, col, row, whole = false, group = null }) {
   if (!game) return;
   const found = findCard(uid);
   if (!found || found.zone !== from) return;
   if (sharedOn) { // the Shared view: a card on the plane is moved by its plane entry; a card coming into play lands in your area (and stays where it was let go, even outside it)
+    const host = attaching.take();
+    if (host && host !== uid && !group && !whole) { // attached on the plane (2026-12-02)
+      if (from !== 'battlefield') { try { apply(() => moveCard(game, uid, 'battlefield', { cell: { col: 0, row: 0 } }), `Played ${found.card.n}.`); } catch { return; } }
+      attachOnPlane(uid, host, found.card.n);
+      return;
+    }
     if (from === 'battlefield') { dropOnPlane({ uid, col, row, whole, group, name: found.card.n }); return; }
     const home = myHomeNow();
     const rel = { col: Math.min(Math.max(col - home.x, 0), HOME_COLS - CARD_COLS), row: Math.min(Math.max(row - home.y, 0), HOME_ROWS - CARD_ROWS) };
@@ -2187,7 +2219,7 @@ function dropOnBoard({ uid, from, col, row, whole = false, group = null }) {
     const host = attaching.take();
     if (host && host !== uid && !group && !whole) {
       const placed = from === 'battlefield' ? game : moveCard(game, uid, 'battlefield', { cell: { col, row } });
-      const after = attachCard(placed, uid, host, attachable);
+      const after = attachCard(placed, uid, host, attachable, { side: attachSide() });
       apply(() => after, `Attached ${found.card.n} to ${after.zones.battlefield.find((c) => c.uid === host)?.n ?? 'a card'}.`);
       return;
     }

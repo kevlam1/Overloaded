@@ -2211,3 +2211,12 @@ body.playing.seats .opp-hand-pill { right: auto; left: calc(var(--bl) + var(--hw
 @keyframes attach-in { from { box-shadow: 0 0 0 0 transparent; } }
 @keyframes attach-breathe { to { box-shadow: 0 0 0 2px var(--accent), 0 0 20px color-mix(in srgb, var(--accent) 70%, transparent); } }
 @media (prefers-reduced-motion: reduce) { .card.attach-target > .face { animation: none; transition: none; } }
+/* the corner marks round the card an attachment would go on (2026-12-02), flashing slowly */
+.attach-brackets { position: fixed; z-index: 64; pointer-events: none; animation: attach-flash 1.1s ease-in-out infinite alternate; }
+.attach-brackets > span { position: absolute; width: 16px; height: 16px; border: 0 solid #fff; filter: drop-shadow(0 0 4px var(--accent)); }
+.attach-brackets > .tl { left: 0; top: 0; border-top-width: 3px; border-left-width: 3px; border-top-left-radius: 3px; }
+.attach-brackets > .tr { right: 0; top: 0; border-top-width: 3px; border-right-width: 3px; border-top-right-radius: 3px; }
+.attach-brackets > .bl { left: 0; bottom: 0; border-bottom-width: 3px; border-left-width: 3px; border-bottom-left-radius: 3px; }
+.attach-brackets > .br { right: 0; bottom: 0; border-bottom-width: 3px; border-right-width: 3px; border-bottom-right-radius: 3px; }
+@keyframes attach-flash { from { opacity: 1; } to { opacity: 0.25; } }
+@media (prefers-reduced-motion: reduce) { .attach-brackets { animation: none; } }
