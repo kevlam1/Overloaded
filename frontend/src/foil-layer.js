@@ -15,3 +15,14 @@ export function makeFoilLayer(group) {
   setFoilLook(layer, group);
   return layer;
 }
+
+// Every foil on the page shares ONE clock (Kevin, 2026-12-02): the pass of light (style.css, foil-pass) is started at time 0 of the page's timeline whenever a card's element is made
+// or moved, so a foil carried from the hand to the battlefield, or into a pile and back, carries on where it was instead of starting again, and all foils pass together.
+// (A CSS animation restarts whenever its element is put somewhere else in the page; setting its start time is the browser's own way to give it one shared start.)
+if (typeof document !== 'undefined' && !globalThis.__foilClock) {
+  globalThis.__foilClock = true;
+  document.addEventListener('animationstart', (event) => {
+    if (event.animationName !== 'foil-pass' || !(event.target instanceof Element)) return;
+    for (const animation of event.target.getAnimations?.({ subtree: true }) ?? []) if (animation.animationName === 'foil-pass' && animation.startTime !== 0) animation.startTime = 0;
+  }, true);
+}
