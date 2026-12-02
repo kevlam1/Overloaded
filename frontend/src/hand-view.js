@@ -321,6 +321,8 @@ export function mountHand({ container, costOf = () => '', restHidden = () => 0.5
   // How far below the top of the box the drop area starts (and where a lowered hand starts to rise): the visible part of a lowered hand is the box less the drop, and the area is the lower three quarters of that
   // (Kevin, 2026-11-14: it was all of it, 25% taller).
   const AREA_SHARE = 0.75;
+  // the area a carried card is dropped on (and its dashed rectangle) is half as tall again as the area that raises the hand (Kevin, 2026-12-02)
+  const dropInset = (boxHeight) => { if (fillBox) return 0; const drop = dropDistance(); return Math.round(boxHeight - AREA_SHARE * 1.5 * Math.max(0, boxHeight - drop)); }; // (it may start above the box)
   const areaInset = (boxHeight) => { if (fillBox) return 0; const drop = dropDistance(); return Math.round(boxHeight - AREA_SHARE * Math.max(0, boxHeight - drop)); };
   // Is the point (x, y) in the area of the hand? The width the cards cover; from the top of the box down while raised, from the start of the drop area while lowered.
   function inArea(x, y) {
@@ -345,7 +347,7 @@ export function mountHand({ container, costOf = () => '', restHidden = () => 0.5
     const z = zone();
     container.style.setProperty('--zl', `${z.left - container.getBoundingClientRect().left}px`);
     container.style.setProperty('--zw', `${z.right - z.left}px`);
-    container.style.setProperty('--zt', `${areaInset(z.bottom - z.top)}px`); // where the dashed rectangle starts: the lower three quarters of the visible cards of a lowered hand, which is where the hand rises when the pointer comes near it
+    container.style.setProperty('--zt', `${dropInset(z.bottom - z.top)}px`); // where the dashed rectangle starts: the lower three quarters of the visible cards of a lowered hand, which is where the hand rises when the pointer comes near it
   }
 
   // ---- carrying a card of the hand ----
@@ -432,7 +434,7 @@ export function mountHand({ container, costOf = () => '', restHidden = () => 0.5
   // no cards is a few cards wide in the middle, where one would go.
   function over(x, y) {
     const z = zone();
-    const top = z.top + areaInset(z.bottom - z.top);
+    const top = z.top + dropInset(z.bottom - z.top);
     return x >= z.left && x < z.right && y >= top && y <= z.bottom + 1;
   }
 

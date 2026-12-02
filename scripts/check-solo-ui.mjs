@@ -672,7 +672,7 @@ try {
   await clickAction('Deselect');
   await away(); await sleep(80);
   const idle = await box();
-  check('your own creature on the battlefield has its box with the printed numbers (1 and 1), hidden while the pointer is elsewhere and the card is not selected', idle && idle.idle && idle.visibility === 'hidden' && idle.power === '1' && idle.toughness === '1' && !/up|down/.test(idle.powerClass + idle.toughnessClass), JSON.stringify(idle));
+  check('your own creature on the battlefield has its box with the printed numbers (1 and 1), shown all the time by default (Always show P/T, 2026-12-02)', idle && idle.idle && idle.visibility === 'visible' && idle.power === '1' && idle.toughness === '1' && !/up|down/.test(idle.powerClass + idle.toughnessClass), JSON.stringify(idle));
   const at = await centerOf('#battlefield .card[data-kind="other"]');
   await mouseMoveTo(at.x, at.y); await sleep(80);
   check('the box shows when the pointer is on the card', (await box()).visibility === 'visible');

@@ -253,7 +253,10 @@ export function makeCardNodes({ onSelect = () => {}, isSelected = () => false, r
     if (button.dataset.drawn && wasTapped !== Boolean(card.tapped) && !(typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches)) {
       const face = button.querySelector(':scope > .face');
       const turned = 'translate(-50%, -50%) rotate(90deg)';
-      face?.animate(card.tapped ? [{ transform: 'translate(-50%, -50%) rotate(0deg)' }, { transform: turned }] : [{ transform: 'rotate(-90deg)' }, { transform: 'rotate(0deg)' }], { duration: 340, easing: 'cubic-bezier(.34, 1.15, .4, 1)' });
+      button.classList.add('turning'); // (no gray box behind the card while it turns: style.css)
+      const spin = face?.animate(card.tapped ? [{ transform: 'translate(-50%, -50%) rotate(0deg)' }, { transform: turned }] : [{ transform: 'rotate(90deg)' }, { transform: 'rotate(0deg)' }], { duration: 340, easing: 'cubic-bezier(.34, 1.15, .4, 1)' });
+      const done = () => button.classList.remove('turning');
+      if (spin) { spin.onfinish = done; spin.oncancel = done; } else done();
     }
     button.dataset.drawn = '1';
     if (card.rt) button.dataset.rt = String(card.rt); else delete button.dataset.rt; // (Rotate 90 degrees: quarter turns, apart from tapping; style.css)

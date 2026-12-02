@@ -10,6 +10,7 @@ import { askConfirm } from '../../src/confirm-box.js';
 import { makeSafeStore } from '../../src/safe-store.js';
 import { play, mountSoundSettings } from '../../src/sound.js';
 import { mountPileStyle } from '../../src/pile-style.js';
+import { mountPtSetting } from '../../src/pt-setting.js';
 import { restHidden, mountHandRestSetting } from '../../src/hand-rest.js';
 import { mountHandSizeSetting } from '../../src/hand-size.js';
 import { mountPileViewer } from '../../src/pile-viewer.js';
@@ -142,6 +143,8 @@ const commandZone = mountCommandZone({ root: $('command'), place, showTax: true,
 
 // The opening-hand screen (src/opening-hand.js, 2026-12-01): shown at every new game until the hand is kept.
 const opening = mountOpeningHand({
+  identity: () => (game?.zones.command ?? []).map((card) => lookup?.(card)?.ci ?? '').join(''), // (the commanders' colors, shown on the opening screen; 2026-12-02)
+  inspect: (card) => openCardDetails({ card, info: lookup?.(card) ?? null, loader: rulesLoader, rulingsLoader }), // (a right click on a card there)
   onMulligan: () => doMulligan(),
   onKeep: (uids) => {
     const kind = readMulligan(store.get(MULLIGAN_KEY));
@@ -620,6 +623,7 @@ mountEffectSettings($('look-settings'));
 mountSoundSettings($('sound-settings'));
 // ---- piles drawn diagonally or horizontally (shared/pile-style.mjs), a double click taps a card, a click on empty space deselects ----
 mountPileStyle($('pile-style-settings'));
+mountPtSetting($('pile-style-settings'));
 // The kind of mulligan for the solo table (Kevin, 2026-12-01): a choice kept in this browser, with what it does written under it.
 {
   const host = $('mulligan-settings');

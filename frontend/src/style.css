@@ -254,7 +254,7 @@ main.table { max-width: 80rem; }
 .card .marks .ptbox .pt.up { background: rgba(30, 140, 70, 0.96); }
 .card .marks .ptbox .pt.down { background: rgba(170, 40, 30, 0.96); }
 .card .marks .ptbox.idle { visibility: hidden; }
-.card:hover .marks .ptbox.idle, .card.selected .marks .ptbox.idle, .card:focus-visible .marks .ptbox.idle { visibility: visible; }
+body.pt-always .card .marks .ptbox.idle, .card:hover .marks .ptbox.idle, .card.selected .marks .ptbox.idle, .card:focus-visible .marks .ptbox.idle { visibility: visible; }
 .card .marks.live { pointer-events: auto; }
 .card .marks.live [data-mark] { cursor: pointer; }
 .card .marks.live [data-mark]:hover { background: var(--accent); color: var(--accent-text); border-radius: 0.3rem; }
@@ -1323,7 +1323,7 @@ body.playing .pile-stack:not([data-empty="true"]), body.playing #command .card {
 body.dragging-card .pile-stack.drop-target .stack-face, body.dragging-card .cmd-slot.drop-target .slot-cards { box-shadow: 0 0 0 3px var(--ring); }
 
 /* A pile held down (frontend/src/board-drag.js): a circle fills over it, and when it is full the whole pile is ready to be moved. Under prefers-reduced-motion there is no filling: the circle shows only when the pile is ready. */
-.battlefield > .stack-hold-ring { position: absolute; z-index: 30; width: 44px; height: 44px; pointer-events: none; color: var(--ring); transform: rotate(-90deg); filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.7)); }
+.battlefield > .stack-hold-ring, body > .stack-hold-ring { position: absolute; z-index: 30; width: 44px; height: 44px; pointer-events: none; color: var(--ring); transform: rotate(-90deg); filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.7)); }
 .stack-hold-ring .track { stroke: currentColor; stroke-width: 3; opacity: 0.25; }
 .stack-hold-ring .fill { stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-dasharray: 113.1; stroke-dashoffset: 113.1; }
 .stack-hold-ring.holding .fill { animation: stack-hold var(--hold, 500ms) linear forwards; }
@@ -2194,3 +2194,5 @@ body.playing.seats .opp-hand-pill { right: auto; left: calc(var(--bl) + var(--hw
 /* (Kevin, 2026-11-29) a tag on a card in a graveyard or exile: why it is there */
 .card > .card-tag { position: absolute; z-index: 3; left: 4%; right: 4%; bottom: 6%; overflow: hidden; padding: 2px 6px; border: 1px solid color-mix(in srgb, var(--gold, #d9b45f) 70%, transparent); border-radius: 6px; background: rgba(15, 15, 20, 0.88); color: #fff; font-size: 11px; font-weight: 600; line-height: 1.3; text-align: center; text-overflow: ellipsis; white-space: nowrap; pointer-events: auto; }
 .stack-face > .stack-tag { position: absolute; z-index: 3; left: 4%; right: 4%; bottom: 24%; /* (above the count, at the bottom middle of the pile) */ overflow: hidden; padding: 1px 4px; border: 1px solid color-mix(in srgb, var(--gold, #d9b45f) 70%, transparent); border-radius: 5px; background: rgba(15, 15, 20, 0.88); color: #fff; font-size: 9px; font-weight: 600; line-height: 1.3; text-align: center; text-overflow: ellipsis; white-space: nowrap; }
+/* a card turning for a tap or an untap (card-nodes.js, 2026-12-02): its box is already the new shape, so it draws nothing of its own while the picture turns */
+.card.turning, body.playing .card.turning { background: transparent !important; border-color: transparent !important; box-shadow: none !important; outline-color: transparent; }
