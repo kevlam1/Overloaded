@@ -12,6 +12,7 @@ import { presenceStatus, presenceText, ownConnectionText, hostIsGone } from '../
 import { startKeepAlive } from '../../src/keep-alive.js';
 import { drawDeckTiles } from '../../src/deck-tiles.js';
 import { makeDeckFace } from '../../src/deck-face.js';
+import { readSavedDeck } from '../../../shared/deck-preview.mjs';
 import { PRECONS_URL, readPrecons, searchPrecons, preconEntry, pairCollectors } from '../../../shared/precons.mjs';
 import { imageUrl } from '../../../shared/card-image.mjs';
 import { loadCardList } from '../../src/card-list.js';
@@ -125,6 +126,7 @@ let deckQuery = ''; // what is typed in the deck search box
 let deckTab = 'mine'; // the deck tab shown: your decks or the preconstructed ones
 let precons = null; // the precons: null until loaded, [] when they could not be loaded
 let preconsLoading = null;
+let usingPrecon = null; // the precon open in the import window without being saved
 let editingName = null; // null, or { draft } while your own name is being changed
 let lastFormat; // the table's format the last time its meta was seen (undefined before the first look)
 // The host's test bots (Kevin, 2026-11-13): seats held by a second sign-in of this browser so one person can try a full table. botSeats: the seats whose bot this page can act for; botStops: their presence.
@@ -245,7 +247,7 @@ function ensureCards() {
 // Your OWN seat uses the printing your saved deck names for its commander (Kevin, 2026-11-26), from this browser's deck library; other players' decks are
 // not shared, so their seats show the commander's default art.
 function myCommanderArt() {
-  const entry = chosenDeckId ? readMyLibrary().decks.find((candidate) => candidate.id === chosenDeckId) : null;
+  const entry = chosenDeckId ? decksHere().find((candidate) => candidate.id === chosenDeckId) : null;
   const commander = entry?.deck.cards.find((card) => card.section === 'commander');
   return commander?.p ? imageUrl(commander.p, 'art_crop') : null;
 }
@@ -603,6 +605,22 @@ function startPresenceParts(code, uid) {
 // ready mark back in the same write; pressing Ready with no deck opens a popup to choose one.
 const readMyLibrary = () => readLibrary(store.get(LIBRARY_KEY), store.get(LEGACY_KEY)).library;
 
+// A precon used with Use Deck (Kevin, 2026-12-01) is played at this table without being added to your decks: it lives only in the table note
+// (TABLE_DECK_KEY, { code, id: 'precon:...', borrowed: { format, bracket?, bracketGuess?, deck } }), which the table page reads too.
+const BORROWED = 'precon:';
+function borrowedHere() {
+  try {
+    const saved = JSON.parse(store.get(TABLE_DECK_KEY) ?? 'null');
+    if (!saved || saved.code !== currentCode || typeof saved.id !== 'string' || !saved.id.startsWith(BORROWED) || !saved.borrowed) return null;
+    const deck = readSavedDeck(JSON.stringify(saved.borrowed.deck));
+    if (!deck || saved.borrowed.format !== currentMeta?.format) return null;
+    const bracket = Number.isInteger(saved.borrowed.bracket) && saved.borrowed.bracket >= 1 && saved.borrowed.bracket <= 5 ? saved.borrowed.bracket : null;
+    return { id: saved.id, format: saved.borrowed.format, ...(bracket ? { bracket, ...(saved.borrowed.bracketGuess === true ? { bracketGuess: true } : {}) } : {}), deck };
+  } catch { return null; }
+}
+// Your decks of this table's format, and the precon you are using here (if any)
+const decksHere = () => { const borrowed = borrowedHere(); return [...decksOfFormat(readMyLibrary(), currentMeta?.format), ...(borrowed ? [borrowed] : [])]; };
+
 function fillDeckSelect(select, decks, selectedId, withPlaceholder) {
   select.replaceChildren(...(withPlaceholder ? [new Option('Choose a deck...', '')] : []), ...decks.map((entry) => new Option(deckChoiceLabel(entry), entry.id)));
   select.value = selectedId ?? (withPlaceholder ? '' : decks[0]?.id ?? '');
@@ -663,6 +681,9 @@ function drawPrecons() {
     tag.className = 'face-set';
     tag.textContent = `${deck.set} · ${deck.date.slice(0, 4)}`;
     face.querySelector('.face-bottom')?.append(tag);
+    const inUse = [deck.id, deck.collector?.id].some((id) => id && chosenDeckId === `${BORROWED}${id}`);
+    face.classList.toggle('chosen', inUse);
+    face.setAttribute('aria-pressed', String(inUse));
     face.addEventListener('click', () => usePrecon(deck));
     if (!deck.collector) return face;
     // its Collector's Edition: a four-pointed star at the top right uses that list instead (Kevin, 2026-12-01)
@@ -696,7 +717,40 @@ async function usePrecon(deck) {
   const have = decksOfFormat(readMyLibrary(), 'commander').find((entry) => entry.deck.name === deck.name && entry.deck.text === deck.text);
   if (have) { deckTab = 'mine'; $('deck-pick').value = have.id; $('deck-pick').dispatchEvent(new Event('change')); drawTiles(); return; }
   await openImporter();
-  await importerModule?.openText({ name: deck.name, text: deck.text, format: 'commander' });
+  usingPrecon = deck;
+  setImportButtons();
+  await importerModule?.openText({ name: deck.name, text: deck.text, format: 'commander' }, { save: false });
+}
+// The precon open in the import window, not saved yet (usingPrecon): its buttons are Add to Decks and Use Deck (Kevin, 2026-12-01)
+function setImportButtons() {
+  const pasting = $('deck-app')?.dataset.screen === 'paste';
+  $('import-add').hidden = !usingPrecon;
+  $('import-close').textContent = usingPrecon ? 'Use Deck' : pasting ? 'Cancel' : 'Done';
+  $('import-close').classList.toggle('secondary', !usingPrecon && pasting);
+}
+$('import-add').addEventListener('click', () => {
+  if (!usingPrecon || !importerModule) return;
+  if (!importerModule.saveNow()) return; // (the importer says why)
+  usingPrecon = null;
+  setImportButtons(); // Done now brings the deck just added, as after any import
+});
+// Use Deck: the precon is brought to this table as it is, without being added to your decks
+async function useBorrowed() {
+  const borrowed = importerModule?.borrowedDeck();
+  if (!borrowed) return;
+  const id = `${BORROWED}${usingPrecon.id}`;
+  usingPrecon = null;
+  setImportButtons();
+  $('import-overlay').hidden = true;
+  for (const part of pageParts()) part.inert = false;
+  const wantedReady = readyAfterImport;
+  readyAfterImport = false;
+  await run(async () => {
+    if (currentMeta?.status !== 'lobby') return;
+    await bringDeck(id, borrowed);
+    if (wantedReady) { await setReady(currentCode); say('You are ready.'); }
+  });
+  refreshDeckPicker();
 }
 for (const [id, tab] of [['tab-mine', 'mine'], ['tab-precons', 'precons']]) $(id).addEventListener('click', () => { if (deckTab === tab) return; deckTab = tab; deckQuery = ''; $('deck-search').value = ''; drawTiles(); });
 
@@ -708,7 +762,7 @@ $('deck-search').addEventListener('input', () => { deckQuery = $('deck-search').
 
 // A format change by the host: a deck of the old format is no longer yours at this table, and nobody is ready for the new format yet. Each player does this for themselves (the database only lets you write your own entry).
 async function formatSwitched() {
-  const decks = decksOfFormat(readMyLibrary(), currentMeta?.format);
+  const decks = decksHere();
   try {
     if (!decks.some((entry) => entry.id === chosenDeckId)) {
       chosenDeckId = null;
@@ -720,12 +774,14 @@ async function formatSwitched() {
 }
 
 // Sends the chosen deck's commander and bracket to the table and remembers the choice for this table (so a refresh can send it again). Returns { entry, changed }.
-async function bringDeck(id) {
-  const entry = readMyLibrary().decks.find((candidate) => candidate.id === id && candidate.format === currentMeta?.format);
+// borrowed: a precon's deck that is not saved (Use Deck), as { format, bracket?, bracketGuess?, deck }; its id starts with precon:.
+async function bringDeck(id, borrowed = null) {
+  const entry = borrowed ? { ...borrowed, id } : decksHere().find((candidate) => candidate.id === id && candidate.format === currentMeta?.format);
   if (!entry) throw new Error('That deck is not saved in this browser any more. Pick another one.');
   const { changed } = await setDeck(currentCode, deckFieldsOf(entry));
   chosenDeckId = id;
-  store.set(TABLE_DECK_KEY, JSON.stringify({ code: currentCode, id }));
+  const keep = id.startsWith(BORROWED) ? { format: entry.format, ...(entry.bracket ? { bracket: entry.bracket } : {}), ...(entry.bracketGuess ? { bracketGuess: true } : {}), deck: entry.deck } : null;
+  store.set(TABLE_DECK_KEY, JSON.stringify({ code: currentCode, id, ...(keep ? { borrowed: keep } : {}) }));
   renderPlayers(); // (the seats were drawn when the database echoed the deck, before this page knew which deck it was: your seat's art comes from its printing)
   return { entry, changed };
 }
@@ -746,7 +802,7 @@ async function refreshDeckPicker() {
   const known = FORMATS.includes(format);
   $('deck-pick-field').hidden = !known;
   if (!known) { $('deck-note').textContent = ''; return; }
-  const decks = decksOfFormat(readMyLibrary(), format);
+  const decks = decksHere();
   if (restoredFor !== currentCode) {
     restoredFor = currentCode;
     const remembered = rememberedDeckId();
@@ -761,7 +817,8 @@ async function refreshDeckPicker() {
   $('deck-pick-field').hidden = decks.length === 0;
   fillDeckSelect($('deck-pick'), decks, chosenDeckId, true);
   drawTiles();
-  $('deck-note').textContent = decks.length === 0 ? `You have no saved ${formatTitle(format)} deck.` : '';
+  const borrowed = borrowedHere();
+  $('deck-note').textContent = decks.length === 0 ? `You have no saved ${formatTitle(format)} deck.` : borrowed && borrowed.id === chosenDeckId ? `Using the precon ${borrowed.deck.name} (not in your decks).` : '';
 }
 
 function openDeckDialog() {
@@ -809,7 +866,7 @@ $('ready').addEventListener('click', () => run(async () => {
     return;
   }
   if (restoringDeck) await restoringDeck; // the remembered deck is still being sent again: wait for it instead of asking
-  if (!decksOfFormat(readMyLibrary(), currentMeta?.format).some((entry) => entry.id === chosenDeckId)) chosenDeckId = null;
+  if (!decksHere().some((entry) => entry.id === chosenDeckId)) chosenDeckId = null;
   if (!chosenDeckId) { openDeckDialog(); return; }
   await setReady(currentCode);
   say('You are ready.');
@@ -831,6 +888,8 @@ let importerModule = null;
 // editId: open that saved deck (the Edit button on a deck tile) instead of the box to paste into.
 async function openImporter(editId = null) {
   if (!currentCode || !FORMATS.includes(currentMeta?.format)) return;
+  usingPrecon = null; // (usePrecon sets it again after opening)
+  setImportButtons();
   if ($('deck-dialog').open) $('deck-dialog').close();
   libraryBeforeImport = new Set(readMyLibrary().decks.map((entry) => entry.id));
   if (editId) $('import-overlay').dataset.opening = '1'; else delete $('import-overlay').dataset.opening; // (Edit: the panel stays hidden until the deck shows, so the box to paste into does not flash first; Kevin 2026-11-27)
@@ -849,6 +908,7 @@ async function openImporter(editId = null) {
 }
 async function closeImporter() {
   if ($('import-overlay').hidden) return;
+  if (usingPrecon) { await useBorrowed(); return; }
   $('import-overlay').hidden = true;
   for (const part of pageParts()) part.inert = false;
   const before = libraryBeforeImport ?? new Set();
@@ -868,15 +928,12 @@ async function closeImporter() {
 $('import-close').addEventListener('click', closeImporter);
 // While the list is still in the box to paste into, the window's button is Cancel, not Done (Kevin, 2026-11-26: Done did nothing until the deck had been read):
 // "Add deck" reads it, and Done comes back with the deck. The importer marks its screen on #deck-app (data-screen).
-new MutationObserver(() => {
-  const pasting = $('deck-app')?.dataset.screen === 'paste';
-  $('import-close').textContent = pasting ? 'Cancel' : 'Done';
-  $('import-close').classList.toggle('secondary', pasting);
-}).observe($('deck-app'), { attributes: true, attributeFilter: ['data-screen'] });
+new MutationObserver(() => { setImportButtons(); }).observe($('deck-app'), { attributes: true, attributeFilter: ['data-screen'] });
 document.addEventListener('keydown', (event) => {
   if (event.key !== 'Escape' || $('import-overlay').hidden) return;
   if (document.querySelector('.card-menu, .picker-overlay, .confirm-overlay')) return; // those close first
   event.preventDefault();
+  if (usingPrecon) { usingPrecon = null; setImportButtons(); } // (Escape with a precon open: nothing is used or saved)
   closeImporter();
 });
 

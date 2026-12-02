@@ -7054,6 +7054,33 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - My first screenshot was scrolled past the top of the card, where the star is, and had to be taken again.
 - Before this I had started a Sidebar view check for the two outlines question, and you stopped it. I checked that it left no browser or check running and deleted its screenshots. The table it made was not deleted by the check; it closes by itself once idle.
 
+## 337. Use a precon without adding it to my decks (2026-12-01)
+
+**What I asked for**
+- Using a precon should not add it to my decks unless I click "Add to Decks" when it is opened from the precon tab. Instead of the Done button there, it should say "Use Deck".
+
+**What changed**
+- **Opening a precon** from the tab (or its Collector's Edition star) shows it in the import window WITHOUT saving it. It says "Not in your decks" by the name.
+  - The importer has a mode that never saves by itself: `openText(..., { save: false })`, `saveNow` and `borrowedDeck` in `frontend/src/deck-importer.js`.
+- **The window's buttons** are "Add to Decks" and "Use Deck":
+  - Add to Decks saves it to My decks, and the other button becomes Done, which brings it to the table like any import.
+  - Use Deck brings it to this table only. Its whole deck is kept in this browser's note of the deck I brought to this table (`overloaded.tableDeck`), never in My decks.
+  - Escape closes the window and uses nothing.
+- **The precon in use** is marked on the Preconstructed tab. Under the deck cards it says "Using the precon ... (not in your decks)".
+- **The table page** deals that deck when the match starts (`deckForThisTable`).
+
+**What I checked**
+- `check-room-live` 56 of 56 against the real project, with the precon steps rewritten:
+  - Opening a precon shows both buttons and saves nothing.
+  - Use Deck brings it so that Alice sees Ellivere. My decks stays without it, and the tab marks it.
+  - The star opens the Collector's Edition; Add to Decks saves it and turns the button into Done, which brings it chosen in My decks.
+- `check-deck-ui` 292, `npm run test:quick` 99 suites.
+- Screenshot of the window with both buttons.
+- Not checked: a whole match played with a precon that was not saved (the table page's reading of it is written, not driven by a check), phones.
+
+**Claude's mistakes this step**
+- I first left the old button-label code in place behind an `if (false)` instead of deleting it; it is now deleted.
+
 ## Where AI misread me, or I had to correct course
 - (2026-11-24, entry 277) Claude told me the tool docks remembered their layout (entries 273 and 276) when the code stored "[object Object]"; the audit for the spec found it.
 - (2026-11-23, entry 273) I said "commit and push after every big change" and meant every big prompt; Claude pushed after each of three changes.

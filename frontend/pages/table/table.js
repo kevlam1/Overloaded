@@ -69,7 +69,7 @@ import { createHandSort } from '../../src/hand-sort-ui.js';
 import { sortHand, anySortOn, applyPins } from '../../../shared/hand-sort.mjs';
 import { handMenuItems, handAction, moveAllGroupId } from '../../../shared/hand-menu.mjs';
 import { takeMulligan, readMulligan, keepHand } from '../../../shared/mulligans.mjs';
-import { mainDeckCount } from '../../../shared/deck-preview.mjs';
+import { mainDeckCount, readSavedDeck } from '../../../shared/deck-preview.mjs';
 import { mountOpeningHand } from '../../src/opening-hand.js';
 import { handGroupItems, groupAction, needsOrder } from '../../../shared/group-menu.mjs';
 import { openOrderWindow } from '../../src/order-window.js';
@@ -848,6 +848,11 @@ function deckForThisTable() {
   const library = readLibrary(store.get(LIBRARY_KEY), store.get(LEGACY_KEY)).library;
   try {
     const remembered = JSON.parse(store.get(TABLE_DECK_KEY) ?? 'null');
+    // a precon used without saving it (the lobby's Use Deck, 2026-12-01) is kept in the note itself
+    if (remembered && remembered.code === tableCode && String(remembered.id).startsWith('precon:') && remembered.borrowed?.format === meta.format) {
+      const borrowed = readSavedDeck(JSON.stringify(remembered.borrowed.deck));
+      if (borrowed) return borrowed;
+    }
     const entry = remembered && remembered.code === tableCode ? library.decks.find((d) => d.id === remembered.id && d.format === meta.format) : null;
     if (entry) return entry.deck;
   } catch { /* an unreadable note: fall through to the default */ }

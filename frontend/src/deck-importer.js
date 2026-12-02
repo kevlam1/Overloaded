@@ -316,6 +316,11 @@ async function useText(sample) {
   // Opened before: the saved copy opens (no second copy is made each time).
   const again = library.decks.find((entry) => entry.deck.name === sample.name && entry.deck.text === sample.text);
   if (again) { await loadSaved(again.id); return; }
+  await fillText(sample);
+  autosave();
+}
+// Puts the text in the box, checks it and sets its format; saves nothing.
+async function fillText(sample) {
   $('deck-text').value = sample.text;
   $('deck-name').value = sample.name;
   currentId = null;
@@ -325,7 +330,6 @@ async function useText(sample) {
     if (!preview || $('deck-text').value !== sample.text) return; // another check came in while the printings loaded
     setFormat(sample.format);
   } finally { suppressAutosave = false; }
-  autosave();
 }
 
 // ---- checking a pasted list ----
@@ -588,23 +592,30 @@ function renderCommander() {
 // opened, so opening a deck never writes it back with a guess.
 let currentId = null;
 let suppressAutosave = false;
+let borrowing = false; // a precon opened from the lobby's tab: shown, but not saved until Add to Decks (saveNow)
 function setSaveState(message, isError = false) {
   $('save-state').textContent = message;
   $('save-state').classList.toggle('error', isError);
 }
-function autosave() {
-  if (!preview || !index || suppressAutosave) return;
+// The deck as it is now, ready to save: { built, options } (built.ok false with an error when it cannot be saved), or null with no deck.
+function deckNow() {
+  if (!preview || !index) return null;
   const ids = commanderIds();
   const typed = $('deck-name').value.trim();
   const known = library.decks.find((entry) => entry.id === currentId);
   // A blank name is not saved: an existing deck keeps its name, and a new one is named after its commander.
   const name = typed || known?.deck.name || (preview.lines.find((line) => line.card && ids.includes(line.card.i))?.name ?? 'New deck');
   const built = buildSavedDeck(preview, { name, text, commanderIds: ids, allowMissing: true });
-  if (!built.ok) { setSaveState(`Not saved: ${built.error}`, true); return; }
   // Brackets are a Commander idea. A number the player picked is saved as chosen; with Auto the guess is saved, marked as a guess, so it can be guessed again.
   const chosen = isCommander() && $('deck-bracket').value ? Number($('deck-bracket').value) : null;
   const bracket = chosen ?? (isCommander() ? bracketGuessNow : null);
-  const options = { format: $('deck-format').value, bracket, bracketGuess: chosen === null && bracket !== null };
+  return { built, known, options: { format: $('deck-format').value, bracket, bracketGuess: chosen === null && bracket !== null } };
+}
+
+function autosave() {
+  if (!preview || !index || suppressAutosave || borrowing) return;
+  const { built, known, options } = deckNow();
+  if (!built.ok) { setSaveState(`Not saved: ${built.error}`, true); return; }
   let result;
   if (known) {
     result = replaceDeck(library, known.id, built.deck, options);
@@ -693,17 +704,36 @@ const cardsReady = new Promise((resolve) => { cardsArrived = resolve; });
 export function refreshLibrary() { if (!mounted) return; readSavedLibrary(); renderSaved(); }
 // Opens one of the saved decks from outside (the lobby's Edit on a deck tile, 2026-11-26): its deck screen, where "Edit list" changes the list.
 // Opens a list given as text (a preconstructed deck: shared/precons.mjs) on the deck screen. Returns false when the importer is not mounted.
-export async function openText({ name, text, format }) {
+// save: false opens it WITHOUT saving it (Kevin, 2026-12-01: a precon is added to your decks only with Add to Decks): nothing is saved
+// until saveNow(), and borrowedDeck() hands the deck as it is to the page.
+export async function openText({ name, text, format }, { save = true } = {}) {
   if (!mounted) return false;
   await cardsReady;
   if (!index) return false;
-  await useText({ name, text, format });
+  borrowing = !save;
+  if (borrowing) { currentId = null; setSaveState('Not in your decks'); }
+  await (borrowing ? fillText({ name, text, format }) : useText({ name, text, format }));
   showScreen('deck');
   return true;
+}
+export const isBorrowing = () => borrowing;
+// Saves the deck now shown (Add to Decks) and leaves borrow mode. Returns the saved deck's id, or null with the reason shown.
+export function saveNow() {
+  borrowing = false;
+  autosave();
+  return library.decks.some((entry) => entry.id === currentId) ? currentId : null;
+}
+// The deck now shown as a library entry that is not saved ({ format, bracket, bracketGuess, deck }), or null with the reason shown.
+export function borrowedDeck() {
+  const now = deckNow();
+  if (!now) return null;
+  if (!now.built.ok) { setSaveState(now.built.error, true); return null; }
+  return { format: now.options.format, ...(now.options.bracket ? { bracket: now.options.bracket, ...(now.options.bracketGuess ? { bracketGuess: true } : {}) } : {}), deck: now.built.deck };
 }
 
 export async function openDeck(id) {
   if (!mounted) return false;
+  borrowing = false;
   await cardsReady;
   if (!library.decks.some((candidate) => candidate.id === id)) { readSavedLibrary(); renderSaved(); }
   if (!library.decks.some((candidate) => candidate.id === id)) return false;
@@ -782,7 +812,7 @@ export function mountDeckImporter({ root: container, sampleId, autoPlay = false,
   $('retry').addEventListener('click', loadCards);
   $('sample').addEventListener('click', () => useSample());
   $('add-deck-tile').addEventListener('click', () => $('new-deck').click());
-  $('new-deck').addEventListener('click', () => { currentId = null; setSaveState(''); $('deck-text').value = ''; text = ''; preview = null; choices = {}; picksTouched = false; formatTouched = false; $('deck-bracket').value = ''; $('deck-name').value = ''; applyFormatPolicy(); checkRun++; say(''); showScreen('paste'); });
+  $('new-deck').addEventListener('click', () => { borrowing = false; currentId = null; setSaveState(''); $('deck-text').value = ''; text = ''; preview = null; choices = {}; picksTouched = false; formatTouched = false; $('deck-bracket').value = ''; $('deck-name').value = ''; applyFormatPolicy(); checkRun++; say(''); showScreen('paste'); });
   $('cancel-paste').addEventListener('click', () => { say(''); showScreen(preview ? 'deck' : 'list'); });
   $('back-to-decks')?.addEventListener('click', () => { say(''); showScreen('list'); });
   // The header's Decks link, on the deck page: from a deck or the box to paste into it shows the list at once, without loading the page again.

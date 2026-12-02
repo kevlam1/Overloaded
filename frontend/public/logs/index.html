@@ -13,8 +13,8 @@
 <header class="top">
   <div class="wrap">
     <p class="crumb"><a href="/">Overloaded</a> / build log</p>
-    <h1>Build log <span class="version">Version 0.336</span></h1>
-    <p class="lede">336 entries, Oct 25 to Dec 1, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
+    <h1>Build log <span class="version">Version 0.337</span></h1>
+    <p class="lede">337 entries, Oct 25 to Dec 1, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
   </div>
 </header>
 
@@ -26,7 +26,7 @@
 <a class="week-link" href="#week-1" data-target="week-1"><span class="wl-name">Week 1</span><span class="wl-range">Nov 9 to Nov 15</span><span class="wl-count">103</span></a>
 <a class="week-link" href="#week-2" data-target="week-2"><span class="wl-name">Week 2</span><span class="wl-range">Nov 16 to Nov 22</span><span class="wl-count">56</span></a>
 <a class="week-link" href="#week-3" data-target="week-3"><span class="wl-name">Week 3</span><span class="wl-range">Nov 23 to Nov 29</span><span class="wl-count">60</span></a>
-<a class="week-link" href="#week-4" data-target="week-4"><span class="wl-name">Week 4</span><span class="wl-range">Nov 30 to Dec 6</span><span class="wl-count">7</span></a>
+<a class="week-link" href="#week-4" data-target="week-4"><span class="wl-name">Week 4</span><span class="wl-range">Nov 30 to Dec 6</span><span class="wl-count">8</span></a>
 <a class="week-link" href="#reflection" data-target="reflection"><span class="wl-name">Reflection</span><span class="wl-range">misreads and decisions</span></a>
 <a class="week-link" href="#feedback" data-target="feedback"><span class="wl-name">Feedback</span><span class="wl-range">75 things friends asked for</span></a>
 <a class="week-link" href="#todo" data-target="todo"><span class="wl-name">To-do list</span><span class="wl-range">35 open, 78 done</span></a>
@@ -5592,10 +5592,10 @@
 </div>
 </section>
 <section class="week collapsed" id="week-4" aria-labelledby="week-4-title">
-<h2 class="week-head" id="week-4-title"><button type="button" aria-expanded="false" aria-controls="week-4-days"><span class="wname">Week 4</span><span class="range">Nov 30 to Dec 6</span><span class="week-count">7 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
+<h2 class="week-head" id="week-4-title"><button type="button" aria-expanded="false" aria-controls="week-4-days"><span class="wname">Week 4</span><span class="range">Nov 30 to Dec 6</span><span class="week-count">8 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
 <div class="days" id="week-4-days">
 <div class="day">
-<h3 class="day-title">Tuesday 1 December <span class="day-count">7</span></h3>
+<h3 class="day-title">Tuesday 1 December <span class="day-count">8</span></h3>
 <div class="entries">
 <article class="entry" id="entry-330" data-n="330">
   <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-330-body">
@@ -5712,6 +5712,23 @@
 <ul><li><code>test-precons</code>: the pairing, a Collector's Edition with no normal deck, and one from another set.</li><li>On the real file: 206 decks become 186 cards, 20 with a star, none left on their own.</li><li><code>check-room-live</code> 55 of 55 against the real project, with 2 new checks:<ul><li>Searching &quot;federation fleet&quot; shows one card, with a star titled &quot;Use Collector's Edition&quot;.</li><li>The star saves &quot;Federation Fleet Collector's Edition&quot;.</li></ul></li><li><code>npm run test:quick</code> 99 suites.</li><li>Screenshot of the card with its star.</li><li>Not checked: the hover tip on screen (only its text, through the check), phones.</li></ul>
 <p class="sub"><strong>Claude's mistakes this step</strong></p>
 <ul><li>The first run of the lobby check still waited for 200 precon cards, which was no longer true once the Collector's Editions were folded in, so I lowered it. The same run had one more failure later on, about coming back to the table. It did not come back in the next two runs, so I treated it as flaky without finding the cause.</li><li>My first screenshot was scrolled past the top of the card, where the star is, and had to be taken again.</li><li>Before this I had started a Sidebar view check for the two outlines question, and you stopped it. I checked that it left no browser or check running and deleted its screenshots. The table it made was not deleted by the check; it closes by itself once idle.</li></ul>
+  </div></div></div>
+</article>
+<article class="entry" id="entry-337" data-n="337">
+  <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-337-body">
+    <span class="num">337</span>
+    <span class="head-text"><span class="title">Use a precon without adding it to my decks</span><span class="sum">Using a precon should not add it to my decks unless I click &quot;Add to Decks&quot; when it is opened from the precon tab.</span></span>
+    <span class="caret" aria-hidden="true"></span>
+  </button></h4>
+  <div class="body" id="entry-337-body"><div class="body-in"><div class="body-pad">
+<p class="sub"><strong>What I asked for</strong></p>
+<ul><li>Using a precon should not add it to my decks unless I click &quot;Add to Decks&quot; when it is opened from the precon tab. Instead of the Done button there, it should say &quot;Use Deck&quot;.</li></ul>
+<p class="sub"><strong>What changed</strong></p>
+<ul><li><strong>Opening a precon</strong> from the tab (or its Collector's Edition star) shows it in the import window WITHOUT saving it. It says &quot;Not in your decks&quot; by the name.<ul><li>The importer has a mode that never saves by itself: <code>openText(..., { save: false })</code>, <code>saveNow</code> and <code>borrowedDeck</code> in <code>frontend/src/deck-importer.js</code>.</li></ul></li><li><strong>The window's buttons</strong> are &quot;Add to Decks&quot; and &quot;Use Deck&quot;:<ul><li>Add to Decks saves it to My decks, and the other button becomes Done, which brings it to the table like any import.</li><li>Use Deck brings it to this table only. Its whole deck is kept in this browser's note of the deck I brought to this table (<code>overloaded.tableDeck</code>), never in My decks.</li><li>Escape closes the window and uses nothing.</li></ul></li><li><strong>The precon in use</strong> is marked on the Preconstructed tab. Under the deck cards it says &quot;Using the precon ... (not in your decks)&quot;.</li><li><strong>The table page</strong> deals that deck when the match starts (<code>deckForThisTable</code>).</li></ul>
+<p class="sub"><strong>What I checked</strong></p>
+<ul><li><code>check-room-live</code> 56 of 56 against the real project, with the precon steps rewritten:<ul><li>Opening a precon shows both buttons and saves nothing.</li><li>Use Deck brings it so that Alice sees Ellivere. My decks stays without it, and the tab marks it.</li><li>The star opens the Collector's Edition; Add to Decks saves it and turns the button into Done, which brings it chosen in My decks.</li></ul></li><li><code>check-deck-ui</code> 292, <code>npm run test:quick</code> 99 suites.</li><li>Screenshot of the window with both buttons.</li><li>Not checked: a whole match played with a precon that was not saved (the table page's reading of it is written, not driven by a check), phones.</li></ul>
+<p class="sub"><strong>Claude's mistakes this step</strong></p>
+<ul><li>I first left the old button-label code in place behind an <code>if (false)</code> instead of deleting it; it is now deleted.</li></ul>
   </div></div></div>
 </article>
 </div>

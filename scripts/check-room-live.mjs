@@ -127,20 +127,23 @@ try {
   record('...its search finds one by name', (await bob.eval(`[...document.querySelectorAll('#precon-tiles .deck-choice')].map((t) => t.querySelector('.saved-name').textContent).join()`)) === 'Virtue and Valor');
   if (process.argv.includes('--screenshot')) { await setValue(bob, 'deck-search', ''); await bob.eval(`document.getElementById('deck-search').dispatchEvent(new Event('input'))`); await sleep(2500); await bob.eval("document.querySelector('.room-deck').scrollTop = 120"); await sleep(300); await bob.screenshot('scratch-room-precons.png'); await setValue(bob, 'deck-search', 'virtue valor'); await bob.eval(`document.getElementById('deck-search').dispatchEvent(new Event('input'))`); }
   await bob.eval(`document.querySelector('#precon-tiles .deck-choice').click()`);
-  const preconSaved = await waitFor(async () => ((await text(bob, 'save-state')) === 'Saved' && /Virtue and Valor/.test(await bob.eval(`localStorage.getItem('overloaded.decks')`)) ? true : null), 20000, 250).catch(() => false);
-  record('clicking it opens the deck in the importer, which saves it as one of his decks', Boolean(preconSaved) && (await shown(bob, 'import-overlay')));
+  const opened = await waitFor(async () => ((await shown(bob, 'import-add')) && (await text(bob, 'import-close')) === 'Use Deck' && (await bob.eval(`document.getElementById('deck-app').dataset.screen`)) === 'deck' ? true : null), 20000, 250).catch(() => false);
+  record('clicking it opens it with Add to Decks and Use Deck, and does not save it', Boolean(opened) && !/Virtue and Valor/.test(await bob.eval(`localStorage.getItem('overloaded.decks') ?? ''`)));
   await click(bob, 'import-close');
-  record("Done brings it: My decks shows it chosen, and Alice's page shows its commander", Boolean(await waitFor(async () => (await players(alice)).some((t) => t.includes('Bob') && t.includes('Ellivere')) || null, 20000, 250)) && !(await shown(bob, 'precon-tiles')) && /Virtue and Valor/.test(await bob.eval(`document.querySelector('#deck-tiles .deck-choice.chosen')?.textContent ?? ''`)));
-  await click(bob, 'tab-precons');
+  record("Use Deck brings it without saving it: Alice's page shows its commander, and it is marked on the Preconstructed tab", Boolean(await waitFor(async () => (await players(alice)).some((t) => t.includes('Bob') && t.includes('Ellivere')) || null, 20000, 250)) && !(await shown(bob, 'import-overlay')) && !/Virtue and Valor/.test(await bob.eval(`localStorage.getItem('overloaded.decks') ?? ''`)) && /Virtue and Valor/.test(await bob.eval(`document.querySelector('#precon-tiles .deck-choice.chosen')?.textContent ?? ''`)));
   await setValue(bob, 'deck-search', 'federation fleet');
   await bob.eval(`document.getElementById('deck-search').dispatchEvent(new Event('input'))`);
   const fleet = await waitFor(async () => { const r = await bob.eval(`({ cards: document.querySelectorAll('#precon-tiles .deck-choice').length, stars: [...document.querySelectorAll('#precon-tiles .precon-collector')].map((s) => s.title) })`); return r.cards ? r : null; }, 20000, 250).catch(() => null);
   record("a deck with a Collector's Edition is one card, with a star saying Use Collector's Edition", JSON.stringify(fleet) === JSON.stringify({ cards: 1, stars: ["Use Collector's Edition"] }), JSON.stringify(fleet));
   if (process.argv.includes('--screenshot')) { await bob.eval("document.querySelector('#precon-tiles').scrollIntoView({ block: 'start' })"); await sleep(1500); await bob.screenshot('scratch-room-collector.png'); }
   await bob.eval(`document.querySelector('#precon-tiles .precon-collector').click()`);
-  const ceSaved = await waitFor(async () => ((await text(bob, 'save-state')) === 'Saved' && /Federation Fleet Collector's Edition/.test(await bob.eval(`localStorage.getItem('overloaded.decks')`)) ? true : null), 20000, 250).catch(() => false);
-  record("...and the star saves the Collector's Edition list", Boolean(ceSaved));
+  await waitFor(async () => ((await shown(bob, 'import-add')) && (await bob.eval(`document.getElementById('deck-app').dataset.screen`)) === 'deck' ? true : null), 20000, 250).catch(() => false);
+  if (process.argv.includes('--screenshot')) { await sleep(800); await bob.screenshot('scratch-room-precon-open.png'); }
+  await click(bob, 'import-add');
+  const ceSaved = await waitFor(async () => (/Federation Fleet Collector's Edition/.test(await bob.eval(`localStorage.getItem('overloaded.decks') ?? ''`)) ? true : null), 20000, 250).catch(() => false);
+  record("the star opens the Collector's Edition, and Add to Decks saves it (the button becomes Done)", Boolean(ceSaved) && !(await shown(bob, 'import-add')) && (await text(bob, 'import-close')) === 'Done');
   await click(bob, 'import-close');
+  record('...and Done brings it, chosen in My decks', Boolean(await waitFor(async () => (/Federation Fleet/.test(await bob.eval(`document.querySelector('#deck-tiles .deck-choice.chosen')?.textContent ?? ''`)) ? true : null), 20000, 250).catch(() => false)));
 
   record('pressing the button again closes the importer panel', !(await shown(bob, 'deck-importer')));
 
