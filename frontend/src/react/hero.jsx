@@ -27,7 +27,7 @@ function HeroCard() {
     <CardFlip
       label={`${name}. Drag or press to turn it over.`}
       className="!w-[250px]"
-      faceClassName="rounded-[4.8%/3.4%] overflow-hidden shadow-2xl"
+      faceClassName="hero-face rounded-[4.8%/3.4%] overflow-hidden"
       front={picture(imageUrl(id, 'large'), name)}
       back={picture(cardBackUrl('large'), 'The back of a card')}
     />

@@ -8150,6 +8150,25 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 **Decisions**
 - Plain CSS rather than another React component: nothing runs each frame, and it follows my accent color by itself.
 
+## 366. A fainter glow from the edges, slowly drifting dots, and the card's spill (2026-12-03)
+
+**What I asked for**
+- Less glow, with its centers off to the sides so its faint edges are less jarring, and a slowly moving background.
+- I like how the card turns and its 3D look, but at some angles it spills out: a pale rectangle and lines appeared beside and under it.
+
+**What changed** (`frontend/src/styles/pages.css`, the home page block; `frontend/src/react/hero.jsx`)
+- **The glow** is about half as strong. Its centers are at the left and right edges of the window (my color on the left, the blue on the right), so only its soft inner part shows. It fades out by itself with more steps. No blur filter, no mask and no `will-change` on it any more.
+- **The dots drift** slowly down and to the right (one loop of the grid in 90 seconds), and the glow sways a little (45 seconds). Neither moves under reduced motion.
+- **The card's faces** are clipped with `clip-path` instead of only `overflow: hidden`, through a `hero-face` class on the faces (the component itself is unchanged). The card's own drop shadow went with it; the shadow under it stays.
+
+**What I checked**
+- Screenshots of the home page, and of the card turned about 60° by a real drag and 85° by setting its turn by hand, with the light band where the component puts it.
+- **I could not reproduce the spill.** Headless Chrome drew the card cleanly at those angles even without the clip. In my screenshot the pale rectangle has the blue of the glow and is cut off square at the card's edge, which looks like the graphics card drawing the turning card over the blurred, masked glow layer. Both changes remove a likely cause; whether it is gone has to be seen on my own screen.
+- `check-lobby-ui` 66, `check-deploy-config` 72.
+
+**Decisions**
+- The glow is plain gradients, without the blur that made it a heavier layer to draw.
+
 ## Where AI misread me, or I had to correct course
 - (2026-11-24, entry 277) Claude told me the tool docks remembered their layout (entries 273 and 276) when the code stored "[object Object]"; the audit for the spec found it.
 - (2026-11-23, entry 273) I said "commit and push after every big change" and meant every big prompt; Claude pushed after each of three changes.
