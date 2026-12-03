@@ -132,13 +132,14 @@ try {
   await bob.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 }); await bob.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 }); await sleep(300);
   record('the arrows button enlarges the deck list over the window, and Escape makes it small again', large && !(await bob.eval(`document.querySelector('.room-deck').classList.contains('expanded')`)));
   if (process.argv.includes('--screenshot')) { await setValue(bob, 'deck-search', ''); await bob.eval(`document.getElementById('deck-search').dispatchEvent(new Event('input'))`); await sleep(2500); await bob.eval("document.getElementById('precon-tiles').scrollTop = 120"); await sleep(300); await bob.screenshot('scratch-room-precons.png'); await bob.send('Emulation.setDeviceMetricsOverride', { width: 1920, height: 946, deviceScaleFactor: 1, mobile: false }); await sleep(800); await bob.screenshot('scratch-room-precons-wide.png'); await bob.send('Emulation.clearDeviceMetricsOverride'); await setValue(bob, 'deck-search', 'virtue valor'); await bob.eval(`document.getElementById('deck-search').dispatchEvent(new Event('input'))`); }
-  await bob.eval(`document.querySelector('#precon-tiles .deck-choice').click()`);
+  await bob.eval(`document.querySelector('#precon-tiles .precon-wrap .deck-tool-view').click()`);
   const opened = await waitFor(async () => ((await shown(bob, 'import-add')) && (await text(bob, 'import-close')) === 'Use Deck' && (await bob.eval(`document.getElementById('deck-app').dataset.screen`)) === 'deck' ? true : null), 20000, 250).catch(() => false);
-  record('clicking it opens it with Add to Decks and Use Deck, and does not save it', Boolean(opened) && !/Virtue and Valor/.test(await bob.eval(`localStorage.getItem('overloaded.decks') ?? ''`)));
+  record('View on a precon opens its list with Add to Decks and Use Deck, and does not save it', Boolean(opened) && !/Virtue and Valor/.test(await bob.eval(`localStorage.getItem('overloaded.decks') ?? ''`)));
   // (2026-12-03) All decks in the window, or a click outside it, goes back to the lobby's precons; nothing is used
   await bob.eval(`document.getElementById('back-to-decks').click()`); await sleep(500);
   record('All decks in the window goes back to the precons, with nothing used', !(await shown(bob, 'import-overlay')) && (await shown(bob, 'precon-tiles')) && !(await bob.eval(`document.body.textContent.includes('Paste a decklist first')`)));
-  await bob.eval(`document.querySelector('#precon-tiles .deck-choice').click()`); await waitFor(async () => ((await shown(bob, 'import-add')) && (await bob.eval(`document.getElementById('deck-app').dataset.screen`)) === 'deck' ? true : null), 20000, 250).catch(() => false);
+  await bob.eval(`document.querySelector('#precon-tiles .deck-choice').dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }))`); await waitFor(async () => ((await shown(bob, 'import-add')) && (await bob.eval(`document.getElementById('deck-app').dataset.screen`)) === 'deck' ? true : null), 20000, 250).catch(() => false);
+  record('a right click on a precon opens its list too', await shown(bob, 'import-add'));
   await bob.eval(`document.getElementById('import-overlay').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))`); await sleep(500);
   record('a click outside the window closes it the same way', !(await shown(bob, 'import-overlay')) && (await shown(bob, 'precon-tiles')) && !(await bob.eval(`document.body.textContent.includes('Paste a decklist first')`)));
   // ...and an enlarged list stays enlarged, scrolled where it was
@@ -146,7 +147,7 @@ try {
   await bob.eval(`document.getElementById('deck-expand').click()`); await sleep(500);
   await bob.eval(`document.getElementById('precon-tiles').scrollTop = 400`); await sleep(200);
   const scrolledTo = await bob.eval(`document.getElementById('precon-tiles').scrollTop`);
-  await bob.eval(`(() => { const list = document.getElementById('precon-tiles').getBoundingClientRect(); [...document.querySelectorAll('#precon-tiles .deck-choice')].find((t) => { const r = t.getBoundingClientRect(); return r.top >= list.top && r.bottom <= list.bottom; }).click(); })()`);
+  await bob.eval(`(() => { const list = document.getElementById('precon-tiles').getBoundingClientRect(); [...document.querySelectorAll('#precon-tiles .deck-choice')].find((t) => { const r = t.getBoundingClientRect(); return r.top >= list.top && r.bottom <= list.bottom; }).closest('.precon-wrap').querySelector('.deck-tool-view').click(); })()`);
   await waitFor(async () => ((await shown(bob, 'import-add')) && (await bob.eval(`document.getElementById('deck-app').dataset.screen`)) === 'deck' ? true : null), 20000, 250).catch(() => false);
   const onTop = await bob.eval(`(() => { const r = document.querySelector('.import-panel').getBoundingClientRect(); const hit = document.elementFromPoint(r.left + r.width / 2, r.top + 30); return Boolean(hit?.closest('.import-panel')); })()`);
   record('opened from the enlarged list, the import window is on top of it (it opened behind it once, and the page froze)', onTop);
@@ -155,20 +156,19 @@ try {
   record('with the list enlarged, All decks comes back to it enlarged and scrolled where it was', scrolledTo > 0 && kept.large && Math.abs(kept.top - scrolledTo) < 5 && !(await shown(bob, 'import-overlay')), JSON.stringify({ scrolledTo, kept }));
   await bob.eval(`document.getElementById('deck-expand').click()`); await sleep(500);
   await setValue(bob, 'deck-search', 'virtue valor'); await bob.eval(`document.getElementById('deck-search').dispatchEvent(new Event('input'))`); await sleep(1500);
-  await bob.eval(`document.querySelector('#precon-tiles .deck-choice').click()`); await waitFor(async () => ((await shown(bob, 'import-add')) && (await bob.eval(`document.getElementById('deck-app').dataset.screen`)) === 'deck' ? true : null), 20000, 250).catch(() => false);
-  await click(bob, 'import-close');
-  record("Use Deck brings it without saving it: Alice's page shows its commander, and it is marked on the Preconstructed tab", Boolean(await waitFor(async () => (await players(alice)).some((t) => t.includes('Bob') && t.includes('Ellivere')) || null, 20000, 250)) && !(await shown(bob, 'import-overlay')) && !/Virtue and Valor/.test(await bob.eval(`localStorage.getItem('overloaded.decks') ?? ''`)) && /Virtue and Valor/.test(await bob.eval(`document.querySelector('#precon-tiles .deck-choice.chosen')?.textContent ?? ''`)));
+  await bob.eval(`document.querySelector('#precon-tiles .deck-choice').click()`);
+  record("a left click only picks it (Kevin, 2026-12-03): no window, it is brought without saving it: Alice's page shows its commander, and it is marked on the Preconstructed tab", Boolean(await waitFor(async () => (await players(alice)).some((t) => t.includes('Bob') && t.includes('Ellivere')) || null, 20000, 250)) && !(await shown(bob, 'import-overlay')) && !/Virtue and Valor/.test(await bob.eval(`localStorage.getItem('overloaded.decks') ?? ''`)) && /Virtue and Valor/.test(await bob.eval(`document.querySelector('#precon-tiles .deck-choice.chosen')?.textContent ?? ''`)));
   await setValue(bob, 'deck-search', 'federation fleet');
   await bob.eval(`document.getElementById('deck-search').dispatchEvent(new Event('input'))`);
   const fleet = await waitFor(async () => { const r = await bob.eval(`({ cards: document.querySelectorAll('#precon-tiles .deck-choice').length, stars: [...document.querySelectorAll('#precon-tiles .precon-collector')].map((s) => s.title) })`); return r.cards ? r : null; }, 20000, 250).catch(() => null);
   record("a deck with a Collector's Edition is one card, with a star saying Use Collector's Edition", JSON.stringify(fleet) === JSON.stringify({ cards: 1, stars: ["Use Collector's Edition"] }), JSON.stringify(fleet));
   if (process.argv.includes('--screenshot')) { await bob.eval("document.querySelector('#precon-tiles').scrollIntoView({ block: 'start' })"); await sleep(1500); await bob.screenshot('scratch-room-collector.png'); }
-  await bob.eval(`document.querySelector('#precon-tiles .precon-collector').click()`);
+  await bob.eval(`document.querySelector('#precon-tiles .precon-collector').dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }))`);
   await waitFor(async () => ((await shown(bob, 'import-add')) && (await bob.eval(`document.getElementById('deck-app').dataset.screen`)) === 'deck' ? true : null), 20000, 250).catch(() => false);
   if (process.argv.includes('--screenshot')) { await sleep(800); await bob.screenshot('scratch-room-precon-open.png'); }
   await click(bob, 'import-add');
   const ceSaved = await waitFor(async () => (/Federation Fleet Collector's Edition/.test(await bob.eval(`localStorage.getItem('overloaded.decks') ?? ''`)) ? true : null), 20000, 250).catch(() => false);
-  record("the star opens the Collector's Edition, and Add to Decks saves it (the button becomes Done)", Boolean(ceSaved) && !(await shown(bob, 'import-add')) && (await text(bob, 'import-close')) === 'Done');
+  record("a right click on the star opens the Collector's Edition, and Add to Decks saves it (the button becomes Done)", Boolean(ceSaved) && !(await shown(bob, 'import-add')) && (await text(bob, 'import-close')) === 'Done');
   await click(bob, 'import-close');
   record('...and Done brings it, chosen in My decks', Boolean(await waitFor(async () => (/Federation Fleet/.test(await bob.eval(`document.querySelector('#deck-tiles .deck-choice.chosen')?.textContent ?? ''`)) ? true : null), 20000, 250).catch(() => false)));
 

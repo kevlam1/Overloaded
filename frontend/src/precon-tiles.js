@@ -18,14 +18,15 @@ export function preconsNow(then, { retry = false } = {}) {
 }
 
 // Draws the precons matching `query` into `host` and says how many in `note`. chosen(id): that precon is the one in use. onPick(deck): a precon, or its
-// Collector's Edition (the four-pointed star at its top right), was clicked.
-export function drawPrecons(host, note, { query = '', byName = new Map(), chosen = () => false, onPick, redraw, retry = false }) {
+// Collector's Edition (the four-pointed star at its top right), was clicked. onOpen(deck), when given (the lobby, Kevin 2026-12-03): a click only picks the precon, and its list
+// opens from a View button over the card's top left (shown on hover or focus, like a deck's Edit) or a right click; without it (the deck page) a click opens it.
+export function drawPrecons(host, note, { query = '', byName = new Map(), chosen = () => false, onPick, onOpen = null, redraw, retry = false }) {
   const all = preconsNow(redraw, { retry });
   if (all === null) { host.replaceChildren(); note.textContent = 'Loading precons...'; return; }
   if (!all.length) { host.replaceChildren(); note.textContent = 'The precons could not be loaded. Try the tab again.'; return; }
   const shown = searchPrecons(all, query);
   host.replaceChildren(...shown.map((deck) => {
-    const face = makeDeckFace(preconEntry(deck), byName, { action: 'precon', label: `${deck.name} (${deck.set} ${deck.date.slice(0, 4)}). Open it.` });
+    const face = makeDeckFace(preconEntry(deck), byName, { action: 'precon', label: `${deck.name} (${deck.set} ${deck.date.slice(0, 4)}). ${onOpen ? 'Use it.' : 'Open it.'}` });
     face.classList.add('deck-choice', 'precon-choice');
     face.dataset.id = deck.id;
     const tag = document.createElement('span');
@@ -36,9 +37,24 @@ export function drawPrecons(host, note, { query = '', byName = new Map(), chosen
     face.classList.toggle('chosen', inUse);
     face.setAttribute('aria-pressed', String(inUse));
     face.addEventListener('click', () => onPick(deck));
-    if (!deck.collector) return face;
+    if (onOpen) face.addEventListener('contextmenu', (event) => { event.preventDefault(); onOpen(deck); });
+    if (!deck.collector && !onOpen) return face;
     const wrap = document.createElement('div');
     wrap.className = 'precon-wrap';
+    if (onOpen) {
+      const tools = document.createElement('div');
+      tools.className = 'deck-choice-tools';
+      const view = document.createElement('button');
+      view.type = 'button';
+      view.className = 'deck-tool secondary deck-tool-view';
+      view.textContent = 'View';
+      view.setAttribute('aria-label', `View the list: ${deck.name}`);
+      view.addEventListener('click', (event) => { event.stopPropagation(); onOpen(deck); });
+      tools.append(view);
+      wrap.append(tools);
+    }
+    wrap.prepend(face);
+    if (!deck.collector) return wrap;
     const star = document.createElement('button');
     star.type = 'button';
     star.className = 'precon-collector';
@@ -46,7 +62,8 @@ export function drawPrecons(host, note, { query = '', byName = new Map(), chosen
     star.setAttribute('aria-label', `Use Collector's Edition: ${deck.name}`);
     star.append(starIcon());
     star.addEventListener('click', (event) => { event.stopPropagation(); onPick(deck.collector); });
-    wrap.append(face, star);
+    if (onOpen) star.addEventListener('contextmenu', (event) => { event.preventDefault(); event.stopPropagation(); onOpen(deck.collector); }); // (a right click on the star shows the Collector's Edition's list)
+    wrap.append(star);
     return wrap;
   }));
   note.textContent = shown.length ? `${shown.length} of ${all.length} Commander precons. Lists from MTGJSON.` : 'No precon matches.';

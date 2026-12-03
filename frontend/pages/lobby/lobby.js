@@ -662,7 +662,26 @@ async function deleteDeck(id, button) {
 // ---- preconstructed decks: drawn by src/precon-tiles.js (the deck page has the same tab), fetched the first time the tab is opened ----
 function drawPrecons({ retry = false } = {}) {
   ensureCards(); // (the colors of the commanders)
-  drawPreconTiles($('precon-tiles'), $('precon-note'), { query: deckQuery, byName: cardsByName, retry, chosen: (id) => chosenDeckId === `${BORROWED}${id}`, onPick: usePrecon, redraw: () => { if (deckTab === 'precons') drawTiles(); } });
+  drawPreconTiles($('precon-tiles'), $('precon-note'), { query: deckQuery, byName: cardsByName, retry, chosen: (id) => chosenDeckId === `${BORROWED}${id}`, onPick: pickPrecon, onOpen: usePrecon, redraw: () => { if (deckTab === 'precons') drawTiles(); } });
+}
+// A click on a precon (Kevin, 2026-12-03: a left click only selects it; View or a right click shows the list): a precon you already saved is chosen, any other
+// is read by the importer without showing it and brought as it is (not added to your decks), as Use Deck does.
+async function pickPrecon(deck) {
+  const have = decksOfFormat(readMyLibrary(), 'commander').find((entry) => entry.deck.name === deck.name && entry.deck.text === deck.text);
+  if (have) { await usePrecon(deck); return; }
+  if (currentMeta?.status !== 'lobby') return;
+  say(`Reading ${deck.name}...`);
+  if (!importerMounted) {
+    importerMounted = true;
+    importerModule = await import('../../src/deck-importer.js');
+    importerModule.mountDeckImporter({ root: $('deck-app'), play: false, startOn: 'paste', format: () => currentMeta?.format, onLibraryChange: () => refreshDeckPicker() });
+  }
+  const read = await importerModule.openText({ name: deck.name, text: deck.text, format: 'commander' }, { save: false });
+  const borrowed = read ? importerModule.borrowedDeck() : null;
+  if (!borrowed) { say(`${deck.name} could not be read. Try View.`, true); return; }
+  await run(async () => { await bringDeck(`${BORROWED}${deck.id}`, borrowed); say(`Using ${deck.name}.`); });
+  refreshDeckPicker();
+  shrinkDeckList();
 }
 // A precon you already saved is simply chosen; otherwise it opens in the importer, which saves it as one of your decks, and Done brings it.
 async function usePrecon(deck) {
