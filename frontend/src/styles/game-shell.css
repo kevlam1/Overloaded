@@ -512,3 +512,33 @@ body.playing.seats .plane-piles .opp-command { gap: calc(28px + var(--cell, 16px
 .card .marks .chip .chip-n { display: inline-block; min-width: 1.2em; margin-left: 1px; padding: 0 3px; border-radius: 0.6em; background: rgba(255, 255, 255, 0.88); color: #15151b; font-size: 0.9em; line-height: 1.25; text-align: center; }
 /* a pile at the bottom edge of the board shows its count above it, where the edge cannot hide it (Kevin, 2026-12-02; src/card-nodes.js) */
 body.playing .battlefield > .card .stack-count.above { top: auto; bottom: calc(100% + 2px); }
+/* the piles' names, menu arrows and counts centered over their piles (Kevin, 2026-12-03): the name was at the pile's left edge, and the side padding every game button
+   gets pushed the picture off the middle of its button, where the count is */
+body.playing:is(.solo, .seats) .pile-slot { align-items: center; }
+body.playing:is(.solo, .seats) .pile-slot .pile-head { align-self: center; }
+body.playing:is(.solo, .seats) .pile-slot .pile-stack { padding-left: 0; padding-right: 0; }
+
+/* menus and small windows fade in (and out: src/fade.js) */
+@keyframes menu-in { from { opacity: 0; } }
+.card-menu, .card-menu-fly:not([hidden]), .number-box, .counter-picker-shade { animation: menu-in 0.13s ease-out; }
+@media (prefers-reduced-motion: reduce) { .card-menu, .card-menu-fly:not([hidden]), .number-box, .counter-picker-shade { animation: none; } }
+
+/* the "More..." window of Add counter (src/counter-picker.js): every counter in rows and columns */
+.counter-picker-shade { position: fixed; inset: 0; z-index: 85; display: grid; place-items: center; padding: 16px; background: rgba(0, 0, 0, 0.45); }
+.counter-picker { display: flex; flex-direction: column; width: min(760px, 100%); max-height: min(640px, calc(100vh - 32px)); border: 1px solid var(--line); border-radius: 14px; background: var(--card, var(--bg)); color: var(--text); box-shadow: 0 18px 48px rgba(0, 0, 0, 0.55); }
+.counter-picker-head { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-bottom: 1px solid var(--line); }
+.counter-picker-title { flex: 1 1 auto; margin: 0; font-size: 1rem; }
+.counter-picker-search { flex: 0 1 15rem; min-width: 0; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--text); }
+.counter-picker-close { width: 2rem; height: 2rem; padding: 0; border-radius: 50%; }
+.counter-picker-body { overflow: auto; padding: 12px 14px 16px; }
+.counter-picker-group { margin-top: 14px; }
+.counter-picker-group[hidden] { display: none; }
+.counter-picker-heading { margin: 0 0 8px; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.counter-picker-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); gap: 6px; }
+.counter-pick { display: flex; align-items: center; gap: 7px; min-width: 0; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--glass, transparent); color: var(--text); font-size: 0.85rem; text-align: left; }
+.counter-pick[hidden] { display: none; }
+.counter-pick:hover, .counter-pick:focus-visible { border-color: var(--accent); }
+.counter-pick .mana-icon { flex: none; width: 1.1rem; height: 1.1rem; }
+.counter-pick-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.counter-pick-custom { font-weight: 650; }
+.counter-picker-none { margin: 14px 0 0; color: var(--muted); }

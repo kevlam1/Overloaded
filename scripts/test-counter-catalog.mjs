@@ -1,5 +1,5 @@
 // Tests for shared/counter-catalog.mjs (the kinds of counter in the "Add counter" menu) and for named counters in shared/zones.mjs, shared/marks.mjs and shared/card-menu.mjs.
-import { FIXED, KEYWORD_COUNTERS, COUNTER_ICONS, counterLabel, isCounterKey, counterIcon, slugOf, counterMenuItems, COUNTER_CATALOG_SIZE } from '../shared/counter-catalog.mjs';
+import { FIXED, KEYWORD_COUNTERS, COUNTER_ICONS, counterLabel, isCounterKey, counterIcon, slugOf, counterMenuItems, allCounterItems, COUNTER_CATALOG_SIZE } from '../shared/counter-catalog.mjs';
 import { MANA_ICONS } from '../shared/mana-icons.mjs';
 import { makeGame, moveCard, changeCounter, checkGame, seededRandom, MAX_COUNTER_KINDS, isCounterKind } from '../shared/zones.mjs';
 import { counterChips, markClick } from '../shared/marks.mjs';
@@ -12,11 +12,15 @@ const check = (label, condition, detail = '') => { checks++; if (!condition) fai
 const refused = (label, run, pattern) => { checks++; let message = null; try { run(); } catch (error) { message = error.message; } if (message === null) fail(label, 'it did not throw'); else if (!pattern.test(message)) fail(label, `wrong message: ${message}`); };
 
 // the catalog
-const items = counterMenuItems();
+const items = allCounterItems(); // (every line: the More... window; the menu itself is below)
 const keys = items.map((i) => i.id.slice('counteradd:'.length));
-same('the menu starts with Custom..., then the most used (Kevin, 2026-11-29), +1/+1 and -1/-1 first', items.slice(0, 18).map((i) => i.label), ['Custom...', '+1/+1', '-1/-1', 'Loyalty', 'Shield', 'Stun', 'Charge', 'Lore', 'Oil', 'Time', 'Flying', 'First strike', 'Double strike', 'Deathtouch', 'Lifelink', 'Indestructible', 'Trample', 'Vigilance']);
-same('...then every other counter A to Z, in its own group', (() => { const rest = items.filter((i) => i.group === 'rest').map((i) => i.label); return [rest.length > 100, rest.every((label, n) => n === 0 || rest[n - 1].localeCompare(label) <= 0), items.slice(1, 18).every((i) => i.group === 'most')]; })(), [true, true, true]);
+same('the menu starts with Custom..., then the most used (Kevin, 2026-11-29), +1/+1 and -1/-1 first', items.slice(0, 22).map((i) => i.label), ['Custom...', '+1/+1', '-1/-1', 'Loyalty', 'Shield', 'Stun', 'Charge', 'Lore', 'Oil', 'Time', 'Flying', 'First strike', 'Double strike', 'Deathtouch', 'Haste', 'Hexproof', 'Indestructible', 'Lifelink', 'Menace', 'Reach', 'Trample', 'Vigilance']);
+same('...then every other counter A to Z, in its own group', (() => { const rest = items.filter((i) => i.group === 'rest').map((i) => i.label); return [rest.length > 100, rest.every((label, n) => n === 0 || rest[n - 1].localeCompare(label) <= 0), items.slice(1, 22).every((i) => i.group === 'most')]; })(), [true, true, true]);
 same('every counter is still offered, each once', (() => { const ids = items.map((i) => i.id); return [new Set(ids).size === ids.length, ids.length - 1]; })(), [true, COUNTER_CATALOG_SIZE]);
+{ // (Kevin, 2026-12-03) the menu shows Custom..., the most used and More..., which opens every counter in a window
+  const menu = counterMenuItems();
+  same('the Add counter menu is Custom..., the 21 most used and More... last', [menu[0].id, menu.length, menu.at(-1), menu.slice(1, -1).every((i) => i.group === 'most')], ['counteradd:custom', 23, { id: 'counteradd:more', label: 'More...', group: 'more' }, true]);
+}
 same('Custom... is the first line', items[0], { id: 'counteradd:custom', label: 'Custom...', group: 'custom' });
 same('the size is the lines without Custom', [items.length - 1, COUNTER_CATALOG_SIZE], [COUNTER_CATALOG_SIZE, COUNTER_CATALOG_SIZE]);
 check('no kind is twice, every kind is a counter a card may hold, and every label is words', new Set(keys).size === keys.length && keys.slice(1).every((k) => isCounterKey(k)) && items.every((i) => i.label.length > 0));
@@ -68,7 +72,7 @@ same('a chip of a kind that does not exist is refused', (() => { try { markClick
 // the menu
 const card = { uid: 'u1', n: 'Elf', t: 'Creature' };
 const heading = menuItems(card, 'battlefield', { counters: true }).find((i) => i.id === 'counters');
-same('the battlefield menu has Add counter when the page asks, as a heading you can search', [heading?.label, heading?.searchable, heading?.items.length], ['Add counter', true, COUNTER_CATALOG_SIZE + 1]);
+same('the battlefield menu has Add counter when the page asks, as a heading you can search', [heading?.label, heading?.searchable, heading?.items.length], ['Add counter', true, counterMenuItems().length]);
 same('...and not otherwise, nor off the battlefield', [menuItems(card, 'battlefield').some((i) => i.id === 'counters'), ['hand', 'graveyard', 'exile', 'command'].some((z) => menuItems(card, z, { counters: true }).some((i) => i.id === 'counters'))], [false, false]);
 {
   const action = menuAction('counteradd:flying', { uid, n: 'Forest' });

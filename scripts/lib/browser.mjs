@@ -66,6 +66,7 @@ export async function openBrowser(label, { width = 1280, height = 800, acceptCon
   await send('Page.addScriptToEvaluateOnNewDocument', { source: 'const __play = HTMLMediaElement.prototype.play; HTMLMediaElement.prototype.play = function () { this.muted = true; this.volume = 0; return __play.apply(this, arguments); };' });
   if (acceptConfirms) await send('Page.addScriptToEvaluateOnNewDocument', { source: CONFIRM_ANSWERER });
   if (!help) await send('Page.addScriptToEvaluateOnNewDocument', { source: 'window.__overloadedNoHelp = true;' }); // (frontend/src/view-help.js stays quiet)
+  await send('Page.addScriptToEvaluateOnNewDocument', { source: 'window.__overloadedNoFade = true;' }); // (menus are removed at once, not faded: a fading one would still match the checks' selectors; src/fade.js)
   if (!opening) await send('Page.addScriptToEvaluateOnNewDocument', { source: 'window.__overloadedNoOpening = true;' }); // (frontend/src/opening-hand.js never opens: it covers the table at the start of every game; openBrowser({ opening: true }) shows it)
   if (!tips) await send('Page.addScriptToEvaluateOnNewDocument', { source: 'window.__overloadedNoTips = true;' }); // (frontend/src/tooltip.js stays off: the checks read title attributes)
   await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });

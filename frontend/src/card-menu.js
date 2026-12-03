@@ -5,6 +5,7 @@
 // (Kevin, 2026-11-15, not inside the same box any more): on hover or click with a mouse, Right with a keyboard. Card names go in as text.
 import { askNumber } from './number-box.js';
 import { manaIcon } from './mana-icon.js';
+import { fadeOut } from './fade.js';
 import { parseCount, startingCount } from '../../shared/number-input.mjs';
 import { makeSafeStore } from './safe-store.js';
 import { keybinds } from './keybinds.js';
@@ -275,7 +276,7 @@ export function openCardMenu({ title, items, x, y, onPick, returnFocus = null, o
     window.removeEventListener('scroll', onScroll, true);
     window.removeEventListener('resize', onAway);
     window.removeEventListener('blur', onAway);
-    menu.remove();
+    fadeOut(menu); // (fades out: src/fade.js)
     if (current && current.menu === menu) current = null;
     if (onClose) onClose();
     if (restore && returnFocus && returnFocus.isConnected) returnFocus.focus({ preventScroll: true });

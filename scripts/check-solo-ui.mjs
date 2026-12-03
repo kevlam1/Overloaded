@@ -1043,7 +1043,7 @@ try {
     check('a card on the battlefield has Add counter in its menu, after the two +1/+1 lines', menu1 && menu1.items.indexOf('Add counter') === menu1.items.indexOf('+1/+1 counters X...') + 1, JSON.stringify(menu1?.items));
     await pressMenuItem('Add counter'); await sleep(200);
     const fly = await ev("(() => { const f = document.querySelector('.card-menu-fly:not([hidden])'); if (!f) return null; const lines = [...f.querySelectorAll(':scope > [role=menuitem]')]; return { filter: document.activeElement === f.querySelector('.card-menu-filter'), first: lines.slice(0, 4).map((l) => l.textContent.trim()), last: lines.at(-1).textContent.trim(), count: lines.length, icons: lines.filter((l) => l.querySelector('.mana-icon')).length, inside: (() => { const r = f.getBoundingClientRect(); return r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight; })() }; })()");
-    check('Add counter opens a box with a search field (it has the focus) and the counters: Custom..., +1/+1, -1/-1, Loyalty (the most used first, 2026-11-29) ..., many with their icons, inside the window', fly && fly.filter && fly.first.join() === 'Custom...,+1/+1,-1/-1,Loyalty' && fly.last === 'Wish' && fly.count > 200 && fly.icons > 30 && fly.inside, JSON.stringify(fly));
+    check('Add counter opens a box with a search field (it has the focus) and the counters: Custom..., +1/+1, -1/-1, Loyalty (the most used only, then More..., 2026-12-03), with their icons, inside the window', fly && fly.filter && fly.first.join() === 'Custom...,+1/+1,-1/-1,Loyalty' && fly.last === 'More...' && fly.count === 23 && fly.icons > 15 && fly.inside, JSON.stringify(fly));
     if (process.argv.includes('--screenshot')) await browser.screenshot('scratch-solo-counters.png');
     await typeIn('tra');
     const shown = await ev("[...document.querySelectorAll('.card-menu-fly:not([hidden]) > [role=menuitem]')].filter((l) => !l.hidden).map((l) => l.textContent.trim())");
@@ -1070,10 +1070,16 @@ try {
     check('a name that cannot be one is refused in words and the box stays', refusedName && refusedName.bad && /2 to 24/.test(refusedName.text) && refusedName.invalid === 'true', JSON.stringify(refusedName));
     await ev("document.querySelector('.text-box input').select()"); await typeIn("Wanderer's Mark"); await enter();
     check('a good name adds a counter of that name: a chip with the name written out and a 1', (await kinds()).includes("Wanderer's-mark 1") || (await kinds()).some((k) => /^Wanderer's mark 1$|^Wanderer's-mark 1$/i.test(k)), JSON.stringify(await kinds()));
+    // More... opens the window of every counter, in a grid; a click there adds that counter
+    await rightClickSel(forest); await sleep(150); await pressMenuItem('Add counter'); await sleep(200); await pressMenuItem('More...'); await sleep(250);
+    const picker = await ev("(() => { const p = document.querySelector('.counter-picker'); return p ? { groups: [...p.querySelectorAll('.counter-picker-heading')].map((h) => h.textContent), count: p.querySelectorAll('.counter-pick').length, focus: document.activeElement === p.querySelector('.counter-picker-search') } : null; })()");
+    check('More... opens a window with every counter in groups, the search focused', picker && picker.groups.join() === 'Most used,All counters' && picker.count > 200 && picker.focus, JSON.stringify(picker));
+    await ev("document.querySelector('.counter-pick[data-id=\"counteradd:wish\"]').click()"); await sleep(250);
+    check('a click on Wish there adds a Wish chip and closes the window', (await ev("Boolean(document.querySelector('#battlefield .card[aria-label^=\"Forest\"] .marks .chip-wish'))")) && (await count('.counter-picker')) === 0, await $text('status'));
     check('and the box has gone', (await count('.text-box')) === 0);
     await rightClickSel(forest); await sleep(150); await pressMenuItem('Add counter'); await sleep(200); await pressMenuItem('Custom...'); await sleep(250);
     await browser.send('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 }); await browser.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 }); await sleep(200);
-    check('Escape closes the name box and adds nothing', (await count('.text-box')) === 0 && (await kinds()).length === 3, JSON.stringify(await kinds()));
+    check('Escape closes the name box and adds nothing', (await count('.text-box')) === 0 && (await kinds()).length === 4, JSON.stringify(await kinds()));
   }
 
   // ---- turning a two-sided card over (real list entries: Sephiroth, Valakut Awakening, Delver, Aclazotz, and Fire // Ice which has no back) ----

@@ -112,6 +112,7 @@ import { parseLife } from '../../../shared/life-input.mjs';
 import { MAX_LIFE, reorderZone, canDelete, deleteCard, setNote, changeCounter, addCard, changeCommanderDamage, setFaceDown, makeGame, draw, moveCard, shuffleLibrary, setTapped, turnOver, untapAll, beginTurn, adjustLife, boardCells, settleBoard, isLandCard, placeCard, placeStack, placeGroup, arrangeBoard, zoneCounts, reorderHand, createToken, createEmblem } from '../../../shared/zones.mjs';
 import { gameWrites, joinGame, readPublic, SERVER_TIME, taxToStore } from '../../../shared/game-sync.mjs';
 import { placeAll, stepFrom, setBoardSize, CARD_COLS, CARD_ROWS } from '../../../shared/board-grid.mjs';
+import { openCounterPicker } from '../../src/counter-picker.js';
 import { wholePiles } from '../../../shared/stacks.mjs';
 
 const $ = (id) => document.getElementById(id);
@@ -664,6 +665,10 @@ function pickFromMenu(uid, id, amount) {
     const box = element?.getBoundingClientRect();
     askTag({ card: found.card, x: box ? box.left : 100, y: box ? box.top : 100, returnFocus: element })
       .then((text) => { if (text === null || !findCard(uid)) return; apply(() => setNote(game, uid, text), text ? `Tagged ${found.card.n}: ${text}` : `Took the tag off ${found.card.n}.`); });
+    return;
+  }
+  if (id === 'counteradd:more') { // every counter, in a window (src/counter-picker.js); the one chosen is added like a line of the menu
+    openCounterPicker({ title: `Add counter: ${found.card.n}` }).then((chosen) => { if (chosen && findCard(uid)) pickFromMenu(uid, chosen, amount); });
     return;
   }
   if (id === 'counteradd:custom') { // a counter with a name of your own: ask for the name, then add one (as on the solo table)

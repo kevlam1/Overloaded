@@ -13,8 +13,8 @@
 <header class="top">
   <div class="wrap">
     <p class="crumb"><a href="/">Overloaded</a> / build log</p>
-    <h1>Build log <span class="version">Version 0.357</span></h1>
-    <p class="lede">357 entries, Oct 25 to Dec 2, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
+    <h1>Build log <span class="version">Version 0.358</span></h1>
+    <p class="lede">358 entries, Oct 25 to Dec 3, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
   </div>
 </header>
 
@@ -26,9 +26,9 @@
 <a class="week-link" href="#week-1" data-target="week-1"><span class="wl-name">Week 1</span><span class="wl-range">Nov 9 to Nov 15</span><span class="wl-count">103</span></a>
 <a class="week-link" href="#week-2" data-target="week-2"><span class="wl-name">Week 2</span><span class="wl-range">Nov 16 to Nov 22</span><span class="wl-count">56</span></a>
 <a class="week-link" href="#week-3" data-target="week-3"><span class="wl-name">Week 3</span><span class="wl-range">Nov 23 to Nov 29</span><span class="wl-count">60</span></a>
-<a class="week-link" href="#week-4" data-target="week-4"><span class="wl-name">Week 4</span><span class="wl-range">Nov 30 to Dec 6</span><span class="wl-count">28</span></a>
+<a class="week-link" href="#week-4" data-target="week-4"><span class="wl-name">Week 4</span><span class="wl-range">Nov 30 to Dec 6</span><span class="wl-count">29</span></a>
 <a class="week-link" href="#reflection" data-target="reflection"><span class="wl-name">Reflection</span><span class="wl-range">misreads and decisions</span></a>
-<a class="week-link" href="#feedback" data-target="feedback"><span class="wl-name">Feedback</span><span class="wl-range">175 things friends asked for</span></a>
+<a class="week-link" href="#feedback" data-target="feedback"><span class="wl-name">Feedback</span><span class="wl-range">179 things friends asked for</span></a>
 <a class="week-link" href="#todo" data-target="todo"><span class="wl-name">To-do list</span><span class="wl-range">39 open, 78 done</span></a>
     </div>
     <div class="tools">
@@ -5592,7 +5592,7 @@
 </div>
 </section>
 <section class="week collapsed" id="week-4" aria-labelledby="week-4-title">
-<h2 class="week-head" id="week-4-title"><button type="button" aria-expanded="false" aria-controls="week-4-days"><span class="wname">Week 4</span><span class="range">Nov 30 to Dec 6</span><span class="week-count">28 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
+<h2 class="week-head" id="week-4-title"><button type="button" aria-expanded="false" aria-controls="week-4-days"><span class="wname">Week 4</span><span class="range">Nov 30 to Dec 6</span><span class="week-count">29 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
 <div class="days" id="week-4-days">
 <div class="day">
 <h3 class="day-title">Tuesday 1 December <span class="day-count">10</span></h3>
@@ -6094,6 +6094,28 @@
 </article>
 </div>
 </div>
+<div class="day">
+<h3 class="day-title">Thursday 3 December <span class="day-count">1</span></h3>
+<div class="entries">
+<article class="entry" id="entry-358" data-n="358">
+  <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-358-body">
+    <span class="num">358</span>
+    <span class="head-text"><span class="title">Centered pile names, a shorter Add counter menu with a More... window, and menus that fade</span><span class="sum">Center the card counts and the menu buttons (Library, Graveyard, Exile) over their piles.</span></span>
+    <span class="caret" aria-hidden="true"></span>
+  </button></h4>
+  <div class="body" id="entry-358-body"><div class="body-in"><div class="body-pad">
+<p class="sub"><strong>What I asked for</strong></p>
+<ul><li>Center the card counts and the menu buttons (Library, Graveyard, Exile) over their piles.</li><li>Move Haste, Menace, Hexproof and Reach into the most used counters.</li><li>Add counter should show only the most used and Custom..., with &quot;More...&quot; at the bottom. More... opens a window with every counter, the custom and most used ones too, laid out in rows and columns and spaced well.</li><li>Menus that pop up should fade in and out smoothly, like the views.</li></ul>
+<p class="sub"><strong>What changed</strong></p>
+<ul><li><strong>The pile row:</strong> the name pills and the counts are centered over their piles (<code>game-shell.css</code>). Every button in a game had side padding, and that pushed the pile picture off center.</li><li><strong>Most used counters</strong> (<code>shared/counter-catalog.mjs</code> <code>MOST_USED</code>): 21 kinds now, with Haste, Hexproof, Menace and Reach.</li><li><strong>Add counter</strong> lists Custom..., the most used and then More... (<code>counterMenuItems</code>). The full list is <code>allCounterItems</code>.</li><li><strong>The More... window</strong> (<code>frontend/src/counter-picker.js</code>, new): a search box, Custom..., then Most used and All counters A to Z, each a grid of buttons with their icons. A click adds that counter. Enter adds the first one shown. Escape, the close button or a click outside closes it. Both tables open it.</li><li><strong>Fading</strong> (<code>frontend/src/fade.js</code>, new): card menus, their submenus, number prompts and the More... window fade in and out. Only the opacity changes, because a moving menu would carry its submenus along. A fading menu takes no clicks and has no ids. Under reduced motion they appear and go at once. The browser checks turn the fade-out off (<code>__overloadedNoFade</code> in <code>scripts/lib/browser.mjs</code>), because a fading menu would still match their selectors.</li></ul>
+<p class="sub"><strong>What I checked</strong></p>
+<ul><li>Screenshots of the pile row and the More... window at desktop width: the names and counts are centered, and the window shows 4 columns with even gaps.</li><li><code>scripts/test-counter-catalog.mjs</code> 36 (the short menu, the four new most used kinds), <code>npm run test:quick</code> 107 suites.</li><li><code>check-solo-ui</code> 472 (the short menu, and a new check: More... opens the window and Wish from it adds a Wish chip). <code>check-history-and-select-ui</code> 48, <code>check-settings-ui</code> 23, <code>check-deck-ui</code> 292.</li><li>Two hand-menu checks in <code>check-solo-ui</code> failed once and passed on the next run, with nothing changed between.</li><li><strong>Not checked:</strong> the fade by eye with motion on, and the live table's More... in a browser (it is the same code as the solo page).</li></ul>
+<p class="sub"><strong>Decisions</strong></p>
+<ul><li>The window is a centered popup over the table, not a bigger menu, so all 219 counters fit in a grid.</li><li>Claude's mistakes: the More... window's search did not get the focus at first. The menu closing gave it back to the card. The check caught it, and the search now takes the focus a frame later. Claude also first put the new browser check where it would have changed the expected chip list of a later check, and moved it before running.</li></ul>
+  </div></div></div>
+</article>
+</div>
+</div>
 </div>
 </section>
 <section class="week collapsed" id="reflection" aria-labelledby="reflection-title">
@@ -6122,7 +6144,7 @@
 </div></div></div>
 </section>
 <section class="week collapsed" id="feedback" aria-labelledby="feedback-title">
-<h2 class="week-head" id="feedback-title"><button type="button" aria-expanded="false" aria-controls="feedback-days"><span class="wname">Feedback</span><span class="range">175 things my friends asked for, and what changed</span><span class="caret" aria-hidden="true"></span></button></h2>
+<h2 class="week-head" id="feedback-title"><button type="button" aria-expanded="false" aria-controls="feedback-days"><span class="wname">Feedback</span><span class="range">179 things my friends asked for, and what changed</span><span class="caret" aria-hidden="true"></span></button></h2>
 <div class="days" id="feedback-days"><div class="day">
 <div class="todo-intro"><p>My friends played the game and gave me feedback, and I passed their lists to the AI as they were written. This page keeps each thing they asked for, what I changed because of it, and the log entry where the change is written up. It answers two comments from my professor: &quot;For Artifact 5, record in the log when someone outside the team plays the game and what they said&quot;, and &quot;When you do the UI overhaul, note in the log which friend feedback led to each change.&quot;</p></div>
 <div class="entries">
@@ -6343,6 +6365,17 @@
   <div class="body" id="feedback-19-body"><div class="body-in"><div class="body-pad">
 <p>My own notes:</p>
 <ul><li><strong>The kept hand flies into place without shrinking and popping up.</strong> Done (entry 357).</li><li><strong>A pile count hidden by the border shows on top.</strong> Done (entry 357): above the pile at the bottom edge.</li><li><strong>No board zoom and no Mulligan button on the solo table.</strong> Done (entry 357).</li><li><strong>Mulligan on the library's right-click menu in every mode.</strong> Done (entry 357).</li><li><strong>The opening zoom grows from the middle of the table.</strong> Done (entry 357).</li><li><strong>Counters on a selected pile reach every card in it.</strong> Done (entry 357).</li></ul>
+  </div></div></div>
+</article>
+<article class="entry" id="feedback-20" data-n="•">
+  <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="feedback-20-body">
+    <span class="num">•</span>
+    <span class="head-text"><span class="title">List 19, 3 December (log entry 358)</span><span class="sum">4 items</span></span>
+    <span class="caret" aria-hidden="true"></span>
+  </button></h4>
+  <div class="body" id="feedback-20-body"><div class="body-in"><div class="body-pad">
+<p>My own notes:</p>
+<ul><li><strong>Center the pile counts and name buttons.</strong> Done (entry 358).</li><li><strong>Haste, Menace, Hexproof and Reach in the most used counters.</strong> Done (entry 358).</li><li><strong>Add counter shows the most used, Custom... and More..., a window with every counter in a grid.</strong> Done (entry 358).</li><li><strong>Menus fade in and out.</strong> Done (entry 358).</li></ul>
   </div></div></div>
 </article>
 </div></div></div>

@@ -6,6 +6,7 @@
 // askNumber({ title, hint, fields: [{ key, label, min, start }] }) gives { key: number } instead.
 import { parseCount, startingCount, COUNT_LIMIT } from '../../shared/number-input.mjs';
 import { makeSafeStore } from './safe-store.js';
+import { fadeOut } from './fade.js';
 
 const LAST_KEY = 'overloaded.lastNumber';
 const store = makeSafeStore();
@@ -90,7 +91,7 @@ export function askNumber({ title, hint = '', min = 1, max = COUNT_LIMIT, unit =
       current = null;
       document.removeEventListener('pointerdown', onOutside, true);
       document.removeEventListener('keydown', onKey, true);
-      box.remove();
+      fadeOut(box);
       if (value === null && returnFocus && returnFocus.isConnected) returnFocus.focus({ preventScroll: true });
       resolve(value);
     }

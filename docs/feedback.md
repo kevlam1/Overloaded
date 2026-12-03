@@ -246,3 +246,10 @@ My own notes:
 - **Mulligan on the library's right-click menu in every mode.** Done (entry 357).
 - **The opening zoom grows from the middle of the table.** Done (entry 357).
 - **Counters on a selected pile reach every card in it.** Done (entry 357).
+
+## List 19, 3 December (log entry 358)
+My own notes:
+- **Center the pile counts and name buttons.** Done (entry 358).
+- **Haste, Menace, Hexproof and Reach in the most used counters.** Done (entry 358).
+- **Add counter shows the most used, Custom... and More..., a window with every counter in a grid.** Done (entry 358).
+- **Menus fade in and out.** Done (entry 358).

@@ -49,6 +49,7 @@ import { cardNotes } from '../../../shared/card-notes.mjs';
 import { mountBoardDrag } from '../../src/board-drag.js';
 import { mountHand } from '../../src/hand-view.js';
 import { stepFrom, setBoardSize, CARD_COLS, CARD_ROWS } from '../../../shared/board-grid.mjs';
+import { openCounterPicker } from '../../src/counter-picker.js';
 import { wholePiles } from '../../../shared/stacks.mjs';
 import { createDealer, SHUFFLE_PAUSE_MS } from '../../../shared/deal-sequence.mjs';
 import { loadCardList } from '../../src/card-list.js';
@@ -411,6 +412,10 @@ function pickFromMenu(uid, id, amount) {
     const box = element?.getBoundingClientRect();
     askTag({ card: found.card, x: box ? box.left : 100, y: box ? box.top : 100, returnFocus: element })
       .then((text) => { if (text === null || !findCard(uid)) return; apply(() => setNote(game, uid, text), text ? `Tagged ${found.card.n}: ${text}` : `Took the tag off ${found.card.n}.`); });
+    return;
+  }
+  if (id === 'counteradd:more') { // every counter, in a window (src/counter-picker.js); the one chosen is added like a line of the menu
+    openCounterPicker({ title: `Add counter: ${found.card.n}` }).then((chosen) => { if (chosen && findCard(uid)) pickFromMenu(uid, chosen, amount); });
     return;
   }
   if (id === 'counteradd:custom') { // a counter with a name of your own: ask for the name, then add one

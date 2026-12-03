@@ -7996,6 +7996,32 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 **Decisions**
 - "Should appear on top" became: above the pile when there is no room under it. I can change it to "drawn over the border" if I meant that.
 
+## 358. Centered pile names, a shorter Add counter menu with a More... window, and menus that fade (2026-12-03)
+
+**What I asked for**
+- Center the card counts and the menu buttons (Library, Graveyard, Exile) over their piles.
+- Move Haste, Menace, Hexproof and Reach into the most used counters.
+- Add counter should show only the most used and Custom..., with "More..." at the bottom. More... opens a window with every counter, the custom and most used ones too, laid out in rows and columns and spaced well.
+- Menus that pop up should fade in and out smoothly, like the views.
+
+**What changed**
+- **The pile row:** the name pills and the counts are centered over their piles (`game-shell.css`). Every button in a game had side padding, and that pushed the pile picture off center.
+- **Most used counters** (`shared/counter-catalog.mjs` `MOST_USED`): 21 kinds now, with Haste, Hexproof, Menace and Reach.
+- **Add counter** lists Custom..., the most used and then More... (`counterMenuItems`). The full list is `allCounterItems`.
+- **The More... window** (`frontend/src/counter-picker.js`, new): a search box, Custom..., then Most used and All counters A to Z, each a grid of buttons with their icons. A click adds that counter. Enter adds the first one shown. Escape, the close button or a click outside closes it. Both tables open it.
+- **Fading** (`frontend/src/fade.js`, new): card menus, their submenus, number prompts and the More... window fade in and out. Only the opacity changes, because a moving menu would carry its submenus along. A fading menu takes no clicks and has no ids. Under reduced motion they appear and go at once. The browser checks turn the fade-out off (`__overloadedNoFade` in `scripts/lib/browser.mjs`), because a fading menu would still match their selectors.
+
+**What I checked**
+- Screenshots of the pile row and the More... window at desktop width: the names and counts are centered, and the window shows 4 columns with even gaps.
+- `scripts/test-counter-catalog.mjs` 36 (the short menu, the four new most used kinds), `npm run test:quick` 107 suites.
+- `check-solo-ui` 472 (the short menu, and a new check: More... opens the window and Wish from it adds a Wish chip). `check-history-and-select-ui` 48, `check-settings-ui` 23, `check-deck-ui` 292.
+- Two hand-menu checks in `check-solo-ui` failed once and passed on the next run, with nothing changed between.
+- **Not checked:** the fade by eye with motion on, and the live table's More... in a browser (it is the same code as the solo page).
+
+**Decisions**
+- The window is a centered popup over the table, not a bigger menu, so all 219 counters fit in a grid.
+- Claude's mistakes: the More... window's search did not get the focus at first. The menu closing gave it back to the card. The check caught it, and the search now takes the focus a frame later. Claude also first put the new browser check where it would have changed the expected chip list of a later check, and moved it before running.
+
 ## Where AI misread me, or I had to correct course
 - (2026-11-24, entry 277) Claude told me the tool docks remembered their layout (entries 273 and 276) when the code stored "[object Object]"; the audit for the spec found it.
 - (2026-11-23, entry 273) I said "commit and push after every big change" and meant every big prompt; Claude pushed after each of three changes.

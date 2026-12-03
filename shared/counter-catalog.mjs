@@ -59,10 +59,15 @@ export function slugOf(text) {
 // counter by its name. { id: 'counteradd:<key>', label, group: 'most' | 'rest' }.
 // +1/+1 and -1/-1 have an icon in the menu only: on a card their chip keeps its words, which read faster (2026-11-29)
 const MENU_ONLY_ICONS = { p: 'counter-plus', m: 'counter-minus' };
-export const MOST_USED = ['p', 'm', 'l', 'shield', 'stun', 'c', 'lore', 'oil', 't', 'flying', 'first-strike', 'double-strike', 'deathtouch', 'lifelink', 'indestructible', 'trample', 'vigilance'];
+export const MOST_USED = ['p', 'm', 'l', 'shield', 'stun', 'c', 'lore', 'oil', 't', 'flying', 'first-strike', 'double-strike', 'deathtouch', 'haste', 'hexproof', 'indestructible', 'lifelink', 'menace', 'reach', 'trample', 'vigilance']; // (haste, hexproof, menace and reach since 2026-12-03, Kevin)
 // The headings of the groups in the menu (Custom... has none: it stays first, above them).
 export const COUNTER_GROUPS = { most: 'Most used', rest: 'All counters' };
+// The Add counter menu (Kevin, 2026-12-03): Custom..., the most used, and More... at the bottom, which opens a window of every counter (src/counter-picker.js).
 export function counterMenuItems() {
+  return [...allCounterItems().filter((item) => item.group !== 'rest'), { id: 'counteradd:more', label: 'More...', group: 'more' }];
+}
+// Every line: Custom... first, then MOST_USED, then every other counter by its name (the "More..." window).
+export function allCounterItems() {
   const menuIcon = (key) => counterIcon(key) ?? MENU_ONLY_ICONS[key] ?? null;
   const line = (key, group) => ({ id: `counteradd:${key}`, label: counterLabel(key), group, ...(menuIcon(key) ? { icon: menuIcon(key) } : {}) });
   const items = [{ id: 'counteradd:custom', label: 'Custom...', group: 'custom' }]; // (Custom... first: in a list this long the last line is far away)
