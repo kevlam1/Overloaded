@@ -337,6 +337,7 @@ export function mountBoardDrag({ doc = document, board, onDrop, onCarry = () => 
     if (press && stacked && !event.shiftKey && !press.group) startHold(); // a pile held down is ready to be moved as a whole
   };
   const onMove = (event) => {
+    if (press?.outside && !drag) { const r = press.outside.getBoundingClientRect(); if (event.clientX >= r.left && event.clientX <= r.right && event.clientY >= r.top && event.clientY <= r.bottom) return; } // (a card of a pile window starts its drag only once it leaves the window: inside it, it is rearranged)
     if (press && !drag && Math.hypot(event.clientX - press.x, event.clientY - press.y) > DRAG_DISTANCE_PX) startDrag(event);
     if (drag) update(event);
   };

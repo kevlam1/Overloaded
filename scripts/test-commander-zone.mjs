@@ -1,7 +1,7 @@
 // Tests for the commander tax: changeTax and commanderUids in shared/zones.mjs and shared/commander-zone.mjs.
 import { makeGame, moveCard, changeTax, commanderUids, checkGame, seededRandom, MAX_COUNT } from '../shared/zones.mjs';
 import { taxEntries, taxAction, taxWords, TAX_PER_CAST, COMMANDER_TAX_PUBLISHED } from '../shared/commander-zone.mjs';
-import { otherCommandSlots } from '../shared/commander-zone.mjs';
+import { otherCommandSlots, autoTax } from '../shared/commander-zone.mjs';
 
 let checks = 0;
 const fail = (label, detail) => { console.log(`FAILED CHECK: ${label}: ${detail}`); process.exit(1); };
@@ -86,6 +86,16 @@ const fresh = (commanders = ['Tymna the Weaver', 'Thrasios, Triton Hero']) => ma
   same('one commander and nothing else: the second slot is empty', otherCommandSlots({ zones: { command: [card('c1', 'Krenko')] }, tax: {} }).map((s) => s && s.name), ['Krenko', null]);
   same('an emblem in the command zone is not a commander', otherCommandSlots({ zones: { command: [card('c1', 'Krenko'), card('e1', 'Emblem', { emb: true })] }, tax: {} }).map((s) => s && s.name), ['Krenko', null]);
   same('a taxed commander hidden in the hand or library still has its slot, named only "Commander"', otherCommandSlots({ zones: { command: [] }, tax: { c1: 3 } }).map((s) => s && [s.name, s.tax]), [['Commander', 6], null]);
+}
+
+{ // automatic tax (2026-12-02): leaving the command zone counts a cast; coming back does not
+  const start = fresh();
+  const [tymna] = commanderUids(start);
+  const out = autoTax(start, moveCard(start, tymna, 'battlefield'));
+  check('a commander moved out of the command zone counts one cast', out.tax?.[tymna] === 1, JSON.stringify(out.tax));
+  check('moving it back counts nothing', autoTax(out, moveCard(out, tymna, 'command')).tax?.[tymna] === 1);
+  const other = moveCard(start, start.zones.library[0].uid, 'hand');
+  check('a move of another card leaves the tax alone', autoTax(start, other) === other);
 }
 
 console.log(`All ${checks} commander zone checks passed.`);

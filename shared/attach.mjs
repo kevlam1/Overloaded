@@ -26,6 +26,10 @@ export function canHost(kind, hostType) {
   return kind === 'aura';
 }
 
+// Can a card hold an attached card at all? Any permanent can (an artifact or land may become a creature; Kevin, 2026-12-02), but an instant or a sorcery cannot:
+// a card dropped under one where an attached card would sit is not attached to it. A card with no type line known counts as a permanent.
+export const canBeHost = (card) => !/\b(Instant|Sorcery)\b/.test(String(card?.t ?? ''));
+
 const limits = (max) => ({ col: max?.col ?? MAX_COL, row: max?.row ?? MAX_ROW });
 const clamp = (value, top) => Math.max(0, Math.min(top, value));
 // the cell of the n-th card attached to host on a side (0 is the nearest); when that side has no room it goes to the other side
@@ -46,6 +50,7 @@ function slotCell(host, n, side, max) {
 function chain(list, at, side, isAttachable, max, taken = []) {
   const host = list[at];
   const found = [];
+  if (!canBeHost(host)) return found;
   for (let n = 0; n < MAX_ATTACHED; n++) {
     const cell = slotCell(host, n, side, max);
     const card = list.slice(0, at).find((c) => c.px === cell.col && c.py === cell.row && c.uid !== host.uid && isAttachable(c) && !found.includes(c) && !taken.includes(c));

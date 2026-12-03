@@ -25,7 +25,7 @@ import { createHandSort } from '../../src/hand-sort-ui.js';
 import { sortHand, anySortOn, applyPins } from '../../../shared/hand-sort.mjs';
 import { mountPileStack } from '../../src/pile-stack.js';
 import { mountCommandZone } from '../../src/command-zone.js';
-import { taxAction } from '../../../shared/commander-zone.mjs';
+import { taxAction, autoTax } from '../../../shared/commander-zone.mjs';
 import { pileMenuItems, pileAction } from '../../../shared/pile-menu.mjs';
 import { handMenuItems, handAction, moveAllGroupId } from '../../../shared/hand-menu.mjs';
 import { takeMulligan, readMulligan, MULLIGAN_KEY, MULLIGANS, keepHand } from '../../../shared/mulligans.mjs';
@@ -34,6 +34,8 @@ import { mountOpeningHand } from '../../src/opening-hand.js';
 import { mountCamera } from '../../src/match-intro.js';
 import { handGroupItems, groupAction, needsOrder } from '../../../shared/group-menu.mjs';
 import { openOrderWindow } from '../../src/order-window.js';
+import { mountViewerReorder } from '../../src/viewer-reorder.js';
+import { mountAutoTaxSetting, autoTaxOn } from '../../src/auto-tax-setting.js';
 import { openCardDetails } from '../../src/card-details.js';
 import { askText, askTag } from '../../src/text-box.js';
 import { slugOf, counterLabel } from '../../../shared/counter-catalog.mjs';
@@ -67,7 +69,7 @@ import { flyAway, flyDraw, shuffleAnimation, gatherIntoPile, reducedMotion } fro
 import { menuItems, menuAction, turnLabel, turnMessage, playBackLabel, PLAY_BACK_ZONES, noUntapLabel, sickLabel, untapMessage } from '../../../shared/card-menu.mjs';
 import { marksSentence, markClick, printedOf } from '../../../shared/marks.mjs';
 import { chipEntries, playerMenuItems, playerAction, playerAddItems } from '../../../shared/player-counters.mjs';
-import { canDelete, deleteCard, setNote, addCard, createToken, createEmblem, changeCounter, setFaceDown, makeGame, draw, moveCard, shuffleLibrary, setTapped, turnOver, untapAll, heldTapped, adjustLife, nextTurn, boardCells, placeCard, placeStack, placeGroup, zoneCounts, reorderHand } from '../../../shared/zones.mjs';
+import { reorderZone, canDelete, deleteCard, setNote, addCard, createToken, createEmblem, changeCounter, setFaceDown, makeGame, draw, moveCard, shuffleLibrary, setTapped, turnOver, untapAll, heldTapped, adjustLife, nextTurn, boardCells, placeCard, placeStack, placeGroup, zoneCounts, reorderHand } from '../../../shared/zones.mjs';
 import { createToolDocks } from '../../src/tool-dock.js';
 import { emptyUndo, remember, canUndo, takeBack, undoWords } from '../../../shared/undo.mjs';
 import { nextStep, PHASES, LAST_PHASE } from '../../../shared/phase.mjs';
@@ -316,6 +318,7 @@ function apply(run, message = '') {
   const before = game;
   try {
     game = run();
+    if (autoTaxOn()) game = autoTax(before, game); // (a commander moved out of the command zone counts a cast: a setting, on by default)
     if (game !== before) undoState = remember(undoState, before, message); // (Undo puts the game from before this move back)
     if (message) { say(message); record(message); }
   } catch (error) {
@@ -418,6 +421,17 @@ function pickFromMenu(uid, id, amount) {
     if (peeking.has(uid)) peeking.delete(uid); else peeking.add(uid);
     render();
     say(peeking.has(uid) ? `Showing the back of ${found.card.n} (only a look: it is still in your hand as it was).` : `Showing the front of ${found.card.n} again.`);
+    return;
+  }
+  // (Kevin, 2026-12-02) with several cards picked, a menu line for one of them is for all of them (Move to, Tap, Flip, Rotate, Delete, the counters, the marks)
+  if (multi.size > 1 && multi.has(uid) && /^(move:|tap$|flip$|rotate$|delete$|counter$|counteradd:|sick$|nountap$)/.test(id) && id !== 'counteradd:custom') {
+    const picked = [...multi].map((each) => findCard(each)).filter((each) => each && each.zone === found.zone);
+    try {
+      const made = apply(() => picked.reduce((next, each) => { const card = next.zones[each.zone].find((c) => c.uid === each.card.uid); if (!card || (id === 'delete' && !canDelete(card, deckEnd))) return next; const action = menuAction(id, card, amount, { printed: printedOf(card, lookup), deckEnd }); if (!action) return next; return action.run(next); }, game), id.startsWith('move:') ? `Moved ${picked.length} cards.` : id === 'delete' ? `Deleted the cards that can go.` : `Changed ${picked.length} cards.`);
+      if (made && id === 'tap') play('tap');
+      if (made && id.startsWith('move:')) multi.clear();
+    } catch (error) { say(error.message, true); }
+    render();
     return;
   }
   try {
@@ -634,6 +648,7 @@ mountSoundSettings($('sound-settings'));
 mountPileStyle($('pile-style-settings'));
 mountPtSetting($('pile-style-settings'));
 mountAttachSetting($('pile-style-settings'));
+mountAutoTaxSetting($('pile-style-settings'));
 // The kind of mulligan for the solo table (Kevin, 2026-12-01): a choice kept in this browser, with what it does written under it.
 {
   const host = $('mulligan-settings');
@@ -1115,7 +1130,7 @@ function dropOnHand({ uid, from, x, picture, uids = null }) {
 function zoneSource(target) {
   if (!game || !(target instanceof Element)) return null;
   const viewed = target.closest('#viewer .card'); // (Kevin, 2026-12-02) a card in the library, graveyard or exile window can be dragged onto the table; the window fades while it is carried
-  if (viewed) { const found = findCard(viewed.dataset.uid); return found && !['battlefield', 'hand'].includes(found.zone) ? { button: viewed, uid: found.card.uid, from: found.zone } : null; }
+  if (viewed) { const found = findCard(viewed.dataset.uid); return found && !['battlefield', 'hand'].includes(found.zone) ? { button: viewed, uid: found.card.uid, from: found.zone, outside: viewed.closest('.viewer-window') } : null; }
   const stack = target.closest('.pile-stack');
   if (stack) {
     const zone = stack.dataset.zone;
@@ -1223,6 +1238,12 @@ function pickFromHandMenu(id, amount) {
   });
 }
 handSort.mountOrders($('hand-order-settings'));
+mountViewerReorder({ root: $('viewer'), isEnabled: () => Boolean(game), onMove: (uid, target, after) => { // (Kevin, 2026-12-02) a card dragged within a pile window changes its place in the pile
+  const found = findCard(uid); const other = findCard(target);
+  if (!found || !other || found.zone !== other.zone || found.zone === 'hand') return;
+  const list = game.zones[found.zone]; const from = list.findIndex((card) => card.uid === uid); let to = list.findIndex((card) => card.uid === target) + (after ? 1 : 0); if (from < to) to--;
+  apply(() => reorderZone(game, uid, to), `Moved ${found.card.n} in ${ZONE_WORDS[found.zone] ?? found.zone}.`);
+} });
 mountBoardDrag({ board: () => $('battlefield'), followersOf: (uid) => (game ? attachmentsOf(game.zones.battlefield, uid, attachable).map((card) => card.uid) : []), onDrop: dropOnBoard, groupOf: (uid) => (multi.size > 1 && multi.has(uid) ? [...multi] : null), hand: () => $('hand-section'), onDropHand: dropOnHand, onHandOver: (over) => handView.carry(over), onReorderHand: reorderInHand, handZone: () => handView.zone(), handHit: (x, y) => handView.over(x, y), zoneSource, pileAt, onDropPile: dropOnPile, isEnabled: () => Boolean(game) });
 
 $('mulligan').addEventListener('click', doMulligan);

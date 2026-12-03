@@ -201,6 +201,17 @@ export function reorderHand(game, uid, toIndex) {
   return { ...game, zones: { ...game.zones, hand: next } };
 }
 
+// Puts a card at another place in its own pile (Kevin, 2026-12-02: rearranging the library, graveyard or exile in its window). toIndex is where it ends up (0 is the top), clamped.
+export function reorderZone(game, uid, toIndex) {
+  const { zone, at } = locate(game, uid);
+  const list = game.zones[zone];
+  const to = Math.max(0, Math.min(list.length - 1, Number.isInteger(toIndex) ? toIndex : at));
+  if (to === at) return game;
+  const next = list.filter((_, index) => index !== at);
+  next.splice(to, 0, list[at]);
+  return { ...game, zones: { ...game.zones, [zone]: next } };
+}
+
 // Draws cards from the top of the library into the hand. Returns { game, drawn: [uid], short } where short is true if the
 // library ran out before n cards were drawn (the player decides what that means; casual play does not end the game).
 export function draw(game, count = 1) {

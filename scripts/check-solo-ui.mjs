@@ -1370,9 +1370,10 @@ try {
   await ev(`document.querySelector('#command .card').click()`);
   await clickAction('To battlefield');
   const cast = await taxFacts();
-  check('when the commander is cast the slot stays, empty and marked, and the tax stays with it', cast.away && cast.cards === 0 && cast.words === '4' && (await count('#command .card')) === 0 && (await count('#battlefield .card')) >= 1, JSON.stringify(cast));
+  check('when the commander is cast the slot stays, empty and marked, and "Count commander tax" (on by default) adds the cast: 4 becomes 6', cast.away && cast.cards === 0 && cast.words === '6' && (await count('#command .card')) === 0 && (await count('#battlefield .card')) >= 1, JSON.stringify(cast));
   await takeBack();
-  check('a right-click on the number takes a cast back (the number is 2 again)', (await taxFacts()).words === '2');
+  check('a right-click on the number takes a cast back (the number is 4 again)', (await taxFacts()).words === '4');
+  await ev("localStorage.setItem('overloaded.autoTax', 'off')"); // (the checks below count casts by hand)
   await press('new-game');
   const fresh = await taxFacts();
   check('a new game puts the commander back in its slot and starts the tax at 0', fresh.cards === 1 && fresh.words === '0' && !fresh.away, JSON.stringify(fresh));

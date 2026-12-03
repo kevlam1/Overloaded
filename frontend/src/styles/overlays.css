@@ -335,3 +335,8 @@ body:has(.opening:not([hidden])) .details-overlay { z-index: 75; }
 /* (2026-12-02) a card carried out of a pile window: the window fades so the table can be seen and dropped on */
 body.dragging-card #viewer { opacity: 0; pointer-events: none; transition: opacity 0.15s; }
 @media (prefers-reduced-motion: reduce) { body.dragging-card #viewer { transition: none; } }
+
+/* (2026-12-02) rearranging a pile window: where the card will go, and the card being moved */
+.viewer-drop-line { position: fixed; z-index: 90; width: 4px; border-radius: 2px; background: var(--ring); pointer-events: none; }
+.viewer-drop-line[hidden] { display: none; }
+#viewer .card.reordering { opacity: 0.45; }

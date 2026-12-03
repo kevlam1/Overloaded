@@ -38,6 +38,19 @@ export function taxAction(game, uid, delta) {
   return { run: (current) => changeTax(current, uid, delta), message: `${entry.name}: cast ${casts} ${casts === 1 ? 'time' : 'times'}, tax +${casts * TAX_PER_CAST}.` };
 }
 
+// Automatic commander tax (Kevin, 2026-12-02, a setting, on by default): a commander that leaves the command zone in a move counts one more cast.
+// before and after: the game before and after the move. Returns after, with the casts counted (the same game when no commander left).
+export function autoTax(before, after) {
+  if (!before || !after || before === after) return after;
+  let next = after;
+  for (const uid of commanderUids(after)) {
+    const was = findCard(before, uid)?.zone;
+    const now = findCard(after, uid)?.zone;
+    if (was === 'command' && now && now !== 'command') next = changeTax(next, uid, 1);
+  }
+  return next;
+}
+
 // ANOTHER player's two command slots (Kevin's friends, 2026-11-26: two taxes were added into one number, a commander's tax vanished once it was out, and a player with
 // one commander showed one slot). Their list of commanders is not published, so the commanders are the cards in their command zone that are not emblems, plus any of
 // their cards with a tax that is elsewhere (out on the battlefield, in the graveyard or exile, or hidden in their hand or library). In card-number order (c1 before c2:

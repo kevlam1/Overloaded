@@ -25,5 +25,8 @@ check('at the top edge it goes below instead', top.zones.battlefield[0].py === 1
 const left = attachCard(game([card('bear', 'bear', 30, 10), card('sword', 'sword', 50, 30)]), 'sword', 'bear', isAttachable, { side: 'left' });
 check('the Left setting puts it a cell to the left, and it still counts as attached', left.zones.battlefield[0].px === 29 && left.zones.battlefield[0].py === 10 && attachmentsOf(left.zones.battlefield, 'bear', isAttachable).length === 1);
 
+const instant = game([card('swift', 'sword', 20, 19), { uid: 'bolt', n: 'Bolt', kind: 'bolt', t: 'Instant', px: 20, py: 20 }]);
+check('nothing is attached to an instant, even when a card sits where it would be (2026-12-02)', attachmentsOf(instant.zones.battlefield, 'bolt', isAttachable).length === 0);
+
 if (failed) { console.log(`${failed} attach checks FAILED.`); process.exit(1); }
 console.log('All attach checks passed.');

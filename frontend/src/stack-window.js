@@ -7,7 +7,7 @@ import { makeCardNodes, sharpenPicture } from './card-nodes.js';
 import { openCardMenu } from './card-menu.js';
 import { isMacPlatform, platformText } from '../../shared/platform-keys.mjs';
 import { emptyStack, addCard, addText, setText, moveItem, removeItem, resolveTop, clearStack, undo, canUndo, cardCount, summary, addArrow, removeArrow, removeArrowsOf, arrowsOf, MAX_TEXT } from '../../shared/stack.mjs';
-import { arrowPath, overlaps, visible } from '../../shared/arrow-geometry.mjs';
+import { arrowPath, visible } from '../../shared/arrow-geometry.mjs';
 import { mountFloatingBar } from './floating-bar.js';
 import { imageUrl } from '../../shared/card-image.mjs';
 
@@ -113,19 +113,18 @@ export function mountStackWindow({ root, printedStats = () => null, say = () => 
   // A card partly scrolled out of the list counts only for the part of it that shows, so an arrow never starts or ends over the window's head or below it
   // (Kevin's friends, 2026-11-26: the arrows glitched as cards scrolled in and out).
   const clipTo = (rect, box) => ({ left: rect.left, right: rect.right, width: rect.width, top: Math.max(rect.top, box.top), bottom: Math.min(rect.bottom, box.bottom), height: Math.max(0, Math.min(rect.bottom, box.bottom) - Math.max(rect.top, box.top)) });
+  // A card scrolled out of the list is pinned to the list's top or bottom edge, so an arrow between two cards far apart still shows (Kevin, 2026-12-02: it vanished).
+  const pinTo = (rect, box) => (rect.bottom <= box.top + 8 ? { ...clipTo(rect, box), top: box.top, bottom: box.top + 8, height: 8 } : rect.top >= box.bottom - 8 ? { ...clipTo(rect, box), top: box.bottom - 8, bottom: box.bottom, height: 8 } : clipTo(rect, box));
   function pathFor(arrow, listBox) {
     const sourceLi = itemEl(arrow.from);
     if (!sourceLi) return null;
     const whole = sourceLi.getBoundingClientRect();
-    if (!visible(whole) || !overlaps(whole, listBox)) return null;
-    const source = clipTo(whole, listBox);
-    if (source.height < 8) return null;
+    if (!visible(whole)) return null;
+    const source = pinTo(whole, listBox);
     if (arrow.to.item !== undefined) {
       const full = itemEl(arrow.to.item)?.getBoundingClientRect();
-      if (!full || !visible(full) || !overlaps(full, listBox)) return null;
-      const rect = clipTo(full, listBox);
-      if (rect.height < 8) return null;
-      return arrowPath(source, { kind: 'item', rect });
+      if (!full || !visible(full)) return null;
+      return arrowPath(source, { kind: 'item', rect: pinTo(full, listBox) });
     }
     const rect = realCardEl(arrow.to)?.getBoundingClientRect();
     if (!rect || !visible(rect)) return null;
@@ -151,7 +150,7 @@ export function mountStackWindow({ root, printedStats = () => null, say = () => 
       }
       const sourceLi = itemEl(draft.from);
       const whole = sourceLi?.getBoundingClientRect();
-      const edge = whole ? (whole.bottom <= listBox.top + 8 ? { ...whole, top: listBox.top, bottom: listBox.top + 8, height: 8 } : whole.top >= listBox.bottom - 8 ? { ...whole, top: listBox.bottom - 8, bottom: listBox.bottom, height: 8 } : clipTo(whole, listBox)) : null;
+      const edge = whole ? pinTo(whole, listBox) : null;
       const path = edge ? arrowPath({ left: edge.left, right: edge.right, width: edge.width, top: edge.top, bottom: edge.bottom, height: edge.height }, { kind: 'point', x: draft.x, y: draft.y }) : null;
       draftPath.style.display = path ? '' : 'none';
       if (path) draftPath.setAttribute('d', path.d);

@@ -288,6 +288,39 @@ try {
     if (process.argv.includes('--screenshot')) await browser.screenshot('scratch-dock-resize.png');
     if (handle) { const again = await rectOf('.dock-resize[data-tool="history"]'); await mouse('mouseMoved', again.cx, again.cy); await browser.send('Input.dispatchMouseEvent', { type: 'mousePressed', x: again.cx, y: again.cy, button: 'left', buttons: 1, clickCount: 2 }); await browser.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: again.cx, y: again.cy, button: 'left', buttons: 0, clickCount: 2 }); await sleep(150); }
     check('dragging the edge under the history makes it 60 px taller, and a double click gives it its own height back', Boolean(handle) && Math.abs(taller - was - 60) <= 3 && (await height()) === was, JSON.stringify({ handle, was, taller, after: await height(), sized: await ev("document.getElementById('history-bar').className + ' ' + localStorage.getItem('overloaded.dockHeights')"), under: handle ? await ev(`(() => { const e = document.elementFromPoint(${handle.cx}, ${handle.cy}); return e ? e.tagName + '.' + e.className : 'none'; })()`) : '' })); }
+  // ---- (Kevin, 2026-12-02) several picked battlefield cards move together, and the cards of a pile window are rearranged by dragging inside it ----
+  { await mouse('mouseMoved', 5, 5); await ev("document.getElementById('new-game').click()"); await sleep(500);
+    const pressItem = async (text) => { const p = await ev(`(() => { const b = [...document.querySelectorAll('.card-menu [role="menuitem"]')].filter((x) => !x.closest('[hidden]')).find((x) => x.textContent.replace(String.fromCharCode(0x25b8), '').trim() === ${JSON.stringify(text)}); if (!b) return null; const r = b.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; })()`); if (!p) return false; await mouse('mouseMoved', p.x, p.y); await sleep(120); await mouse('mousePressed', p.x, p.y, 1); await mouse('mouseReleased', p.x, p.y); await sleep(250); return true; };
+    const menuOn = (selector) => ev(`(() => { const c = document.querySelector(${JSON.stringify(selector)}); const r = c.getBoundingClientRect(); c.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: r.x + r.width / 2, clientY: r.y + r.height / 2 })); return true; })()`);
+    const shiftClick = async (p) => { await browser.send('Input.dispatchMouseEvent', { type: 'mousePressed', x: p.x, y: p.y, button: 'left', buttons: 1, clickCount: 1, modifiers: 8 }); await browser.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: p.x, y: p.y, button: 'left', buttons: 0, clickCount: 1, modifiers: 8 }); await sleep(150); };
+    // three cards of the hand onto the battlefield with the hand's group menu
+    const a = await raise(1); await mouse('mousePressed', a.x, a.y, 1); await mouse('mouseReleased', a.x, a.y); await sleep(150);
+    await shiftClick(await raise(3)); await shiftClick(await raise(5));
+    await menuOn('#hand > .card.selected'); await sleep(150); await pressItem('Play'); await sleep(300);
+    const played = await ev("[...document.querySelectorAll('#battlefield > .card')].map((c) => c.dataset.uid)");
+    // pick them all with a rectangle over the battlefield, then Move to > Graveyard on one of them
+    const field = await rectOf('#battlefield');
+    await mouse('mouseMoved', field.x + field.w - 6, field.y + field.h - 6); await mouse('mousePressed', field.x + field.w - 6, field.y + field.h - 6, 1);
+    for (let n = 1; n <= 8; n++) { await mouse('mouseMoved', field.x + field.w - 6 - ((field.w - 10) * n) / 8, field.y + field.h - 6 - ((field.h - 10) * n) / 8, 1); await sleep(20); }
+    await mouse('mouseReleased', field.x + 4, field.y + 4); await sleep(200);
+    const picked = await ev("document.querySelectorAll('#battlefield > .card.picked, #battlefield > .card.selected').length");
+    await menuOn(`#battlefield > .card[data-uid="${played[0]}"]`); await sleep(150);
+    await pressItem('Move to'); await pressItem('Graveyard'); await sleep(300);
+    const left = await ev("document.querySelectorAll('#battlefield > .card').length");
+    const inGraveyard = await ev("document.querySelector('#pile-graveyard')?.dataset.count ?? document.querySelector('#pile-graveyard .stack-count')?.textContent");
+    check('several picked battlefield cards: Move to > Graveyard moves all of them, not one', played.length >= 2 && picked === played.length && left === 0 && String(inGraveyard).trim() === String(played.length), JSON.stringify({ played: played.length, picked, left, inGraveyard, status: await ev("document.getElementById('status').textContent") }));
+    // open the graveyard and drag its last card in front of the first, inside the window
+    await mouse('mouseMoved', 5, 5); await ev("document.querySelector('#pile-graveyard').click()"); await sleep(400);
+    const order = () => ev("[...document.querySelectorAll('#viewer-list .card')].map((c) => c.dataset.uid)");
+    const before = await order();
+    const cardBox = (uid) => rectOf(`#viewer-list .card[data-uid="${uid}"]`);
+    const from = await cardBox(before.at(-1)); const to = await cardBox(before[0]);
+    await mouse('mouseMoved', from.cx, from.cy); await mouse('mousePressed', from.cx, from.cy, 1);
+    for (let n = 1; n <= 8; n++) { await mouse('mouseMoved', from.cx + ((to.x + 4 - from.cx) * n) / 8, from.cy + ((to.cy - from.cy) * n) / 8, 1); await sleep(25); }
+    await mouse('mouseReleased', to.x + 4, to.cy); await sleep(300);
+    const after = await order();
+    check('in the graveyard window, a card dragged in front of the first card moves there, and nothing leaves the window', after.length === before.length && after[0] === before.at(-1) && !(await ev("document.getElementById('viewer').hidden")), JSON.stringify({ before, after }));
+    await ev("document.getElementById('viewer-close')?.click()"); await sleep(200); }
   check('no page errors', (await ev('window.__errors || []')).length === 0);
   await closeAllBrowsers();
 } finally {

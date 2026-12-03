@@ -25,7 +25,7 @@ import { keybinds } from '../../src/keybinds.js';
 import { mountKeybindSettings } from '../../src/keybind-settings.js';
 import { mountPileStack } from '../../src/pile-stack.js';
 import { mountCommandZone, drawEmblemCounts, drawOtherSlots } from '../../src/command-zone.js';
-import { taxAction, taxEntries, otherCommandSlots, COMMANDER_TAX_PUBLISHED, TAX_PER_CAST } from '../../../shared/commander-zone.mjs';
+import { autoTax, taxAction, taxEntries, otherCommandSlots, COMMANDER_TAX_PUBLISHED, TAX_PER_CAST } from '../../../shared/commander-zone.mjs';
 import { pileMenuItems, pileAction } from '../../../shared/pile-menu.mjs';
 import { mountAltModeSetting, mountCardHover } from '../../src/card-hover.js';
 import { cardNotes } from '../../../shared/card-notes.mjs';
@@ -76,6 +76,8 @@ import { mountOpeningHand } from '../../src/opening-hand.js';
 import { mountCamera, PAN_MS, GLIDE_MS } from '../../src/match-intro.js';
 import { handGroupItems, groupAction, needsOrder } from '../../../shared/group-menu.mjs';
 import { openOrderWindow } from '../../src/order-window.js';
+import { mountViewerReorder } from '../../src/viewer-reorder.js';
+import { mountAutoTaxSetting, autoTaxOn } from '../../src/auto-tax-setting.js';
 import { applyScry, topCards } from '../../../shared/scry.mjs';
 import { openScryWindow } from '../../src/scry-window.js';
 import { openDiceWindow, showRoll, announce } from '../../src/dice.js';
@@ -101,7 +103,7 @@ import { askText, askTag } from '../../src/text-box.js';
 // before that the database refuses a named counter, and a refused save can lose the whole battlefield write.
 const NAMED_COUNTERS_LIVE = true; // (Kevin pasted the rules 2026-11-29: check-live-rules 148 of 148)
 import { slugOf, counterLabel } from '../../../shared/counter-catalog.mjs';
-import { canDelete, deleteCard, setNote, changeCounter, addCard, changeCommanderDamage, setFaceDown, makeGame, draw, moveCard, shuffleLibrary, setTapped, turnOver, untapAll, beginTurn, adjustLife, boardCells, settleBoard, isLandCard, placeCard, placeStack, placeGroup, arrangeBoard, zoneCounts, reorderHand, createToken, createEmblem } from '../../../shared/zones.mjs';
+import { reorderZone, canDelete, deleteCard, setNote, changeCounter, addCard, changeCommanderDamage, setFaceDown, makeGame, draw, moveCard, shuffleLibrary, setTapped, turnOver, untapAll, beginTurn, adjustLife, boardCells, settleBoard, isLandCard, placeCard, placeStack, placeGroup, arrangeBoard, zoneCounts, reorderHand, createToken, createEmblem } from '../../../shared/zones.mjs';
 import { gameWrites, joinGame, readPublic, SERVER_TIME, taxToStore } from '../../../shared/game-sync.mjs';
 import { placeAll, stepFrom, setBoardSize, CARD_COLS, CARD_ROWS } from '../../../shared/board-grid.mjs';
 
@@ -552,6 +554,7 @@ function apply(run, message = '', { note = null } = {}) {
   const before = game;
   try {
     game = run();
+    if (autoTaxOn()) game = autoTax(before, game); // (a commander moved out of the command zone counts a cast: a setting, on by default)
     if (game !== before) undoState = remember(undoState, before, message); // (Undo puts the game from before this move back; a change of turn clears it, in renderTurn)
     if (message) say(message);
   } catch (error) {
@@ -670,6 +673,17 @@ function pickFromMenu(uid, id, amount) {
   if (id === 'modify') { modifyOpen = true; render(); $('marks-amount').focus(); return; }
   if (id === 'ping') { sendPing(found.card, found.zone); return; }
   if (id === 'details') { openCardDetails({ card: found.card, info: lookup?.(found.card) ?? null, loader: rulesLoader, rulingsLoader, returnFocus: document.activeElement instanceof HTMLElement ? document.activeElement : null }); return; }
+  // (Kevin, 2026-12-02) with several cards picked, a menu line for one of them is for all of them (Move to, Tap, Flip, Rotate, Delete, the counters, the marks)
+  if (multi.size > 1 && multi.has(uid) && /^(move:|tap$|flip$|rotate$|delete$|counter$|counteradd:|sick$|nountap$)/.test(id) && id !== 'counteradd:custom') {
+    const picked = [...multi].map((each) => findCard(each)).filter((each) => each && each.zone === found.zone);
+    try {
+      const made = apply(() => picked.reduce((next, each) => { const card = next.zones[each.zone].find((c) => c.uid === each.card.uid); if (!card || (id === 'delete' && !canDelete(card, deckEnd))) return next; const action = menuAction(id, card, amount, { printed: printedOf(card, lookup), deckEnd }); if (!action) return next; return action.run(next); }, game), id.startsWith('move:') ? `Moved ${picked.length} cards.` : id === 'delete' ? `Deleted the cards that can go.` : `Changed ${picked.length} cards.`);
+      if (made && id === 'tap') play('tap');
+      if (made && id.startsWith('move:')) multi.clear();
+    } catch (error) { say(error.message, true); }
+    render();
+    return;
+  }
   try {
     const action = menuAction(id, found.card, amount, { printed: printedOf(found.card, lookup), deckEnd });
     if (!action) return;
@@ -1869,6 +1883,7 @@ turnClock.mountSetting($('turn-clock-settings'));
 mountPileStyle($('pile-style-settings'));
 mountPtSetting($('pile-style-settings'));
 mountAttachSetting($('pile-style-settings'));
+mountAutoTaxSetting($('pile-style-settings'));
 let viewingOther = null; // { uid, zone }: another player's graveyard or exile is open in the pile window (read-only)
 const viewer = mountPileViewer({ root: $('viewer'), nodeFor: (card) => (viewingOther ? opponents.get(viewingOther.uid)?.nodes.nodeFor(card, false) ?? cardNodes.nodeFor(card, false) : (viewing === 'hand' ? handViewNodes : cardNodes).nodeFor(card, false)), onClose: () => { viewing = null; viewingOther = null; viewTop = null; viewBottom = false; viewReveal = false; if (game) render(); } });
 viewer.onSearch(() => { if (game && (viewing || viewingOther)) renderViewer(); });
@@ -2319,7 +2334,7 @@ function dropOnHand({ uid, from, x, picture, uids = null }) {
 function zoneSource(target) {
   if (!game || !(target instanceof Element)) return null;
   const viewed = target.closest('#viewer .card'); // (Kevin, 2026-12-02) a card in the library, graveyard or exile window can be dragged onto the table; the window fades while it is carried
-  if (viewed && !viewingOther) { const found = findCard(viewed.dataset.uid); return found && !['battlefield', 'hand'].includes(found.zone) ? { button: viewed, uid: found.card.uid, from: found.zone } : null; }
+  if (viewed && !viewingOther) { const found = findCard(viewed.dataset.uid); return found && !['battlefield', 'hand'].includes(found.zone) ? { button: viewed, uid: found.card.uid, from: found.zone, outside: viewed.closest('.viewer-window') } : null; }
   const stack = target.closest('#piles-section .pile-stack');
   if (stack) {
     const zone = stack.dataset.zone;
@@ -2441,6 +2456,12 @@ document.addEventListener('pointerdown', (event) => { // (before the drags: a ca
   say(`${members[carrier]?.name ?? 'Someone'} is moving that card.`);
 }, true);
 mountPlaneDrag({ plane: () => $('battlefield'), isActive: () => sharedOn && Boolean(game), flatten: planeFlatten, flatRect: planeFlatRect, onCarry: (info) => { if (!info) { sendCarry(null, null, null); return; } const member = members[info.owner]; if (member) sendCarry(member.seat, info.uid, info.cell); }, onMove: ({ owner, uid, cell }) => { const member = members[owner]; if (!member) return; movePlane(String(member.seat), uid, cell); say(`Moved ${member.name}'s card.`); } });
+mountViewerReorder({ root: $('viewer'), isEnabled: () => Boolean(game) && !viewingOther, onMove: (uid, target, after) => { // (Kevin, 2026-12-02) a card dragged within a pile window changes its place in the pile
+  const found = findCard(uid); const other = findCard(target);
+  if (!found || !other || found.zone !== other.zone || found.zone === 'hand') return;
+  const list = game.zones[found.zone]; const from = list.findIndex((card) => card.uid === uid); let to = list.findIndex((card) => card.uid === target) + (after ? 1 : 0); if (from < to) to--;
+  apply(() => reorderZone(game, uid, to), `Moved ${found.card.n} in ${ZONE_WORDS[found.zone] ?? found.zone}.`);
+} });
 mountBoardDrag({ board: () => $('battlefield'), followersOf: (uid) => (game ? attachmentsOf((sharedOn ? planeList() : game.zones.battlefield), uid, attachable, sharedOn ? PLANE_MAX : undefined).map((card) => card.uid) : []), flatten: planeFlatten, flatRect: () => planeFlatRect(), onCarry: (info) => { if (!info) sendCarry(null, null, null); else sendCarry(mySeatNow(), info.uid, info.cell); }, onDrop: dropOnBoard, groupOf: (uid) => (multi.size > 1 && multi.has(uid) ? [...multi] : null), hand: () => $('hand-section'), onDropHand: dropOnHand, onHandOver: (over) => handView.carry(over), onReorderHand: reorderInHand, handZone: () => handView.zone(), handHit: (x, y) => handView.over(x, y), zoneSource, pileAt, onDropPile: dropOnPile, isEnabled: () => Boolean(game), boardFirst: true });
 
 // (Mulligan is in the hand's menu, the arrow next to the hand count: the bar has Draw, Untap all and Next turn only, Kevin 2026-11-20)
