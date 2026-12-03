@@ -8313,6 +8313,30 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - A screenshot of the home page with the straight card.
 - `npm run test:quick` 107 suites.
 
+## 376. The details card eases back, trash can on decks, Move in the corner, Kick (2026-12-03)
+
+**What I asked for**
+- In the card details window (a right click and View details), the Close button's highlight looked cropped; consider removing the highlight. The card's hover lean is nice, but it should ease back into place when the cursor leaves the card.
+- Alt seems fixed now: earlier, Alt just did the browser's normal thing.
+- Decks in the lobby: Delete should be a trash can icon, and both buttons should be in the top right, left of the star when there is one.
+- Seat swapping: the outlines are cut off, Move should be at the bottom right, and Remove should just be Kick.
+
+**What changed** (`frontend/src/card-details.js`, `frontend/src/style.css`, `frontend/src/styles/overlays.css`, `frontend/src/deck-tiles.js`, `frontend/src/styles/pages.css`, `frontend/pages/lobby/lobby.js`, `scripts/check-room-live.mjs`)
+- The details card: the ease back was already in the style sheet (0.45 s) but never ran. The card's pop-in animation kept its end state (`both`), and an animation holds the transform, so every change snapped. It is now `backwards`. The lean also follows the card itself now, not its whole column, and eases back as soon as the pointer leaves the card.
+- The Close button has no ring when it has focus. Keyboard focus shows as its hover color instead, so there is nothing outside the button to cut off.
+- Lobby deck cards: Delete is a trash can (its name is still read out and shown on hover). Edit and the trash can sit at the top right. A precon's View sits left of the Collector's Edition star.
+- Seats:
+  - The buttons are in a row at the bottom right, with Move last, in the corner.
+  - Remove is Kick, and the confirm window says Kick. A bot has only its own Remove bot, not a second Kick.
+  - While a seat is being moved, only its Cancel and the Here or Swap here buttons show; the other Move buttons hide.
+  - The outlines are drawn inside the seat cards since entry 375. In Claude's screenshots after that they are whole, but Claude does not know whether my page already had that change when I took mine.
+
+**What I checked**
+- In headless Chrome: the details card leans when the pointer is near a corner, is still turning back 120 ms after the pointer leaves the card, and is flat at 820 ms. Close has focus with no outline or shadow. A screenshot of the window.
+- Screenshots: the seats normal and while moving, a precon card on hover (View left of the star), and my deck on hover (Edit and the trash can).
+- `check-room-live` 61 of 63 in its screenshot mode. The two that failed are the enlarged deck list checks of entry 373: today they failed in all four runs with `--screenshot` (one of them stopped at the same list instead) and passed in all four runs without it. The screenshot helper does not resize the window, and Claude did not find why.
+- `npm run test:quick` 107 suites, and the source hygiene check.
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-03, entry 371) From entry 339 on, Claude added my own notes to the feedback page as Lists 6 to 20, as if they were feedback from playtesters. I never said they were.
 - (2026-11-24, entry 277) Claude told me the tool docks remembered their layout (entries 273 and 276) when the code stored "[object Object]"; the audit for the spec found it.

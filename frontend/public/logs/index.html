@@ -13,8 +13,8 @@
 <header class="top">
   <div class="wrap">
     <p class="crumb"><a href="/">Overloaded</a> / build log</p>
-    <h1>Build log <span class="version">Version 0.375</span></h1>
-    <p class="lede">375 entries, Oct 25 to Dec 3, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
+    <h1>Build log <span class="version">Version 0.376</span></h1>
+    <p class="lede">376 entries, Oct 25 to Dec 3, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
   </div>
 </header>
 
@@ -26,7 +26,7 @@
 <a class="week-link" href="#week-1" data-target="week-1"><span class="wl-name">Week 1</span><span class="wl-range">Nov 9 to Nov 15</span><span class="wl-count">103</span></a>
 <a class="week-link" href="#week-2" data-target="week-2"><span class="wl-name">Week 2</span><span class="wl-range">Nov 16 to Nov 22</span><span class="wl-count">56</span></a>
 <a class="week-link" href="#week-3" data-target="week-3"><span class="wl-name">Week 3</span><span class="wl-range">Nov 23 to Nov 29</span><span class="wl-count">60</span></a>
-<a class="week-link" href="#week-4" data-target="week-4"><span class="wl-name">Week 4</span><span class="wl-range">Nov 30 to Dec 6</span><span class="wl-count">46</span></a>
+<a class="week-link" href="#week-4" data-target="week-4"><span class="wl-name">Week 4</span><span class="wl-range">Nov 30 to Dec 6</span><span class="wl-count">47</span></a>
 <a class="week-link" href="#reflection" data-target="reflection"><span class="wl-name">Reflection</span><span class="wl-range">misreads and decisions</span></a>
 <a class="week-link" href="#feedback" data-target="feedback"><span class="wl-name">Feedback</span><span class="wl-range">75 things friends asked for</span></a>
 <a class="week-link" href="#todo" data-target="todo"><span class="wl-name">To-do list</span><span class="wl-range">29 open, 85 done</span></a>
@@ -5592,7 +5592,7 @@
 </div>
 </section>
 <section class="week collapsed" id="week-4" aria-labelledby="week-4-title">
-<h2 class="week-head" id="week-4-title"><button type="button" aria-expanded="false" aria-controls="week-4-days"><span class="wname">Week 4</span><span class="range">Nov 30 to Dec 6</span><span class="week-count">46 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
+<h2 class="week-head" id="week-4-title"><button type="button" aria-expanded="false" aria-controls="week-4-days"><span class="wname">Week 4</span><span class="range">Nov 30 to Dec 6</span><span class="week-count">47 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
 <div class="days" id="week-4-days">
 <div class="day">
 <h3 class="day-title">Tuesday 1 December <span class="day-count">10</span></h3>
@@ -6095,7 +6095,7 @@
 </div>
 </div>
 <div class="day">
-<h3 class="day-title">Thursday 3 December <span class="day-count">18</span></h3>
+<h3 class="day-title">Thursday 3 December <span class="day-count">19</span></h3>
 <div class="entries">
 <article class="entry" id="entry-358" data-n="358">
   <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-358-body">
@@ -6387,6 +6387,21 @@
 <ul><li>The home card no longer leans 6 degrees. Close-up screenshots of the card's text were compared with it tilted, still, and both straight and still. The tilt was what softened it: a turned picture is resampled. The float made little difference, so the card still floats.</li><li>Seats: the host's &quot;Seat...&quot; menu on every seat and the Swap button on every empty seat are gone.<ul><li>A seat you may move has a Move button: your own seat, and the host can move anyone's.</li><li>After Move, the seats it can go to are outlined and show Here, or Swap here on a seat someone sits in. The other seats fade.</li><li>Cancel or Escape stops.</li><li>A seat card can also be dragged onto another seat.</li><li>Anyone can take an empty seat; only the host can swap two players, as the rules already said.</li></ul></li><li>The seat buttons on a seat with commander art were drawn under the art's dark shade (Ready? and Remove too). They are now above it.</li><li>Alt: not changed. Claude could not make it fail: the Alt picture works on hand cards, battlefield cards, another player's commander, and a card redrawn under a still pointer. It needs my steps (which view, which card, and whether Settings &gt; Card picture is Hold or Toggle) to find it.</li></ul>
 <p class="sub"><strong>What I checked</strong></p>
 <ul><li><code>check-room-live</code> 63 of 63:<ul><li>Carol presses Move, then Here on seat 4.</li><li>The host presses Move on Bob, then Swap here on Carol.</li><li>The host drags Bob's seat card back.</li></ul></li><li>A screenshot of the host picking a seat, which showed the faint Cancel button and the outlines cut off at the top of the list; both fixed.</li><li>A screenshot of the home page with the straight card.</li><li><code>npm run test:quick</code> 107 suites.</li></ul>
+  </div></div></div>
+</article>
+<article class="entry" id="entry-376" data-n="376">
+  <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-376-body">
+    <span class="num">376</span>
+    <span class="head-text"><span class="title">The details card eases back, trash can on decks, Move in the corner, Kick</span><span class="sum">In the card details window (a right click and View details), the Close button's highlight looked cropped; consider removing the highlight.</span></span>
+    <span class="caret" aria-hidden="true"></span>
+  </button></h4>
+  <div class="body" id="entry-376-body"><div class="body-in"><div class="body-pad">
+<p class="sub"><strong>What I asked for</strong></p>
+<ul><li>In the card details window (a right click and View details), the Close button's highlight looked cropped; consider removing the highlight. The card's hover lean is nice, but it should ease back into place when the cursor leaves the card.</li><li>Alt seems fixed now: earlier, Alt just did the browser's normal thing.</li><li>Decks in the lobby: Delete should be a trash can icon, and both buttons should be in the top right, left of the star when there is one.</li><li>Seat swapping: the outlines are cut off, Move should be at the bottom right, and Remove should just be Kick.</li></ul>
+<p><strong>What changed</strong> (<code>frontend/src/card-details.js</code>, <code>frontend/src/style.css</code>, <code>frontend/src/styles/overlays.css</code>, <code>frontend/src/deck-tiles.js</code>, <code>frontend/src/styles/pages.css</code>, <code>frontend/pages/lobby/lobby.js</code>, <code>scripts/check-room-live.mjs</code>)</p>
+<ul><li>The details card: the ease back was already in the style sheet (0.45 s) but never ran. The card's pop-in animation kept its end state (<code>both</code>), and an animation holds the transform, so every change snapped. It is now <code>backwards</code>. The lean also follows the card itself now, not its whole column, and eases back as soon as the pointer leaves the card.</li><li>The Close button has no ring when it has focus. Keyboard focus shows as its hover color instead, so there is nothing outside the button to cut off.</li><li>Lobby deck cards: Delete is a trash can (its name is still read out and shown on hover). Edit and the trash can sit at the top right. A precon's View sits left of the Collector's Edition star.</li><li>Seats:<ul><li>The buttons are in a row at the bottom right, with Move last, in the corner.</li><li>Remove is Kick, and the confirm window says Kick. A bot has only its own Remove bot, not a second Kick.</li><li>While a seat is being moved, only its Cancel and the Here or Swap here buttons show; the other Move buttons hide.</li><li>The outlines are drawn inside the seat cards since entry 375. In Claude's screenshots after that they are whole, but Claude does not know whether my page already had that change when I took mine.</li></ul></li></ul>
+<p class="sub"><strong>What I checked</strong></p>
+<ul><li>In headless Chrome: the details card leans when the pointer is near a corner, is still turning back 120 ms after the pointer leaves the card, and is flat at 820 ms. Close has focus with no outline or shadow. A screenshot of the window.</li><li>Screenshots: the seats normal and while moving, a precon card on hover (View left of the star), and my deck on hover (Edit and the trash can).</li><li><code>check-room-live</code> 61 of 63 in its screenshot mode. The two that failed are the enlarged deck list checks of entry 373: today they failed in all four runs with <code>--screenshot</code> (one of them stopped at the same list instead) and passed in all four runs without it. The screenshot helper does not resize the window, and Claude did not find why.</li><li><code>npm run test:quick</code> 107 suites, and the source hygiene check.</li></ul>
   </div></div></div>
 </article>
 </div>
