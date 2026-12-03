@@ -13,8 +13,8 @@
 <header class="top">
   <div class="wrap">
     <p class="crumb"><a href="/">Overloaded</a> / build log</p>
-    <h1>Build log <span class="version">Version 0.350</span></h1>
-    <p class="lede">350 entries, Oct 25 to Dec 2, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
+    <h1>Build log <span class="version">Version 0.351</span></h1>
+    <p class="lede">351 entries, Oct 25 to Dec 2, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
   </div>
 </header>
 
@@ -26,7 +26,7 @@
 <a class="week-link" href="#week-1" data-target="week-1"><span class="wl-name">Week 1</span><span class="wl-range">Nov 9 to Nov 15</span><span class="wl-count">103</span></a>
 <a class="week-link" href="#week-2" data-target="week-2"><span class="wl-name">Week 2</span><span class="wl-range">Nov 16 to Nov 22</span><span class="wl-count">56</span></a>
 <a class="week-link" href="#week-3" data-target="week-3"><span class="wl-name">Week 3</span><span class="wl-range">Nov 23 to Nov 29</span><span class="wl-count">60</span></a>
-<a class="week-link" href="#week-4" data-target="week-4"><span class="wl-name">Week 4</span><span class="wl-range">Nov 30 to Dec 6</span><span class="wl-count">21</span></a>
+<a class="week-link" href="#week-4" data-target="week-4"><span class="wl-name">Week 4</span><span class="wl-range">Nov 30 to Dec 6</span><span class="wl-count">22</span></a>
 <a class="week-link" href="#reflection" data-target="reflection"><span class="wl-name">Reflection</span><span class="wl-range">misreads and decisions</span></a>
 <a class="week-link" href="#feedback" data-target="feedback"><span class="wl-name">Feedback</span><span class="wl-range">153 things friends asked for</span></a>
 <a class="week-link" href="#todo" data-target="todo"><span class="wl-name">To-do list</span><span class="wl-range">38 open, 78 done</span></a>
@@ -5592,7 +5592,7 @@
 </div>
 </section>
 <section class="week collapsed" id="week-4" aria-labelledby="week-4-title">
-<h2 class="week-head" id="week-4-title"><button type="button" aria-expanded="false" aria-controls="week-4-days"><span class="wname">Week 4</span><span class="range">Nov 30 to Dec 6</span><span class="week-count">21 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
+<h2 class="week-head" id="week-4-title"><button type="button" aria-expanded="false" aria-controls="week-4-days"><span class="wname">Week 4</span><span class="range">Nov 30 to Dec 6</span><span class="week-count">22 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
 <div class="days" id="week-4-days">
 <div class="day">
 <h3 class="day-title">Tuesday 1 December <span class="day-count">10</span></h3>
@@ -5768,7 +5768,7 @@
 </div>
 </div>
 <div class="day">
-<h3 class="day-title">Wednesday 2 December <span class="day-count">11</span></h3>
+<h3 class="day-title">Wednesday 2 December <span class="day-count">12</span></h3>
 <div class="entries">
 <article class="entry" id="entry-340" data-n="340">
   <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-340-body">
@@ -5961,6 +5961,25 @@
 <ul><li>None.</li></ul>
 <p class="sub"><strong>Claude's mistakes this step</strong></p>
 <ul><li>My first three tries reproduced it with too few moves to scroll; I should have asked how many moves were in the list first.</li></ul>
+  </div></div></div>
+</article>
+<article class="entry" id="entry-351" data-n="351">
+  <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-351-body">
+    <span class="num">351</span>
+    <span class="head-text"><span class="title">Life options, setting anyone's life, and asking to see a library or hand</span><span class="sum">Life lines on the battlefield's right-click menu: Everyone lose X, Opponents lose X, Gain X life, Lose X life, Double my life, Half my life (rounded up or down), Exchange life with a player, Drain X and Exsanguinate X.</span></span>
+    <span class="caret" aria-hidden="true"></span>
+  </button></h4>
+  <div class="body" id="entry-351-body"><div class="body-in"><div class="body-pad">
+<p class="sub"><strong>What I asked for</strong></p>
+<ul><li>Life lines on the battlefield's right-click menu: Everyone lose X, Opponents lose X, Gain X life, Lose X life, Double my life, Half my life (rounded up or down), Exchange life with a player, Drain X and Exsanguinate X.</li><li>Holding anyone's life for 1 second in the Players section, or on a player's pill in the Shared view, to type a new total.</li><li>From 1 quadrillion on, life shown in notation, with the exact number when it is held to be set.</li><li>Asking to see another player's library, and their hand, with their permission each time.</li></ul>
+<p class="sub"><strong>What changed</strong></p>
+<ul><li><strong>Life options:</strong> <code>shared/life-moves.mjs</code> (<code>lifeChanges</code>, <code>lifeMenuItems</code>, <code>lifeWords</code>) works out every new total. The table page writes other players' totals straight to their public branch in one write and changes mine through my game; each page takes a change to its own life in, in every view now (<code>adoptRemoteChanges</code>). The solo table has only the lines about my own life.<ul><li>Exsanguinate gives me X for each opponent; Drain gives me X once.</li><li>The menu asks for X itself (an <code>ask</code> on the line, as Draw X does).</li></ul></li><li><strong>Setting a life total:</strong> holding a total for 1 second in the Players section or on a pill opens the number box with the exact total; it now takes a starting value and its own parser (<code>start</code>, <code>parse</code> in <code>askNumber</code>), so a minus sign and 16 digits work.</li><li><strong>The life limit</strong> is 9e15 (<code>MAX_LIFE</code>), just under the largest whole number JavaScript keeps exact. From 1e15 a total is shown as, for example, <code>1.5e15</code> (<code>lifeText</code>, <code>showLife</code>), and the exact number is kept in <code>data-exact</code> and the tip.</li><li><strong>Asking to see a library or hand</strong> (<code>shared/peek.mjs</code>, <code>frontend/src/peek-window.js</code>):<ul><li>a click on another player's library pile asks for it; a right-click on their library, their hand or their row in the Players section offers both;</li><li>the owner gets a window with Show and Cancel; Show writes the cards as they are then (names and picture ids only) where only the asker can read them, and Cancel writes a &quot;no&quot;;</li><li>the asker sees them in a window, the top of the library first, and closing it removes them.</li></ul></li><li><strong>The third rules batch</strong> (<code>backend/database.rules.json</code>): any player at the table may change another's life during a match in every view (it was only the Shared view), life goes up to ±9e15, and two new places: <code>ask/{owner}/{asker}</code> and <code>shown/{asker}/{owner}</code>. Rollback: paste the file from the commit before this one.</li></ul>
+<p class="sub"><strong>What I checked</strong></p>
+<ul><li>New tests: <code>scripts/test-life-moves.mjs</code> (18), <code>scripts/test-peek.mjs</code> (9), <code>backend/test-rules-batch3.mjs</code> (27, in the emulator: a stranger cannot ask, the owner cannot read what was shown to the asker, a card shown has only a name and real ids).</li><li>Updated for the new limit and the life rule: <code>test-zones</code>, <code>test-life-input</code>, <code>test-sync-counters</code>, <code>test-rules-game</code> (2,409), <code>test-rules-batch2</code> (the line that said Bob cannot change Alice's life in Grid view now says he can), and the token check (the board menu has a Life line).</li><li>In headless Chrome on the solo table: Life &gt; Double my life doubled the total (<code>check-history-and-select-ui</code>, 44).</li><li>The full <code>npm test</code>: every suite passed once I had fixed the three above (one failure was mine: I ran a browser check on the same port at the same time).</li><li><strong>Not checked yet:</strong> everything on the live table needs the rules pasted. <code>scripts/check-life-peek-live.mjs</code> (new, two browsers: Drain 3 in Grid view, asking for a library, closing it) and 9 new requests in <code>scripts/check-live-rules.mjs</code> are written but not run.</li></ul>
+<p class="sub"><strong>Decisions</strong></p>
+<ul><li>What is shown is a snapshot: the cards when the owner said yes, not a live view.</li><li>Opponents means every other player with a game, conceded or not.</li></ul>
+<p class="sub"><strong>Claude's mistakes this step</strong></p>
+<ul><li>Twice the shell ate the backslashes in a regular expression; I fixed them with the Edit tool.</li><li>I wrote the new imports one folder short (<code>../../shared</code>), and imported a name twice; the build caught both.</li></ul>
   </div></div></div>
 </article>
 </div>
@@ -6180,7 +6199,7 @@
   </button></h4>
   <div class="body" id="feedback-16-body"><div class="body-in"><div class="body-pad">
 <p>My own notes:</p>
-<ul><li><strong>Drag a pile window card to the table only once it leaves the window; rearrange inside it.</strong> Done (entry 349).</li><li><strong>Move to with several cards picked moved only one.</strong> Fixed (entry 349).</li><li><strong>Raise the commander tax by itself when the commander leaves, on by default.</strong> Done (entry 349).</li><li><strong>Equipment attached behind an instant.</strong> Fixed (entry 349).</li><li><strong>Hold an Equipment over any permanent for 1.5 seconds to attach it.</strong> Done (entry 349).</li><li><strong>A stack arrow between cards far apart could not be seen.</strong> Fixed (entry 349): its ends stay at the list's edge.</li><li><strong>Ask to see another player's library or hand.</strong> Next, with one rules paste.</li><li><strong>Life options on the battlefield menu, and setting anyone's life by holding it.</strong> Next, with the same paste.</li><li><strong>Cascade, Reveal until a type, and Get basic land in the library menu.</strong> After that.</li></ul>
+<ul><li><strong>Drag a pile window card to the table only once it leaves the window; rearrange inside it.</strong> Done (entry 349).</li><li><strong>Move to with several cards picked moved only one.</strong> Fixed (entry 349).</li><li><strong>Raise the commander tax by itself when the commander leaves, on by default.</strong> Done (entry 349).</li><li><strong>Equipment attached behind an instant.</strong> Fixed (entry 349).</li><li><strong>Hold an Equipment over any permanent for 1.5 seconds to attach it.</strong> Done (entry 349).</li><li><strong>A stack arrow between cards far apart could not be seen.</strong> Fixed (entry 349): its ends stay at the list's edge.</li><li><strong>Ask to see another player's library or hand.</strong> Built (entry 351); works once the rules are pasted.</li><li><strong>Life options on the battlefield menu, and setting anyone's life by holding it.</strong> Built (entry 351); on the live table once the rules are pasted.</li><li><strong>Cascade, Reveal until a type, and Get basic land in the library menu.</strong> After that.</li></ul>
   </div></div></div>
 </article>
 </div></div></div>

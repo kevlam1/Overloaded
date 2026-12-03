@@ -7742,6 +7742,41 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 **Claude's mistakes this step**
 - My first three tries reproduced it with too few moves to scroll; I should have asked how many moves were in the list first.
 
+## 351. Life options, setting anyone's life, and asking to see a library or hand (2026-12-02)
+
+**What I asked for**
+- Life lines on the battlefield's right-click menu: Everyone lose X, Opponents lose X, Gain X life, Lose X life, Double my life, Half my life (rounded up or down), Exchange life with a player, Drain X and Exsanguinate X.
+- Holding anyone's life for 1 second in the Players section, or on a player's pill in the Shared view, to type a new total.
+- From 1 quadrillion on, life shown in notation, with the exact number when it is held to be set.
+- Asking to see another player's library, and their hand, with their permission each time.
+
+**What changed**
+- **Life options:** `shared/life-moves.mjs` (`lifeChanges`, `lifeMenuItems`, `lifeWords`) works out every new total. The table page writes other players' totals straight to their public branch in one write and changes mine through my game; each page takes a change to its own life in, in every view now (`adoptRemoteChanges`). The solo table has only the lines about my own life.
+  - Exsanguinate gives me X for each opponent; Drain gives me X once.
+  - The menu asks for X itself (an `ask` on the line, as Draw X does).
+- **Setting a life total:** holding a total for 1 second in the Players section or on a pill opens the number box with the exact total; it now takes a starting value and its own parser (`start`, `parse` in `askNumber`), so a minus sign and 16 digits work.
+- **The life limit** is 9e15 (`MAX_LIFE`), just under the largest whole number JavaScript keeps exact. From 1e15 a total is shown as, for example, `1.5e15` (`lifeText`, `showLife`), and the exact number is kept in `data-exact` and the tip.
+- **Asking to see a library or hand** (`shared/peek.mjs`, `frontend/src/peek-window.js`):
+  - a click on another player's library pile asks for it; a right-click on their library, their hand or their row in the Players section offers both;
+  - the owner gets a window with Show and Cancel; Show writes the cards as they are then (names and picture ids only) where only the asker can read them, and Cancel writes a "no";
+  - the asker sees them in a window, the top of the library first, and closing it removes them.
+- **The third rules batch** (`backend/database.rules.json`): any player at the table may change another's life during a match in every view (it was only the Shared view), life goes up to ±9e15, and two new places: `ask/{owner}/{asker}` and `shown/{asker}/{owner}`. Rollback: paste the file from the commit before this one.
+
+**What I checked**
+- New tests: `scripts/test-life-moves.mjs` (18), `scripts/test-peek.mjs` (9), `backend/test-rules-batch3.mjs` (27, in the emulator: a stranger cannot ask, the owner cannot read what was shown to the asker, a card shown has only a name and real ids).
+- Updated for the new limit and the life rule: `test-zones`, `test-life-input`, `test-sync-counters`, `test-rules-game` (2,409), `test-rules-batch2` (the line that said Bob cannot change Alice's life in Grid view now says he can), and the token check (the board menu has a Life line).
+- In headless Chrome on the solo table: Life > Double my life doubled the total (`check-history-and-select-ui`, 44).
+- The full `npm test`: every suite passed once I had fixed the three above (one failure was mine: I ran a browser check on the same port at the same time).
+- **Not checked yet:** everything on the live table needs the rules pasted. `scripts/check-life-peek-live.mjs` (new, two browsers: Drain 3 in Grid view, asking for a library, closing it) and 9 new requests in `scripts/check-live-rules.mjs` are written but not run.
+
+**Decisions**
+- What is shown is a snapshot: the cards when the owner said yes, not a live view.
+- Opponents means every other player with a game, conceded or not.
+
+**Claude's mistakes this step**
+- Twice the shell ate the backslashes in a regular expression; I fixed them with the Edit tool.
+- I wrote the new imports one folder short (`../../shared`), and imported a name twice; the build caught both.
+
 ## Where AI misread me, or I had to correct course
 - (2026-11-24, entry 277) Claude told me the tool docks remembered their layout (entries 273 and 276) when the code stored "[object Object]"; the audit for the spec found it.
 - (2026-11-23, entry 273) I said "commit and push after every big change" and meant every big prompt; Claude pushed after each of three changes.
