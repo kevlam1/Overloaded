@@ -185,6 +185,19 @@ try {
   await expect('a battlefield under the private branch is refused', call(member, 'PUT', `${prv}/battlefield`, [card]), 'refused');
   await expect('a life total with a fraction is refused', call(member, 'PUT', `${pub}/life`, 1.5), 'refused');
   await expect('a life total of 40 is allowed', call(member, 'PUT', `${pub}/life`, 40), 'allowed');
+  // The third rules batch (2026-12-02): life up to 9e15, any player changes another's life in any view, and asking to see a library or hand. The OLD rules refuse the
+  // ones marked allowed here, so these pass only once the new file is published.
+  await expect('a life total of 9e15 is allowed (batch 3)', call(member, 'PUT', `${pub}/life`, 9000000000000000), 'allowed');
+  await expect('a life total past 9e15 is refused', call(member, 'PUT', `${pub}/life`, 9000000000000002), 'refused');
+  await expect('the host drains the other player in Grid view: their life changes (batch 3)', call(host, 'PUT', `${pub}/life`, 38), 'allowed');
+  const askPath = `${T}/ask/${host.uid}/${member.uid}`;
+  await expect("a player asks to see the host's library (batch 3)", call(member, 'PUT', askPath, { z: 'library', m: 2, k: 1 }), 'allowed');
+  await expect('the host reads the requests made to them (batch 3)', call(host, 'GET', `${T}/ask/${host.uid}`), 'allowed');
+  const shownPath = `${T}/shown/${member.uid}/${host.uid}`;
+  await expect('the host shows it (batch 3)', call(host, 'PUT', shownPath, { z: 'library', m: 2, k: 1, cards: [{ n: 'Island' }] }), 'allowed');
+  await expect('the asker reads what was shown to them (batch 3)', call(member, 'GET', `${T}/shown/${member.uid}`), 'allowed');
+  await expect('the host cannot read what is shown to the other player', call(host, 'GET', `${T}/shown/${member.uid}`), 'refused');
+  await expect('the asker closes it (batch 3)', call(member, 'DELETE', shownPath), 'allowed');
   await expect('a match number that is not the table\'s (1, the table is at 2) is refused', call(member, 'PUT', `${pub}/match`, 1), 'refused');
   await expect('the table\'s match number (2) is allowed', call(member, 'PUT', `${pub}/match`, 2), 'allowed');
   await expect('a pass record for turn 2 is allowed', call(member, 'PUT', `${pub}/pass`, { n: 2, to: '1' }), 'allowed');

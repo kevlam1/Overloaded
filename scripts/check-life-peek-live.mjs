@@ -1,0 +1,108 @@
+// Life options and asking to see a library (Kevin, 2026-12-02), with two real browsers against the REAL project in Grid view: Bob drains 3 from the battlefield menu and
+// Alice's own page shows it; Bob asks to see Alice's library, she allows it, he sees her cards, and closing removes them from the database. Needs the third rules batch pasted.
+// Run: node --env-file=.env scripts/check-life-peek-live.mjs [--screenshot]. Makes one throwaway table and deletes it.
+import { LIVE_PORT } from './lib/live-port.mjs';
+import { createServer } from 'vite';
+import { openBrowser, closeAllBrowsers, waitFor, authOf, sleep, text, tableShown, click } from './lib/browser.mjs';
+import { emptyLibrary, addDeck, serializeLibrary, LIBRARY_KEY } from '../shared/deck-library.mjs';
+// The same test accounts every run (a kept browser profile per player), so a run makes no new Firebase accounts; --fresh makes new ones and deletes them afterwards, as before (2026-11-29)
+const KEEP = !process.argv.includes('--fresh');
+let newAccounts = 0;
+
+const DB = (process.env.FIREBASE_DATABASE_URL ?? '').replace(/\/$/, '');
+const API_KEY = process.env.FIREBASE_API_KEY ?? '';
+if (!DB || !API_KEY) { console.log('The Firebase settings are not in the environment. Run: node --env-file=.env scripts/check-shared-live.mjs'); process.exit(1); }
+const PORT = LIVE_PORT; // (scripts/lib/live-port.mjs: the local port the web API key allows for these checks)
+const PAGE = `http://127.0.0.1:${PORT}/pages/lobby/index.html`;
+const REFERER = 'https://overloaded-spell.vercel.app/';
+const rest = async (method, path, token) => { const r = await fetch(`${DB}/${path}.json?auth=${encodeURIComponent(token)}`, { method }); let json = null; try { json = await r.json(); } catch {} return { status: r.status, json }; };
+const deleteAccount = (token) => fetch(`https://identitytoolkit.googleapis.com/v1/accounts:delete?key=${API_KEY}`, { method: 'POST', headers: { 'content-type': 'application/json', Referer: REFERER }, body: JSON.stringify({ idToken: token }) }).catch(() => {});
+const accountsOf = (browser) => browser.eval(`new Promise((resolve) => { const open = indexedDB.open('firebaseLocalStorageDb'); open.onerror = () => resolve([]); open.onsuccess = () => { const db = open.result; if (!db.objectStoreNames.contains('firebaseLocalStorage')) return resolve([]); const req = db.transaction('firebaseLocalStorage').objectStore('firebaseLocalStorage').getAll(); req.onsuccess = () => resolve(req.result.filter((row) => row.value && row.value.uid).map((row) => ({ uid: row.value.uid, token: row.value.stsTokenManager && row.value.stsTokenManager.accessToken }))); req.onerror = () => resolve([]); }; })`);
+
+const results = [];
+const record = (name, pass, detail = '') => { results.push({ name, pass }); console.log(`${pass ? 'PASS' : 'FAIL'}  ${name}${detail ? '  (' + detail + ')' : ''}`); };
+const uuid = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+const savedDeck = (name, commander) => ({ version: 1, name, savedAt: new Date().toISOString(), skipped: 0, text: '', commander: [uuid(100)], cards: [{ i: uuid(100), n: commander, qty: 1, section: 'commander' }, { i: uuid(1), n: 'Grizzly Bears', qty: 15, section: 'main' }, { i: uuid(2), n: 'Bonesplitter', qty: 15, section: 'main' }] });
+let idNumber = 0;
+const library = (name, commander) => addDeck(emptyLibrary(), savedDeck(name, commander), { format: 'commander', bracket: 2, newId: () => `d${String(++idNumber).padStart(10, '0')}` }).library;
+
+let server = null; let exitCode = 0;
+const made = []; const accounts = [];
+try {
+  server = await createServer({ configFile: 'vite.config.js', logLevel: 'error', server: { port: PORT, strictPort: true, host: '127.0.0.1' } });
+  await server.listen();
+  const alice = await openBrowser('life-alice', { width: 1366, height: 768, keep: KEEP && 'life-alice' });
+  const INTRO = process.argv.includes('--intro'); // (--intro: Bob sees the start of the match with motion on, and the check looks at what moved)
+  const bob = await openBrowser('life-bob', { width: 1366, height: 768, keep: KEEP && 'life-bob', opening: INTRO });
+  for (const page of [alice, bob]) if (page.kept) await page.clearSite(`http://127.0.0.1:${PORT}`); // (a kept profile: its account is reused, its saved settings wiped)
+  if (INTRO) await bob.send('Page.addScriptToEvaluateOnNewDocument', { source: "window.__glide = { scales: [], page: [] }; (function tick() { const p = document.getElementById('battlefield'); const m = /scale\\(([0-9.]+)\\)/.exec(p ? p.style.transform : ''); if (m && window.__glide.scales.length < 600) { window.__glide.scales.push(Number(m[1])); window.__glide.page.push(getComputedStyle(document.querySelector('main.table')).transform); } requestAnimationFrame(tick); })();" });
+  for (const page of [alice, bob]) { if (!(INTRO && page === bob)) await page.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] }); await page.fakeImages('https://cards.scryfall.io/*'); }
+  for (const [page, name, lib] of [[alice, 'Alice', library('Goblins', 'Krenko, Mob Boss')], [bob, 'Bob', library('Elves', 'Ezuri, Renegade Leader')]]) {
+    await page.goto(PAGE);
+    await page.eval(`localStorage.setItem(${JSON.stringify(LIBRARY_KEY)}, ${JSON.stringify(serializeLibrary(lib))}); localStorage.setItem('overloaded.name', ${JSON.stringify(name)}); ${process.argv.includes('--light') ? "localStorage.setItem('overloaded.theme', 'light');" : ''}`); // (--light: the light theme)
+  }
+  await alice.goto(PAGE);
+  const SEATS = Number((process.argv.find((a) => a.startsWith('--seats=')) ?? '--seats=2').split('=')[1]); // (--seats=4: bots fill seats 3 and 4)
+  await alice.eval(`document.getElementById('seats').value = '${SEATS}'`);
+  await click(alice, 'create');
+  await waitFor(async () => (await tableShown(alice)) || null, 20000);
+  const aliceAuth = await authOf(alice);
+  const code = (await text(alice, 'code')).trim();
+  made.push({ code, alice: aliceAuth });
+  await bob.goto(`http://127.0.0.1:${PORT}/lobby/${code}`);
+  await waitFor(async () => (await tableShown(bob)) || null, 20000);
+  for (const page of [alice, bob]) {
+    await waitFor(async () => ((await page.eval(`document.querySelectorAll('#deck-tiles .deck-choice').length`)) > 0) || null, 15000, 200);
+    await page.eval(`document.querySelector('#deck-tiles .deck-choice').click()`);
+    await waitFor(async () => ((await page.eval(`document.querySelector('#deck-tiles .deck-choice.chosen')`)) !== null) || null, 15000, 200);
+    await click(page, 'ready');
+  }
+  for (let seat = 3; seat <= SEATS; seat++) {
+    await waitFor(async () => (await alice.eval(`Boolean(document.querySelector('#players button[data-bot="add"][data-seat="${seat}"]'))`)) || null, 15000, 200);
+    await alice.eval(`document.querySelector('#players button[data-bot="add"][data-seat="${seat}"]').click()`);
+    await waitFor(async () => (await alice.eval(`[...document.querySelectorAll('#players .seat')].filter((s) => s.dataset.ready === '1').length`)) >= seat || null, 30000, 300);
+  }
+  await waitFor(async () => (await alice.eval(`!document.getElementById('start').disabled`)) || null, 20000, 250);
+  await alice.eval(`document.querySelector('#first-switch button[data-first="1"]').click()`); await sleep(400); // (Alice goes first)
+  await click(alice, 'start');
+  for (const page of [alice, bob]) await waitFor(async () => ((await page.eval(`document.querySelectorAll('#hand .card').length`)) === 7) || null, 40000, 300);
+  await sleep(1500);
+  const mouse = (page, type, x, y, button = 'left') => page.send('Input.dispatchMouseEvent', { type, x, y, button, buttons: type === 'mousePressed' ? (button === 'right' ? 2 : 1) : 0, clickCount: 1 });
+  const pressItem = async (page, text) => { const p = await page.eval(`(() => { const b = [...document.querySelectorAll('.card-menu [role="menuitem"]')].filter((x) => !x.closest('[hidden]')).find((x) => x.textContent.replace(String.fromCharCode(0x25b8), '').trim() === ${JSON.stringify(text)}); if (!b) return null; const r = b.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; })()`); if (!p) return false; await mouse(page, 'mouseMoved', p.x, p.y); await sleep(150); await mouse(page, 'mousePressed', p.x, p.y); await mouse(page, 'mouseReleased', p.x, p.y); await sleep(300); return true; };
+  const lifeOn = (page) => page.eval("Number(document.getElementById('life').dataset.exact ?? document.getElementById('life').textContent)");
+  // ---- Drain 3 from the battlefield menu, in Grid view: Alice's own page shows her life go down, Bob's goes up ----
+  const [aliceBefore, bobBefore] = [await lifeOn(alice), await lifeOn(bob)];
+  await bob.eval("(() => { const b = document.getElementById('battlefield'); const r = b.getBoundingClientRect(); b.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: r.x + r.width - 30, clientY: r.y + 30 })); })()"); await sleep(300);
+  const opened = (await pressItem(bob, 'Life')) && (await pressItem(bob, 'Drain X...'));
+  await sleep(300);
+  await bob.eval("(() => { const f = document.querySelector('.number-box-input'); f.value = '3'; f.dispatchEvent(new Event('input')); document.querySelector('.number-box').requestSubmit(); })()");
+  const drained = await waitFor(async () => ((await lifeOn(alice)) === aliceBefore - 3) || null, 15000, 250).catch(() => null);
+  record('Bob drains 3 from the battlefield menu in Grid view: Alice loses 3 on her own page, Bob gains 3', opened && Boolean(drained) && (await lifeOn(bob)) === bobBefore + 3, JSON.stringify({ opened, aliceBefore, alice: await lifeOn(alice), bobBefore, bob: await lifeOn(bob), status: await bob.eval("document.getElementById('status').textContent") }));
+  // ---- Bob asks to see Alice's library; she allows it (the test browser says yes to every confirm box); Bob sees her cards, the top first ----
+  await bob.eval("document.querySelector('.opponent .opp-pile').click()");
+  const shown = await waitFor(async () => (await bob.eval("document.querySelectorAll('.peek-window .peek-card').length")) || null, 20000, 250).catch(() => 0);
+  const aliceLibrary = await alice.eval("Number(document.querySelector('#pile-library')?.dataset.count ?? -1)");
+  const asked = alice.dialogs.some((d) => /asks to see your library/.test(d));
+  if (process.argv.includes('--screenshot')) await bob.screenshot('scratch-peek.png');
+  record("Bob asks to see Alice's library: she is asked, and once she allows it Bob sees all her library's cards", asked && shown > 0 && shown === aliceLibrary, JSON.stringify({ asked, shown, aliceLibrary, dialogs: alice.dialogs }));
+  await bob.eval("document.querySelector('.peek-close').click()");
+  const closed = await waitFor(async () => (await bob.eval("!document.querySelector('.peek-window')")) || null, 5000, 200).catch(() => false);
+  const stored = await rest('GET', `tables/${code}/shown/${(await authOf(bob)).uid}`, (await authOf(bob)).token);
+  record('Bob closes it, and what was shown to him is removed from the database', Boolean(closed) && stored.json === null, JSON.stringify(stored));
+  record('no page errors', ![alice, bob].some((b) => b.logs.some((l) => /^exception:/.test(l))), [alice, bob].flatMap((b) => b.logs).filter((l) => /^exception:/.test(l)).join(' | ').slice(0, 300));
+  newAccounts += [alice, bob].reduce((n, page) => n + page.events.filter((e) => e.method === 'Network.requestWillBeSent' && /accounts:signUp/.test(e.params?.request?.url ?? '')).length, 0);
+  if (!KEEP) accounts.push(...(await accountsOf(alice)), ...(await accountsOf(bob)));
+  await closeAllBrowsers();
+} catch (error) {
+  record('the check script itself ran without an error', false, error.message); exitCode = 1;
+} finally {
+  for (const { code, alice } of made) { try { await rest('DELETE', `tables/${code}`, alice.token); await rest('DELETE', `hosts/${alice.uid}`, alice.token); } catch {} }
+  for (const account of accounts) if (account?.token) await deleteAccount(account.token);
+  await closeAllBrowsers().catch(() => {});
+  if (server) await server.close();
+}
+const failed = results.filter((r) => !r.pass);
+console.log(`\n${results.length - failed.length} of ${results.length} checks passed.`);
+if (failed.length) { console.log('FAILED:', failed.map((r) => r.name).join('; ')); exitCode = 1; }
+console.log(`New Firebase accounts made this run: ${newAccounts}${KEEP ? ' (kept profiles: 0 once they exist)' : ' (--fresh)'}`);
+process.exit(exitCode);

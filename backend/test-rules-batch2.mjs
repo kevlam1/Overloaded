@@ -139,7 +139,7 @@ await denied('...but not to 0 (none is stored as nothing)', set(ref(bob, 'tables
 await denied('a stranger cannot change it', set(ref(carol, 'tables/SHARE1/public/alice/cd/2'), 3));
 await sharedTable('SHARE2', 'grid');
 await denied('in Grid view Bob cannot tap Alice’s card', set(ref(bob, 'tables/SHARE2/public/alice/battlefield/0/x'), 1));
-await denied('...nor change her life', set(ref(bob, 'tables/SHARE2/public/alice/life'), 37));
+await ok('...but he may change her life in any view (the life options, 2026-12-02: batch 3)', set(ref(bob, 'tables/SHARE2/public/alice/life'), 37));
 await denied('...nor her commander damage', set(ref(bob, 'tables/SHARE2/public/alice/cd/2'), 3));
 await env.withSecurityRulesDisabled(async (ctx) => { await set(ref(ctx.database(), 'tables/SHARE1/meta/view'), 'shared'); });
 await ok('a card can be placed in the far right column, 229, of the wider table', set(ref(bob, 'tables/SHARE1/plane/1/c1'), { x: 229, y: 60, z: 1, by: 'bob', m: 1 }));

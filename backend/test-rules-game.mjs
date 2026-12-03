@@ -182,8 +182,8 @@ console.log(`  ${caseCount} card cases across ${ALL_LISTS.length} lists`);
 
 // ---------------------------------------------------------------- 2. everything else under public and private
 const PUBLIC_CASES = [
-  ['life: 40', 'life', 40, true], ['life: the limit', 'life', 1e12, true], ['life: minus the limit', 'life', -1e12, true], ['life: 0', 'life', 0, true], ['life: over the limit', 'life', 1e12 + 1, false],
-  ['life: under minus the limit', 'life', -1e12 - 1, false], ['life: 1.5', 'life', 1.5, false], ['life: text', 'life', '40', false], ['life: true', 'life', true, false],
+  ['life: 40', 'life', 40, true], ['life: the limit', 'life', 9e15, true], ['life: minus the limit', 'life', -9e15, true], ['life: 0', 'life', 0, true], ['life: over the limit', 'life', 9e15 + 1, false],
+  ['life: under minus the limit', 'life', -9e15 - 1, false], ['life: 1.5', 'life', 1.5, false], ['life: text', 'life', '40', false], ['life: true', 'life', true, false],
   ['turn: 1', 'turn', 1, true], ['turn: 100000', 'turn', 100000, true], ['turn: 0', 'turn', 0, false], ['turn: 100001', 'turn', 100001, false], ['turn: 1.5', 'turn', 1.5, false],
   ['mulligans: 0', 'mulligans', 0, true], ['mulligans: 1000', 'mulligans', 1000, true], ['mulligans: 1001', 'mulligans', 1001, false], ['mulligans: -1', 'mulligans', -1, false],
   ['next: 1', 'next', 1, true], ['next: one billion', 'next', 1e9, true], ['next: 0', 'next', 0, false], ['next: one billion and one', 'next', 1e9 + 1, false], ['next: 1.5', 'next', 1.5, false],
@@ -221,7 +221,7 @@ const PUBLIC_CASES = [
   ['a hidden zone under public, one card', 'hand/0', aCard(1), false],
 ];
 for (const [label, path, value, accepted] of PUBLIC_CASES) await (accepted ? ok : denied)(`public: ${label}`, put(alice, `public/alice/${path}`, value));
-for (const [label, path, value, accepted] of PUBLIC_CASES.slice(0, 6)) await denied(`public, by another player: ${label}`, put(bob, `public/alice/${path}`, value));
+for (const [label, path, value] of PUBLIC_CASES.filter((c) => c[1] !== 'life').slice(0, 6)) await denied(`public, by another player: ${label}`, put(bob, `public/alice/${path}`, value)); // (not life: since 2026-12-02 any player may change another's life, batch 3)
 const PRIVATE_CASES = [
   ['the battlefield under private', 'battlefield', [aCard(1)]], ['the graveyard under private', 'graveyard', [aCard(1)]], ['the exile under private', 'exile', [aCard(1)]], ['the command zone under private', 'command', [aCard(1)]],
   ['a life total under private', 'life', 40], ['counts under private', 'counts', { hand: 1 }], ['any other key under private', 'foo', 1],
