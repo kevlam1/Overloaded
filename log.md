@@ -8241,6 +8241,22 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 **What I checked**
 - The page has Lists 1 to 5 and nothing after List 5's last item. `check-logs-page` 36.
 
+## 372. The to-do list brought up to date, and two out-of-date checks fixed (2026-12-03)
+
+**What I asked for**
+- Update the logs page and the to-do list with anything I have already done. Recheck anything simple, and remove what is useless now.
+
+**What changed** (`docs/todo.md`, `scripts/check-seats-live.mjs`, the `/logs/` page)
+- Each open item was checked against the code and the log. Seven are checked off under "Checked off on 2026-12-03": the Shared view overhaul, what the table page gets from the solo page, asking to see another player's library, the Seats check failures, the history header, emblems and the shared stack.
+- Removed as useless or repeated: re-measuring the cards with three opponents (that layout is gone), a second "play a real game" item, the 60-card Standard sample deck (the samples became the precons), and the foil check item (merged into the flaky checks item).
+- Rewritten with only what is left: the lobby remake (allow sideboard and a chat), the Shared view (dragging several of anyone's cards, a minimap, touch), the Seats phases (rad, ticket and speed live, exile face down, Create Misc, giving a card), the batched rules change, the match flow gaps (the `confirm()` placeholders are gone), the sound files (eight unrecorded now) and the demo (a precon instead of `/deck?sample`). The push of `main` notes that the live site is at 0.358.
+- The Seats live check's three failures were the checks, not the page: the pile count is centred with a translate the check did not count, and another player's library is no longer disabled because it can be asked for. Both checks now follow the page.
+- 28 items stay open (there were 39).
+
+**What I checked**
+- Reruns: `check-seats-live` 56 of 59 before the fix and 59 of 59 after, `check-solo-ui` 472, `check-history-and-select-ui` 48 three times in a row on its own.
+- In the code: `claimHostSlot` is still not called by any page, no `confirm()` is left in the table page, the rules have no rad, ticket or speed, and `SUMMARIES` in `scripts/log-summaries.mjs` is still empty (those are mine to write).
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-03, entry 371) From entry 339 on, Claude added my own notes to the feedback page as Lists 6 to 20, as if they were feedback from playtesters. I never said they were.
 - (2026-11-24, entry 277) Claude told me the tool docks remembered their layout (entries 273 and 276) when the code stored "[object Object]"; the audit for the spec found it.

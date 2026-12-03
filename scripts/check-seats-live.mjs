@@ -185,7 +185,7 @@ try {
         const boxes = ['pile-library', 'pile-graveyard', 'pile-exile'].map((id) => document.getElementById(id)).filter(Boolean).concat([...document.querySelectorAll('#seat-me .cmd-slot .slot-cards')]).map((e) => e.getBoundingClientRect()).sort((p, q) => p.left - q.left);
         const gaps = boxes.slice(1).map((b, i) => Math.round(b.left - boxes[i].right));
         const pile = document.getElementById('pile-graveyard'); const r = pile.getBoundingClientRect(); const before = getComputedStyle(pile, '::before');
-        const outer = ['width', 'paddingLeft', 'paddingRight', 'borderLeftWidth', 'borderRightWidth'].reduce((n, k) => n + parseFloat(before[k]), 0); const countMiddle = r.left + parseFloat(before.left) + parseFloat(before.marginLeft) + outer / 2; // (the whole badge, padding and border included, centred with auto margins)
+        const outer = ['width', 'paddingLeft', 'paddingRight', 'borderLeftWidth', 'borderRightWidth'].reduce((n, k) => n + parseFloat(before[k]), 0); const shift = String(before.translate || '0').split(' ')[0]; const moved = shift.endsWith('%') ? parseFloat(shift) / 100 * outer : parseFloat(shift) || 0; const countMiddle = r.left + parseFloat(before.left) + parseFloat(before.marginLeft) + moved + outer / 2; // (the whole badge, padding and border included; it is centred with left 50% and translate -50% since 2026-12-02, so the translate counts too)
         const face = pile.querySelector('.stack-face')?.getBoundingClientRect(); return { width: Math.round(boxes[0]?.width ?? 0), gaps, countOffMiddle: Math.round(countMiddle - (r.left + r.width / 2)), countBottom: before.bottom, countTop: before.top };
       })()`);
       record(`${seats} seats: her piles are close together (gaps of at most a tenth of a pile) and each count sits at the bottom middle of its pile`, zones.gaps.length >= 3 && zones.gaps.every((g) => g <= Math.max(4, zones.width / 10)) && Math.abs(zones.countOffMiddle) <= 2, JSON.stringify(zones));
@@ -328,7 +328,7 @@ try {
       await alice.eval(`document.querySelector('#opponent-list .opp-pile[data-zone="exile"]').click()`);
       await sleep(300);
       const opened = await alice.eval(`({ shown: !document.getElementById('viewer').hidden, title: document.getElementById('viewer-title').textContent, library: document.querySelector('#opponent-list .opp-pile[data-zone="library"]').disabled })`);
-      record("Bob's exile opens in the pile window; his library cannot be opened", opened.shown && /^Exile of Bob/.test(opened.title) && opened.library, JSON.stringify(opened));
+      record("Bob's exile opens in the pile window", opened.shown && /^Exile of Bob/.test(opened.title), JSON.stringify(opened)); // (his library is no longer disabled: since entry 351 a click asks Bob to show it)
       await alice.eval(`document.getElementById('viewer-close').click()`);
       { // a whole pile held down and let go on her graveyard: every card of it goes there (Kevin, 2026-11-24: only the top card went)
         const pair = await alice.eval(`(() => { const names = [...document.querySelectorAll('#hand > .card')].map((c) => [c.dataset.uid, (c.getAttribute('aria-label') || '').split(',')[0]]); for (const [u, n] of names) { const other = names.find(([u2, n2]) => u2 !== u && n2 === n); if (other) return [u, other[0]]; } return null; })()`);
