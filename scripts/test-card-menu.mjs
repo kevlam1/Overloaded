@@ -29,7 +29,7 @@ function onBattlefield() {
 
 // ---- the constants are what the design says ----
 same('the move targets', MOVE_TARGETS.map(([to]) => to), ['hand', 'battlefield', 'graveyard', 'exile', 'command', 'sideboard']);
-same('the counter box asks for 1 to 99 counters', COUNTER_ASK, { max: 99, unit: 'counters' });
+same('the counter box asks a question and has no limit but the game limit', [COUNTER_ASK.max, COUNTER_ASK.title], [1e12, 'Add how many +1/+1 counters?']);
 same('every zone has words', ZONES.every((zone) => typeof ZONE_NAMES[zone] === 'string'), true);
 
 // ---- what is offered ----
@@ -45,7 +45,7 @@ same('choosing it is the page job: menuAction has nothing to run', menuAction('d
 const HAND = ['move:battlefield', 'move:graveyard', 'move:exile', 'move:command', 'move:library-top', 'move:library-bottom']; // (the lines of a card in the hand: no Move to and no sideboard, Kevin 2026-11-15)
 same('on the battlefield: Modify, Tap, Flip, Rotate 90, the two marks (does not untap, summoning sick), the counter, Create copy, Move to', ids(menuItems({ tapped: false }, 'battlefield')), ['modify', 'tap', 'flip', 'rotate', 'nountap', 'sick', 'counter', 'counter', 'copies', 'move']);
 same('an untapped card offers Tap, a tapped one Untap', [menuItems({ tapped: false }, 'battlefield')[1].label, menuItems({ tapped: true }, 'battlefield')[1].label], ['Tap', 'Untap']);
-same('the counter has a plain line (one) and a line that asks for a number (X...), and each call gets its own copy of the ask', (() => { const items = menuItems({}, 'battlefield'); const one = items[6]; const many = items[7]; many.ask.max = 1; return [one.label, one.ask ?? null, many.label, menuItems({}, 'battlefield')[7].ask]; })(), ['+1/+1 counter', null, '+1/+1 counters X...', { max: 99, unit: 'counters' }]);
+same('the counter has a plain line (one) and a line that asks for a number (X...), and each call gets its own copy of the ask', (() => { const items = menuItems({}, 'battlefield'); const one = items[6]; const many = items[7]; many.ask.max = 1; return [one.label, one.ask ?? null, many.label, menuItems({}, 'battlefield')[7].ask]; })(), ['+1/+1 counter', null, '+1/+1 counters X...', COUNTER_ASK]);
 for (const zone of ['command', 'sideboard', 'library']) same(`in ${zone} only Move to is offered`, ids(menuItems({}, zone)), ['move']);
 for (const zone of ['graveyard', 'exile']) same(`in ${zone}: Add tag, then Move to (Kevin, 2026-11-29)`, ids(menuItems({}, zone)), ['tag', 'move']);
 same('a tagged card offers Edit tag and Remove tag', menuItems({ nt: 'x' }, 'exile').filter((i) => i.id === 'tag' || i.id === 'untag').map((i) => i.label), ['Edit tag...', 'Remove tag']);
@@ -77,7 +77,7 @@ same('labels are plain words', menuItems({}, 'graveyard').at(-1).items.map((item
     same(`the counter item adds ${amount}`, [cardOf(add.run(game), uid).ct, add.message, add.toast], [{ p: amount }, `Added ${amount} +1/+1 counter${amount === 1 ? '' : 's'} to ${card.n}.`, { text: `+${amount}/+${amount}`, tone: 'up' }]);
   }
   same('the counter item with no amount adds one', cardOf(menuAction('counter', card).run(game), uid).ct, { p: 1 });
-  for (const bad of [0, 100, 1000, -1, 2.5, '2', NaN, null]) refused(`the counter item refuses ${String(bad)}`, () => menuAction('counter', card, bad), /1 to 99 counters/);
+  for (const bad of [0, 1e12 + 1, -1, 2.5, '2', NaN, null]) refused(`the counter item refuses ${String(bad)}`, () => menuAction('counter', card, bad), /from 1 to /);
   const minus = changeCounter(game, uid, 'm', 3);
   same('a +1/+1 counter from the menu cancels -1/-1 counters first, as the rules do', [cardOf(menuAction('counter', card, 2).run(minus), uid).ct, cardOf(menuAction('counter', card, 5).run(minus), uid).ct], [{ m: 1 }, { p: 2 }]);
   for (const [to, label] of [['hand', 'Hand'], ['graveyard', 'Graveyard'], ['exile', 'Exile'], ['command', 'Command zone'], ['sideboard', 'Sideboard']]) {

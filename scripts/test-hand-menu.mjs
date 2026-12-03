@@ -15,7 +15,7 @@ const uids = (game, zone) => game.zones[zone].map((c) => c.uid);
 const total = (game) => ZONES.reduce((sum, zone) => sum + game.zones[zone].length, 0);
 
 // the items
-same('a hand with cards: Mulligan, View hand, Shuffle hand into library, Move all to, Discard X at random, Discard hand', handMenuItems(7).map((i) => [i.id, i.label, i.ask ?? null]), [['mulligan', 'Mulligan', null], ['viewhand', 'View hand', null], ['shuffleinto', 'Shuffle hand into library', null], ['moveall', 'Move all to', null], ['discardrandom', 'Discard X at random...', { max: 7, unit: 'cards' }], ['discardall', 'Discard hand', null]]);
+same('a hand with cards: Mulligan, View hand, Shuffle hand into library, Move all to, Discard X at random, Discard hand', handMenuItems(7).map((i) => [i.id, i.label, i.ask ? 'asks' : null]), [['mulligan', 'Mulligan', null], ['viewhand', 'View hand', null], ['shuffleinto', 'Shuffle hand into library', null], ['moveall', 'Move all to', null], ['discardrandom', 'Discard X at random...', 'asks'], ['discardall', 'Discard hand', null]]);
 // Move all to (Kevin, 2026-11-18)
 same('Move all to has four places in this order, and every one is a place the group move knows', [handMenuItems(7).find((x) => x.id === 'moveall').items.map((x) => [x.id, x.label]), MOVE_ALL.map(([to]) => moveAllGroupId(`moveall:${to}`))], [[['moveall:top', 'Library top'], ['moveall:bottom', 'Library bottom'], ['moveall:graveyard', 'Graveyard'], ['moveall:exile', 'Exile']], ['group:top', 'group:bottom', 'group:graveyard', 'group:exile']]);
 same('only the four are accepted', [moveAllGroupId('moveall:hand'), moveAllGroupId('discardall'), moveAllGroupId(null), moveAllGroupId('moveall:')], [null, null, null, null]);
@@ -30,7 +30,7 @@ same('only the four are accepted', [moveAllGroupId('moveall:hand'), moveAllGroup
   same('at the bottom the last of the order is the very bottom card', [bottom.zones.hand.length, uids(bottom, 'library').slice(-all.length)], [0, all]);
   same('a hand of one card says "1 card", not "1 cards"', groupAction('group:graveyard', [all[0]]).message, 'Discarded 1 card.'); }
 same('an empty hand can only mulligan', handMenuItems(0).map((i) => i.id), ['mulligan']);
-same('a hand of one card asks for 1 at most', handMenuItems(1).find((i) => i.ask).ask.max, 1);
+same('Discard X at random sets no maximum (Kevin, 2026-12-02: more than the hand discards all of it)', 'max' in handMenuItems(1).find((i) => i.ask).ask, false);
 check('there is no Draw line (the library menu has it)', [0, 1, 7].every((n) => handMenuItems(n).every((i) => !/draw/i.test(i.label))));
 same('Mulligan is the page\'s: no action', handAction('mulligan'), null);
 same('an unknown id has no action', [handAction('nope'), handAction(undefined), handAction('draw')], [null, null, null]);

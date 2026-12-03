@@ -14,7 +14,7 @@ export function handMenuItems(count) {
     items.push({ id: 'viewhand', label: 'View hand' }); // (the hand in the pile window, for a hand too big to read: Kevin, 2026-11-28; the page opens it)
     items.push({ id: 'shuffleinto', label: 'Shuffle hand into library' });
     items.push({ id: 'moveall', label: 'Move all to', items: MOVE_ALL.map(([to, label]) => ({ id: `moveall:${to}`, label })) }); // (Kevin, 2026-11-18: the whole hand to one place; the page runs it like the menu of picked cards, so the two library lines ask for the order)
-    items.push({ id: 'discardrandom', label: 'Discard X at random...', ask: { max: count, unit: 'cards' } });
+    items.push({ id: 'discardrandom', label: 'Discard X at random...', tip: 'Random cards from your hand go to the graveyard.', ask: { title: 'Discard how many at random?', hint: 'Random cards from your hand go to your graveyard.', unit: 'cards' } }); // (no maximum, Kevin 2026-12-02: more than the hand discards all of it)
     items.push({ id: 'discardall', label: 'Discard hand' });
   }
   return items;

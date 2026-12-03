@@ -18,24 +18,25 @@ const VIEW_WORDS = { library: 'library', graveyard: 'graveyard', exile: 'exile',
 export function pileMenuItems(zone, count, { scry = false, reveal = false, topRevealed = false, downExile = false } = {}) {
   if (!PILE_ZONES.includes(zone)) return [];
   const items = zone === 'library' ? [] : [{ id: 'search', label: `View ${VIEW_WORDS[zone]}` }]; // (the library builds its own list below, in Kevin's order)
-  const ask = { max: count, unit: 'cards' };
+  // No maximum (Kevin, 2026-12-02): more than the pile holds simply takes all of it. Each line says what it does (tip), and the box asks a question.
+  const ask = (title, hint) => ({ title, hint, unit: 'cards' });
   if (zone === 'library') {
     // Kevin's sketch (2026-11-15): Draw card, Draw X, View library, View (top card, top X cards, bottom card, bottom X cards), Shuffle, Scry / Surveil with their own number boxes, Move top X cards (graveyard,
     // exile, and for the solo table exile face down), Reveal top X, Play with top revealed
     if (count > 0) {
-      items.push({ id: 'draw', label: 'Draw card' });
-      items.push({ id: 'draw', label: 'Draw X...', ask });
+      items.push({ id: 'draw', label: 'Draw card', tip: 'Draw the top card of your library.' });
+      items.push({ id: 'draw', label: 'Draw X...', tip: 'Draw several cards, one at a time.', ask: ask('Draw how many cards?', 'Draw several cards, one at a time.') });
     }
     items.push({ id: 'search', label: 'View library' });
-    if (count > 0) items.push({ id: 'view', label: 'View', items: [{ id: 'look', label: 'Top card' }, { id: 'look', label: 'Top X cards...', ask }, { id: 'lookbottom', label: 'Bottom card' }, { id: 'lookbottom', label: 'Bottom X cards...', ask }] });
+    if (count > 0) items.push({ id: 'view', label: 'View', items: [{ id: 'look', label: 'Top card', tip: 'Only you see it.' }, { id: 'look', label: 'Top X cards...', tip: 'Only you see them.', ask: ask('Look at how many from the top?', 'Only you see them. They stay in order.') }, { id: 'lookbottom', label: 'Bottom card', tip: 'Only you see it.' }, { id: 'lookbottom', label: 'Bottom X cards...', tip: 'Only you see them.', ask: ask('Look at how many from the bottom?', 'Only you see them. They stay in order.') }] });
     if (count > 1) items.push({ id: 'shuffle', label: 'Shuffle' });
     if (count > 0) {
       if (scry) {
         items.push({ id: 'scry', label: 'Scry', number: { key: 'scry', max: count } });
         items.push({ id: 'surveil', label: 'Surveil', number: { key: 'surveil', max: count } });
       }
-      items.push({ id: 'movetop', label: 'Move top X cards', items: [{ id: 'movetop:graveyard', label: 'Graveyard...', ask }, { id: 'movetop:exile', label: 'Exile...', ask }, ...(downExile ? [{ id: 'movetop:exiledown', label: 'Exile face down...', ask }] : [])] });
-      if (reveal) items.push({ id: 'reveal', label: 'Reveal top X...', ask });
+      items.push({ id: 'movetop', label: 'Move top X cards', items: [{ id: 'movetop:graveyard', label: 'Graveyard...', tip: 'Mill: the top cards go to your graveyard.', ask: ask('Mill how many cards?', 'The top cards go to your graveyard.') }, { id: 'movetop:exile', label: 'Exile...', tip: 'The top cards go to exile, face up.', ask: ask('Exile how many from the top?', 'They go to exile, face up.') }, ...(downExile ? [{ id: 'movetop:exiledown', label: 'Exile face down...', tip: 'The top cards go to exile, face down.', ask: ask('Exile how many face down?', 'They go to exile face down. Only you can look at them.') }] : [])] });
+      if (reveal) items.push({ id: 'reveal', label: 'Reveal top X...', tip: 'Show the top cards. They stay where they are.', ask: ask('Reveal how many from the top?', 'They are shown, then stay on top in the same order.') });
     }
     if (reveal) items.push({ id: 'toprevealed', label: topRevealed ? 'Stop playing with top revealed' : 'Play with top revealed' });
     return items;

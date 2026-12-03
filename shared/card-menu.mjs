@@ -1,13 +1,13 @@
 // What the right-click menu of a card offers and what each choice does. Plain data in, plain data out, no browser code, so Node
 // tests can load it (scripts/test-card-menu.mjs). The menu itself is drawn by frontend/src/card-menu.js; the pages run the
 // action with their own apply() so a refused move leaves the game as it was.
-import { removeEmblem, isEmblem, emblemCount, moveCard, setTapped, setFaceDown, changeCounter, turnOver, rotateCard, copyAsToken, exactCopy, deleteCard, faceName, setNoUntap, setSick, markSickByFace, heldTapped, setNote } from './zones.mjs';
+import { removeEmblem, isEmblem, emblemCount, moveCard, setTapped, setFaceDown, changeCounter, turnOver, rotateCard, copyAsToken, exactCopy, deleteCard, faceName, setNoUntap, setSick, markSickByFace, heldTapped, setNote, NUMBER_LIMIT } from './zones.mjs';
 import { canPing } from './ping.mjs';
 import { counterMenuItems, counterLabel, COUNTER_GROUPS } from './counter-catalog.mjs';
 
 export const ZONE_NAMES = { library: 'your library', hand: 'your hand', battlefield: 'the battlefield', graveyard: 'your graveyard', exile: 'exile', command: 'the command zone', sideboard: 'your sideboard' };
 export const MOVE_TARGETS = [['hand', 'Hand'], ['battlefield', 'Battlefield'], ['graveyard', 'Graveyard'], ['exile', 'Exile'], ['command', 'Command zone'], ['sideboard', 'Sideboard']];
-export const COUNTER_ASK = { max: 99, unit: 'counters' }; // "+1/+1 counters X..." asks for a number up to this (Kevin, 2026-11-15: no more quick buttons 2, 3 and 5)
+export const COUNTER_ASK = { max: NUMBER_LIMIT, unit: 'counters', title: 'Add how many +1/+1 counters?', hint: 'They go on this card.' }; // "+1/+1 counters X..." (Kevin, 2026-11-15: no quick buttons; 2026-12-02: no limit but the game's own)
 
 // The words for turning a two-sided card over, and the sentence for a screen reader or the message line after it (the pages use
 // both, so the menu and the selected-card button say the same).

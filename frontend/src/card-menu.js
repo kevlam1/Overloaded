@@ -89,11 +89,11 @@ export function openCardMenu({ title, items, x, y, onPick, returnFocus = null, o
   };
   // What a click on a plain line does: a line that asks for a number closes the menu and opens the number box where the line was; any other line is done at once.
   const bindChoice = (button, item) => {
+    if (item.tip) button.title = item.tip; // (a line that says what it does when the pointer rests on it: Kevin, 2026-12-02)
     if (!item.ask) { button.addEventListener('click', () => pick(item.id, 1)); return; }
     button.addEventListener('click', () => {
-      const at = button.getBoundingClientRect();
       close({ restore: false });
-      askNumber({ title: item.ask.title ?? item.label.replace(/\.\.\.$/, ''), x: at.left, y: at.top, min: item.ask.min ?? 1, max: item.ask.max ?? 999, unit: item.ask.unit ?? '', returnFocus }).then((number) => { if (number !== null) onPick(item.id, number); });
+      askNumber({ title: item.ask.title ?? item.label.replace(/\.\.\.$/, ''), hint: item.ask.hint ?? item.tip ?? '', min: item.ask.min ?? 1, max: item.ask.max, unit: item.ask.unit ?? '', fields: item.ask.fields ?? null, start: item.ask.start, returnFocus }).then((number) => { if (number !== null) onPick(item.id, number); });
     });
   };
   const flyouts = []; // the boxes beside the headings: { head, sub }

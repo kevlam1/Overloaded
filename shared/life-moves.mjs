@@ -3,7 +3,7 @@
 import { MAX_LIFE } from './zones.mjs';
 
 export const NOTATION_FROM = 1e15; // a life total this large or larger is shown in notation ("1.5e15"); the exact number shows when it is held to be set
-export const MAX_X = 1_000_000; // the largest X the menu asks for
+export const MAX_X = MAX_LIFE; // no limit of its own on X (Kevin, 2026-12-02): the totals are kept within MAX_LIFE
 
 const clamp = (value) => Math.max(-MAX_LIFE, Math.min(MAX_LIFE, value));
 
@@ -22,9 +22,29 @@ export function lifeMenuItems({ live = false, players = [] } = {}) {
   items.push({ id: 'life:half', label: 'Half my life', items: [{ id: 'life:half-up', label: 'Rounded up' }, { id: 'life:half-down', label: 'Rounded down' }] });
   if (live && players.length) items.push({ id: 'life:exchange', label: 'Exchange life with', items: players.map((p) => ({ id: `life:exchange:${p.uid}`, label: p.name })) });
   if (live) items.push({ id: 'life:drain', label: 'Drain X...' }, { id: 'life:exsanguinate', label: 'Exsanguinate X...' });
-  for (const item of items) if (needsX(item.id)) item.ask = { title: item.label.replace(/\.\.\.$/, ''), max: MAX_X }; // (the menu asks for X itself: src/card-menu.js)
+  for (const item of items) {
+    const words = LIFE_WORDS[item.id];
+    if (words) item.tip = words.tip;
+    if (needsX(item.id)) item.ask = { title: words.ask, hint: words.tip, max: MAX_X }; // (the menu asks for X itself: src/card-menu.js)
+    for (const sub of item.items ?? []) if (LIFE_WORDS[sub.id]) sub.tip = LIFE_WORDS[sub.id].tip;
+  }
+  const exchange = items.find((item) => item.id === 'life:exchange');
+  if (exchange) for (const sub of exchange.items) sub.tip = `Swap life totals with ${sub.label}.`;
   return [{ id: 'life', label: 'Life', items }];
 }
+
+// What each line does, for its tooltip and the number box (Kevin, 2026-12-02: "Everyone lose X" was unclear): ask is the question the box asks.
+const LIFE_WORDS = {
+  'life:everyone': { ask: 'Everyone loses how much life?', tip: 'Every player, you included, loses this much life.' },
+  'life:opponents': { ask: 'Each opponent loses how much life?', tip: 'Every other player loses this much life. Yours stays.' },
+  'life:gain': { ask: 'Gain how much life?', tip: 'You gain this much life.' },
+  'life:lose': { ask: 'Lose how much life?', tip: 'You lose this much life.' },
+  'life:double': { tip: 'Your life total becomes twice what it is.' },
+  'life:half-up': { tip: 'Your life becomes half, rounded up (15 becomes 8).' },
+  'life:half-down': { tip: 'Your life becomes half, rounded down (15 becomes 7).' },
+  'life:drain': { ask: 'Drain how much?', tip: 'Each opponent loses this much, and you gain this much once.' },
+  'life:exsanguinate': { ask: 'Exsanguinate for how much?', tip: 'Each opponent loses this much, and you gain all the life they lost.' },
+};
 
 // Does this line ask for X first?
 export const needsX = (id) => ['life:everyone', 'life:opponents', 'life:gain', 'life:lose', 'life:drain', 'life:exsanguinate'].includes(id);

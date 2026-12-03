@@ -14,7 +14,7 @@ for (const text of ['3.5', '-2', '+3', '1e3', 'abc', '3x', '0x10', '1,000', '٣'
 same('zero is below the smallest of 1', parseCount('0'), { ok: false, message: 'The smallest number is 1.' });
 same('under a larger minimum it says the minimum', parseCount('2', { min: 5 }), { ok: false, message: 'The smallest number is 5.' });
 same('over the maximum says the most', parseCount('41', { max: 40 }), { ok: false, message: 'The most is 40.' });
-same('over the default limit says the limit', parseCount('1000'), { ok: false, message: 'The most is 999.' });
+same('no real limit: a thousand is fine, and a line can still set its own most', [parseCount('1000').ok, parseCount('10', { max: 9 })], [true, { ok: false, message: 'The most is 9.' }]);
 same('a very long number is refused, not turned into a huge one', parseCount('9'.repeat(30)).ok, false);
 same('a maximum below the minimum is treated as the minimum', [parseCount('1', { min: 1, max: 0 }).ok, parseCount('2', { min: 1, max: 0 }).message], [true, 'The most is 1.']);
 same('bad limits fall back to 1 and the default', parseCount('3', { min: 'x', max: 'y' }), { ok: true, value: 3 });
