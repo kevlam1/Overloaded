@@ -46,6 +46,7 @@
 /* ---- the card details: the picture on the left; on the right the name, the rules, the facts, legality and rulings, with the same labels as the rail ---- */
 .details-window { padding: 22px; gap: 24px; }
 .details-close { top: 14px; right: 14px; padding: 5px 14px; border-radius: 999px; }
+.details-close:focus-visible { outline: none; box-shadow: none; background: var(--surface-3); color: var(--text); } /* (no ring: it was cut off at the top of the window, Kevin 2026-12-03; keyboard focus shows as the hover color) */
 .details-title { font-size: 1.4rem; font-weight: 700; letter-spacing: -0.01em; }
 .details-row { grid-template-columns: 8rem minmax(0, 1fr); padding: 5px 0; border-bottom: 1px solid color-mix(in srgb, var(--line) 70%, transparent); }
 .details-legalgrid li { padding: 5px 10px; border-radius: 999px; background: var(--surface-2); }

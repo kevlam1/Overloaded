@@ -55,9 +55,11 @@ export function openCardDetails({ card, info = null, loader, rulingsLoader = nul
   // Depth (2026-12-02): the card leans toward the pointer; held still under reduced motion.
   if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
     picture.addEventListener('pointermove', (event) => {
-      const box = picture.getBoundingClientRect();
+      const card = picture.querySelector('.details-card, .foil-frame') ?? picture; // (the lean follows the card itself, and ends as the pointer leaves it: Kevin, 2026-12-03)
+      const box = card.getBoundingClientRect();
       const x = (event.clientX - box.left) / box.width - 0.5;
       const y = (event.clientY - box.top) / box.height - 0.5;
+      if (Math.abs(x) > 0.5 || Math.abs(y) > 0.5) { picture.classList.remove('leaning'); picture.style.setProperty('--tilt-x', '0deg'); picture.style.setProperty('--tilt-y', '0deg'); return; }
       picture.style.setProperty('--tilt-x', (-y * 14).toFixed(2) + 'deg');
       picture.style.setProperty('--tilt-y', (x * 18).toFixed(2) + 'deg');
       picture.classList.add('leaning');

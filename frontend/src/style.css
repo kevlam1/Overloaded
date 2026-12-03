@@ -2208,7 +2208,7 @@ body.playing.seats .opp-hand-pill { right: auto; left: calc(var(--bl) + var(--hw
 
 /* The card in the details window has depth (2026-12-02): it pops in, sits on a deep shadow, leans toward the pointer. */
 .details-picture { perspective: 900px; }
-.details-picture > .details-card, .details-picture > .foil-frame { position: relative; transform: rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg)); transition: transform 0.45s cubic-bezier(.2, .8, .2, 1); box-shadow: 0 1.6rem 2.6rem -0.6rem rgba(0, 0, 0, 0.75), 0 0.4rem 0.8rem rgba(0, 0, 0, 0.45); border-radius: 4.8% / 3.4%; animation: details-pop 0.42s cubic-bezier(.34, 1.4, .5, 1) both; }
+.details-picture > .details-card, .details-picture > .foil-frame { position: relative; transform: rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg)); transition: transform 0.45s cubic-bezier(.2, .8, .2, 1); box-shadow: 0 1.6rem 2.6rem -0.6rem rgba(0, 0, 0, 0.75), 0 0.4rem 0.8rem rgba(0, 0, 0, 0.45); border-radius: 4.8% / 3.4%; animation: details-pop 0.42s cubic-bezier(.34, 1.4, .5, 1) backwards; } /* (backwards, not both: a filled animation keeps the transform and the lean snapped instead of easing back, 2026-12-03) */
 .details-picture.leaning > .details-card, .details-picture.leaning > .foil-frame { transition-duration: 0.08s; }
 @keyframes details-pop { from { opacity: 0; transform: translateY(1.2rem) scale(0.86) rotateX(14deg); } }
 @media (prefers-reduced-motion: reduce) { .details-picture > .details-card, .details-picture > .foil-frame { animation: none; transition: none; } }
