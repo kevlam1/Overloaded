@@ -160,7 +160,7 @@ body[data-screen="room"] .room-side { position: static; }
 body[data-screen="room"] .room-bar { position: static; }
 body[data-screen="room"] .room-title { margin: 0 0 0.6rem; }
 body[data-screen="room"] #players.seats { gap: 0.7rem; margin: 0 0 1rem; }
-body[data-screen="room"] .seat-sit { margin-top: 0.7rem; } /* (Swap on an empty seat sits a little lower, Kevin 2026-11-27) */
+body[data-screen="room"] .empty-seat .seat-here { margin-top: 0.7rem; } /* (Here on an empty seat sits a little lower, as Swap did, Kevin 2026-11-27) */
 @media (min-width: 60rem) and (min-height: 36rem) {
   html:has(body[data-screen="room"]), body[data-screen="room"] { height: 100%; overflow: hidden; }
   body[data-screen="room"] { display: flex; flex-direction: column; min-height: 0; }

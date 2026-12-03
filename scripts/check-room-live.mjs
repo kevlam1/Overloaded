@@ -144,8 +144,8 @@ try {
   record('a click outside the window closes it the same way', !(await shown(bob, 'import-overlay')) && (await shown(bob, 'precon-tiles')) && !(await bob.eval(`document.body.textContent.includes('Paste a decklist first')`)));
   // ...and an enlarged list stays enlarged, scrolled where it was
   await setValue(bob, 'deck-search', ''); await bob.eval(`document.getElementById('deck-search').dispatchEvent(new Event('input'))`); await sleep(1500);
-  await bob.eval(`document.getElementById('deck-expand').click()`); await sleep(500);
-  await bob.eval(`document.getElementById('precon-tiles').scrollTop = 400`); await sleep(200);
+  await bob.eval(`document.querySelector('.room-deck.expanded') || document.getElementById('deck-expand').click()`); await waitFor(async () => (await bob.eval(`Boolean(document.querySelector('.room-deck.expanded'))`)) || null, 5000, 100).catch(() => null); await sleep(500); // (only if it is not enlarged already: a second press makes it small)
+  await waitFor(async () => { await bob.eval(`document.getElementById('precon-tiles').scrollTop = 400`); await sleep(300); return (await bob.eval(`document.getElementById('precon-tiles').scrollTop`)) > 0 || null; }, 8000, 100).catch(() => null); // (the list can be drawn again just after the search is cleared, which puts it back at the top)
   const scrolledTo = await bob.eval(`document.getElementById('precon-tiles').scrollTop`);
   await bob.eval(`(() => { const list = document.getElementById('precon-tiles').getBoundingClientRect(); [...document.querySelectorAll('#precon-tiles .deck-choice')].find((t) => { const r = t.getBoundingClientRect(); return r.top >= list.top && r.bottom <= list.bottom; }).closest('.precon-wrap').querySelector('.deck-tool-view').click(); })()`);
   await waitFor(async () => ((await shown(bob, 'import-add')) && (await bob.eval(`document.getElementById('deck-app').dataset.screen`)) === 'deck' ? true : null), 20000, 250).catch(() => false);
@@ -186,15 +186,19 @@ try {
 
   // Seats, Ready? and removing a player (2026-11-26 feedback, rules batch 2)
   const seatIn = async (uid) => (await members(code, cleanup.alice.token))[uid]?.seat ?? null;
-  await carol.eval(`document.querySelector('#players .empty-seat[data-seat="4"] [data-seat-action="sit"]')?.click()`);
-  record('Carol presses Sit here on the empty seat 4 and moves there', Boolean(await waitFor(async () => ((await seatIn(cleanup.carol.uid)) === '4' ? true : null), 20000, 250)));
+  await carol.eval(`document.querySelector('#players .seat.mine [data-seat-action="pick"]')?.click()`);
+  await waitFor(async () => ((await carol.eval(`Boolean(document.querySelector('#players .empty-seat[data-seat="4"] [data-seat-action="here"]'))`)) ? true : null), 5000, 100).catch(() => null);
+  await carol.eval(`document.querySelector('#players .empty-seat[data-seat="4"] [data-seat-action="here"]')?.click()`);
+  record('Carol presses Move on her seat, then Here on the empty seat 4, and moves there', Boolean(await waitFor(async () => ((await seatIn(cleanup.carol.uid)) === '4' ? true : null), 20000, 250)));
   if (process.argv.includes('--screenshot')) { await sleep(800); await alice.screenshot('scratch-lobby-seat-tools.png'); }
-  await waitFor(async () => ((await alice.eval(`Boolean(document.querySelector('#players select.seat-move[data-uid="${cleanup.bob.uid}"] option[value="4"]'))`)) ? true : null), 15000, 200).catch(() => null);
-  await alice.eval(`(() => { const s = document.querySelector('#players select.seat-move[data-uid="${cleanup.bob.uid}"]'); s.value = '4'; s.dispatchEvent(new Event('change', { bubbles: true })); })()`);
-  record('the host swaps Bob (seat 2) with Carol (seat 4) from his seat menu', Boolean(await waitFor(async () => ((await seatIn(cleanup.bob.uid)) === '4' && (await seatIn(cleanup.carol.uid)) === '2' ? true : null), 20000, 250)));
-  await waitFor(async () => ((await alice.eval(`Boolean(document.querySelector('#players select.seat-move[data-uid="${cleanup.bob.uid}"] option[value="2"]'))`)) ? true : null), 15000, 200).catch(() => null);
-  await alice.eval(`(() => { const s = document.querySelector('#players select.seat-move[data-uid="${cleanup.bob.uid}"]'); s.value = '2'; s.dispatchEvent(new Event('change', { bubbles: true })); })()`);
-  await waitFor(async () => ((await seatIn(cleanup.bob.uid)) === '2' ? true : null), 20000, 250);
+  await waitFor(async () => ((await alice.eval(`document.querySelector('#players .seat[data-seat="4"]')?.dataset.uid ?? null`)) === cleanup.carol.uid ? true : null), 15000, 200).catch(() => null);
+  await alice.eval(`document.querySelector('#players [data-seat-action="pick"][data-target="${cleanup.bob.uid}"]')?.click()`);
+  if (process.argv.includes('--screenshot')) { await sleep(300); await alice.screenshot('scratch-lobby-seat-pick.png'); }
+  await alice.eval(`document.querySelector('#players .seat[data-seat="4"] [data-seat-action="here"]')?.click()`);
+  record('the host presses Move on Bob (seat 2), then Swap here on Carol (seat 4): they swap', Boolean(await waitFor(async () => ((await seatIn(cleanup.bob.uid)) === '4' && (await seatIn(cleanup.carol.uid)) === '2' ? true : null), 20000, 250)));
+  await waitFor(async () => ((await alice.eval(`document.querySelector('#players .seat[data-seat="4"]')?.dataset.uid ?? null`)) === cleanup.bob.uid ? true : null), 15000, 200).catch(() => null);
+  await alice.eval(`(() => { const from = document.querySelector('#players .seat[data-seat="4"]'); const to = document.querySelector('#players .seat[data-seat="2"]'); const data = new DataTransfer(); for (const [el, type] of [[from, 'dragstart'], [to, 'dragover'], [to, 'drop'], [from, 'dragend']]) el.dispatchEvent(new DragEvent(type, { bubbles: true, cancelable: true, dataTransfer: data })); })()`);
+  record('the host drags the seat card of Bob onto seat 2: they swap back', Boolean(await waitFor(async () => ((await seatIn(cleanup.bob.uid)) === '2' && (await seatIn(cleanup.carol.uid)) === '4' ? true : null), 20000, 250)));
   await waitFor(async () => ((await alice.eval(`Boolean(document.querySelector('#players [data-seat-action="ask"][data-target="${cleanup.carol.uid}"]'))`)) ? true : null), 15000, 200).catch(() => null);
   await alice.eval(`document.querySelector('#players [data-seat-action="ask"][data-target="${cleanup.carol.uid}"]')?.click()`);
   // (the test browser answers every confirm box Yes and keeps its words in dialogs: Yes presses her Ready button, which opens her deck window, as she has no deck)

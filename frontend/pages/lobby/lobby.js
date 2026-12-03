@@ -207,26 +207,69 @@ async function removeBot(seat) {
   }
 }
 
-// The seat buttons (2026-11-26 feedback): Sit here on an empty seat, and the host's Ready? and Remove on another player's seat; the host's seat menu moves or swaps.
+// The seat buttons (2026-11-26 feedback): the host's Ready? and Remove on another player's seat.
+// Moving seats (reworked 2026-12-03, Kevin: "rework seat swapping ui in lobby"; it was a "Seat..." menu on the host's view of each seat and a Swap button on every empty seat):
+// Move on a seat you may move (your own; the host: anyone's), then Here on the seat it should go to, or drag the seat card onto another seat. Anyone may take an empty seat;
+// only the host may swap two players (the rules say so). Escape or Cancel stops.
+let seatPick = null; // the uid whose seat is being moved, or null
 const seatAction = (action, target, label, title) => { const button = piece('button', `secondary seat-action seat-${action}`, label); button.type = 'button'; button.dataset.seatAction = action; button.dataset.target = target; button.title = title; return button; };
+const amHostInLobby = () => Boolean(myUid) && currentHost === myUid && currentMeta?.status === 'lobby';
+const canMoveSeatOf = (uid) => currentMeta?.status === 'lobby' && myUid in currentMembers && uid in currentMembers && (uid === myUid || amHostInLobby());
+const seatHolder = (seat) => Object.entries(currentMembers).find(([, member]) => String(member.seat) === String(seat))?.[0] ?? null;
+const canMoveTo = (uid, seat) => canMoveSeatOf(uid) && String(currentMembers[uid].seat) !== String(seat) && (!seatHolder(seat) || amHostInLobby());
+function moveSeatOf(uid, seat) {
+  seatPick = null;
+  if (!canMoveTo(uid, seat)) { renderPlayers(); return; }
+  const other = seatHolder(seat);
+  const name = currentMembers[uid]?.name ?? 'Player';
+  renderPlayers();
+  run(async () => {
+    const result = uid === myUid && !amHostInLobby() ? await moveSeat(currentCode, seat) : await placePlayer(currentCode, uid, seat);
+    say(result.swapped ? `Swapped ${name} and ${currentMembers[other]?.name ?? 'the other player'}.` : '');
+  });
+}
+document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && seatPick) { seatPick = null; say(''); renderPlayers(); } });
 $('players').addEventListener('click', (event) => {
   const button = event.target instanceof Element ? event.target.closest('button[data-seat-action]') : null;
   if (!button || button.disabled || !currentCode) return;
   const { seatAction: action, target } = button.dataset;
   const name = currentMembers[target]?.name ?? 'this player';
-  if (action === 'sit') run(async () => { await moveSeat(currentCode, target); say(''); });
+  if (action === 'pick') { seatPick = seatPick === target ? null : target; say(seatPick ? `Pick a seat for ${name}.` : ''); renderPlayers(); }
+  else if (action === 'here' && seatPick) moveSeatOf(seatPick, target);
   else if (action === 'ask') run(async () => { await askReady(currentCode, target); say(`Asked ${name}.`); });
   else if (action === 'remove') run(async () => {
     if (!(await askConfirm({ title: `Remove ${name}?`, message: 'They cannot join this table again.', confirmLabel: 'Remove', returnFocus: button }))) return;
     await removePlayer(currentCode, target); say(`Removed ${name}.`);
   });
 });
-$('players').addEventListener('change', (event) => {
-  const select = event.target instanceof Element ? event.target.closest('select.seat-move') : null;
-  if (!select || !select.value || !currentCode) return;
-  const to = select.value; select.value = '';
-  run(async () => { const result = await placePlayer(currentCode, select.dataset.uid, to); say(result.swapped ? 'Swapped seats.' : ''); });
+// Dragging a seat card onto another seat does the same as Move then Here (mouse; Move is the keyboard and touch way).
+let seatDrag = null;
+let seatPressOn = null; // (a drag that starts in the name box selects text instead)
+$('players').addEventListener('pointerdown', (event) => { seatPressOn = event.target; }, true);
+const seatUnder = (event) => (event.target instanceof Element ? event.target.closest('#players > li.seat') : null);
+$('players').addEventListener('dragstart', (event) => {
+  const item = seatUnder(event);
+  if (!item?.dataset.uid || !canMoveSeatOf(item.dataset.uid) || (seatPressOn instanceof Element && seatPressOn.closest('input, textarea, button'))) { event.preventDefault(); return; }
+  seatDrag = item.dataset.uid;
+  event.dataTransfer.effectAllowed = 'move';
+  event.dataTransfer.setData('text/plain', item.dataset.seat);
+  item.classList.add('dragging');
 });
+$('players').addEventListener('dragover', (event) => {
+  const item = seatUnder(event);
+  const ok = Boolean(seatDrag && item && canMoveTo(seatDrag, item.dataset.seat));
+  for (const li of $('players').children) li.classList.toggle('drop-here', ok && li === item);
+  if (ok) { event.preventDefault(); event.dataTransfer.dropEffect = 'move'; }
+});
+$('players').addEventListener('drop', (event) => {
+  const item = seatUnder(event);
+  if (!seatDrag || !item) return;
+  event.preventDefault();
+  const who = seatDrag; seatDrag = null;
+  moveSeatOf(who, item.dataset.seat);
+});
+$('players').addEventListener('dragend', () => { seatDrag = null; for (const li of $('players').children) li.classList.remove('drop-here', 'dragging'); });
+$('players').addEventListener('dragleave', (event) => { if (!(event.relatedTarget instanceof Node) || !$('players').contains(event.relatedTarget)) for (const li of $('players').children) li.classList.remove('drop-here'); });
 $('players').addEventListener('click', (event) => {
   const button = event.target instanceof Element ? event.target.closest('button[data-bot]') : null;
   if (!button || button.disabled || !currentCode) return;
@@ -368,6 +411,10 @@ function renderPlayers() {
   // Names come from other people, so they are put in as text, never as markup. A seat is a card of a fixed size: the commander's art behind it, the player's name and what they bring on two lines that never grow
   // (a long one is cut short with "..."), and the bracket, Ready and connection as pills along the bottom. The number of the seat is drawn by the style sheet.
   const canManageSeats = Boolean(myUid) && currentHost === myUid && currentMeta?.status === 'lobby'; // (the host's seat tools, 2026-11-26 feedback)
+  if (seatPick && !canMoveSeatOf(seatPick)) seatPick = null; // (the player left, the match started, or the host changed)
+  list.classList.toggle('picking', Boolean(seatPick));
+  const pickName = seatPick ? currentMembers[seatPick]?.name ?? 'Player' : '';
+  const hereButton = (seat) => seatAction('here', seat, seatHolder(seat) ? 'Swap here' : 'Here', seatHolder(seat) ? `Swap ${pickName} with ${currentMembers[seatHolder(seat)]?.name ?? 'this player'}` : `Move ${pickName} to seat ${seat}`);
   for (const [uid, member] of Object.entries(currentMembers).sort((a, b) => Number(a[1].seat) - Number(b[1].seat))) {
     const mine = uid === myUid;
     const item = document.createElement('li');
@@ -411,20 +458,20 @@ function renderPlayers() {
       pills.append(note);
     }
     item.append(pills);
-    // the host's tools (2026-11-26 feedback, lobby only): put this player in another seat (a swap when it is taken), ask them "Ready?", or remove them
-    if (canManageSeats && !mine) {
-      const tools = piece('span', 'seat-tools', '');
-      const move = document.createElement('select');
-      move.className = 'seat-move';
-      move.dataset.uid = uid;
-      move.setAttribute('aria-label', `Move ${member.name} to another seat`);
-      move.append(new Option('Seat...', ''));
-      for (let n = 1; n <= (Number(currentMeta?.seats) || 4); n++) if (String(n) !== String(member.seat)) move.append(new Option(Object.values(currentMembers).some((m) => String(m.seat) === String(n)) ? `Swap with seat ${n}` : `Move to seat ${n}`, String(n)));
+    // the seat tools (lobby only): Move (your own seat; the host: anyone's), and the host's Ready? and Remove on another player's seat; while a seat is being moved, Here on each seat it may go to
+    const tools = piece('span', 'seat-tools', '');
+    if (canMoveSeatOf(uid)) {
+      item.draggable = true;
+      const move = seatAction('pick', uid, seatPick === uid ? 'Cancel' : 'Move', seatPick === uid ? 'Stop moving' : (mine ? 'Move to another seat' : `Move ${member.name} to another seat`));
       tools.append(move);
+    }
+    if (seatPick === uid) item.classList.add('moving');
+    if (seatPick && canMoveTo(seatPick, member.seat)) { item.classList.add('pick-target'); tools.append(hereButton(String(member.seat))); }
+    if (canManageSeats && !mine) {
       if (!isReady(member, currentMeta) && !botSeats.has(String(member.seat))) tools.append(seatAction('ask', uid, 'Ready?', `Ask ${member.name} if they are ready`));
       tools.append(seatAction('remove', uid, 'Remove', `Remove ${member.name} from the table`));
-      item.append(tools);
     }
+    if (tools.childElementCount) item.append(tools);
     list.append(item);
   }
   // Empty seats and the bots: the host (in the lobby) can add a bot to an empty seat and take a bot away again.
@@ -443,7 +490,7 @@ function renderPlayers() {
       item.dataset.seat = seat;
       item.append(piece('span', 'seat-label', `Seat ${seat}: `), piece('span', 'seat-empty', 'Empty seat'));
       if (canManageBots) item.append(botButton('add', seat, 'Add bot'));
-      if (myUid in currentMembers && currentMeta?.status === 'lobby') item.append(seatAction('sit', seat, 'Swap', `Move to seat ${seat}`)); // (2026-11-26 feedback: pick your own seat; called Swap, Kevin 2026-11-27)
+      if (seatPick && canMoveTo(seatPick, seat)) { item.classList.add('pick-target'); item.append(hereButton(seat)); } // (an empty seat shows nothing to press until a seat is being moved, 2026-12-03)
       list.append(item);
     }
   }

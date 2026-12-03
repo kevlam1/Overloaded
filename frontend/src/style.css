@@ -2177,8 +2177,16 @@ body.plane-on #battlefield[data-facing="2"] > .card, .plane-layer[data-facing="2
 .spotlight .spot-actions + .spot-close { margin-top: 0.4rem; }
 .spotlight .spot-note { margin: 0.35rem 0 0; color: var(--gold); font-size: 0.85rem; font-weight: 600; }
 /* the lobby's seat tools (2026-11-26 feedback): the host's seat menu, Ready? and Remove on another player's seat, and Sit here on an empty seat */
-.seat-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem; margin-top: 0.4rem; position: relative; z-index: 1; }
-.seat-tools .seat-move { min-height: 0; height: 1.8rem; padding: 0 0.4rem; font-size: 0.78rem; }
+.seat-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem; margin-top: 0.4rem; position: relative; z-index: 2; } /* (2: above the art shade of .seat.has-art::after, which hid the buttons on a seat with art) */
+/* Moving seats (2026-12-03): Move, then Here on a seat it may go to, or a drag of the seat card */
+#players > li.seat[draggable="true"] { cursor: grab; }
+#players > li.seat.dragging { opacity: 0.5; }
+#players.picking > li.seat:not(.moving):not(.pick-target) { opacity: 0.45; }
+#players > li.seat.moving { outline: 2px solid var(--player-color, var(--gold)); outline-offset: -2px; }
+#players > li.seat.pick-target { outline: 2px dashed var(--gold); outline-offset: -2px; }
+#players > li.seat.drop-here { outline: 2px solid var(--gold); outline-offset: -2px; background-color: color-mix(in srgb, var(--gold) 12%, transparent); }
+#players.picking .seat-tools > :not(.seat-pick):not(.seat-here) { display: none; }
+.seat-action.seat-here { border-color: var(--gold); color: var(--gold); }
 .seat-action { min-height: 0; height: 1.8rem; padding: 0 0.6rem; font-size: 0.78rem; position: relative; z-index: 1; }
 .seat-action.seat-remove { color: var(--danger); }
 /* a slider's value beside it (the Volume slider shows its percentage) */
