@@ -495,3 +495,12 @@ body.playing:is(.solo, .seats) .tool-dock[data-dock="rail"] > .history-panel.too
 body.playing:is(.solo, .seats) .tool-dock[data-dock="rail"] > .history-panel.tool-docked .history-head { flex: none; }
 body.playing:is(.solo, .seats) .tool-dock[data-dock="rail"] > .history-panel.tool-docked .history-body:not([hidden]) { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
 body.playing:is(.solo, .seats) .tool-dock[data-dock="rail"] > .history-panel.tool-docked .history-list { min-height: 2rem; }
+
+/* ---- the Shared view's pile column, 2026-12-02 (Kevin): the column is a box of 16 by 50 cells over the table, so it let a card dropped beside the piles never be picked
+   up again; now only the piles and command slots take the pointer. The piles are a little larger, a pile is exactly as wide as its card (so its count sits in the middle),
+   and the two command slots are one cell further apart, so exile, library and graveyard sit centered between them. ---- */
+body.playing.seats .plane-piles { pointer-events: none; --sw: 116px; --zones-sw: 116px; } /* (as wide as a command slot) */
+body.playing.seats .plane-piles :is(.piles-section, .opp-zones, .command-zone, .opp-command-zone, .command-slots) { pointer-events: none; }
+body.playing.seats .plane-piles :is(.pile-stack, .cmd-slot, .opp-pile, .opp-command, .card, button) { pointer-events: auto; }
+body.playing.seats .plane-piles .pile-stack.pile-stack { width: var(--sw); padding-left: 0; padding-right: 0; } /* (every game button gets side padding, which pushed the picture right of its count) */
+body.playing.seats .plane-piles .command-slots { gap: calc(28px + var(--cell, 16px)); justify-content: center; width: max-content; }
