@@ -157,7 +157,10 @@ function build() {
   addTile.id = 'add-deck-tile';
   addTile.append(make('span', 'saved-add-plus', '+'), make('span', 'saved-add-text', 'Add a deck'));
   savedGrid.append(savedList, addTile);
-  saved.append(savedHead, ...(solo ? [savedTabs, preconSearch] : []), savedSummary, savedGrid, savedEmpty, ...(solo ? [preconTiles, preconNote] : []));
+  // on the deck page the tabs, the precon search and New deck are one row (Kevin, 2026-12-03: "space and organize these buttons more")
+  const savedBar = make('div', 'saved-bar');
+  if (solo) savedBar.append(savedTabs, preconSearch, savedHead.querySelector('#new-deck'));
+  saved.append(savedHead, ...(solo ? [savedBar] : []), savedSummary, savedGrid, savedEmpty, ...(solo ? [preconTiles, preconNote] : []));
 
   // screen 2: pasting a list
   const paste = make('section');

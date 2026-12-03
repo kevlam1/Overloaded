@@ -8022,6 +8022,28 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - The window is a centered popup over the table, not a bigger menu, so all 219 counters fit in a grid.
 - Claude's mistakes: the More... window's search did not get the focus at first. The menu closing gave it back to the card. The check caught it, and the search now takes the focus a frame later. Claude also first put the new browser check where it would have changed the expected chip list of a later check, and moved it before running.
 
+## 359. The deck page's buttons in one row, decks in 4 columns, and the lobby's seats level with the settings (2026-12-03)
+
+**What I asked for**
+- Space out and organize the buttons at the top of the deck page (My decks, Preconstructed, the search, New deck).
+- Move the lobby's player seats up so their top is level with the right column.
+- Move the Your deck section up too, so its bottom is level with the bottom of the right column.
+- Show decks and precons in 4 columns.
+
+**What changed**
+- **The deck page** (`frontend/src/deck-importer.js`, `.saved-bar` in `frontend/src/styles/pages.css`): the tabs, the precon search and New deck are one row, with room under it before the decks. The chosen tab is highlighted; before, neither tab looked chosen. The list is wider (76rem), so 4 columns fit.
+- **4 columns** for my decks and the precons on the deck page, and for the decks in the lobby. A narrow window gets 3, then 2.
+- **The lobby:** "At the table" is hidden (screen readers still read it), so the seats start level with the right column. Your deck reaches the bottom of it. The Import a deck tile puts its icon above the words, because it is narrower now.
+
+**What I checked**
+- Screenshots of the deck page (both tabs) and a real lobby table at 1400 by 900: the seats and the settings column start at the same height, and Your deck and the column end at the same height.
+- `npm run test:quick` 107 suites, `check-deck-ui` 292, `check-lobby-ui` 66, `check-room-live` 57 of 57.
+- **Not checked:** other window sizes by eye.
+
+**Decisions**
+- I read "flush with the right section" as the top of the seats level with the top of the settings column, and the bottom of Your deck level with its bottom.
+- In the lobby, 4 columns make the deck tiles narrow, so a long deck name wraps onto two lines.
+
 ## Where AI misread me, or I had to correct course
 - (2026-11-24, entry 277) Claude told me the tool docks remembered their layout (entries 273 and 276) when the code stored "[object Object]"; the audit for the spec found it.
 - (2026-11-23, entry 273) I said "commit and push after every big change" and meant every big prompt; Claude pushed after each of three changes.

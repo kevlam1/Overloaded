@@ -269,3 +269,20 @@ body[data-screen="room"] .room-deck.expanded { position: fixed; inset: 3vh max(2
 body[data-screen="room"] .room-deck.expanded > .deck-choices { flex: 1 1 auto; max-height: none; }
 @keyframes deck-grow { from { opacity: 0; scale: 0.97; } to { opacity: 1; scale: 1; } }
 @media (prefers-reduced-motion: reduce) { body[data-screen="room"] .room-deck.expanded { animation: none; } }
+
+/* ---- Kevin, 2026-12-03: the deck page's tabs, precon search and New deck as one spaced row; decks and precons in 4 columns (here and in the lobby);
+   the lobby's seats start level with the settings column ("At the table" stays for screen readers) ---- */
+main.wide:has(.deck-app[data-screen="list"]) { max-width: 76rem; }
+main.wide:has(.deck-app[data-screen="list"]) #saved > .screen-head { margin: 0; }
+.deck-app .saved-bar { display: flex; align-items: center; gap: 0.75rem; margin: 0.4rem 0 1.4rem; }
+.deck-app .saved-bar .deck-tabs { flex: none; margin: 0; }
+.deck-app .saved-bar .deck-search { flex: 1 1 auto; min-width: 0; max-width: 28rem; margin: 0; }
+.deck-app .saved-bar #new-deck { flex: none; margin-left: auto; }
+.deck-app #saved-tabs button[aria-selected="true"] { background: var(--accent); color: var(--accent-text); }
+#deck-app .saved-grid, #deck-app .saved-precons, body[data-screen="room"] .room-deck > .deck-choices { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (max-width: 64rem) { #deck-app .saved-grid, #deck-app .saved-precons, body[data-screen="room"] .room-deck > .deck-choices { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 44rem) { #deck-app .saved-grid, #deck-app .saved-precons, body[data-screen="room"] .room-deck > .deck-choices { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+body[data-screen="room"] .room-main > .room-title { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+/* (4 columns make the lobby's import tile narrow: its icon goes above the words, centred) */
+body[data-screen="room"] .room-deck .deck-import-tile { flex-direction: column; gap: 0.5rem; text-align: center; }
+body[data-screen="room"] .room-deck .deck-import-tile > span { align-items: center; text-align: center; }

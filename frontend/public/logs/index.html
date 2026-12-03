@@ -13,8 +13,8 @@
 <header class="top">
   <div class="wrap">
     <p class="crumb"><a href="/">Overloaded</a> / build log</p>
-    <h1>Build log <span class="version">Version 0.358</span></h1>
-    <p class="lede">358 entries, Oct 25 to Dec 3, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
+    <h1>Build log <span class="version">Version 0.359</span></h1>
+    <p class="lede">359 entries, Oct 25 to Dec 3, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
   </div>
 </header>
 
@@ -26,9 +26,9 @@
 <a class="week-link" href="#week-1" data-target="week-1"><span class="wl-name">Week 1</span><span class="wl-range">Nov 9 to Nov 15</span><span class="wl-count">103</span></a>
 <a class="week-link" href="#week-2" data-target="week-2"><span class="wl-name">Week 2</span><span class="wl-range">Nov 16 to Nov 22</span><span class="wl-count">56</span></a>
 <a class="week-link" href="#week-3" data-target="week-3"><span class="wl-name">Week 3</span><span class="wl-range">Nov 23 to Nov 29</span><span class="wl-count">60</span></a>
-<a class="week-link" href="#week-4" data-target="week-4"><span class="wl-name">Week 4</span><span class="wl-range">Nov 30 to Dec 6</span><span class="wl-count">29</span></a>
+<a class="week-link" href="#week-4" data-target="week-4"><span class="wl-name">Week 4</span><span class="wl-range">Nov 30 to Dec 6</span><span class="wl-count">30</span></a>
 <a class="week-link" href="#reflection" data-target="reflection"><span class="wl-name">Reflection</span><span class="wl-range">misreads and decisions</span></a>
-<a class="week-link" href="#feedback" data-target="feedback"><span class="wl-name">Feedback</span><span class="wl-range">179 things friends asked for</span></a>
+<a class="week-link" href="#feedback" data-target="feedback"><span class="wl-name">Feedback</span><span class="wl-range">182 things friends asked for</span></a>
 <a class="week-link" href="#todo" data-target="todo"><span class="wl-name">To-do list</span><span class="wl-range">39 open, 78 done</span></a>
     </div>
     <div class="tools">
@@ -5592,7 +5592,7 @@
 </div>
 </section>
 <section class="week collapsed" id="week-4" aria-labelledby="week-4-title">
-<h2 class="week-head" id="week-4-title"><button type="button" aria-expanded="false" aria-controls="week-4-days"><span class="wname">Week 4</span><span class="range">Nov 30 to Dec 6</span><span class="week-count">29 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
+<h2 class="week-head" id="week-4-title"><button type="button" aria-expanded="false" aria-controls="week-4-days"><span class="wname">Week 4</span><span class="range">Nov 30 to Dec 6</span><span class="week-count">30 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
 <div class="days" id="week-4-days">
 <div class="day">
 <h3 class="day-title">Tuesday 1 December <span class="day-count">10</span></h3>
@@ -6095,7 +6095,7 @@
 </div>
 </div>
 <div class="day">
-<h3 class="day-title">Thursday 3 December <span class="day-count">1</span></h3>
+<h3 class="day-title">Thursday 3 December <span class="day-count">2</span></h3>
 <div class="entries">
 <article class="entry" id="entry-358" data-n="358">
   <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-358-body">
@@ -6112,6 +6112,23 @@
 <ul><li>Screenshots of the pile row and the More... window at desktop width: the names and counts are centered, and the window shows 4 columns with even gaps.</li><li><code>scripts/test-counter-catalog.mjs</code> 36 (the short menu, the four new most used kinds), <code>npm run test:quick</code> 107 suites.</li><li><code>check-solo-ui</code> 472 (the short menu, and a new check: More... opens the window and Wish from it adds a Wish chip). <code>check-history-and-select-ui</code> 48, <code>check-settings-ui</code> 23, <code>check-deck-ui</code> 292.</li><li>Two hand-menu checks in <code>check-solo-ui</code> failed once and passed on the next run, with nothing changed between.</li><li><strong>Not checked:</strong> the fade by eye with motion on, and the live table's More... in a browser (it is the same code as the solo page).</li></ul>
 <p class="sub"><strong>Decisions</strong></p>
 <ul><li>The window is a centered popup over the table, not a bigger menu, so all 219 counters fit in a grid.</li><li>Claude's mistakes: the More... window's search did not get the focus at first. The menu closing gave it back to the card. The check caught it, and the search now takes the focus a frame later. Claude also first put the new browser check where it would have changed the expected chip list of a later check, and moved it before running.</li></ul>
+  </div></div></div>
+</article>
+<article class="entry" id="entry-359" data-n="359">
+  <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-359-body">
+    <span class="num">359</span>
+    <span class="head-text"><span class="title">The deck page's buttons in one row, decks in 4 columns, and the lobby's seats level with the settings</span><span class="sum">Space out and organize the buttons at the top of the deck page (My decks, Preconstructed, the search, New deck).</span></span>
+    <span class="caret" aria-hidden="true"></span>
+  </button></h4>
+  <div class="body" id="entry-359-body"><div class="body-in"><div class="body-pad">
+<p class="sub"><strong>What I asked for</strong></p>
+<ul><li>Space out and organize the buttons at the top of the deck page (My decks, Preconstructed, the search, New deck).</li><li>Move the lobby's player seats up so their top is level with the right column.</li><li>Move the Your deck section up too, so its bottom is level with the bottom of the right column.</li><li>Show decks and precons in 4 columns.</li></ul>
+<p class="sub"><strong>What changed</strong></p>
+<ul><li><strong>The deck page</strong> (<code>frontend/src/deck-importer.js</code>, <code>.saved-bar</code> in <code>frontend/src/styles/pages.css</code>): the tabs, the precon search and New deck are one row, with room under it before the decks. The chosen tab is highlighted; before, neither tab looked chosen. The list is wider (76rem), so 4 columns fit.</li><li><strong>4 columns</strong> for my decks and the precons on the deck page, and for the decks in the lobby. A narrow window gets 3, then 2.</li><li><strong>The lobby:</strong> &quot;At the table&quot; is hidden (screen readers still read it), so the seats start level with the right column. Your deck reaches the bottom of it. The Import a deck tile puts its icon above the words, because it is narrower now.</li></ul>
+<p class="sub"><strong>What I checked</strong></p>
+<ul><li>Screenshots of the deck page (both tabs) and a real lobby table at 1400 by 900: the seats and the settings column start at the same height, and Your deck and the column end at the same height.</li><li><code>npm run test:quick</code> 107 suites, <code>check-deck-ui</code> 292, <code>check-lobby-ui</code> 66, <code>check-room-live</code> 57 of 57.</li><li><strong>Not checked:</strong> other window sizes by eye.</li></ul>
+<p class="sub"><strong>Decisions</strong></p>
+<ul><li>I read &quot;flush with the right section&quot; as the top of the seats level with the top of the settings column, and the bottom of Your deck level with its bottom.</li><li>In the lobby, 4 columns make the deck tiles narrow, so a long deck name wraps onto two lines.</li></ul>
   </div></div></div>
 </article>
 </div>
@@ -6144,7 +6161,7 @@
 </div></div></div>
 </section>
 <section class="week collapsed" id="feedback" aria-labelledby="feedback-title">
-<h2 class="week-head" id="feedback-title"><button type="button" aria-expanded="false" aria-controls="feedback-days"><span class="wname">Feedback</span><span class="range">179 things my friends asked for, and what changed</span><span class="caret" aria-hidden="true"></span></button></h2>
+<h2 class="week-head" id="feedback-title"><button type="button" aria-expanded="false" aria-controls="feedback-days"><span class="wname">Feedback</span><span class="range">182 things my friends asked for, and what changed</span><span class="caret" aria-hidden="true"></span></button></h2>
 <div class="days" id="feedback-days"><div class="day">
 <div class="todo-intro"><p>My friends played the game and gave me feedback, and I passed their lists to the AI as they were written. This page keeps each thing they asked for, what I changed because of it, and the log entry where the change is written up. It answers two comments from my professor: &quot;For Artifact 5, record in the log when someone outside the team plays the game and what they said&quot;, and &quot;When you do the UI overhaul, note in the log which friend feedback led to each change.&quot;</p></div>
 <div class="entries">
@@ -6376,6 +6393,17 @@
   <div class="body" id="feedback-20-body"><div class="body-in"><div class="body-pad">
 <p>My own notes:</p>
 <ul><li><strong>Center the pile counts and name buttons.</strong> Done (entry 358).</li><li><strong>Haste, Menace, Hexproof and Reach in the most used counters.</strong> Done (entry 358).</li><li><strong>Add counter shows the most used, Custom... and More..., a window with every counter in a grid.</strong> Done (entry 358).</li><li><strong>Menus fade in and out.</strong> Done (entry 358).</li></ul>
+  </div></div></div>
+</article>
+<article class="entry" id="feedback-21" data-n="•">
+  <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="feedback-21-body">
+    <span class="num">•</span>
+    <span class="head-text"><span class="title">List 20, 3 December (log entry 359)</span><span class="sum">3 items</span></span>
+    <span class="caret" aria-hidden="true"></span>
+  </button></h4>
+  <div class="body" id="feedback-21-body"><div class="body-in"><div class="body-pad">
+<p>My own notes:</p>
+<ul><li><strong>Space and organize the deck page buttons.</strong> Done (entry 359): one row.</li><li><strong>The lobby seats level with the right column, Your deck level with its bottom.</strong> Done (entry 359).</li><li><strong>Decks and precons in 4 columns.</strong> Done (entry 359).</li></ul>
   </div></div></div>
 </article>
 </div></div></div>

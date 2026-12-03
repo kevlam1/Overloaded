@@ -253,3 +253,9 @@ My own notes:
 - **Haste, Menace, Hexproof and Reach in the most used counters.** Done (entry 358).
 - **Add counter shows the most used, Custom... and More..., a window with every counter in a grid.** Done (entry 358).
 - **Menus fade in and out.** Done (entry 358).
+
+## List 20, 3 December (log entry 359)
+My own notes:
+- **Space and organize the deck page buttons.** Done (entry 359): one row.
+- **The lobby seats level with the right column, Your deck level with its bottom.** Done (entry 359).
+- **Decks and precons in 4 columns.** Done (entry 359).
