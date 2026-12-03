@@ -8229,7 +8229,20 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - My local list rebuilt in format 16: `/data/commanders.json` still has 1,000 commanders, Syr Konrad is gone, and 62 are two-sided now.
 - `test-top-commanders` 13 (1 new), `test-card-list-build` 191 (its format check moved to 16 after it failed on 15), `test-card-list` 246, `check-deploy-config` 72, `check-lobby-ui` 66.
 
+## 371. My own notes taken off the feedback page (2026-12-03)
+
+**What I asked for**
+- Lists 6 to 20 on the feedback page are not feedback, and I never said they were.
+
+**What changed** (`docs/feedback.md`, the Feedback section of `/logs/`)
+- Lists 6 to 20 are gone. They were my own notes from log entries 339 to 370, which Claude had added to the feedback page as "My own notes", so the page made my requests look like playtest feedback. Every one of them is still in its log entry. Lists 1 to 5, what my friends said, are unchanged.
+- From now on the feedback page only gets what someone outside the project said after playing.
+
+**What I checked**
+- The page has Lists 1 to 5 and nothing after List 5's last item. `check-logs-page` 36.
+
 ## Where AI misread me, or I had to correct course
+- (2026-12-03, entry 371) From entry 339 on, Claude added my own notes to the feedback page as Lists 6 to 20, as if they were feedback from playtesters. I never said they were.
 - (2026-11-24, entry 277) Claude told me the tool docks remembered their layout (entries 273 and 276) when the code stored "[object Object]"; the audit for the spec found it.
 - (2026-11-23, entry 273) I said "commit and push after every big change" and meant every big prompt; Claude pushed after each of three changes.
 - (2026-11-23, entry 270) Claude reported the multiplayer table as passing its checks without saying how cramped the seats looked; I had to ask whether it really thought the 2, 3 and 4 seat tables looked good.
