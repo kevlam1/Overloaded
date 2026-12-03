@@ -545,3 +545,11 @@ body.playing:is(.solo, .seats) .pile-slot .pile-stack { padding-left: 0; padding
 /* (Kevin, 2026-12-03: in the Sidebar view with four players and an open history, the docked stack was squeezed down to its buttons) the stack keeps room for its buttons
    and about one card; when the rail is short, the open history gives way and its list scrolls (the Players section never does, Kevin 2026-11-28). A folded stack is only its title. */
 body.playing:is(.solo, .seats) .tool-dock[data-dock="rail"] > .stack-window.tool-docked:not([data-folded="true"]) { min-height: min(13rem, 34vh); }
+/* (Kevin, 2026-12-03) a player's counters (poison, energy, commander damage...) sit at the bottom right of their box, beside the commander and hand lines, instead of on a line of
+   their own that made the box taller. The box is a grid: the name line across, then the lines on the left and the chips on the right, then the board summary across. */
+.pp-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px; align-items: end; }
+.pp-row > .pp-top, .pp-row > .pp-summary { grid-column: 1 / -1; }
+.pp-row > .pp-sub { grid-column: 1; align-self: start; }
+.pp-row > .pp-chips { grid-column: 2; grid-row: 2; margin: 0; max-width: 11rem; justify-content: flex-end; align-self: end; }
+.pp-row > .pp-chips .counter-chip { height: 18px; min-height: 0; padding: 0 5px; font-size: 0.68rem; line-height: 1; }
+.pp-row:has(> .pp-chips:not([hidden]):not(:empty)) > .pp-sub > span { white-space: normal; overflow-wrap: anywhere; } /* (beside the chips, a long commander name wraps instead of being cut) */
