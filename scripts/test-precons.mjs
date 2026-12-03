@@ -1,5 +1,5 @@
 // Tests for shared/precons.mjs: the reader of /precons/commander.json, the search, and a precon as a deck card. No browser, no network.
-import { readPrecons, searchPrecons, preconEntry, pairCollectors } from '../shared/precons.mjs';
+import { readPrecons, searchPrecons, preconEntry, pairCollectors, filterPreconColors, togglePreconColor } from '../shared/precons.mjs';
 import { mainDeckCount } from '../shared/deck-preview.mjs';
 
 let checks = 0;
@@ -24,4 +24,19 @@ console.log(`All ${checks} precon checks passed.`);
   const list = pairCollectors(readPrecons({ decks: [base, ce, lone, other] }));
   same("a Collector's Edition is carried by its normal deck (same set and commander), not listed alone; one with no normal deck stays", list.map((d) => [d.id, d.collector?.id ?? null]), [['Limit_FIC', 'LimitCE_FIC'], ['Lone_FIC', null], ['OtherSet', null]]);
   console.log("All Collector's Edition checks passed.");
+}
+
+// The color filter (2026-12-03 feedback)
+{
+  const decks = [{ id: 'w' }, { id: 'wu' }, { id: 'wub' }, { id: 'none' }, { id: 'g' }];
+  const colorsOf = (deck) => ({ w: 'W', wu: 'WU', wub: 'WUB', none: '', g: 'G' })[deck.id];
+  const ids = (picked) => filterPreconColors(decks, new Set(picked), colorsOf).map((d) => d.id);
+  same('nothing picked shows every precon', ids([]), ['w', 'wu', 'wub', 'none', 'g']);
+  same('W shows every deck with white in it', ids(['W']), ['w', 'wu', 'wub']);
+  same('W and U show the decks with both', ids(['W', 'U']), ['wu', 'wub']);
+  same('C shows the colorless decks', ids(['C']), ['none']);
+  same('picking C clears the colors', [...togglePreconColor(new Set(['W', 'U']), 'C')], ['C']);
+  same('picking a color clears C', [...togglePreconColor(new Set(['C']), 'R')], ['R']);
+  same('picking a picked color unpicks it', [...togglePreconColor(new Set(['W', 'U']), 'W')], ['U']);
+  console.log('All precon color filter checks passed.');
 }

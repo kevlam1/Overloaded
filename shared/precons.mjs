@@ -58,3 +58,21 @@ export function searchPrecons(decks, query) {
     return words.every((word) => hay.includes(word));
   });
 }
+
+// The color filter of the Preconstructed tab (2026-12-03 feedback): picked is a set of 'W', 'U', 'B', 'R', 'G' and 'C'. A deck shows when its colors (colorsOf(deck), a string such as 'WU')
+// include every picked color; 'C' alone shows the colorless decks. Nothing picked shows every deck. togglePreconColor keeps 'C' and the colors apart: picking one clears the other.
+export const PRECON_COLORS = ['W', 'U', 'B', 'R', 'G', 'C'];
+export function filterPreconColors(decks, picked, colorsOf) {
+  const wanted = [...picked].filter((color) => PRECON_COLORS.includes(color));
+  if (!wanted.length) return decks;
+  if (wanted.includes('C')) return decks.filter((deck) => colorsOf(deck) === '');
+  return decks.filter((deck) => { const colors = colorsOf(deck); return wanted.every((color) => colors.includes(color)); });
+}
+export function togglePreconColor(picked, color) {
+  const next = new Set(picked);
+  if (next.has(color)) { next.delete(color); return next; }
+  if (color === 'C') return new Set(['C']);
+  next.delete('C');
+  next.add(color);
+  return next;
+}

@@ -1,10 +1,13 @@
 // The preconstructed Commander decks as deck cards (shared/precons.mjs, /precons/commander.json from MTGJSON, about 170 KB compressed), for the lobby's
 // Preconstructed tab and the deck page's (Kevin, 2026-12-02: precons on the solo table too). Fetched once, the first time either asks.
 import { makeDeckFace } from './deck-face.js';
-import { PRECONS_URL, readPrecons, pairCollectors, searchPrecons, preconEntry } from '../../shared/precons.mjs';
+import { PRECONS_URL, readPrecons, pairCollectors, searchPrecons, preconEntry, PRECON_COLORS, filterPreconColors, togglePreconColor } from '../../shared/precons.mjs';
+import { deckFace, COLOR_NAMES } from '../../shared/deck-colors.mjs';
+import { manaNode } from './mana-pips.js';
 
 let precons = null; // null until loaded, [] when they could not be loaded
 let loading = null;
+let picked = new Set(); // the colors picked in the color bar (kept while the page is open)
 
 // The precons, or null while they load (`then` runs once they are in or have failed). [] when they failed; retry: true tries again (a click on the tab).
 export function preconsNow(then, { retry = false } = {}) {
@@ -24,8 +27,10 @@ export function drawPrecons(host, note, { query = '', byName = new Map(), chosen
   const all = preconsNow(redraw, { retry });
   if (all === null) { host.replaceChildren(); note.textContent = 'Loading precons...'; return; }
   if (!all.length) { host.replaceChildren(); note.textContent = 'The precons could not be loaded. Try the tab again.'; return; }
-  const shown = searchPrecons(all, query);
-  host.replaceChildren(...shown.map((deck) => {
+  const colorsOf = (deck) => deckFace(preconEntry(deck), byName).colors ?? '';
+  const shown = filterPreconColors(searchPrecons(all, query), picked, colorsOf);
+  const bar = colorBar(redraw);
+  host.replaceChildren(bar, ...shown.map((deck) => {
     const face = makeDeckFace(preconEntry(deck), byName, { action: 'precon', label: `${deck.name} (${deck.set} ${deck.date.slice(0, 4)}). ${onOpen ? 'Use it.' : 'Open it.'}` });
     face.classList.add('deck-choice', 'precon-choice');
     face.dataset.id = deck.id;
@@ -67,6 +72,28 @@ export function drawPrecons(host, note, { query = '', byName = new Map(), chosen
     return wrap;
   }));
   note.textContent = shown.length ? `${shown.length} of ${all.length} Commander precons. Lists from MTGJSON.` : 'No precon matches.';
+}
+
+// The color bar at the top of the tab (2026-12-03 feedback): one mana symbol per color and one for colorless, each a toggle. A deck shows when it has every color picked; C shows the colorless ones.
+function colorBar(redraw) {
+  const bar = document.createElement('div');
+  bar.className = 'precon-colors';
+  bar.setAttribute('role', 'group');
+  bar.setAttribute('aria-label', 'Filter by color');
+  for (const color of PRECON_COLORS) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'precon-color';
+    button.dataset.color = color;
+    const name = color === 'C' ? 'colorless' : COLOR_NAMES[color];
+    button.title = color === 'C' ? 'Colorless' : name[0].toUpperCase() + name.slice(1);
+    button.setAttribute('aria-label', `Only ${name} decks`);
+    button.setAttribute('aria-pressed', String(picked.has(color)));
+    button.append(manaNode(`{${color}}`));
+    button.addEventListener('click', () => { picked = togglePreconColor(picked, color); redraw?.(); });
+    bar.append(button);
+  }
+  return bar;
 }
 
 // A four-pointed star (inline SVG with its size and fill set directly)

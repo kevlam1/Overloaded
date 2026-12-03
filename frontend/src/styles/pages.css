@@ -337,3 +337,11 @@ body[data-screen] main #room-wait[hidden] { display: none; }
 @keyframes room-wait-in { to { opacity: 1; } }
 @keyframes room-wait-spin { to { rotate: 360deg; } }
 @media (prefers-reduced-motion: reduce) { .room-wait { animation: none; opacity: 1; } .room-wait-ring { animation: none; } }
+
+/* The precons' color filter (2026-12-03 feedback): a row of mana symbols across the top of the tiles; a picked one is ringed in the accent and the others dim */
+.precon-colors { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; }
+.precon-color { display: inline-grid; place-items: center; width: 2.2rem; height: 2.2rem; min-height: 0; padding: 0; border: 1px solid var(--line-strong); border-radius: 50%; background: var(--surface-2); }
+.precon-color .pip-img, .precon-color .pip { width: 1.4rem; height: 1.4rem; }
+.precon-colors:has([aria-pressed="true"]) .precon-color[aria-pressed="false"] { opacity: 0.45; }
+.precon-color[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+.precon-color:hover, .precon-color:focus-visible { opacity: 1; }
