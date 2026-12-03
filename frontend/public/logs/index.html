@@ -13,8 +13,8 @@
 <header class="top">
   <div class="wrap">
     <p class="crumb"><a href="/">Overloaded</a> / build log</p>
-    <h1>Build log <span class="version">Version 0.363</span></h1>
-    <p class="lede">363 entries, Oct 25 to Dec 3, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
+    <h1>Build log <span class="version">Version 0.364</span></h1>
+    <p class="lede">364 entries, Oct 25 to Dec 3, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
   </div>
 </header>
 
@@ -26,9 +26,9 @@
 <a class="week-link" href="#week-1" data-target="week-1"><span class="wl-name">Week 1</span><span class="wl-range">Nov 9 to Nov 15</span><span class="wl-count">103</span></a>
 <a class="week-link" href="#week-2" data-target="week-2"><span class="wl-name">Week 2</span><span class="wl-range">Nov 16 to Nov 22</span><span class="wl-count">56</span></a>
 <a class="week-link" href="#week-3" data-target="week-3"><span class="wl-name">Week 3</span><span class="wl-range">Nov 23 to Nov 29</span><span class="wl-count">60</span></a>
-<a class="week-link" href="#week-4" data-target="week-4"><span class="wl-name">Week 4</span><span class="wl-range">Nov 30 to Dec 6</span><span class="wl-count">34</span></a>
+<a class="week-link" href="#week-4" data-target="week-4"><span class="wl-name">Week 4</span><span class="wl-range">Nov 30 to Dec 6</span><span class="wl-count">35</span></a>
 <a class="week-link" href="#reflection" data-target="reflection"><span class="wl-name">Reflection</span><span class="wl-range">misreads and decisions</span></a>
-<a class="week-link" href="#feedback" data-target="feedback"><span class="wl-name">Feedback</span><span class="wl-range">186 things friends asked for</span></a>
+<a class="week-link" href="#feedback" data-target="feedback"><span class="wl-name">Feedback</span><span class="wl-range">187 things friends asked for</span></a>
 <a class="week-link" href="#todo" data-target="todo"><span class="wl-name">To-do list</span><span class="wl-range">39 open, 78 done</span></a>
     </div>
     <div class="tools">
@@ -5592,7 +5592,7 @@
 </div>
 </section>
 <section class="week collapsed" id="week-4" aria-labelledby="week-4-title">
-<h2 class="week-head" id="week-4-title"><button type="button" aria-expanded="false" aria-controls="week-4-days"><span class="wname">Week 4</span><span class="range">Nov 30 to Dec 6</span><span class="week-count">34 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
+<h2 class="week-head" id="week-4-title"><button type="button" aria-expanded="false" aria-controls="week-4-days"><span class="wname">Week 4</span><span class="range">Nov 30 to Dec 6</span><span class="week-count">35 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
 <div class="days" id="week-4-days">
 <div class="day">
 <h3 class="day-title">Tuesday 1 December <span class="day-count">10</span></h3>
@@ -6095,7 +6095,7 @@
 </div>
 </div>
 <div class="day">
-<h3 class="day-title">Thursday 3 December <span class="day-count">6</span></h3>
+<h3 class="day-title">Thursday 3 December <span class="day-count">7</span></h3>
 <div class="entries">
 <article class="entry" id="entry-358" data-n="358">
   <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-358-body">
@@ -6199,6 +6199,23 @@
 <ul><li>Claude's mistake in entry 362: its checks clicked the buttons by script, which works even on a button that is covered or unclickable. So the checks passed while the page was frozen for a real mouse. The new check tests what is actually on top.</li></ul>
   </div></div></div>
 </article>
+<article class="entry" id="entry-364" data-n="364">
+  <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-364-body">
+    <span class="num">364</span>
+    <span class="head-text"><span class="title">Colorless hybrid mana symbols</span><span class="sum">Hybrid mana symbols: Ulalek, Fused Atrocity showed its cost as text pills (&quot;C/W&quot;, &quot;C/U&quot; ...), which squeezed its name onto five lines.</span></span>
+    <span class="caret" aria-hidden="true"></span>
+  </button></h4>
+  <div class="body" id="entry-364-body"><div class="body-in"><div class="body-pad">
+<p class="sub"><strong>What I asked for</strong></p>
+<ul><li>Hybrid mana symbols: Ulalek, Fused Atrocity showed its cost as text pills (&quot;C/W&quot;, &quot;C/U&quot; ...), which squeezed its name onto five lines. Maybe the Mana project has better quality symbols.</li></ul>
+<p class="sub"><strong>What changed</strong></p>
+<ul><li>The costs were already drawn with Scryfall's own symbol pictures, and ordinary hybrids such as {G/W} already had theirs. Ulalek's symbols are colorless hybrids, {C/W} to {C/G}, a kind the cost reader did not know, so it fell back to text. It now reads them, and colorless Phyrexian {C/P}, and draws Scryfall's pictures for them (<code>shared/mana-cost.mjs</code>; the text fallback, if a picture does not load, shows a C: <code>frontend/src/mana-pips.js</code>).</li><li>Checked against Scryfall's list of symbols (<code>/symbology</code>, one request): it has CW, CU, CB, CR, CG and CP pictures.</li><li>I kept Scryfall's pictures rather than the Mana project's. Scryfall's are full colour; the Mana files are one-colour shapes that would need their circles drawn by us, and its README says the symbol images are Wizards of the Coast's either way.</li></ul>
+<p class="sub"><strong>What I checked</strong></p>
+<ul><li><code>scripts/test-mana-cost.mjs</code> 17 (a new check: {C/W}, {C/G} and {C/P} are symbols with pictures).</li><li>A screenshot of the deck page with Ulalek, Kitchen Finks and Tezzeret: the hybrids are pictures, and Ulalek's name is on one line.</li><li><code>npm run test:quick</code> 107 suites, <code>check-deck-ui</code> 292.</li></ul>
+<p class="sub"><strong>Decisions</strong></p>
+<ul><li>Scryfall's pictures stay, not the Mana project's (above).</li></ul>
+  </div></div></div>
+</article>
 </div>
 </div>
 </div>
@@ -6229,7 +6246,7 @@
 </div></div></div>
 </section>
 <section class="week collapsed" id="feedback" aria-labelledby="feedback-title">
-<h2 class="week-head" id="feedback-title"><button type="button" aria-expanded="false" aria-controls="feedback-days"><span class="wname">Feedback</span><span class="range">186 things my friends asked for, and what changed</span><span class="caret" aria-hidden="true"></span></button></h2>
+<h2 class="week-head" id="feedback-title"><button type="button" aria-expanded="false" aria-controls="feedback-days"><span class="wname">Feedback</span><span class="range">187 things my friends asked for, and what changed</span><span class="caret" aria-hidden="true"></span></button></h2>
 <div class="days" id="feedback-days"><div class="day">
 <div class="todo-intro"><p>My friends played the game and gave me feedback, and I passed their lists to the AI as they were written. This page keeps each thing they asked for, what I changed because of it, and the log entry where the change is written up. It answers two comments from my professor: &quot;For Artifact 5, record in the log when someone outside the team plays the game and what they said&quot;, and &quot;When you do the UI overhaul, note in the log which friend feedback led to each change.&quot;</p></div>
 <div class="entries">
@@ -6466,12 +6483,12 @@
 <article class="entry" id="feedback-21" data-n="•">
   <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="feedback-21-body">
     <span class="num">•</span>
-    <span class="head-text"><span class="title">List 20, 3 December (log entry 359)</span><span class="sum">7 items</span></span>
+    <span class="head-text"><span class="title">List 20, 3 December (log entry 359)</span><span class="sum">8 items</span></span>
     <span class="caret" aria-hidden="true"></span>
   </button></h4>
   <div class="body" id="feedback-21-body"><div class="body-in"><div class="body-pad">
 <p>My own notes:</p>
-<ul><li><strong>Space and organize the deck page buttons.</strong> Done (entry 359): one row.</li><li><strong>The lobby seats level with the right column, Your deck level with its bottom.</strong> Done (entry 359).</li><li><strong>Decks and precons in 4 columns.</strong> Done (entry 359).</li><li><strong>The deck tiles are too tall.</strong> Done (entry 360): at most 4 a row, never narrower than 15rem.</li><li><strong>All decks in the lobby's import window got stuck on an empty paste box.</strong> Fixed (entry 361): it goes back to the decks, and a click outside closes the window too.</li><li><strong>With the deck list enlarged, All decks should come back to it, where I was.</strong> Done (entry 362).</li><li><strong>Clicking a precon in the enlarged list froze the site.</strong> Fixed (entry 363): the import window opened behind the list.</li></ul>
+<ul><li><strong>Space and organize the deck page buttons.</strong> Done (entry 359): one row.</li><li><strong>The lobby seats level with the right column, Your deck level with its bottom.</strong> Done (entry 359).</li><li><strong>Decks and precons in 4 columns.</strong> Done (entry 359).</li><li><strong>The deck tiles are too tall.</strong> Done (entry 360): at most 4 a row, never narrower than 15rem.</li><li><strong>All decks in the lobby's import window got stuck on an empty paste box.</strong> Fixed (entry 361): it goes back to the decks, and a click outside closes the window too.</li><li><strong>With the deck list enlarged, All decks should come back to it, where I was.</strong> Done (entry 362).</li><li><strong>Clicking a precon in the enlarged list froze the site.</strong> Fixed (entry 363): the import window opened behind the list.</li><li><strong>Hybrid mana symbols (Ulalek showed text pills).</strong> Done (entry 364): colorless hybrids and colorless Phyrexian are drawn as symbols.</li></ul>
   </div></div></div>
 </article>
 </div></div></div>

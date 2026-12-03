@@ -8114,6 +8114,24 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 **Decisions**
 - Claude's mistake in entry 362: its checks clicked the buttons by script, which works even on a button that is covered or unclickable. So the checks passed while the page was frozen for a real mouse. The new check tests what is actually on top.
 
+## 364. Colorless hybrid mana symbols (2026-12-03)
+
+**What I asked for**
+- Hybrid mana symbols: Ulalek, Fused Atrocity showed its cost as text pills ("C/W", "C/U" ...), which squeezed its name onto five lines. Maybe the Mana project has better quality symbols.
+
+**What changed**
+- The costs were already drawn with Scryfall's own symbol pictures, and ordinary hybrids such as {G/W} already had theirs. Ulalek's symbols are colorless hybrids, {C/W} to {C/G}, a kind the cost reader did not know, so it fell back to text. It now reads them, and colorless Phyrexian {C/P}, and draws Scryfall's pictures for them (`shared/mana-cost.mjs`; the text fallback, if a picture does not load, shows a C: `frontend/src/mana-pips.js`).
+- Checked against Scryfall's list of symbols (`/symbology`, one request): it has CW, CU, CB, CR, CG and CP pictures.
+- I kept Scryfall's pictures rather than the Mana project's. Scryfall's are full colour; the Mana files are one-colour shapes that would need their circles drawn by us, and its README says the symbol images are Wizards of the Coast's either way.
+
+**What I checked**
+- `scripts/test-mana-cost.mjs` 17 (a new check: {C/W}, {C/G} and {C/P} are symbols with pictures).
+- A screenshot of the deck page with Ulalek, Kitchen Finks and Tezzeret: the hybrids are pictures, and Ulalek's name is on one line.
+- `npm run test:quick` 107 suites, `check-deck-ui` 292.
+
+**Decisions**
+- Scryfall's pictures stay, not the Mana project's (above).
+
 ## Where AI misread me, or I had to correct course
 - (2026-11-24, entry 277) Claude told me the tool docks remembered their layout (entries 273 and 276) when the code stored "[object Object]"; the audit for the spec found it.
 - (2026-11-23, entry 273) I said "commit and push after every big change" and meant every big prompt; Claude pushed after each of three changes.

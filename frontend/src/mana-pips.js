@@ -22,6 +22,7 @@ function fillPip(element, symbol) {
   if (symbol.kind === 'color' || symbol.kind === 'colorless' || symbol.kind === 'generic' || symbol.kind === 'x' || symbol.kind === 'snow' || symbol.kind === 'other') element.textContent = symbol.text;
   else if (symbol.kind === 'phyrexian') element.textContent = 'Φ'; // a phi, for "or 2 life"
   else if (symbol.kind === 'hybrid' && symbol.text.startsWith('2/')) element.textContent = '2';
+  else if (symbol.kind === 'hybrid' && symbol.text.startsWith('C/')) element.textContent = 'C'; // (colorless hybrid, when its picture does not load)
   return element;
 }
 

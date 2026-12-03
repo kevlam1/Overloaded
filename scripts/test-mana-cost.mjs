@@ -22,6 +22,7 @@ same('text around symbols is dropped, never turned into markup', parseSymbols('<
 
 same('where each symbol picture is: its text without the slashes', parseSymbols('{W}{C}{S}{X}{7}{20}{W/U}{2/W}{G/P}{G/W/P}').map((s) => s.url.slice(SYMBOL_HOST.length + 1)), ['W.svg', 'C.svg', 'S.svg', 'X.svg', '7.svg', '20.svg', 'WU.svg', '2W.svg', 'GP.svg', 'GWP.svg']);
 same('a symbol Scryfall has no picture for has no address', [parseSymbols('{HW}')[0].url, parseSymbols('{21}')[0].url, parseSymbols('{999}')[0].url], [null, null, null]);
+same('the colorless hybrids and colorless Phyrexian are symbols with pictures, not text', parseSymbols('{C/W}{C/G}{C/P}').map((s) => [s.kind, s.label, s.url.slice(SYMBOL_HOST.length + 1)]), [['hybrid', 'colorless or white mana', 'CW.svg'], ['hybrid', 'colorless or green mana', 'CG.svg'], ['phyrexian', 'colorless mana or 2 life', 'CP.svg']]);
 same('the host is the Scryfall symbol server, over https', SYMBOL_HOST, 'https://svgs.scryfall.io/card-symbols');
 
 console.log(`All ${checks} mana cost checks passed.`);

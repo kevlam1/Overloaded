@@ -263,3 +263,4 @@ My own notes:
 - **All decks in the lobby's import window got stuck on an empty paste box.** Fixed (entry 361): it goes back to the decks, and a click outside closes the window too.
 - **With the deck list enlarged, All decks should come back to it, where I was.** Done (entry 362).
 - **Clicking a precon in the enlarged list froze the site.** Fixed (entry 363): the import window opened behind the list.
+- **Hybrid mana symbols (Ulalek showed text pills).** Done (entry 364): colorless hybrids and colorless Phyrexian are drawn as symbols.

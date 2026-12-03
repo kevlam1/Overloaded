@@ -37,6 +37,10 @@ function describeKind(text) {
     if (!phyrexian && parts.length === 2 && parts.every((part) => /^[WUBRG]$/.test(part))) {
       return { text: upper, kind: 'hybrid', colors: parts, label: `${COLOR_WORDS[parts[0]]} or ${COLOR_WORDS[parts[1]]} mana` };
     }
+    if (!phyrexian && parts.length === 2 && parts[0] === 'C' && /^[WUBRG]$/.test(parts[1])) {
+      return { text: upper, kind: 'hybrid', colors: [parts[1]], label: `colorless or ${COLOR_WORDS[parts[1]]} mana` }; // {C/W} (Ulalek, Fused Atrocity; 2026-12-03)
+    }
+    if (phyrexian && rest.length === 1 && rest[0] === 'C') return { text: upper, kind: 'phyrexian', colors: [], label: 'colorless mana or 2 life' }; // {C/P}
     if (!phyrexian && parts.length === 2 && /^2$/.test(parts[0]) && /^[WUBRG]$/.test(parts[1])) {
       return { text: upper, kind: 'hybrid', colors: [parts[1]], label: `2 generic or ${COLOR_WORDS[parts[1]]} mana` }; // {2/W}
     }
