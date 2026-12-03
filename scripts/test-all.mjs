@@ -148,6 +148,7 @@ if (live) {
   suites.push({ name: 'LIVE: the host adds and removes test bots (one browser)', cmd: node, args: ['--env-file=.env', 'scripts/check-bots-live.mjs'] });
   suites.push({ name: 'LIVE: the Seats table layout for 2, 3 and 4 seats (real browsers and bots)', cmd: node, args: ['--env-file=.env', 'scripts/check-seats-live.mjs'] });
   suites.push({ name: 'LIVE: the Shared view, everyone on one plane (two browsers)', cmd: node, args: ['--env-file=.env', 'scripts/check-shared-live.mjs'] });
+  suites.push({ name: 'LIVE: life options and asking to see a library (two browsers)', cmd: node, args: ['--env-file=.env', 'scripts/check-life-peek-live.mjs'] });
 }
 
 let failed = 0;

@@ -84,8 +84,8 @@ try {
   const aliceLibrary = await alice.eval("Number(document.querySelector('#pile-library')?.dataset.count ?? -1)");
   const asked = alice.dialogs.some((d) => /asks to see your library/.test(d));
   if (process.argv.includes('--screenshot')) await bob.screenshot('scratch-peek.png');
-  record("Bob asks to see Alice's library: she is asked, and once she allows it Bob sees all her library's cards", asked && shown > 0 && shown === aliceLibrary, JSON.stringify({ asked, shown, aliceLibrary, dialogs: alice.dialogs }));
-  await bob.eval("document.querySelector('.peek-close').click()");
+  record("Bob asks to see Alice's library: she is asked, and once she allows it Bob sees all her library's cards", asked && shown > 0 && shown === aliceLibrary, JSON.stringify({ asked, shown, aliceLibrary, dialogs: alice.dialogs, bob: await bob.eval("document.getElementById('status').textContent"), alice: await alice.eval("document.getElementById('status').textContent"), piles: await bob.eval("document.querySelectorAll('.opponent .opp-pile').length") }));
+  await bob.eval("document.querySelector('.peek-close')?.click()");
   const closed = await waitFor(async () => (await bob.eval("!document.querySelector('.peek-window')")) || null, 5000, 200).catch(() => false);
   const stored = await rest('GET', `tables/${code}/shown/${(await authOf(bob)).uid}`, (await authOf(bob)).token);
   record('Bob closes it, and what was shown to him is removed from the database', Boolean(closed) && stored.json === null, JSON.stringify(stored));

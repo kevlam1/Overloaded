@@ -434,17 +434,17 @@ export function createTableOps({ sdk, db, getUid, makeCode = makeTableCode }) {
   // Calls onAsk(number) each time the host asks this player "Ready?" after the watch began (the number that was there before is only remembered).
   // Asking to see another player's library or hand (shared/peek.mjs, 2026-12-02): the request, the requests made to me, the answer, and what was shown to me.
   async function askToSee(code, owner, ask) {
-    const uid = getUid();
+    const uid = await getUid();
     if (!uid || owner === uid) refuse('Ask another player.');
     await update(ref(db), { [`tables/${code}/ask/${owner}/${uid}`]: ask });
   }
   const watchAsks = (code, uid, onChange) => onValue(ref(db, `tables/${code}/ask/${uid}`), (snapshot) => onChange(snapshot.val()), () => {});
   async function answerAsk(code, asker, record) {
-    const uid = getUid();
+    const uid = await getUid();
     await update(ref(db), { [`tables/${code}/shown/${asker}/${uid}`]: record, [`tables/${code}/ask/${uid}/${asker}`]: null });
   }
   const watchShown = (code, uid, onChange) => onValue(ref(db, `tables/${code}/shown/${uid}`), (snapshot) => onChange(snapshot.val()), () => {});
-  async function closeShown(code, owner) { await update(ref(db), { [`tables/${code}/shown/${getUid()}/${owner}`]: null }); }
+  async function closeShown(code, owner) { const uid = await getUid(); await update(ref(db), { [`tables/${code}/shown/${uid}/${owner}`]: null }); }
 
   function watchAsked(code, uid, onAsk) {
     let first = true; let last = null;

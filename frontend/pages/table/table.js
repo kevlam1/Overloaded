@@ -1303,13 +1303,16 @@ function dealBots() {
 // ---- the Shared view: anyone taps any card and changes anyone's life (2026-11-26 feedback; the rules allow it only in the Shared view during a match) ----
 // Another player's change lands on MY stored branch; my page takes it into my game (it is stored already, so nothing is saved again). My own writes are seen by the
 // database's local copy at once, so a stored value that differs from my game is someone else's.
+let storedLifeSeen = null; // the last life total of mine read from the database
 function adoptRemoteChanges() {
   if (!game || !myUid) return;
   const mine = publicAll[myUid];
   if (!mine || mine.match !== meta?.match) return;
   let changed = false;
   let next = game;
-  if (Number.isSafeInteger(mine.life) && mine.life !== game.life) { next = { ...next, life: mine.life }; changed = true; } // (in every view: the life options write other players' life, 2026-12-02)
+  // (in every view: the life options write other players' life, 2026-12-02). Only a CHANGE of the stored total is someone else's: right after my own move the stored total is
+  // still the old one until my save goes out, and taking that in put my life back (found by the live check: Bob drained 3 and stayed at 40).
+  if (Number.isSafeInteger(mine.life) && mine.life !== storedLifeSeen) { const first = storedLifeSeen === null; storedLifeSeen = mine.life; if (!first && mine.life !== game.life) { next = { ...next, life: mine.life }; changed = true; } }
   if (!sharedOn) { if (changed) { game = next; render(); } return; }
   // commander damage someone else set for me (stored as { seat: damage }, none for 0)
   const storedCd = mine.cd && typeof mine.cd === 'object' ? mine.cd : {};
