@@ -349,6 +349,14 @@ try {
     const basics = (await item('Get basic land')) && (await ev("[...document.querySelectorAll('.card-menu [role=\"menuitem\"]')].filter((x) => !x.closest('[hidden]')).map((x) => x.textContent.trim())"));
     check('Get basic land offers the commander colors (only Plains for a white commander)', Array.isArray(basics) && basics.at(-1) === 'Plains' && !basics.includes('Forest') && !basics.includes('Island'), JSON.stringify(basics));
     await ev("document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))"); await sleep(200); }
+  // ---- (Kevin, 2026-12-02) a pile's count sits just below the pile, not on the card over its power and toughness ----
+  for (let n = 0; n < 12 && !(await ev("Boolean(document.querySelector('#battlefield > .card .stack-count'))")); n++) {
+    await ev("document.getElementById('draw').click()"); await sleep(120);
+    await ev("(() => { const c = [...document.querySelectorAll('#hand > .card')].at(-1); if (!c) return; const r = c.getBoundingClientRect(); c.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: r.x + r.width / 2, clientY: Math.min(r.y + 20, innerHeight - 20) })); })()"); await sleep(200);
+    await ev("[...document.querySelectorAll('.card-menu [role=\"menuitem\"]')].find((x) => x.textContent.trim() === 'Play')?.click()"); await sleep(250);
+  }
+  const badge = await ev("(() => { const b = document.querySelector('#battlefield > .card .stack-count'); if (!b) return null; const r = b.getBoundingClientRect(); const c = b.parentElement.getBoundingClientRect(); return { text: b.textContent, top: r.top, cardBottom: c.bottom }; })()");
+  check('a pile shows its count just below it', Boolean(badge) && /^[0-9]+x$/.test(badge.text) && badge.top >= badge.cardBottom, JSON.stringify(badge));
   check('no page errors', (await ev('window.__errors || []')).length === 0);
   await closeAllBrowsers();
 } finally {

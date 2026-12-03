@@ -689,9 +689,9 @@ body[data-pile-style="vertical-bottom"] .battlefield > .card[data-stack-depth]:n
 
 .card .stack-count { position: absolute; top: 0.15rem; right: 0.15rem; padding: 0 0.3rem; border: 1px solid rgba(255, 255, 255, 0.4); border-radius: 0.6rem; background: rgba(20, 20, 26, 0.92); color: #fff; font-size: 0.75rem; font-weight: 700; line-height: 1.1rem; pointer-events: none; }
 body.playing .card .stack-count { font-size: 0.9rem; line-height: 1.3rem; padding: 0 0.45rem; border-radius: 1rem; }
-/* (Kevin, 2026-11-13) the number of a pile is twice as large: at the bottom of the top card of an untapped pile, at the bottom right of a tapped one */
-body.playing .battlefield > .card .stack-count { top: auto; right: auto; bottom: 0.3rem; left: 50%; translate: -50% 0; }
-body.playing .battlefield > .card.tapped .stack-count { left: auto; right: 0.3rem; translate: none; }
+/* (Kevin, 2026-11-13) the number of a pile is twice as large. Since 2026-12-02 (Kevin) it sits just below the pile, centered, tapped or not: on the card it covered the
+   power and toughness box at the bottom right, and the counters sit at the bottom left */
+body.playing .battlefield > .card .stack-count { top: calc(100% + 2px); right: auto; bottom: auto; left: 50%; translate: -50% 0; z-index: 3; }
 
 /* dragging a card on the battlefield grid (src/board-drag.js): the card follows the pointer, the 8 by 8 cells it would start on are outlined */
 .battlefield { position: relative; }

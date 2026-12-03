@@ -55,6 +55,11 @@ function updateMarks(button, card, interactive, printed, onBattlefield) {
       const element = piece(`chip chip-${chip.kind}`, chip.text, 'chip', chip.kind);
       const icon = chip.icon ? manaIcon(chip.icon) : null; // a counter with an icon of its own shows it and the number, its name is in the tooltip and the card's words
       if (icon) { element.textContent = String(shortNumber(chip.count)); element.prepend(icon); element.title = chip.text; element.classList.add('chip-iconic'); }
+      else { // the name, then the count in a bubble of its own (Kevin, 2026-12-02: "+1/+1 3" read as "+1/+13")
+        element.textContent = '';
+        element.append(make('span', 'chip-word', chip.word), ' ', make('span', 'chip-n', String(shortNumber(chip.count))));
+        element.title = chip.text;
+      }
       return element;
     }));
     nodes.push(column);

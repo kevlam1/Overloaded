@@ -7948,6 +7948,25 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 **Claude's mistakes this step**
 - My first try at the margin added it on the left and right only, because the grid code refused 134 rows. I then made the grid accept the plane's size instead.
 
+## 356. The pile count below the pile, and a counter's number apart from its name (2026-12-02)
+
+**What I asked for**
+- Sort out the counters, the power and toughness, and the pile count ("4x") on a card: the count should be just below the pile.
+
+**What changed**
+- **The pile count** sits just below the pile, centered, tapped or not. It used to be at the bottom middle of the top card, where it covered the power and toughness box (`frontend/src/style.css`, the `.stack-count` rules).
+- **Counter chips:** a counter without an icon of its own shows its name and then its count in a small white bubble, so "+1/+1" with 3 counters no longer reads "+1/+13" (`frontend/src/card-nodes.js`, styles at the end of `frontend/src/styles/game-shell.css`). The chip's text and its tooltip stay "+1/+1 3".
+- The rest stays where it was: SICK at the top, the counter chips at the bottom left above the power and toughness, and the power and toughness box at the bottom right.
+
+**What I checked**
+- `scripts/check-history-and-select-ui.mjs`, 48 of 48, with a new check: a pile's count sits below the pile. With the old placement put back for a moment, that check failed.
+- `scripts/check-solo-ui.mjs`, 470 of 470 (it reads the chip text "+1/+1 1").
+- I looked at a screenshot of two piles of creatures with +1/+1 counters on the solo table.
+- **Not checked:** the Shared view, and a count under a pile with another card right below it (the count can sit over the top of that card).
+
+**Decisions**
+- Claude kept the number always visible, 1 included, so every counter chip looks the same.
+
 ## Where AI misread me, or I had to correct course
 - (2026-11-24, entry 277) Claude told me the tool docks remembered their layout (entries 273 and 276) when the code stored "[object Object]"; the audit for the spec found it.
 - (2026-11-23, entry 273) I said "commit and push after every big change" and meant every big prompt; Claude pushed after each of three changes.

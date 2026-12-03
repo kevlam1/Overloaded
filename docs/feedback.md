@@ -236,3 +236,4 @@ My own notes, after trying entry 354:
 - **Alt and View details on those cards.** Done (entry 355).
 - **The shared table 2 cells larger, everything kept where it is.** Done (entry 355).
 - **The other players' piles and command zone changed like mine.** Done (entry 355).
+- **The pile count below the pile; counters and power and toughness kept apart.** Done (entry 356).
