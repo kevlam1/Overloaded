@@ -879,13 +879,26 @@ $('import-close').addEventListener('click', closeImporter);
 // While the list is still in the box to paste into, the window's button is Cancel, not Done (Kevin, 2026-11-26: Done did nothing until the deck had been read):
 // "Add deck" reads it, and Done comes back with the deck. The importer marks its screen on #deck-app (data-screen).
 new MutationObserver(() => { setImportButtons(); }).observe($('deck-app'), { attributes: true, attributeFilter: ['data-screen'] });
+// Leaving the window without Use Deck: a precon open in it is neither used nor saved; a deck just imported is still brought, as with Done
+function leaveImporter() {
+  if (usingPrecon) { usingPrecon = null; setImportButtons(); }
+  closeImporter();
+}
 document.addEventListener('keydown', (event) => {
   if (event.key !== 'Escape' || $('import-overlay').hidden) return;
   if (document.querySelector('.card-menu, .picker-overlay, .confirm-overlay')) return; // those close first
   event.preventDefault();
-  if (usingPrecon) { usingPrecon = null; setImportButtons(); } // (Escape with a precon open: nothing is used or saved)
-  closeImporter();
+  leaveImporter();
 });
+// "All decks" inside the window goes back to the lobby's decks and precons (Kevin, 2026-12-03: it opened the importer's empty paste box and stuck there),
+// and so does a click outside the window
+$('deck-app').addEventListener('click', (event) => {
+  if ($('import-overlay').hidden || !event.target.closest('#back-to-decks')) return;
+  event.preventDefault();
+  event.stopImmediatePropagation();
+  leaveImporter();
+}, true);
+$('import-overlay').addEventListener('pointerdown', (event) => { if (event.target === $('import-overlay')) leaveImporter(); });
 
 // A deck may be imported in another tab while this one is open: look again when this tab comes back.
 document.addEventListener('visibilitychange', () => { if (!document.hidden && currentCode && currentMeta) refreshDeckPicker(); });

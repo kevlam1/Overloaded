@@ -135,6 +135,13 @@ try {
   await bob.eval(`document.querySelector('#precon-tiles .deck-choice').click()`);
   const opened = await waitFor(async () => ((await shown(bob, 'import-add')) && (await text(bob, 'import-close')) === 'Use Deck' && (await bob.eval(`document.getElementById('deck-app').dataset.screen`)) === 'deck' ? true : null), 20000, 250).catch(() => false);
   record('clicking it opens it with Add to Decks and Use Deck, and does not save it', Boolean(opened) && !/Virtue and Valor/.test(await bob.eval(`localStorage.getItem('overloaded.decks') ?? ''`)));
+  // (2026-12-03) All decks in the window, or a click outside it, goes back to the lobby's precons; nothing is used
+  await bob.eval(`document.getElementById('back-to-decks').click()`); await sleep(500);
+  record('All decks in the window goes back to the precons, with nothing used', !(await shown(bob, 'import-overlay')) && (await shown(bob, 'precon-tiles')) && !(await bob.eval(`document.body.textContent.includes('Paste a decklist first')`)));
+  await bob.eval(`document.querySelector('#precon-tiles .deck-choice').click()`); await waitFor(async () => ((await shown(bob, 'import-add')) && (await bob.eval(`document.getElementById('deck-app').dataset.screen`)) === 'deck' ? true : null), 20000, 250).catch(() => false);
+  await bob.eval(`document.getElementById('import-overlay').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))`); await sleep(500);
+  record('a click outside the window closes it the same way', !(await shown(bob, 'import-overlay')) && (await shown(bob, 'precon-tiles')) && !(await bob.eval(`document.body.textContent.includes('Paste a decklist first')`)));
+  await bob.eval(`document.querySelector('#precon-tiles .deck-choice').click()`); await waitFor(async () => ((await shown(bob, 'import-add')) && (await bob.eval(`document.getElementById('deck-app').dataset.screen`)) === 'deck' ? true : null), 20000, 250).catch(() => false);
   await click(bob, 'import-close');
   record("Use Deck brings it without saving it: Alice's page shows its commander, and it is marked on the Preconstructed tab", Boolean(await waitFor(async () => (await players(alice)).some((t) => t.includes('Bob') && t.includes('Ellivere')) || null, 20000, 250)) && !(await shown(bob, 'import-overlay')) && !/Virtue and Valor/.test(await bob.eval(`localStorage.getItem('overloaded.decks') ?? ''`)) && /Virtue and Valor/.test(await bob.eval(`document.querySelector('#precon-tiles .deck-choice.chosen')?.textContent ?? ''`)));
   await setValue(bob, 'deck-search', 'federation fleet');

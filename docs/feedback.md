@@ -260,3 +260,4 @@ My own notes:
 - **The lobby seats level with the right column, Your deck level with its bottom.** Done (entry 359).
 - **Decks and precons in 4 columns.** Done (entry 359).
 - **The deck tiles are too tall.** Done (entry 360): at most 4 a row, never narrower than 15rem.
+- **All decks in the lobby's import window got stuck on an empty paste box.** Fixed (entry 361): it goes back to the decks, and a click outside closes the window too.

@@ -8061,6 +8061,24 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 **Decisions**
 - Claude's mistake in entry 359: it made the 4 columns fixed and looked only at a 1400-wide window, where the lobby's deck box is wide enough. My window is narrower, so the tiles came out squeezed and tall.
 
+## 361. All decks in the lobby's import window goes back to the decks, and a click outside closes it (2026-12-03)
+
+**What I asked for**
+- In the lobby, opening a precon and then pressing "All decks" should bring me back to the screen of decks and precons. Instead I got stuck on an empty "Add a deck" box: Use Deck only said "Paste a decklist first."
+- A click outside the window should close it too.
+
+**What changed**
+- **All decks** inside the lobby's import window now closes the window and shows the lobby's decks again, on the tab I was on (`leaveImporter` in `frontend/pages/lobby/lobby.js`). A precon that was open is neither used nor saved, the same as Escape. A deck I had just imported is still brought, the same as Done.
+- **A click outside the window** does the same.
+- The deck page is unchanged: there All decks still goes to its own list of decks.
+
+**What I checked**
+- `check-room-live` 59 of 59, with two new checks: All decks goes back to the precons with nothing used, and a click outside does the same. With the old `lobby.js` both new checks fail (57 of 59).
+- `check-lobby-ui` 66, `npm run test:quick` 107 suites.
+
+**Decisions**
+- I read "clicking outside also closes the menu" as something it should do, not a complaint about it.
+
 ## Where AI misread me, or I had to correct course
 - (2026-11-24, entry 277) Claude told me the tool docks remembered their layout (entries 273 and 276) when the code stored "[object Object]"; the audit for the spec found it.
 - (2026-11-23, entry 273) I said "commit and push after every big change" and meant every big prompt; Claude pushed after each of three changes.
