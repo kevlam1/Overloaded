@@ -321,6 +321,13 @@ try {
     const after = await order();
     check('in the graveyard window, a card dragged in front of the first card moves there, and nothing leaves the window', after.length === before.length && after[0] === before.at(-1) && !(await ev("document.getElementById('viewer').hidden")), JSON.stringify({ before, after }));
     await ev("document.getElementById('viewer-close')?.click()"); await sleep(200); }
+  // ---- (Kevin, 2026-12-02) the life options on the battlefield's right-click menu: Double my life ----
+  { const lifeNow = () => ev("Number(document.getElementById('life').dataset.exact)");
+    const was = await lifeNow();
+    await ev("(() => { const b = document.getElementById('battlefield'); const r = b.getBoundingClientRect(); b.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: r.x + r.width - 30, clientY: r.y + 30 })); })()"); await sleep(250);
+    const item = async (text) => { const p = await ev(`(() => { const b = [...document.querySelectorAll('.card-menu [role="menuitem"]')].filter((x) => !x.closest('[hidden]')).find((x) => x.textContent.replace(String.fromCharCode(0x25b8), '').trim() === ${JSON.stringify(text)}); if (!b) return null; const r = b.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; })()`); if (!p) return false; await mouse('mouseMoved', p.x, p.y); await sleep(120); await mouse('mousePressed', p.x, p.y, 1); await mouse('mouseReleased', p.x, p.y); await sleep(250); return true; };
+    const found = (await item('Life')) && (await item('Double my life'));
+    check('Life > Double my life on the battlefield menu doubles the life total', found && (await lifeNow()) === was * 2, JSON.stringify({ found, was, now: await lifeNow() })); }
   check('no page errors', (await ev('window.__errors || []')).length === 0);
   await closeAllBrowsers();
 } finally {

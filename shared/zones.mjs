@@ -35,8 +35,8 @@ export const MAX_DRAW = 100;
 // One trillion: no limit that matters in play (doublers reach billions), but whole numbers are only exact up to about 9 quadrillion, so a
 // ceiling keeps every count, life total and sum of a few of them exact. One number for life, every counter and the modifier (Kevin, 2026-11-04).
 export const NUMBER_LIMIT = 1_000_000_000_000;
-export const MAX_LIFE = NUMBER_LIMIT;
-export const MAX_LIFE_STEP = NUMBER_LIMIT;
+export const MAX_LIFE = 9_000_000_000_000_000; // (raised from NUMBER_LIMIT for the life options, Kevin 2026-12-02: just under the largest whole number JavaScript keeps exact; from 1e15 it is shown in notation)
+export const MAX_LIFE_STEP = MAX_LIFE;
 const EM_DASH = ' ' + String.fromCharCode(0x2014) + ' ';
 
 // Counters, the power and toughness modifier, a note, face-down and tokens (docs/tokens-counters.md). They belong to a card ON THE

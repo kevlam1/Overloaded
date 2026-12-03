@@ -1,6 +1,6 @@
 // Tests for shared/life-input.mjs: what a click, a key or a typed number does to the life total.
 import { lifeDelta, lifeKeyDelta, parseLife, HOLD_MS, BIG_STEP, LIFE_HINT } from '../shared/life-input.mjs';
-import { NUMBER_LIMIT } from '../shared/zones.mjs';
+import { MAX_LIFE as NUMBER_LIMIT } from '../shared/zones.mjs';
 
 let checks = 0;
 const fail = (label, detail) => { console.log(`FAILED CHECK: ${label}: ${detail}`); process.exit(1); };

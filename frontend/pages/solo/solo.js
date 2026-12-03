@@ -69,6 +69,7 @@ import { flyAway, flyDraw, shuffleAnimation, gatherIntoPile, reducedMotion } fro
 import { menuItems, menuAction, turnLabel, turnMessage, playBackLabel, PLAY_BACK_ZONES, noUntapLabel, sickLabel, untapMessage } from '../../../shared/card-menu.mjs';
 import { marksSentence, markClick, printedOf } from '../../../shared/marks.mjs';
 import { chipEntries, playerMenuItems, playerAction, playerAddItems } from '../../../shared/player-counters.mjs';
+import { showLife, lifeMenuItems, lifeChanges, lifeWords } from '../../../shared/life-moves.mjs';
 import { reorderZone, canDelete, deleteCard, setNote, addCard, createToken, createEmblem, changeCounter, setFaceDown, makeGame, draw, moveCard, shuffleLibrary, setTapped, turnOver, untapAll, heldTapped, adjustLife, nextTurn, boardCells, placeCard, placeStack, placeGroup, zoneCounts, reorderHand } from '../../../shared/zones.mjs';
 import { createToolDocks } from '../../src/tool-dock.js';
 import { emptyUndo, remember, canUndo, takeBack, undoWords } from '../../../shared/undo.mjs';
@@ -235,7 +236,7 @@ function render() {
   phaseStrip.update({ step: phaseStep, mine: true });
   $('next-step').querySelector('.act-label').textContent = `${PHASES[phaseStep].name} »`; // (the step you are on; a click moves to the next: Kevin's friends, 2026-11-26)
   $('next-step').disabled = phaseStep >= LAST_PHASE;
-  $('life').textContent = String(game.life);
+  showLife($('life'), game.life);
   lifeChips.update(chipEntries(game.pc));
   place($('battlefield'), game.zones.battlefield, { battlefield: true, cells: boardCells(game), sharp: true });
   place($('hand'), shownHand());
@@ -755,6 +756,13 @@ const historyBar = mountHistoryBar({ root: $('history-bar'), store, room: railRo
 floatingBars.push(historyBar);
 floatingBars.push(mountTurnPiece({ piece: $('turn-piece'), grip: $('turn-grip'), bar: $('game-bar'), before: $('topbar-slot'), floatHost: $('game'), store, key: 'overloaded.turnPlace', room: railRoom })); // (the turn and its steps: dragged out of the top bar to float, 2026-11-26 feedback)
 const record = (message) => historyBar.add(message, game?.turn);
+// The life options of the battlefield menu (shared/life-moves.mjs): on the solo table only the lines about my own life.
+function lifeMove(id, x) {
+  if (!game) return;
+  const changes = lifeChanges(id, { me: 'me', lives: { me: game.life }, x });
+  if (changes?.me === undefined) return;
+  apply(() => adjustLife(game, changes.me - game.life), `You ${lifeWords(id, x)}.`);
+}
 // Roll dice / Flip coin (2026-12-02): the dice tumble on the battlefield, a banner says the result, and the history keeps it.
 const rollOnTable = () => openDiceWindow({ returnFocus: $('battlefield'), onRoll: (roll) => { const text = `You ${rollText(roll)}.`; showRoll(roll, $('my-board')).then(() => { announce(text); record(text); }); } });
 noteMessage = (message, options) => { if (document.body.classList.contains('playing')) historyBar.note(message, options); }; // (outside a game the line itself shows)
@@ -873,7 +881,7 @@ async function openTokens(returnFocus, kind = 'token') {
 $('battlefield').addEventListener('contextmenu', (event) => {
   if (event.defaultPrevented || event.target.closest('.card, [data-mark], [data-badge]') || !game) return;
   event.preventDefault();
-  openCardMenu({ title: 'Battlefield', items: [{ id: 'token', label: 'Create token...' }, { id: 'emblem', label: 'Create emblem...' }, { id: 'card', label: 'Add a card...' }, { id: 'dice', label: 'Roll dice / Flip coin...' }], x: event.clientX, y: event.clientY, returnFocus: $('battlefield'), onPick: (id) => { if (id === 'token' || id === 'emblem') openTokens($('battlefield'), id); else if (id === 'card') openAdder(); else if (id === 'dice') rollOnTable(); } });
+  openCardMenu({ title: 'Battlefield', items: [{ id: 'token', label: 'Create token...' }, { id: 'emblem', label: 'Create emblem...' }, { id: 'card', label: 'Add a card...' }, { id: 'dice', label: 'Roll dice / Flip coin...' }, ...lifeMenuItems()], x: event.clientX, y: event.clientY, returnFocus: $('battlefield'), onPick: (id, x) => { if (id === 'token' || id === 'emblem') openTokens($('battlefield'), id); else if (id === 'card') openAdder(); else if (id === 'dice') rollOnTable(); else if (id.startsWith('life:')) lifeMove(id, x); } });
 });
 // A right click on the command zone (not on a card) offers an emblem too.
 $('command-zone').addEventListener('contextmenu', (event) => {

@@ -340,3 +340,16 @@ body.dragging-card #viewer { opacity: 0; pointer-events: none; transition: opaci
 .viewer-drop-line { position: fixed; z-index: 90; width: 4px; border-radius: 2px; background: var(--ring); pointer-events: none; }
 .viewer-drop-line[hidden] { display: none; }
 #viewer .card.reordering { opacity: 0.45; }
+
+/* Another player's library or hand, shown after they allowed it (src/peek-window.js, 2026-12-02) */
+.peek-layer { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; background: rgba(0, 0, 0, 0.45); }
+.peek-window { display: flex; flex-direction: column; width: min(64rem, calc(100vw - 32px)); max-height: calc(100vh - 64px); border: 1px solid var(--line); border-radius: 14px; background: var(--surface-1, var(--bg)); box-shadow: 0 30px 80px rgba(0, 0, 0, 0.5); }
+.peek-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--line); }
+.peek-title { margin: 0; font-size: 1rem; }
+.peek-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr)); gap: 10px; margin: 0; padding: 14px 16px; overflow-y: auto; list-style: none; counter-reset: peek; }
+.peek-card { position: relative; display: flex; flex-direction: column; gap: 4px; counter-increment: peek; }
+.peek-card img { width: 100%; height: auto; aspect-ratio: 488 / 680; border-radius: 4.8% / 3.4%; background: var(--surface-0, #222); }
+.peek-card.no-picture::before { content: ""; display: block; aspect-ratio: 488 / 680; border: 1px dashed var(--line); border-radius: 6px; }
+.peek-card::after { content: counter(peek); position: absolute; top: 4px; left: 4px; min-width: 1.3rem; padding: 0 4px; border-radius: 0.6rem; background: rgba(0, 0, 0, 0.7); color: #fff; font-size: 0.7rem; text-align: center; }
+.peek-name { overflow: hidden; color: var(--muted); font-size: 0.72rem; text-overflow: ellipsis; white-space: nowrap; }
+.peek-empty { margin: 0; padding: 16px; color: var(--muted); }

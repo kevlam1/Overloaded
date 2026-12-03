@@ -432,6 +432,20 @@ export function createTableOps({ sdk, db, getUid, makeCode = makeTableCode }) {
     try { return (await get(ref(db, `tables/${code}/kicked/${uid}`))).val() === true; } catch { return false; }
   }
   // Calls onAsk(number) each time the host asks this player "Ready?" after the watch began (the number that was there before is only remembered).
+  // Asking to see another player's library or hand (shared/peek.mjs, 2026-12-02): the request, the requests made to me, the answer, and what was shown to me.
+  async function askToSee(code, owner, ask) {
+    const uid = getUid();
+    if (!uid || owner === uid) refuse('Ask another player.');
+    await update(ref(db), { [`tables/${code}/ask/${owner}/${uid}`]: ask });
+  }
+  const watchAsks = (code, uid, onChange) => onValue(ref(db, `tables/${code}/ask/${uid}`), (snapshot) => onChange(snapshot.val()), () => {});
+  async function answerAsk(code, asker, record) {
+    const uid = getUid();
+    await update(ref(db), { [`tables/${code}/shown/${asker}/${uid}`]: record, [`tables/${code}/ask/${uid}/${asker}`]: null });
+  }
+  const watchShown = (code, uid, onChange) => onValue(ref(db, `tables/${code}/shown/${uid}`), (snapshot) => onChange(snapshot.val()), () => {});
+  async function closeShown(code, owner) { await update(ref(db), { [`tables/${code}/shown/${getUid()}/${owner}`]: null }); }
+
   function watchAsked(code, uid, onAsk) {
     let first = true; let last = null;
     return onValue(ref(db, `tables/${code}/nudge/${uid}`), (snapshot) => {
@@ -732,5 +746,5 @@ export function createTableOps({ sdk, db, getUid, makeCode = makeTableCode }) {
     );
   }
 
-  return { findMyTable, createTable, closeIfExpired, rejoinTable, joinTable, watchMembers, setReady, clearReady, setName, setColor, setFormat, setView, setFirst, setMulligan, moveSeat, placePlayer, removePlayer, askReady, watchAsked, wasRemoved, writeShared, setBracketLimit, setDeck, startMatch, concede, endMatch, endTable, leaveTable, passHost, takeOverHost, claimHostSlot, heartbeat, watchActivity, watchMeta, watchServerOffset, watchConnection, startPresence, watchPresence, saveGame, loadGame, watchPublic, saveStack, watchStack, savePlaneMove, clearPlaneEntries, watchPlane, setCarry, armCarry, watchCarry };
+  return { askToSee, watchAsks, answerAsk, watchShown, closeShown, findMyTable, createTable, closeIfExpired, rejoinTable, joinTable, watchMembers, setReady, clearReady, setName, setColor, setFormat, setView, setFirst, setMulligan, moveSeat, placePlayer, removePlayer, askReady, watchAsked, wasRemoved, writeShared, setBracketLimit, setDeck, startMatch, concede, endMatch, endTable, leaveTable, passHost, takeOverHost, claimHostSlot, heartbeat, watchActivity, watchMeta, watchServerOffset, watchConnection, startPresence, watchPresence, saveGame, loadGame, watchPublic, saveStack, watchStack, savePlaneMove, clearPlaneEntries, watchPlane, setCarry, armCarry, watchCarry };
 }

@@ -56,7 +56,7 @@ export function mountLifeControl({ button, onDelta, onSet, say = () => {}, holdM
     box.type = 'text';
     box.inputMode = 'numeric';
     box.className = 'life-input';
-    box.value = button.textContent.trim();
+    box.value = button.dataset.exact ?? button.textContent.trim(); // (the exact number, also when the button shows notation)
     box.setAttribute('aria-label', 'Set your life total, then press Enter');
     box.autocomplete = 'off';
     editor = box;

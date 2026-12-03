@@ -10,7 +10,7 @@ import { setMyColor } from '../../src/accent.js';
 import { commanderBurst, sortHop, mountEffectSettings } from '../../src/vfx.js';
 import { commanderArrivals } from '../../../shared/effects.mjs';
 import { askConfirm } from '../../src/confirm-box.js';
-import { rejoinTable, watchMembers, watchMeta, watchPresence, watchServerOffset, watchConnection, startPresence, heartbeat, watchActivity, saveGame, writeShared, loadGame, watchPublic, saveStack, watchStack, savePlaneMove, clearPlaneEntries, watchPlane, setCarry, armCarry, watchCarry, concede, endMatch, leaveTable, takeOverHost } from '../../src/db.js';
+import { askToSee, watchAsks, answerAsk, watchShown, closeShown, rejoinTable, watchMembers, watchMeta, watchPresence, watchServerOffset, watchConnection, startPresence, heartbeat, watchActivity, saveGame, writeShared, loadGame, watchPublic, saveStack, watchStack, savePlaneMove, clearPlaneEntries, watchPlane, setCarry, armCarry, watchCarry, concede, endMatch, leaveTable, takeOverHost } from '../../src/db.js';
 import { startKeepAlive } from '../../src/keep-alive.js';
 import { makeSafeStore } from '../../src/safe-store.js';
 import { cardBackUrl } from '../../../shared/card-image.mjs';
@@ -103,7 +103,11 @@ import { askText, askTag } from '../../src/text-box.js';
 // before that the database refuses a named counter, and a refused save can lose the whole battlefield write.
 const NAMED_COUNTERS_LIVE = true; // (Kevin pasted the rules 2026-11-29: check-live-rules 148 of 148)
 import { slugOf, counterLabel } from '../../../shared/counter-catalog.mjs';
-import { reorderZone, canDelete, deleteCard, setNote, changeCounter, addCard, changeCommanderDamage, setFaceDown, makeGame, draw, moveCard, shuffleLibrary, setTapped, turnOver, untapAll, beginTurn, adjustLife, boardCells, settleBoard, isLandCard, placeCard, placeStack, placeGroup, arrangeBoard, zoneCounts, reorderHand, createToken, createEmblem } from '../../../shared/zones.mjs';
+import { showLife, lifeMenuItems, lifeChanges, lifeWords } from '../../../shared/life-moves.mjs';
+import { makeAsk, readAsks, makeShown, makeRefusal, readShown } from '../../../shared/peek.mjs';
+import { showPeek } from '../../src/peek-window.js';
+import { parseLife } from '../../../shared/life-input.mjs';
+import { MAX_LIFE, reorderZone, canDelete, deleteCard, setNote, changeCounter, addCard, changeCommanderDamage, setFaceDown, makeGame, draw, moveCard, shuffleLibrary, setTapped, turnOver, untapAll, beginTurn, adjustLife, boardCells, settleBoard, isLandCard, placeCard, placeStack, placeGroup, arrangeBoard, zoneCounts, reorderHand, createToken, createEmblem } from '../../../shared/zones.mjs';
 import { gameWrites, joinGame, readPublic, SERVER_TIME, taxToStore } from '../../../shared/game-sync.mjs';
 import { placeAll, stepFrom, setBoardSize, CARD_COLS, CARD_ROWS } from '../../../shared/board-grid.mjs';
 
@@ -375,8 +379,8 @@ function render() {
   if (multi.size > 0 && [...multi].some((each) => findCard(each)?.zone !== multiZone)) multi.clear(); // (a picked card has left the zone it was picked in: the group is over)
   renderTurn();
   renderCounters();
-  $('life').textContent = String(game.life);
-  $('my-plate-life').textContent = String(game.life); // (the nameplate on your area)
+  showLife($('life'), game.life);
+  showLife($('my-plate-life'), game.life); // (the nameplate on your area)
   if (sharedOn) { const cells = myPlaneCells(); place($('battlefield'), byPlaneZ(game.zones.battlefield, mySeatNow()), { battlefield: true, cells, sharp: 'large' }); renderPlane(); }
   else place($('battlefield'), game.zones.battlefield, { battlefield: true, cells: boardCells(game), sharp: true });
   place($('hand'), shownHand());
@@ -1026,7 +1030,7 @@ function otherPile(uid, zone, label) {
   const button = make('button', 'opp-pile');
   button.type = 'button';
   const stack = mountPileStack(button, { zone, label });
-  if (zone === 'library') button.disabled = true; // (nobody may look at it)
+  if (zone === 'library') { button.title = 'Ask to see library'; button.addEventListener('click', () => askFor(uid, 'library')); button.addEventListener('contextmenu', (event) => askMenu(uid, event)); } // (hidden: its owner is asked first, 2026-12-02)
   else button.addEventListener('click', () => openOtherPile(uid, zone));
   return { button, stack };
 }
@@ -1051,6 +1055,7 @@ function opponentPanel(uid) {
   const commandBox = make('div', 'opp-command-zone'); commandBox.append(command, make('span', 'opp-zone-label', 'CMD'));
   const zones = make('div', 'opp-zones'); zones.append(piles.library.button, piles.graveyard.button, piles.exile.button, commandBox);
   const hand = make('div', 'opp-hand'); hand.setAttribute('aria-hidden', 'true'); hand.append(panel.backs);
+  hand.addEventListener('contextmenu', (event) => askMenu(uid, event));
   panel.body.append(field, hand, panel.handPill, zones);
   panel.life.title = 'Life';
   const lifeBox = make('div', 'opp-life-box'); lifeBox.append(panel.life, countersBox);
@@ -1108,7 +1113,7 @@ async function renderOpponents() {
     panel.life.hidden = false;
     {
       panel.countersBox.hidden = !panel.counterList.update(chipEntries(view.pc, view.cd, commanderDamageSeatsFor(members, view.cd, meta?.format)));
-      panel.life.textContent = String(view.life);
+      showLife(panel.life, view.life);
       panel.life.setAttribute('aria-label', `Life ${view.life}`);
       panel.stats.textContent = dealt ? `Hand ${view.counts.hand} · Library ${view.counts.library}` : 'No game yet';
       panel.section.dataset.life = String(view.life);
@@ -1188,7 +1193,7 @@ function othersInOrder() {
 function mySeatTitle() { const me = members[myUid]; return me ? `Seat ${me.seat}: ${me.name}` : 'You'; } // (no "(You)": your own name glows instead, Kevin 2026-11-28)
 function renderMyHead(turnNow = game !== null ? currentTurnInfo() : null) {
   $('my-name').textContent = mySeatTitle();
-  $('my-plate-life').textContent = game ? String(game.life) : '';
+  if (game) showLife($('my-plate-life'), game.life); else $('my-plate-life').textContent = '';
   $('seat-me').classList.toggle('active', turnNow !== null && turnNow.uid === myUid);
   $('seat-me').style.setProperty('--seat-color', playerColor(myUid));
 }
@@ -1299,12 +1304,13 @@ function dealBots() {
 // Another player's change lands on MY stored branch; my page takes it into my game (it is stored already, so nothing is saved again). My own writes are seen by the
 // database's local copy at once, so a stored value that differs from my game is someone else's.
 function adoptRemoteChanges() {
-  if (!game || !sharedOn || !myUid) return;
+  if (!game || !myUid) return;
   const mine = publicAll[myUid];
   if (!mine || mine.match !== meta?.match) return;
   let changed = false;
   let next = game;
-  if (Number.isSafeInteger(mine.life) && mine.life !== game.life) { next = { ...next, life: mine.life }; changed = true; }
+  if (Number.isSafeInteger(mine.life) && mine.life !== game.life) { next = { ...next, life: mine.life }; changed = true; } // (in every view: the life options write other players' life, 2026-12-02)
+  if (!sharedOn) { if (changed) { game = next; render(); } return; }
   // commander damage someone else set for me (stored as { seat: damage }, none for 0)
   const storedCd = mine.cd && typeof mine.cd === 'object' ? mine.cd : {};
   const cdNow = Object.fromEntries(Object.entries(storedCd).filter(([, v]) => Number.isSafeInteger(v) && v > 0));
@@ -1377,9 +1383,16 @@ function returnPlanePiles() {
 // Shift makes it 5, and holding the number or a chip for half a second asks for a number. The pills are kept between drawings (a click no longer rebuilds them under the pointer).
 const planePills = new Map(); // uid -> { pill, number, chipBox, chips: Map(seat -> chip) }
 const HOLD_TO_TYPE_MS = 500;
-function holdToType(element, ask) {
+const HOLD_LIFE_MS = 1000; // (holding a life total for 1 second sets it, Kevin 2026-12-02)
+// Asks for a new life total for a player, starting from the exact number (a total of 1e15 or more shows in notation), and sets it.
+function askLife(uid, event) {
+  const life = lifeOf(uid);
+  askNumber({ title: `${uid === myUid ? 'Your' : `${members[uid]?.name ?? 'Their'}'s`} life`, x: event.clientX, y: event.clientY, min: -MAX_LIFE, max: MAX_LIFE, start: Number.isSafeInteger(life) ? life : '', parse: (text) => { const value = parseLife(text); return value === null ? { ok: false, message: 'Type a whole number.' } : { ok: true, value }; } })
+    .then((value) => { if (Number.isSafeInteger(value)) changeLife(uid, value); });
+}
+function holdToType(element, ask, ms = HOLD_TO_TYPE_MS) {
   let timer = null;
-  element.addEventListener('pointerdown', (event) => { if (event.button !== 0) return; clearTimeout(timer); timer = setTimeout(() => { timer = null; element.dataset.held = '1'; ask(event); }, HOLD_TO_TYPE_MS); });
+  element.addEventListener('pointerdown', (event) => { if (event.button !== 0) return; clearTimeout(timer); timer = setTimeout(() => { timer = null; element.dataset.held = '1'; ask(event); }, ms); });
   for (const type of ['pointerup', 'pointerleave', 'pointercancel']) element.addEventListener(type, () => { clearTimeout(timer); timer = null; });
 }
 // a change of a life total or of the commander damage a player took from a seat: yours changes your game, another player's writes theirs (the rules allow it in the Shared view)
@@ -1393,6 +1406,63 @@ function changeDamage(uid, seat, toValue) {
   writeShared(tableCode, { [`public/${uid}/cd/${seat}`]: value > 0 ? value : null }).catch((error) => say(`Not changed (${friendlyMessage(error)}).`, true));
 }
 const lifeOf = (uid) => (uid === myUid ? game?.life : opponents.get(uid)?.view?.life);
+// ---- asking to see another player's library or hand (shared/peek.mjs, Kevin 2026-12-02): they are asked, and only if they allow it are the cards written where only I can read them ----
+const ZONE_WORD = { library: 'library', hand: 'hand' };
+function askFor(uid, zone) {
+  if (!game || !tableCode || uid === myUid || meta?.status !== 'playing') return;
+  const name = members[uid]?.name ?? 'That player';
+  askToSee(tableCode, uid, makeAsk(zone, meta.match)).then(() => say(`Asked ${name} to see their ${ZONE_WORD[zone]}.`)).catch((error) => say(`Not asked (${friendlyMessage(error)}).`, true));
+}
+function askMenu(uid, event) {
+  if (uid === myUid || !members[uid]) return;
+  event.preventDefault();
+  openCardMenu({ title: members[uid].name, items: [{ id: 'library', label: 'Ask to see library' }, { id: 'hand', label: 'Ask to see hand' }], x: event.clientX, y: event.clientY, onPick: (id) => askFor(uid, id) });
+}
+let asksStored = null;
+const asksAnswered = new Set(); // from:k of the requests already put to me on this page
+function answerAsks() {
+  if (!game || !tableCode || meta?.status !== 'playing') return;
+  for (const ask of readAsks(asksStored, meta.match)) {
+    const key = `${ask.from}:${ask.k}`;
+    if (asksAnswered.has(key)) continue;
+    asksAnswered.add(key);
+    const name = members[ask.from]?.name ?? 'A player';
+    askConfirm({ title: `${name} asks to see your ${ZONE_WORD[ask.z]}`, message: 'They see the cards as they are now.', confirmLabel: 'Show' }).then((yes) => {
+      const cards = (game?.zones[ask.z] ?? []).map((card) => ({ n: card.n ?? card.name, i: card.i, p: card.p }));
+      answerAsk(tableCode, ask.from, yes ? makeShown(ask, meta.match, cards) : makeRefusal(ask, meta.match))
+        .then(() => say(yes ? `Showed ${name} your ${ZONE_WORD[ask.z]}.` : `Said no to ${name}.`)).catch((error) => say(`Not answered (${friendlyMessage(error)}).`, true));
+    });
+  }
+}
+const shownSeen = new Set(); // from:k of what was shown to me, once each
+function showWhatWasShown(value) {
+  for (const shown of readShown(value, meta?.match)) {
+    const key = `${shown.from}:${shown.k}`;
+    if (shownSeen.has(key)) continue;
+    shownSeen.add(key);
+    const name = members[shown.from]?.name ?? 'That player';
+    if (shown.no) { say(`${name} said no.`); closeShown(tableCode, shown.from).catch(() => {}); continue; }
+    showPeek({ title: `${name}'s ${ZONE_WORD[shown.z]}${shown.z === 'library' ? ' (top first)' : ''}`, cards: shown.cards, onClose: () => closeShown(tableCode, shown.from).catch(() => {}) });
+  }
+}
+// The life options of the battlefield menu (shared/life-moves.mjs, 2026-12-02): my own total through my game, the others' written to their public branch in one write.
+function lifeMove(id, x) {
+  if (!game || !myUid || !tableCode) return;
+  const others = [...opponents.keys()].filter((uid) => Number.isSafeInteger(lifeOf(uid)));
+  const lives = { [myUid]: game.life };
+  for (const uid of others) lives[uid] = lifeOf(uid);
+  const changes = lifeChanges(id, { me: myUid, lives, opponents: others, x });
+  if (!changes) return;
+  const them = id.startsWith('life:exchange:') ? members[id.slice('life:exchange:'.length)]?.name ?? 'a player' : '';
+  const words = lifeWords(id, x, them);
+  const writes = {};
+  for (const [uid, life] of Object.entries(changes)) if (uid !== myUid) writes[`public/${uid}/life`] = life;
+  if (Object.keys(writes).length) {
+    writeShared(tableCode, writes).catch((error) => say(`Not changed (${friendlyMessage(error)}).`, true));
+    logText(words);
+  }
+  if (changes[myUid] !== undefined) apply(() => adjustLife(game, changes[myUid] - game.life), `You ${words}.`); else say(`You ${words}.`);
+}
 const damageOf = (uid, seat) => Number((uid === myUid ? game?.cd : opponents.get(uid)?.view?.cd)?.[seat]) || 0;
 function planePill(uid, member, home, seats) {
   let entry = planePills.get(uid);
@@ -1407,10 +1477,7 @@ function planePill(uid, member, home, seats) {
       lifeBox.append(button);
     }
     lifeBox.insertBefore(number, lifeBox.lastChild);
-    holdToType(number, async (event) => {
-      const value = await askNumber({ title: `${members[uid]?.name ?? 'Life'}: life`, x: event.clientX, y: event.clientY, min: 0, max: 9999 });
-      if (Number.isSafeInteger(value)) changeLife(uid, value);
-    });
+    holdToType(number, (event) => askLife(uid, event), HOLD_LIFE_MS);
     const chipBox = make('span', 'plane-cds');
     pill.append(make('span', 'plate-dot'), lifeBox, chipBox);
     entry = { pill, number, chipBox, chips: new Map() };
@@ -1427,7 +1494,7 @@ function planePill(uid, member, home, seats) {
   // the chips on the side away from the middle of the table, after the pill is turned to face its player
   pill.dataset.chipsOut = (right && !top) || (left && top) || (!left && !right && !top) ? 'end' : 'start';
   const life = lifeOf(uid);
-  number.textContent = String(life ?? '');
+  if (Number.isFinite(life)) showLife(number, life); else number.textContent = '';
   number.title = `${member.name}: ${life ?? ''} life. Hold to type a number.`;
   for (const button of pill.querySelectorAll('.plane-life-step')) button.setAttribute('aria-label', `${button.textContent === '+' ? 'Gain' : 'Lose'} 1 life for ${member.name} (Shift: 5)`);
   // a chip for every other player at the table, at 0 too
@@ -1811,8 +1878,10 @@ async function start() {
     renderTurn();
     renderOpponents();
   });
-  watchPublic(tableCode, (value) => { publicAll = value && typeof value === 'object' ? value : {}; publicSeen = true; adoptRemoteChanges(); dealBots(); processPings(); renderTurn(); renderOpponents(); });
+  watchPublic(tableCode, (value) => { publicAll = value && typeof value === 'object' ? value : {}; publicSeen = true; adoptRemoteChanges(); dealBots(); processPings(); answerAsks(); renderTurn(); renderOpponents(); });
   watchStack(tableCode, (value) => { storedStack = value; showStoredStack(); }); // the table's one stack: any player's change shows on every page
+  watchAsks(tableCode, myUid, (value) => { asksStored = value; answerAsks(); });
+  watchShown(tableCode, myUid, (value) => showWhatWasShown(value));
   watchPresence(tableCode, (value) => { if (value) { presence = value; renderPlayers(); } });
   watchServerOffset((offset) => { serverOffset = offset; renderPlayers(); });
   watchConnection((connected) => {
@@ -1977,7 +2046,7 @@ const toolDocks = createToolDocks({
   onFloat: () => { for (const bar of floatingBars) bar.relayout(); },
   store,
 });
-playersPanel = mountPlayersPanel({ root: $('players-panel'), store, room: columnRoom, docking: toolDocks.dockingFor('players'), onFocus: (uid) => { if (sharedOn) showHomeOf(uid ?? myUid); else focusSeat(uid ?? myUid); } });
+playersPanel = mountPlayersPanel({ root: $('players-panel'), store, onHoldLife: askLife, onMenu: askMenu, room: columnRoom, docking: toolDocks.dockingFor('players'), onFocus: (uid) => { if (sharedOn) showHomeOf(uid ?? myUid); else focusSeat(uid ?? myUid); } });
 floatingBars.push(playersPanel);
 // The Players section of the rail (the redesign, Kevin 2026-11-24): a seat card per player in turn order from you, with their life, commanders and tax, cards held,
 // counters and a summary of their battlefield. Sidebar view: a click on a card shows that board large; your own card is always there (Kevin, 2026-11-26), marked while your board is large.
@@ -2207,7 +2276,7 @@ async function openTokens(returnFocus, kind = 'token') {
 $('battlefield').addEventListener('contextmenu', (event) => {
   if (event.defaultPrevented || event.target.closest('.card, [data-mark], [data-badge]') || !game) return;
   event.preventDefault();
-  openCardMenu({ title: 'Battlefield', items: [{ id: 'token', label: 'Create token...' }, { id: 'emblem', label: 'Create emblem...' }, { id: 'card', label: 'Add a card...' }, { id: 'dice', label: 'Roll dice / Flip coin...' }], x: event.clientX, y: event.clientY, returnFocus: $('battlefield'), onPick: (id) => { if (id === 'token' || id === 'emblem') openTokens($('battlefield'), id); else if (id === 'card') openAdder(); else if (id === 'dice') rollOnTable(); } });
+  openCardMenu({ title: 'Battlefield', items: [{ id: 'token', label: 'Create token...' }, { id: 'emblem', label: 'Create emblem...' }, { id: 'card', label: 'Add a card...' }, { id: 'dice', label: 'Roll dice / Flip coin...' }, ...lifeMenuItems({ live: true, players: [...opponents.keys()].filter((uid) => Number.isSafeInteger(lifeOf(uid))).map((uid) => ({ uid, name: members[uid]?.name ?? 'A player' })) })], x: event.clientX, y: event.clientY, returnFocus: $('battlefield'), onPick: (id, x) => { if (id === 'token' || id === 'emblem') openTokens($('battlefield'), id); else if (id === 'card') openAdder(); else if (id === 'dice') rollOnTable(); else if (id.startsWith('life:')) lifeMove(id, x); } });
 });
 // A right click on the command zone (not on a card) offers an emblem too.
 $('command-zone').addEventListener('contextmenu', (event) => {

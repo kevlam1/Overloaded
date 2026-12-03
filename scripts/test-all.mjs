@@ -94,6 +94,8 @@ const suites = [
   { name: 'the deck view: type groups, commanders, sorting', cmd: node, args: ['scripts/test-deck-view.mjs'] },
   { name: 'the floating action bar: where it sits, snaps and is stored', cmd: node, args: ['scripts/test-bar-place.mjs'] },
   { name: 'the life total: clicks, keys, typed numbers', cmd: node, args: ['scripts/test-life-input.mjs'] },
+  { name: 'life options: gain, drain, exchange, notation', cmd: node, args: ['scripts/test-life-moves.mjs'] },
+  { name: 'asking to see a library or hand', cmd: node, args: ['scripts/test-peek.mjs'] },
   { name: 'the hand: sorts, type order, fan layout, rearranging', cmd: node, args: ['scripts/test-hand.mjs'] },
   { name: 'the deck stats: curve, color demand, averages', cmd: node, args: ['scripts/test-deck-stats.mjs'] },
   { name: 'mana costs: reading the symbols', cmd: node, args: ['scripts/test-mana-cost.mjs'] },

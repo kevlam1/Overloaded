@@ -27,7 +27,7 @@ const uidsOf = (game) => ZONES.flatMap((zone) => game.zones[zone].map((card) => 
 
 // ---- constants ----
 check('the zones, in the order the live data model lists them', ZONES.join() === 'library,hand,battlefield,graveyard,exile,command,sideboard');
-check('the sizes are what the notes say', HAND_SIZE === 7 && DEFAULT_LIFE === 20 && COMMANDER_LIFE === 40 && MAX_DRAW === 100 && MAX_LIFE_STEP === 1_000_000_000_000 && MAX_LIFE === 1_000_000_000_000);
+check('the sizes are what the notes say', HAND_SIZE === 7 && DEFAULT_LIFE === 20 && COMMANDER_LIFE === 40 && MAX_DRAW === 100 && MAX_LIFE_STEP === 9_000_000_000_000_000 && MAX_LIFE === 9_000_000_000_000_000);
 
 // ---- isLandCard ----
 check('a basic land is a land', isLandCard({ t: 'Basic Land' + EM + 'Forest' }));

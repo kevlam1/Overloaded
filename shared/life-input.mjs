@@ -3,7 +3,7 @@
 //   right-click         -1          Shift + right-click    -5
 //   hold the number     sets the life total (a circle fills while you hold; frontend/src/life-control.js)
 //   keyboard: arrows up or right +1, down or left -1 (Shift: 5), Enter sets it
-import { NUMBER_LIMIT } from './zones.mjs';
+import { MAX_LIFE } from './zones.mjs';
 
 export const HOLD_MS = 600; // how long the number is held before it asks for a new total
 export const BIG_STEP = 5;
@@ -26,9 +26,9 @@ export function lifeKeyDelta(key, shiftKey = false) {
 // What was typed to set the life total: a whole number (a minus sign is allowed: life can go below 0), within the one number limit. Anything else is null.
 export function parseLife(text) {
   const trimmed = String(text ?? '').trim().replace(/^−/, '-'); // the real minus sign some keyboards and pastes give
-  if (!/^[+-]?\d{1,15}$/.test(trimmed)) return null;
+  if (!/^[+-]?\d{1,16}$/.test(trimmed)) return null;
   const value = Number(trimmed);
-  return Math.abs(value) <= NUMBER_LIMIT ? value : null;
+  return Math.abs(value) <= MAX_LIFE ? value : null;
 }
 
 export const LIFE_HINT = 'Click to gain 1 life, right-click to lose 1, hold Shift for 5, hold the number to set it. With the keyboard: arrow keys change it, Enter sets it.';

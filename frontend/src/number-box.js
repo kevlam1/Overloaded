@@ -10,8 +10,10 @@ let current = null; // { close } while a box is open: only one at a time
 
 const make = (tag, className, text) => { const element = document.createElement(tag); if (className) element.className = className; if (text !== undefined) element.textContent = text; return element; };
 
-export function askNumber({ title, x = 0, y = 0, min = 1, max = 999, unit = '', returnFocus = null } = {}) {
+// start: the text the box starts with; parse(text): { ok, value, message } in place of the usual whole number from min to max (a life total takes a sign and 16 digits: 2026-12-02).
+export function askNumber({ title, x = 0, y = 0, min = 1, max = 999, unit = '', returnFocus = null, start, parse } = {}) {
   current?.close(null);
+  const read = parse ?? ((text) => parseCount(text, { min, max }));
   return new Promise((resolve) => {
     const hint = () => (max < 999 ? `${min} to ${max}${unit ? ` ${unit}` : ''}` : '');
     const box = make('form', 'number-box');
@@ -25,7 +27,7 @@ export function askNumber({ title, x = 0, y = 0, min = 1, max = 999, unit = '', 
     field.autocomplete = 'off';
     field.spellcheck = false;
     field.setAttribute('aria-label', unit ? `${title} (${unit})` : String(title));
-    field.value = String(startingCount(store.get(LAST_KEY), { min, max }));
+    field.value = start !== undefined ? String(start) : String(startingCount(store.get(LAST_KEY), { min, max }));
     const note = make('p', 'number-box-note', hint());
     note.setAttribute('role', 'status');
     note.id = 'number-box-note';
@@ -35,7 +37,7 @@ export function askNumber({ title, x = 0, y = 0, min = 1, max = 999, unit = '', 
     const cancel = make('button', 'number-box-cancel', 'Cancel'); cancel.type = 'button';
     buttons.append(ok, cancel);
     // Buttons as well as typing (Kevin's friends, 2026-11-26): - and + beside the box.
-    const step = (delta) => { const now = parseCount(field.value, { min, max }); const base = now.ok ? now.value : min; field.value = String(Math.min(max, Math.max(min, base + delta))); field.dispatchEvent(new Event('input')); };
+    const step = (delta) => { const now = read(field.value); const base = now.ok ? now.value : min; field.value = String(Math.min(max, Math.max(min, base + delta))); field.dispatchEvent(new Event('input')); };
     const minus = make('button', 'number-box-step', '−'); minus.type = 'button'; minus.setAttribute('aria-label', 'One less'); minus.addEventListener('click', () => step(-1));
     const plus = make('button', 'number-box-step', '+'); plus.type = 'button'; plus.setAttribute('aria-label', 'One more'); plus.addEventListener('click', () => step(1));
     const line = make('div', 'number-box-line'); line.append(minus, field, plus);
@@ -65,9 +67,9 @@ export function askNumber({ title, x = 0, y = 0, min = 1, max = 999, unit = '', 
     }
     box.addEventListener('submit', (event) => {
       event.preventDefault();
-      const result = parseCount(field.value, { min, max });
+      const result = read(field.value);
       if (!result.ok) { note.textContent = result.message; note.classList.add('bad'); field.setAttribute('aria-invalid', 'true'); field.focus(); return; }
-      store.set(LAST_KEY, String(result.value));
+      if (!parse) store.set(LAST_KEY, String(result.value));
       close(result.value);
     });
     field.addEventListener('input', () => { note.classList.remove('bad'); field.removeAttribute('aria-invalid'); note.textContent = hint(); });
