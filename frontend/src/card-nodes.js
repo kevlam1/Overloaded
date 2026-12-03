@@ -93,11 +93,12 @@ function lockIcon() {
   part('path', { d: 'M10.4 11.2V9.9a1.6 1.6 0 0 1 3.2 0V11.2', stroke: 'currentColor', 'stroke-width': '1.3', fill: 'none' }); // its shackle
   return svg;
 }
-function updateBadges(button, card, clickable) {
+function updateBadges(button, card, clickable, copy = false) {
   const wantLock = card.noUntap === true;
   const wantSick = card.sick === true;
+  const wantCopy = copy === true;
   let box = button.querySelector(':scope > .badges');
-  if (!wantLock && !wantSick) { if (box) box.remove(); return; }
+  if (!wantLock && !wantSick && !wantCopy) { if (box) box.remove(); return; }
   if (!box) {
     box = make('span', 'badges');
     box.setAttribute('aria-hidden', 'true'); // the card's aria-label says the same in words
@@ -117,6 +118,7 @@ function updateBadges(button, card, clickable) {
   const existing = (className) => box.querySelector(`:scope > .${className}`);
   if (wantLock) badge('badge-lock', 'nountap', "Doesn't untap: the untap step skips this card.", (element) => element.append(lockIcon())); else existing('badge-lock')?.remove();
   if (wantSick) badge('badge-sick', 'sick', 'Summoning sick: a reminder that it came in this turn, until your next turn starts.', (element) => { element.textContent = 'SICK'; }); else existing('badge-sick')?.remove();
+  if (wantCopy) { const mark = badge('badge-copy', 'copy', 'A copy of a card.', (element) => { element.textContent = 'COPY'; }); delete mark.dataset.badge; } else existing('badge-copy')?.remove();
 }
 
 // The floating text after a click on a mark (shared/marks.mjs says what it is). It rises and fades; with prefers-reduced-motion
@@ -176,7 +178,7 @@ function showFace(button, card) {
   };
 }
 
-export function makeCardNodes({ onSelect = () => {}, isSelected = () => false, readOnly = false, onMark = null, onMenu = null, onBadge = null, printedStats = () => null } = {}) {
+export function makeCardNodes({ onSelect = () => {}, isSelected = () => false, readOnly = false, onMark = null, onMenu = null, onBadge = null, printedStats = () => null, isCopy = () => false } = {}) {
   const nodes = new Map(); // uid -> its button
 
   function nodeFor(card, onBattlefield = false) {
@@ -271,7 +273,7 @@ export function makeCardNodes({ onSelect = () => {}, isSelected = () => false, r
     const printed = printedStats(card);
     const marks = marksSentence(card, printed);
     button.setAttribute('aria-label', `${readOnly && card.faceDown ? 'A face-down card' : card.n}${card.faceDown ? ', face down' : ''}${card.foil ? ', foil' : ''}${card.xd ? ', exiled face down' : ''}${card.turned && !card.tok ? ', turned over' : ''}${card.tapped ? ', tapped' : ''}${card.noUntap ? ", doesn't untap" : ''}${card.sick ? ', summoning sick' : ''}${marks ? `. ${marks}` : ''}`);
-    updateBadges(button, card, Boolean(onBadge) && !readOnly);
+    updateBadges(button, card, Boolean(onBadge) && !readOnly, isCopy(card));
     updateMarks(button, card, Boolean(onMark) && !readOnly, printed, onBattlefield);
     // a tag on a card in a graveyard or exile (Kevin, 2026-11-29): a strip across the bottom of the card, the whole words in its title; as text, never markup (it is another player's text)
     let tag = button.querySelector(':scope > .card-tag');

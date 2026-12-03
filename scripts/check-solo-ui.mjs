@@ -80,7 +80,7 @@ try {
   const handNames = () => names('#hand .card');
   const clickCard = (selector, index = 0) => ev(`document.querySelectorAll(${JSON.stringify(selector)})[${index}].click()`);
   // What the buttons of the selected-card panel used to do is in the right-click menu of the card now. These helpers do it the same way a person would: open the menu of the selected card and pick.
-  const MENU_PATHS = { 'To hand': ['Move to', 'Hand'], 'To battlefield': ['Move to', 'Battlefield'], 'To graveyard': ['Move to', 'Graveyard'], 'To exile': ['Move to', 'Exile'], 'To command zone': ['Move to', 'Command zone'], 'To sideboard': ['Move to', 'Sideboard'], 'Top of library': ['Move to', 'Top of library'], 'Bottom of library': ['Move to', 'Bottom of library'], Modify: ['Modify...'] };
+  const MENU_PATHS = { 'Create copy': ['Create copy', 'Token copy'], 'To hand': ['Move to', 'Hand'], 'To battlefield': ['Move to', 'Battlefield'], 'To graveyard': ['Move to', 'Graveyard'], 'To exile': ['Move to', 'Exile'], 'To command zone': ['Move to', 'Command zone'], 'To sideboard': ['Move to', 'Sideboard'], 'Top of library': ['Move to', 'Top of library'], 'Bottom of library': ['Move to', 'Bottom of library'], Modify: ['Modify...'] };
   const openMenuOfSelected = () => ev(`(() => { const c = document.querySelector('.card.selected'); if (!c) return false; const r = c.getBoundingClientRect(); c.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: r.x + r.width * 0.7, clientY: r.y + r.height * 0.15 })); return true; })()`);
   const menuLabels = () => ev(`(() => { const arrow = String.fromCharCode(0x25b8); return [...document.querySelectorAll('.card-menu [role="menuitem"]')].filter((x) => !x.closest('[hidden]')).map((x) => x.textContent.replace(arrow, '').trim()); })()`);
   const pressMenuItem = async (text) => { // a real mouse click on the item, like a person (the menu reacts to pointer events)
@@ -1260,6 +1260,7 @@ try {
   const sephMenu = await menuState();
   check('the menu of a battlefield card offers Create copy, after the counter, then Add to the stack and View details, before Move to', sephMenu && sephMenu.items.includes('Create copy') && sephMenu.items.indexOf('Create copy') === sephMenu.items.indexOf('Move to') - 3 && sephMenu.items.indexOf('Add to the stack') === sephMenu.items.indexOf('Move to') - 2 && sephMenu.items.indexOf('View details') === sephMenu.items.indexOf('Move to') - 1, JSON.stringify(sephMenu?.items));
   await clickMenuItem('Create copy');
+  await clickMenuItem('Token copy'); // (2026-12-02: Create copy opens Token copy and Exact copy)
   check('the status names the face that was copied', (await $text('status')) === 'Made a token copy of Sephiroth, One-Winged Angel.', await $text('status'));
   const copySel = '.card[aria-label^="Sephiroth, One-Winged"]';
   check('there is a new card, named for the back face, and it shows the BACK picture of the card', (await count(copySel)) === tokensBefore + 1 && ((await ev(`document.querySelector(${JSON.stringify(copySel + ' img')}).getAttribute('src')`)) ?? '').includes('/back/'));
@@ -1413,7 +1414,7 @@ try {
   const sickBefore = await count('.card .badge-sick');
   await press('next-turn');
   check('Next turn ends every summoning sickness by itself, untaps, and says it', sickBefore >= 3 && (await count('.card .badge-sick')) === 0 && /^Turn 2: everything untapped/.test(await $text('status')), `${sickBefore} then ${await count('.card .badge-sick')} | ${await $text('status')}`);
-  check('a battlefield card is not marked again by a new turn', (await count('#battlefield .card .badge')) === 0);
+  check('a battlefield card is not marked again by a new turn', (await count('#battlefield .card .badge:not(.badge-copy)')) === 0);
 
   // "Doesn't untap": Sol Ring and the Forest are tapped, Sol Ring is marked.
   await clickCard(cardAt('Sol Ring')); await clickAction('Tap'); await clickAction('Deselect');

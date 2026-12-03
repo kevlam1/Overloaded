@@ -61,13 +61,13 @@ import { mountLifeControl } from '../../src/life-control.js';
 import { mountFloatingBar } from '../../src/floating-bar.js';
 import { openDiceWindow, showRoll, announce } from '../../src/dice.js';
 import { rollText, newRolls } from '../../../shared/dice.mjs';
-import { attachKind, attachCard, carryAttachments } from '../../../shared/attach.mjs';
+import { attachKind, attachCard, attachmentsOf, carryAttachments } from '../../../shared/attach.mjs';
 import { mountAttachUi } from '../../src/attach-ui.js';
 import { flyAway, flyDraw, shuffleAnimation, gatherIntoPile, reducedMotion } from '../../src/card-fly.js';
 import { menuItems, menuAction, turnLabel, turnMessage, playBackLabel, PLAY_BACK_ZONES, noUntapLabel, sickLabel, untapMessage } from '../../../shared/card-menu.mjs';
 import { marksSentence, markClick, printedOf } from '../../../shared/marks.mjs';
 import { chipEntries, playerMenuItems, playerAction, playerAddItems } from '../../../shared/player-counters.mjs';
-import { setNote, addCard, createToken, createEmblem, changeCounter, setFaceDown, makeGame, draw, moveCard, shuffleLibrary, setTapped, turnOver, untapAll, heldTapped, adjustLife, nextTurn, boardCells, placeCard, placeStack, placeGroup, zoneCounts, reorderHand } from '../../../shared/zones.mjs';
+import { canDelete, deleteCard, setNote, addCard, createToken, createEmblem, changeCounter, setFaceDown, makeGame, draw, moveCard, shuffleLibrary, setTapped, turnOver, untapAll, heldTapped, adjustLife, nextTurn, boardCells, placeCard, placeStack, placeGroup, zoneCounts, reorderHand } from '../../../shared/zones.mjs';
 import { createToolDocks } from '../../src/tool-dock.js';
 import { emptyUndo, remember, canUndo, takeBack, undoWords } from '../../../shared/undo.mjs';
 import { nextStep, PHASES, LAST_PHASE } from '../../../shared/phase.mjs';
@@ -83,6 +83,7 @@ let deck = null;
 let lookup = null;
 let game = null;
 let selected = null; // the uid of the selected card
+let deckEnd = null; // the first uid that is not a card of the deck (the game's nextUid right after makeGame): only cards from there on, tokens and emblems can be deleted
 let multiZone = null; // the zone the picked cards are in ('battlefield' for a rectangle, 'hand' for Shift and a click): a group is picked in ONE zone and is let go when a card leaves it, so cards moved together are not left looking picked
 const multi = new Set(); // the uids of the cards picked up by dragging a rectangle over the battlefield (E, Q and F then act on all of them)
 // (The card preview at the right of the screen was taken out of the solo table on 2026-11-14 and will come back for the table page: the card is read from the picture on hover, with Alt.)
@@ -137,7 +138,9 @@ $('life-area').addEventListener('contextmenu', (event) => {
   });
 }
 
-const cardNodeOptions = { onSelect: (uid, event) => { if (!marqueeEnded) select(uid, event); }, isSelected: (uid) => uid === selected || multi.has(uid), onMark: (uid, hit) => markOnCard(uid, hit), onMenu: (uid, where) => openMenuFor(uid, where), onBadge: (uid, kind) => clearBadge(uid, kind), printedStats: (card) => printedOf(card, lookup) };
+// A copy of a card (a token whose picture is a real card of the list) shows a COPY mark (Kevin, 2026-12-02).
+const isCopyCard = (card) => card?.tok === true && Boolean(lookup?.({ i: card.i, n: card.n }));
+const cardNodeOptions = { onSelect: (uid, event) => { if (!marqueeEnded) select(uid, event); }, isSelected: (uid) => uid === selected || multi.has(uid), onMark: (uid, hit) => markOnCard(uid, hit), onMenu: (uid, where) => openMenuFor(uid, where), onBadge: (uid, kind) => clearBadge(uid, kind), printedStats: (card) => printedOf(card, lookup), isCopy: (card) => isCopyCard(card) };
 const cardNodes = makeCardNodes(cardNodeOptions);
 const handViewNodes = makeCardNodes(cardNodeOptions); // (the cards of the hand as the pile window shows them, "View hand": copies, so the hand keeps its own, Kevin 2026-11-28)
 const place = cardNodes.place;
@@ -358,7 +361,7 @@ function openMenuFor(uid, where) {
   if (!found) return;
   if (found.zone === 'hand' && multi.size > 1 && multi.has(uid)) { openGroupMenu(where); return; } // (several cards of the hand picked: the menu is for all of them)
   select(uid);
-  openCardMenu({ title: found.card.n, items: menuItems(found.card, found.zone, { peek: true, details: true, counters: true, stack: true }), x: where.x, y: where.y, returnFocus: where.element, onPick: (id, amount) => pickFromMenu(uid, id, amount) });
+  openCardMenu({ title: found.card.n, items: menuItems(found.card, found.zone, { deletable: canDelete(found.card, deckEnd), peek: true, details: true, counters: true, stack: true }), x: where.x, y: where.y, returnFocus: where.element, onPick: (id, amount) => pickFromMenu(uid, id, amount) });
 }
 
 // The menu of the picked cards of the hand: Play, Discard, Exile, Top and Bottom of library (each asks for the order first) and Move to. The cards go in the order they have in the hand.
@@ -418,7 +421,7 @@ function pickFromMenu(uid, id, amount) {
     return;
   }
   try {
-    const action = menuAction(id, found.card, amount, { printed: printedOf(found.card, lookup) });
+    const action = menuAction(id, found.card, amount, { printed: printedOf(found.card, lookup), deckEnd });
     if (!action) return;
     const made = apply(() => action.run(game), action.message);
     if (made && id === 'tap') play('tap');
@@ -453,6 +456,7 @@ function markOnCard(uid, hit) {
 
 function deal({ pause = 0 } = {}) {
   game = makeGame(deck, lookup);
+  deckEnd = game.nextUid;
   undoState = emptyUndo();
   phaseStep = 0;
   topRevealed = false; // a new game: the top card is face down again
@@ -926,6 +930,7 @@ function runGameKey(action) {
 }
 // The keys come from the player's own choices (src/keybinds.js, Settings > Keybinds): tap, flip, draw, untap all and next turn. Settings itself is opened by src/settings-menu.js.
 document.addEventListener('keydown', (event) => {
+  if (event.key === 'Delete' && game && !(event.target instanceof Element && event.target.closest('input, select, textarea, [contenteditable]'))) { deleteKey(event); return; }
   const action = keybinds.match('table', event);
   if (action === null || action === 'settings') return;
   if (event.target instanceof Element && event.target.closest('input, select, textarea, [contenteditable]')) return; // typing a number or a search is not a tap
@@ -949,6 +954,17 @@ document.addEventListener('keydown', (event) => {
 });
 // (Tab opens and closes Settings, and does nothing else: src/settings-menu.js)
 
+// Delete (Kevin, 2026-12-02): tokens, copies, emblems and added cards go; the cards of your own deck stay.
+function deleteKey(event) {
+  const hovered = cardUnderPointer();
+  const uids = multi.size > 0 ? [...multi] : selected ? [selected] : hovered ? [hovered.dataset.uid] : [];
+  const cards = uids.map((uid) => findCard(uid)).filter(Boolean);
+  if (cards.length === 0) return;
+  event.preventDefault();
+  const gone = cards.filter((found) => canDelete(found.card, deckEnd));
+  if (gone.length === 0) { say(cards.length === 1 ? `${cards[0].card.n} is from your deck, so it can't be deleted.` : "Cards from your deck can't be deleted.", true); return; }
+  if (apply(() => gone.reduce((next, found) => deleteCard(next, found.card.uid, deckEnd), game), gone.length === 1 ? `Deleted ${gone[0].card.n}.` : `Deleted ${gone.length} cards.`)) { multi.clear(); if (gone.some((found) => found.card.uid === selected)) selected = null; render(); }
+}
 // Dragging a rectangle over the empty part of the battlefield picks up every card it touches (Kevin, 2026-11-13). E, Q and F then act on all of them; a click on empty space, Escape or a click on another card lets the group go.
 // A rectangle that starts in the area of the hand picks the cards of the HAND it touches instead (Kevin, 2026-11-18); the two are never mixed.
 // (Moving the group together is not built.)
@@ -1098,6 +1114,8 @@ function dropOnHand({ uid, from, x, picture, uids = null }) {
 // The piles and the command zone are places a card can be taken from (the top card of the library, the graveyard or the exile, or a card of the command zone) and dropped on (frontend/src/board-drag.js).
 function zoneSource(target) {
   if (!game || !(target instanceof Element)) return null;
+  const viewed = target.closest('#viewer .card'); // (Kevin, 2026-12-02) a card in the library, graveyard or exile window can be dragged onto the table; the window fades while it is carried
+  if (viewed) { const found = findCard(viewed.dataset.uid); return found && !['battlefield', 'hand'].includes(found.zone) ? { button: viewed, uid: found.card.uid, from: found.zone } : null; }
   const stack = target.closest('.pile-stack');
   if (stack) {
     const zone = stack.dataset.zone;
@@ -1205,7 +1223,7 @@ function pickFromHandMenu(id, amount) {
   });
 }
 handSort.mountOrders($('hand-order-settings'));
-mountBoardDrag({ board: () => $('battlefield'), onDrop: dropOnBoard, groupOf: (uid) => (multi.size > 1 && multi.has(uid) ? [...multi] : null), hand: () => $('hand-section'), onDropHand: dropOnHand, onHandOver: (over) => handView.carry(over), onReorderHand: reorderInHand, handZone: () => handView.zone(), handHit: (x, y) => handView.over(x, y), zoneSource, pileAt, onDropPile: dropOnPile, isEnabled: () => Boolean(game) });
+mountBoardDrag({ board: () => $('battlefield'), followersOf: (uid) => (game ? attachmentsOf(game.zones.battlefield, uid, attachable).map((card) => card.uid) : []), onDrop: dropOnBoard, groupOf: (uid) => (multi.size > 1 && multi.has(uid) ? [...multi] : null), hand: () => $('hand-section'), onDropHand: dropOnHand, onHandOver: (over) => handView.carry(over), onReorderHand: reorderInHand, handZone: () => handView.zone(), handHit: (x, y) => handView.over(x, y), zoneSource, pileAt, onDropPile: dropOnPile, isEnabled: () => Boolean(game) });
 
 $('mulligan').addEventListener('click', doMulligan);
 $('new-game').addEventListener('click', async () => { if (await askConfirm({ title: 'Start a new game?', message: 'This one will be lost.', confirmLabel: 'New game', returnFocus: $('new-game') })) { play('shuffle'); deal({ pause: SHUFFLE_PAUSE_MS }); } });

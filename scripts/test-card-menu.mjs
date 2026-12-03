@@ -43,7 +43,7 @@ for (const zone of ['hand', 'battlefield', 'graveyard', 'exile', 'command', 'sid
 same('View details comes before Move to on the battlefield and is the last line in the hand', [ids(menuItems({ n: 'A' }, 'battlefield', { details: true })).slice(-2), ids(menuItems({ n: 'A' }, 'hand', { details: true })).at(-1)], [['details', 'move'], 'details']);
 same('choosing it is the page job: menuAction has nothing to run', menuAction('details', { n: 'A' }), null);
 const HAND = ['move:battlefield', 'move:graveyard', 'move:exile', 'move:command', 'move:library-top', 'move:library-bottom']; // (the lines of a card in the hand: no Move to and no sideboard, Kevin 2026-11-15)
-same('on the battlefield: Modify, Tap, Flip, Rotate 90, the two marks (does not untap, summoning sick), the counter, Create copy, Move to', ids(menuItems({ tapped: false }, 'battlefield')), ['modify', 'tap', 'flip', 'rotate', 'nountap', 'sick', 'counter', 'counter', 'copy', 'move']);
+same('on the battlefield: Modify, Tap, Flip, Rotate 90, the two marks (does not untap, summoning sick), the counter, Create copy, Move to', ids(menuItems({ tapped: false }, 'battlefield')), ['modify', 'tap', 'flip', 'rotate', 'nountap', 'sick', 'counter', 'counter', 'copies', 'move']);
 same('an untapped card offers Tap, a tapped one Untap', [menuItems({ tapped: false }, 'battlefield')[1].label, menuItems({ tapped: true }, 'battlefield')[1].label], ['Tap', 'Untap']);
 same('the counter has a plain line (one) and a line that asks for a number (X...), and each call gets its own copy of the ask', (() => { const items = menuItems({}, 'battlefield'); const one = items[6]; const many = items[7]; many.ask.max = 1; return [one.label, one.ask ?? null, many.label, menuItems({}, 'battlefield')[7].ask]; })(), ['+1/+1 counter', null, '+1/+1 counters X...', { max: 99, unit: 'counters' }]);
 for (const zone of ['command', 'sideboard', 'library']) same(`in ${zone} only Move to is offered`, ids(menuItems({}, zone)), ['move']);
@@ -53,13 +53,13 @@ same('in the hand: Play, Discard, Exile, Move to command zone, Move to top of li
 same('moves from the battlefield: every zone but the battlefield, then the two library places', ids(menuItems({}, 'battlefield').at(-1).items), ['move:hand', 'move:graveyard', 'move:exile', 'move:command', 'move:sideboard', 'move:library-top', 'move:library-bottom']);
 same('moves from the graveyard: not to the graveyard', ids(menuItems({}, 'graveyard').at(-1).items), ['move:hand', 'move:battlefield', 'move:exile', 'move:command', 'move:sideboard', 'move:library-top', 'move:library-bottom']);
 same('from the library you can still put it on the top or bottom of it', ids(menuItems({}, 'library')[0].items).slice(-2), ['move:library-top', 'move:library-bottom']);
-same('a card that is not there still gets a menu', ids(menuItems(null, 'battlefield')), ['modify', 'tap', 'flip', 'rotate', 'nountap', 'sick', 'counter', 'counter', 'copy', 'move']);
+same('a card that is not there still gets a menu', ids(menuItems(null, 'battlefield')), ['modify', 'tap', 'flip', 'rotate', 'nountap', 'sick', 'counter', 'counter', 'copies', 'move']);
 // Ping card (shared/ping.mjs): only on a live table (other players to ping), only for a card in a public zone, and the page sends it (menuAction has nothing to run)
 for (const zone of ['battlefield', 'graveyard', 'exile', 'command', 'hand', 'library', 'sideboard']) same('the solo menu never offers Ping card (' + zone + ')', ids(menuItems({}, zone)).includes('ping'), false);
 for (const zone of ['battlefield', 'graveyard', 'exile', 'command']) same('a live table offers Ping card for a card in the ' + zone + ', just before Move to', (() => { const list = ids(menuItems({}, zone, { live: true })); return [list.includes('ping'), list.at(-2), list.at(-1)]; })(), [true, 'ping', 'move']);
 for (const zone of ['hand', 'library', 'sideboard']) same('a live table does not offer Ping card for a card in the ' + zone + ' (it is hidden: a ping would reveal it)', ids(menuItems({}, zone, { live: true })).includes('ping'), false);
 same('the label is plain words', menuItems({}, 'battlefield', { live: true }).find((item) => item.id === 'ping').label, 'Ping card');
-same('on the battlefield of a live table the order is the old one with Ping card before Move to', ids(menuItems({}, 'battlefield', { live: true })), ['modify', 'tap', 'flip', 'rotate', 'nountap', 'sick', 'counter', 'counter', 'copy', 'ping', 'move']);
+same('on the battlefield of a live table the order is the old one with Ping card before Move to', ids(menuItems({}, 'battlefield', { live: true })), ['modify', 'tap', 'flip', 'rotate', 'nountap', 'sick', 'counter', 'counter', 'copies', 'ping', 'move']);
 same('the options object may be left out or empty', [ids(menuItems({}, 'graveyard', {})).includes('ping'), ids(menuItems({}, 'graveyard', undefined)).includes('ping')], [false, false]);
 same('menuAction has nothing to run for ping (the page sends it)', menuAction('ping', { uid: 'c1', n: 'X' }), null);
 same('labels are plain words', menuItems({}, 'graveyard').at(-1).items.map((item) => item.label), ['Hand', 'Battlefield', 'Exile', 'Command zone', 'Sideboard', 'Top of library', 'Bottom of library']);
@@ -121,11 +121,11 @@ same('no card, no action', [menuAction('tap', null), menuAction('tap', undefined
   const delverUid = game.zones.hand.find((card) => card.b === 1)?.uid ?? game.zones.library.find((card) => card.b === 1).uid;
   game = deepFreeze(moveCard(game, delverUid, 'battlefield'));
   const delver = cardOf(game, delverUid);
-  same('a card with a back face offers Turn over, after Tap and before the counter', ids(menuItems(delver, 'battlefield')), ['modify', 'tap', 'flip', 'turn', 'rotate', 'nountap', 'sick', 'counter', 'counter', 'copy', 'move']);
+  same('a card with a back face offers Turn over, after Tap and before the counter', ids(menuItems(delver, 'battlefield')), ['modify', 'tap', 'flip', 'turn', 'rotate', 'nountap', 'sick', 'counter', 'counter', 'copies', 'move']);
   same('its label says what it will do', [menuItems(delver, 'battlefield')[3].label, menuItems({ ...delver, turned: true }, 'battlefield')[3].label], ['Flip double-faced card', 'Flip double-faced card']);
   same('the label function says the same', [turnLabel(delver), turnLabel({ ...delver, turned: true })], ['Flip double-faced card', 'Flip double-faced card']);
   for (const zone of ['hand', 'graveyard', 'exile', 'command', 'sideboard', 'library']) same(`in ${zone} it is not offered, even for a card with a back`, ids(menuItems(delver, zone)), zone === 'hand' ? HAND : zone === 'graveyard' || zone === 'exile' ? ['tag', 'move'] : ['move']);
-  for (const bad of [0, true, '1', 2, null]) same(`b that is ${JSON.stringify(bad)} offers no Turn over`, ids(menuItems({ ...delver, b: bad }, 'battlefield')), ['modify', 'tap', 'flip', 'rotate', 'nountap', 'sick', 'counter', 'counter', 'copy', 'move']);
+  for (const bad of [0, true, '1', 2, null]) same(`b that is ${JSON.stringify(bad)} offers no Turn over`, ids(menuItems({ ...delver, b: bad }, 'battlefield')), ['modify', 'tap', 'flip', 'rotate', 'nountap', 'sick', 'counter', 'counter', 'copies', 'move']);
   same('a card with no back, and no card, offer none', [ids(menuItems(onBattlefield().card, 'battlefield')).includes('turn'), ids(menuItems(null, 'battlefield')).includes('turn')], [false, false]);
   const turn = menuAction('turn', delver);
   same('Turn over says what it did', turn.message, `Turned ${delver.n} over.`);
@@ -167,7 +167,7 @@ same('no card, no action', [menuAction('tap', null), menuAction('tap', undefined
   let game = start;
   for (const name of ['Delver', 'Valakut', 'Goblin']) game = put(game, byName(game, name).uid, 'battlefield');
   const delverCard = byName(game, 'Delver');
-  same('Create copy is offered on the battlefield, after the counter and before Move to', ids(menuItems(delverCard, 'battlefield')).slice(-3), ['counter', 'copy', 'move']);
+  same('Create copy is offered on the battlefield, after the counter and before Move to', ids(menuItems(delverCard, 'battlefield')).slice(-3), ['counter', 'copies', 'move']);
   for (const zone of ['hand', 'graveyard', 'exile', 'command', 'sideboard', 'library']) check(`Create copy is not offered in ${zone}`, !ids(menuItems(delverCard, zone)).includes('copy'));
   const front = menuAction('copy', delverCard, 1, { printed: '1/1' });
   same('a copy of a card showing its front says so, with the front face\'s name', front.message, 'Made a token copy of Delver of Secrets.');

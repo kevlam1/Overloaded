@@ -526,6 +526,32 @@ export function copyAsToken(game, uid, { printed = null } = {}) {
   return { game: { ...game, zones: { ...game.zones, battlefield: [...game.zones.battlefield, withCell(game, copy)] }, nextUid: game.nextUid + 1 }, uid: copyUid };
 }
 
+// An exact copy (Kevin, 2026-12-02, "Create copy > Exact copy"): a token with EVERYTHING the card has (counters, the modifier, a note, tapped,
+// face down, turned over, rotated, foil), placed in the next free cell. Its type line and name must fit a stored token, so a longer one uses the face that shows.
+export function exactCopy(game, uid, { printed = null } = {}) {
+  const { card } = onBattlefield(game, uid, 'a copy');
+  if (game.zones.battlefield.length >= MAX_ZONE_CARDS) throw new Error(`The battlefield holds at most ${MAX_ZONE_CARDS} cards.`);
+  const t = card.t.length <= MAX_TOKEN_TEXT ? card.t : faceType(card);
+  if (t.trim() === '') throw new Error(`${faceName(card)} cannot be copied: its type is not known.`);
+  const n = card.n.length <= MAX_TOKEN_TEXT ? card.n : faceName(card);
+  const stats = card.tok ? card.pt : (typeof printed === 'string' && TOKEN_POWER_TOUGHNESS.test(printed) ? printed : null);
+  const { px, py, pt, ...rest } = card;
+  const copyUid = `c${game.nextUid}`;
+  const copy = { ...rest, uid: copyUid, n, t, tok: true, ...(stats ? { pt: stats } : {}), ...(card.ct ? { ct: { ...card.ct } } : {}) };
+  return { game: { ...game, zones: { ...game.zones, battlefield: [...game.zones.battlefield, withCell(game, copy)] }, nextUid: game.nextUid + 1 }, uid: copyUid };
+}
+
+// Delete (Kevin, 2026-12-02): tokens, copies, emblems and cards added from the card list can be deleted; the cards of your own deck cannot.
+// A card of the deck has a uid below deckEnd, the game's nextUid right after makeGame (it numbers the deck first; the page keeps it, it is not stored); with no deckEnd known, only tokens and emblems can go.
+const uidNumber = (card) => Number(String(card?.uid ?? '').slice(1));
+export const canDelete = (card, deckEnd = null) => Boolean(card) && (card.tok === true || card.emb === true || (Number.isInteger(deckEnd) && uidNumber(card) >= deckEnd));
+export function deleteCard(game, uid, deckEnd = null) {
+  const { zone, at } = locate(game, uid);
+  const card = game.zones[zone][at];
+  if (!canDelete(card, deckEnd)) throw new Error(`${card.n} is from your deck, so it can't be deleted.`);
+  return { ...game, zones: { ...game.zones, [zone]: game.zones[zone].filter((other) => other.uid !== uid) } };
+}
+
 // Counters on the player: poison, energy and experience (0 to MAX_COUNT), and commander damage taken from the commander of seat 1 to 4.
 // Only counts above 0 are stored (game.pc and game.cd).
 const bumped = (table, key, delta, what) => {

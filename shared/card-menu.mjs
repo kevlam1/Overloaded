@@ -1,7 +1,7 @@
 // What the right-click menu of a card offers and what each choice does. Plain data in, plain data out, no browser code, so Node
 // tests can load it (scripts/test-card-menu.mjs). The menu itself is drawn by frontend/src/card-menu.js; the pages run the
 // action with their own apply() so a refused move leaves the game as it was.
-import { removeEmblem, isEmblem, emblemCount, moveCard, setTapped, setFaceDown, changeCounter, turnOver, rotateCard, copyAsToken, faceName, setNoUntap, setSick, markSickByFace, heldTapped, setNote } from './zones.mjs';
+import { removeEmblem, isEmblem, emblemCount, moveCard, setTapped, setFaceDown, changeCounter, turnOver, rotateCard, copyAsToken, exactCopy, deleteCard, faceName, setNoUntap, setSick, markSickByFace, heldTapped, setNote } from './zones.mjs';
 import { canPing } from './ping.mjs';
 import { counterMenuItems, counterLabel, COUNTER_GROUPS } from './counter-catalog.mjs';
 
@@ -42,7 +42,7 @@ export const playBackLabel = (card) => `Play ${backNameOf(card) ?? 'its back fac
 // live: this is a table with other players, so a card in a public zone can also be pinged to them (shared/ping.mjs); the solo table has nobody to ping.
 export const STACK_ZONES = ['hand', 'battlefield', 'graveyard', 'exile', 'command']; // a card here can be copied onto the stack window (not the library or the sideboard: their cards are hidden or not in the game)
 export const TAG_ZONES = ['graveyard', 'exile'];
-export function menuItems(card, zone, { live = false, peek = false, details = false, counters = false, stack = false } = {}) {
+export function menuItems(card, zone, { live = false, peek = false, details = false, counters = false, stack = false, deletable = false } = {}) {
   if (zone === 'command' && isEmblem(card)) return emblemCount(card) > 1 ? [{ id: 'emblem-remove', label: 'Remove one' }, { id: 'emblem-remove-all', label: 'Remove all' }] : [{ id: 'emblem-remove', label: 'Remove emblem' }]; // (an emblem only goes away: it cannot be moved, copied or counted)
   const items = [];
   if (zone === 'battlefield') {
@@ -56,7 +56,7 @@ export function menuItems(card, zone, { live = false, peek = false, details = fa
     items.push({ id: 'counter', label: '+1/+1 counter' });
     items.push({ id: 'counter', label: '+1/+1 counters X...', ask: { ...COUNTER_ASK } });
     if (counters) items.push({ id: 'counters', label: 'Add counter', searchable: true, groups: COUNTER_GROUPS, items: counterMenuItems() }); // (Kevin, 2026-11-15: flying, trample, lore, stun and the rest; the solo table passes counters: the live table's rules know only the fixed kinds)
-    items.push({ id: 'copy', label: 'Create copy' });
+    items.push({ id: 'copies', label: 'Create copy', items: [{ id: 'copy', label: 'Token copy' }, { id: 'copy-exact', label: 'Exact copy' }] }); // (Kevin, 2026-12-02: an exact copy keeps counters, tapped and the rest)
   }
   if (zone === 'hand') { // (Kevin, 2026-11-15) the common moves are lines of their own, the rest stay under Move to; a two-sided card can show its other face (only a look: the page keeps it, nothing is stored; the solo table passes peek)
     items.push({ id: 'move:battlefield', label: 'Play' }, { id: 'move:graveyard', label: 'Discard' }, { id: 'move:exile', label: 'Exile' });
@@ -71,6 +71,7 @@ export function menuItems(card, zone, { live = false, peek = false, details = fa
   if (stack && card && STACK_ZONES.includes(zone)) items.push({ id: 'stack', label: 'Add to the stack' }); // (Kevin, 2026-11-17: the solo table passes stack: a copy of the card, as it is now, goes on top of the stack window; the page does it, so menuAction has nothing to run)
   if (details && card && !card.tok) items.push({ id: 'details', label: 'View details' }); // (Kevin, 2026-11-15: the rules, mana value, type and the rest of the card in a window; the page opens it. A token is not a card of the list)
   if (live && canPing(zone)) items.push({ id: 'ping', label: 'Ping card' }); // the page sends the ping itself (it is not a change to the game), so menuAction has nothing to run for it
+  if (deletable) items.push({ id: 'delete', label: 'Delete' }); // (Kevin, 2026-12-02) tokens, copies and added cards; the page says which (canDelete in shared/zones.mjs)
   if (zone === 'hand') return items; // (the hand has every move as a line of its own, and no sideboard: Kevin, 2026-11-15)
   const direct = [];
   items.push({
@@ -93,12 +94,14 @@ const MOVES = Object.fromEntries([
 // What a choice does to a card: { run(game) -> game, message, toast? }, or null for an id the page handles itself ("modify") or
 // that is not a choice at all. run throws what the game logic throws (a card that is not there, a card not on the battlefield).
 // printed (optional): the printed power and toughness of the face that shows, as text, for "Create copy" (the page knows it from the card list).
-export function menuAction(id, card, amount = 1, { printed = null } = {}) {
+export function menuAction(id, card, amount = 1, { printed = null, deckEnd = null } = {}) {
   if (typeof id !== 'string' || !card) return null;
   const name = card.n;
   if (id === 'emblem-remove') return { run: (game) => removeEmblem(game, card.uid), message: emblemCount(card) > 1 ? `Removed one ${name} (${emblemCount(card) - 1} left).` : `Removed ${name}.` };
   if (id === 'emblem-remove-all') return { run: (game) => removeEmblem(game, card.uid, { all: true }), message: `Removed all ${emblemCount(card)} of ${name}.` };
   if (id === 'untag') return { run: (game) => setNote(game, card.uid, ''), message: `Took the tag off ${name}.` };
+  if (id === 'copy-exact') return { run: (game) => exactCopy(game, card.uid, { printed }).game, message: `Made an exact copy of ${name}.` };
+  if (id === 'delete') return { run: (game) => deleteCard(game, card.uid, deckEnd), message: `Deleted ${name}.` };
   if (id === 'copy') return { run: (game) => copyAsToken(game, card.uid, { printed }).game, message: `Made a token copy of ${faceName(card)}.` };
   if (id === 'playback') {
     return {

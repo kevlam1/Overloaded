@@ -83,6 +83,7 @@ const suites = [
   { name: 'the opening-hand numbers: lands, average mana value, colors', cmd: node, args: ['scripts/test-hand-stats.mjs'] },
   { name: "dice and coins: fair rolls, the sentence, other players' new rolls", cmd: node, args: ['scripts/test-dice.mjs'] },
   { name: 'attaching Auras and Equipment: the place behind a card, moving together', cmd: node, args: ['scripts/test-attach.mjs'] },
+  { name: 'delete and exact copy', cmd: node, args: ['scripts/test-delete-copy.mjs'] },
   { name: "the Shared view's plane: homes, the commons, where a card shows", cmd: node, args: ['scripts/test-plane.mjs'] },
   { name: 'counters a card can be given: the catalog and named counters', cmd: node, args: ['scripts/test-counter-catalog.mjs'] },
   { name: 'card rules: the files the details window reads', cmd: node, args: ['scripts/test-card-rules.mjs'] },

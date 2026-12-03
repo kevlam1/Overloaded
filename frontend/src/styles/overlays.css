@@ -331,3 +331,7 @@ body:has(.opening:not([hidden])) .details-overlay { z-index: 75; }
 @media (prefers-reduced-motion: reduce) { .dice-window { animation: none; } .roll-banner, .dice-layer { transition: none; } }
 .dice-canvas { position: fixed; z-index: 66; pointer-events: none; transition: opacity 0.45s; }
 .dice-canvas.fading { opacity: 0; }
+
+/* (2026-12-02) a card carried out of a pile window: the window fades so the table can be seen and dropped on */
+body.dragging-card #viewer { opacity: 0; pointer-events: none; transition: opacity 0.15s; }
+@media (prefers-reduced-motion: reduce) { body.dragging-card #viewer { transition: none; } }
