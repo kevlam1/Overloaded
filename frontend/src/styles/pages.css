@@ -296,3 +296,21 @@ body[data-screen="room"] .room-deck .deck-head .deck-expand { flex: none; margin
    behind it, and the page under the window takes no clicks, so the site looked frozen) */
 body[data-screen="room"]:has(#import-overlay:not([hidden])) .room-deck.expanded { z-index: 30; }
 body.deck-expanded:has(#import-overlay:not([hidden]))::after { z-index: 29; } /* (and its dimming too) */
+
+/* ---- The home page's background (Kevin, 2026-12-03: no more dots jiggling away from the pointer). Plain CSS on the empty #hero-dots: still dots, the same as
+   the battlefields', fading out from the middle of the hero, over a slow aurora in your color (--accent, set by src/accent.js) and a cool blue. Only the aurora moves,
+   a full loop in about a minute, and not at all under prefers-reduced-motion. ---- */
+.hero-dots { overflow: hidden; pointer-events: none; -webkit-mask-image: linear-gradient(to bottom, #000 72%, transparent); mask-image: linear-gradient(to bottom, #000 72%, transparent); }
+.hero-dots::before { content: ""; position: absolute; inset: 0; z-index: 1; background-image: radial-gradient(currentColor 1px, transparent 1.6px); background-size: 22px 22px; -webkit-mask-image: radial-gradient(ellipse 65% 85% at 35% 45%, #000 15%, transparent 78%); mask-image: radial-gradient(ellipse 65% 85% at 35% 45%, #000 15%, transparent 78%); }
+.hero-dots::after { content: ""; position: absolute; inset: -35% -10%; z-index: 0;
+  background:
+    radial-gradient(closest-side at 26% 42%, color-mix(in srgb, var(--accent) 30%, transparent), transparent),
+    radial-gradient(closest-side at 74% 30%, color-mix(in srgb, #4f6bff 20%, transparent), transparent),
+    radial-gradient(closest-side at 52% 78%, color-mix(in srgb, var(--accent) 16%, transparent), transparent);
+  filter: blur(48px); animation: hero-aurora 32s ease-in-out infinite alternate; will-change: transform; }
+@keyframes hero-aurora {
+  0% { transform: translate(-5%, -3%) rotate(0deg) scale(1); }
+  50% { transform: translate(4%, 2%) rotate(7deg) scale(1.08); }
+  100% { transform: translate(-2%, 5%) rotate(-5deg) scale(1.03); }
+}
+@media (prefers-reduced-motion: reduce) { .hero-dots::after { animation: none; } }

@@ -8132,6 +8132,24 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 **Decisions**
 - Scryfall's pictures stay, not the Mana project's (above).
 
+## 365. A calmer home page background (2026-12-03)
+
+**What I asked for**
+- A different background for the home page: I did not like the dots jiggling away from the pointer. Find a better one.
+
+**What changed**
+- The hero no longer mounts the KokonutUI dot field (`frontend/src/react/hero.jsx`); its file stays in `frontend/src/components/kokonutui/`, unused.
+- The background is now plain CSS on the empty `#hero-dots` (`frontend/src/styles/pages.css`, the last block). Still dots, the same spacing as the battlefields', fade out from the middle of the hero. Behind them a soft aurora drifts: my accent color on the left, a cool blue on the right, one loop in about a minute. Under reduced motion it does not move. The pointer does nothing to it.
+- `CLAUDE.md` says DotField is no longer the background.
+
+**What I checked**
+- Screenshots of the home page at 1400 by 900, taken 1.5 seconds apart: the dots stay still, and the glow has moved a little. With the system set to light, the site stays dark, as before.
+- `npm run test:quick` 107 suites, `check-lobby-ui` 66, `check-deploy-config` 72 (the built site).
+- **Not checked:** how the motion feels over a full minute; only two moments were looked at.
+
+**Decisions**
+- Plain CSS rather than another React component: nothing runs each frame, and it follows my accent color by itself.
+
 ## Where AI misread me, or I had to correct course
 - (2026-11-24, entry 277) Claude told me the tool docks remembered their layout (entries 273 and 276) when the code stored "[object Object]"; the audit for the spec found it.
 - (2026-11-23, entry 273) I said "commit and push after every big change" and meant every big prompt; Claude pushed after each of three changes.

@@ -264,3 +264,4 @@ My own notes:
 - **With the deck list enlarged, All decks should come back to it, where I was.** Done (entry 362).
 - **Clicking a precon in the enlarged list froze the site.** Fixed (entry 363): the import window opened behind the list.
 - **Hybrid mana symbols (Ulalek showed text pills).** Done (entry 364): colorless hybrids and colorless Phyrexian are drawn as symbols.
+- **A better home page background than the jiggling dots.** Done (entry 365): still dots over a slow aurora.
