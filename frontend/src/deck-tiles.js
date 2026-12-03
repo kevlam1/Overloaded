@@ -30,6 +30,18 @@ export function deckMatches(entry, query) {
 // are drawn (see deckMatches). Returns how many decks are drawn.
 // onEdit(id) and onDelete(id), when given: an Edit and a Delete button beside each card (Kevin's friends, 2026-11-26: edit and remove decks from the lobby). The card is a
 // button itself, so they sit beside it in a wrapper, not inside it.
+// A trash can, drawn in the text color (width, height and fill set on the element itself).
+function trashIcon() {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  for (const [name, value] of [['viewBox', '0 0 16 16'], ['width', '14'], ['height', '14'], ['fill', 'none'], ['stroke', 'currentColor'], ['stroke-width', '1.6'], ['stroke-linecap', 'round'], ['stroke-linejoin', 'round'], ['aria-hidden', 'true'], ['focusable', 'false']]) svg.setAttribute(name, value);
+  const path = document.createElementNS(ns, 'path');
+  path.setAttribute('d', 'M2.5 4h11M6.5 4V2.5h3V4M4 4l.7 9.5h6.6L12 4M6.8 6.8v4.4M9.2 6.8v4.4');
+  path.setAttribute('fill', 'none');
+  svg.append(path);
+  return svg;
+}
+
 export function drawDeckTiles(host, decks, selectedId, { byName = null, onPick, onImport = null, onEdit = null, onDelete = null, query = '' }) {
   host.replaceChildren();
   if (onImport) {
@@ -77,7 +89,7 @@ export function drawDeckTiles(host, decks, selectedId, { byName = null, onPick, 
         button.type = 'button';
         button.className = `deck-tool secondary deck-tool-${action}`;
         button.dataset.action = action;
-        button.textContent = label;
+        if (action === 'delete') { button.append(trashIcon()); button.title = label; button.classList.add('deck-tool-icon'); } else button.textContent = label; // (Delete is a trash can, Kevin 2026-12-03)
         button.setAttribute('aria-label', `${label}: ${entry.deck.name}`);
         button.addEventListener('click', (event) => { event.stopPropagation(); run(entry.id, button); });
         return button;
