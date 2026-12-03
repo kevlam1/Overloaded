@@ -8056,7 +8056,7 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 
 **What I checked**
 - Screenshots of the lobby's precons at 1100 by 800 (2 columns, names on one or two lines) and 1400 by 800 (3 columns), and the header on one row in both.
-- `check-deck-ui` 292, `check-lobby-ui` 66, `check-room-live` 57 of 57.
+- `check-deck-ui` 292, `check-lobby-ui` 66, `check-room-live` 57 of 57. Its first run stopped early, before the table screen showed (the step that makes a table and opens the link), and the next run passed in full with nothing changed. Claude committed before reading that first result, with this line already saying 57 of 57.
 
 **Decisions**
 - Claude's mistake in entry 359: it made the 4 columns fixed and looked only at a 1400-wide window, where the lobby's deck box is wide enough. My window is narrower, so the tiles came out squeezed and tall.
