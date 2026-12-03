@@ -116,7 +116,8 @@ export function openCardMenu({ title, items, x, y, onPick, returnFocus = null, o
     head.setAttribute('aria-expanded', String(open));
     if (open) placeFly(head, sub);
   };
-  const closeFlyouts = () => { for (const other of flyouts) if (!other.sub.hidden) expand(other.head, other.sub, false); };
+  // (a list whose search box has text stays open while the pointer crosses other lines: it closes on a click outside, Escape, Left or another list; 2026-12-03 feedback, the counter search closed while typing)
+  const closeFlyouts = () => { for (const other of flyouts) if (!other.sub.hidden && !other.filter?.value) expand(other.head, other.sub, false); };
 
   let lastGroup = null;
   const groupLine = (item) => { // a thin line where the group changes
