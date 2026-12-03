@@ -13,8 +13,8 @@
 <header class="top">
   <div class="wrap">
     <p class="crumb"><a href="/">Overloaded</a> / build log</p>
-    <h1>Build log <span class="version">Version 0.352</span></h1>
-    <p class="lede">352 entries, Oct 25 to Dec 2, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
+    <h1>Build log <span class="version">Version 0.353</span></h1>
+    <p class="lede">353 entries, Oct 25 to Dec 2, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
   </div>
 </header>
 
@@ -26,7 +26,7 @@
 <a class="week-link" href="#week-1" data-target="week-1"><span class="wl-name">Week 1</span><span class="wl-range">Nov 9 to Nov 15</span><span class="wl-count">103</span></a>
 <a class="week-link" href="#week-2" data-target="week-2"><span class="wl-name">Week 2</span><span class="wl-range">Nov 16 to Nov 22</span><span class="wl-count">56</span></a>
 <a class="week-link" href="#week-3" data-target="week-3"><span class="wl-name">Week 3</span><span class="wl-range">Nov 23 to Nov 29</span><span class="wl-count">60</span></a>
-<a class="week-link" href="#week-4" data-target="week-4"><span class="wl-name">Week 4</span><span class="wl-range">Nov 30 to Dec 6</span><span class="wl-count">23</span></a>
+<a class="week-link" href="#week-4" data-target="week-4"><span class="wl-name">Week 4</span><span class="wl-range">Nov 30 to Dec 6</span><span class="wl-count">24</span></a>
 <a class="week-link" href="#reflection" data-target="reflection"><span class="wl-name">Reflection</span><span class="wl-range">misreads and decisions</span></a>
 <a class="week-link" href="#feedback" data-target="feedback"><span class="wl-name">Feedback</span><span class="wl-range">153 things friends asked for</span></a>
 <a class="week-link" href="#todo" data-target="todo"><span class="wl-name">To-do list</span><span class="wl-range">38 open, 78 done</span></a>
@@ -5592,7 +5592,7 @@
 </div>
 </section>
 <section class="week collapsed" id="week-4" aria-labelledby="week-4-title">
-<h2 class="week-head" id="week-4-title"><button type="button" aria-expanded="false" aria-controls="week-4-days"><span class="wname">Week 4</span><span class="range">Nov 30 to Dec 6</span><span class="week-count">23 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
+<h2 class="week-head" id="week-4-title"><button type="button" aria-expanded="false" aria-controls="week-4-days"><span class="wname">Week 4</span><span class="range">Nov 30 to Dec 6</span><span class="week-count">24 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
 <div class="days" id="week-4-days">
 <div class="day">
 <h3 class="day-title">Tuesday 1 December <span class="day-count">10</span></h3>
@@ -5768,7 +5768,7 @@
 </div>
 </div>
 <div class="day">
-<h3 class="day-title">Wednesday 2 December <span class="day-count">13</span></h3>
+<h3 class="day-title">Wednesday 2 December <span class="day-count">14</span></h3>
 <div class="entries">
 <article class="entry" id="entry-340" data-n="340">
   <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-340-body">
@@ -6001,6 +6001,25 @@
 <ul><li>Both bugs were mine, and only the live check found them: the emulator tests write to the database directly and never ran the page's own code.</li></ul>
   </div></div></div>
 </article>
+<article class="entry" id="entry-353" data-n="353">
+  <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-353-body">
+    <span class="num">353</span>
+    <span class="head-text"><span class="title">Cascade, Reveal until a type and Get basic land on the library menu</span><span class="sum">New lines on the library's right-click menu: Cascade for X mana, repeatable, with a check or a cross on the card it finds and a notice like &quot;Cascading CMC = X 0/3&quot;; Reveal until a card type, repeatable; and Get basic land by my commander's...</span></span>
+    <span class="caret" aria-hidden="true"></span>
+  </button></h4>
+  <div class="body" id="entry-353-body"><div class="body-in"><div class="body-pad">
+<p class="sub"><strong>What I asked for</strong></p>
+<ul><li>New lines on the library's right-click menu: Cascade for X mana, repeatable, with a check or a cross on the card it finds and a notice like &quot;Cascading CMC = X 0/3&quot;; Reveal until a card type, repeatable; and Get basic land by my commander's colors (Wastes for a colorless commander), where the land pops out of the library and the library is shuffled.</li></ul>
+<p class="sub"><strong>What changed</strong></p>
+<ul><li><code>shared/library-reveal.mjs</code> holds the logic:<ul><li>Cascade follows the rule: cards are revealed from the top until a nonland card with a mana value LESS than X;</li><li>Reveal until stops at the first card of the type (or Nonland);</li><li>the cards not kept go to the bottom in a random order;</li><li>nothing in the game moves until I choose, so a cascade never leaves cards half moved.</li></ul></li><li><code>frontend/src/reveal-window.js</code> is the window beside the library. It shows the revealed cards with the found card outlined. A cascade offers ✓ Cast (a permanent goes to the battlefield, an instant or sorcery to the graveyard) or ✗ No (it goes to the bottom with the rest). Reveal until offers Hand, Battlefield or Graveyard, and the others go to the bottom or the graveyard.</li><li>Cascade asks for X and then how many cascades. Each window is titled &quot;Cascade CMC &lt; 4 (1/3)&quot;.</li><li>Get basic land lists the basics of my commanders' colors, all six with no commander. The land goes onto the battlefield, pops out from the library, and the library shuffles. Snow-covered basics count.</li><li>Both tables have the lines (<code>frontend/src/library-reveal-ui.js</code>). On the live table each one is also a history entry, and the other players get a banner, as with dice.</li></ul>
+<p class="sub"><strong>What I checked</strong></p>
+<ul><li><code>scripts/test-library-reveal.mjs</code>, 15 checks, in <code>npm test</code>.</li><li><code>scripts/check-history-and-select-ui.mjs</code>, now 46 checks, on the solo table:<ul><li>Cascade 2 shows the revealed cards with the found one, and Cast casts it;</li><li>Get basic land offers only Plains for a white commander.</li></ul></li><li>I looked at a screenshot of the cascade window.</li><li>All 107 unit suites, and the site builds.</li><li><strong>Not checked in a browser:</strong><ul><li>the live table's lines and the banner other players get;</li><li>Reveal until;</li><li>a basic that is actually fetched (the test deck has no Plains).</li></ul></li></ul>
+<p class="sub"><strong>Decisions</strong></p>
+<ul><li>I read &quot;then mulligans&quot; in my note as &quot;then shuffles&quot;.</li><li>The fetched land goes onto the battlefield, not the hand.</li></ul>
+<p class="sub"><strong>Claude's mistakes this step</strong></p>
+<ul><li>The first browser check expected Plains and Mountain for Eowyn, who is white only, so the expectation was wrong, not the page.</li></ul>
+  </div></div></div>
+</article>
 </div>
 </div>
 </div>
@@ -6218,7 +6237,7 @@
   </button></h4>
   <div class="body" id="feedback-16-body"><div class="body-in"><div class="body-pad">
 <p>My own notes:</p>
-<ul><li><strong>Drag a pile window card to the table only once it leaves the window; rearrange inside it.</strong> Done (entry 349).</li><li><strong>Move to with several cards picked moved only one.</strong> Fixed (entry 349).</li><li><strong>Raise the commander tax by itself when the commander leaves, on by default.</strong> Done (entry 349).</li><li><strong>Equipment attached behind an instant.</strong> Fixed (entry 349).</li><li><strong>Hold an Equipment over any permanent for 1.5 seconds to attach it.</strong> Done (entry 349).</li><li><strong>A stack arrow between cards far apart could not be seen.</strong> Fixed (entry 349): its ends stay at the list's edge.</li><li><strong>Ask to see another player's library or hand.</strong> Done (entries 351 and 352), checked on the real project.</li><li><strong>Life options on the battlefield menu, and setting anyone's life by holding it.</strong> Done (entries 351 and 352), checked on the real project.</li><li><strong>Cascade, Reveal until a type, and Get basic land in the library menu.</strong> After that.</li></ul>
+<ul><li><strong>Drag a pile window card to the table only once it leaves the window; rearrange inside it.</strong> Done (entry 349).</li><li><strong>Move to with several cards picked moved only one.</strong> Fixed (entry 349).</li><li><strong>Raise the commander tax by itself when the commander leaves, on by default.</strong> Done (entry 349).</li><li><strong>Equipment attached behind an instant.</strong> Fixed (entry 349).</li><li><strong>Hold an Equipment over any permanent for 1.5 seconds to attach it.</strong> Done (entry 349).</li><li><strong>A stack arrow between cards far apart could not be seen.</strong> Fixed (entry 349): its ends stay at the list's edge.</li><li><strong>Ask to see another player's library or hand.</strong> Done (entries 351 and 352), checked on the real project.</li><li><strong>Life options on the battlefield menu, and setting anyone's life by holding it.</strong> Done (entries 351 and 352), checked on the real project.</li><li><strong>Cascade, Reveal until a type, and Get basic land in the library menu.</strong> Done (entry 353): Cascade asks for X and how many times, Reveal until takes a type, and Get basic land follows the commander colors.</li></ul>
   </div></div></div>
 </article>
 </div></div></div>

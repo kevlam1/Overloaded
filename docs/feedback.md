@@ -214,4 +214,4 @@ My own notes:
 - **A stack arrow between cards far apart could not be seen.** Fixed (entry 349): its ends stay at the list's edge.
 - **Ask to see another player's library or hand.** Done (entries 351 and 352), checked on the real project.
 - **Life options on the battlefield menu, and setting anyone's life by holding it.** Done (entries 351 and 352), checked on the real project.
-- **Cascade, Reveal until a type, and Get basic land in the library menu.** After that.
+- **Cascade, Reveal until a type, and Get basic land in the library menu.** Done (entry 353): Cascade asks for X and how many times, Reveal until takes a type, and Get basic land follows the commander colors.

@@ -7803,6 +7803,41 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 **Claude's mistakes this step**
 - Both bugs were mine, and only the live check found them: the emulator tests write to the database directly and never ran the page's own code.
 
+## 353. Cascade, Reveal until a type and Get basic land on the library menu (2026-12-02)
+
+**What I asked for**
+- New lines on the library's right-click menu: Cascade for X mana, repeatable, with a check or a cross on the card it finds and a notice like "Cascading CMC = X 0/3"; Reveal until a card type, repeatable; and Get basic land by my commander's colors (Wastes for a colorless commander), where the land pops out of the library and the library is shuffled.
+
+**What changed**
+- `shared/library-reveal.mjs` holds the logic:
+  - Cascade follows the rule: cards are revealed from the top until a nonland card with a mana value LESS than X;
+  - Reveal until stops at the first card of the type (or Nonland);
+  - the cards not kept go to the bottom in a random order;
+  - nothing in the game moves until I choose, so a cascade never leaves cards half moved.
+- `frontend/src/reveal-window.js` is the window beside the library. It shows the revealed cards with the found card outlined. A cascade offers ✓ Cast (a permanent goes to the battlefield, an instant or sorcery to the graveyard) or ✗ No (it goes to the bottom with the rest). Reveal until offers Hand, Battlefield or Graveyard, and the others go to the bottom or the graveyard.
+- Cascade asks for X and then how many cascades. Each window is titled "Cascade CMC < 4 (1/3)".
+- Get basic land lists the basics of my commanders' colors, all six with no commander. The land goes onto the battlefield, pops out from the library, and the library shuffles. Snow-covered basics count.
+- Both tables have the lines (`frontend/src/library-reveal-ui.js`). On the live table each one is also a history entry, and the other players get a banner, as with dice.
+
+**What I checked**
+- `scripts/test-library-reveal.mjs`, 15 checks, in `npm test`.
+- `scripts/check-history-and-select-ui.mjs`, now 46 checks, on the solo table:
+  - Cascade 2 shows the revealed cards with the found one, and Cast casts it;
+  - Get basic land offers only Plains for a white commander.
+- I looked at a screenshot of the cascade window.
+- All 107 unit suites, and the site builds.
+- **Not checked in a browser:**
+  - the live table's lines and the banner other players get;
+  - Reveal until;
+  - a basic that is actually fetched (the test deck has no Plains).
+
+**Decisions**
+- I read "then mulligans" in my note as "then shuffles".
+- The fetched land goes onto the battlefield, not the hand.
+
+**Claude's mistakes this step**
+- The first browser check expected Plains and Mountain for Eowyn, who is white only, so the expectation was wrong, not the page.
+
 ## Where AI misread me, or I had to correct course
 - (2026-11-24, entry 277) Claude told me the tool docks remembered their layout (entries 273 and 276) when the code stored "[object Object]"; the audit for the spec found it.
 - (2026-11-23, entry 273) I said "commit and push after every big change" and meant every big prompt; Claude pushed after each of three changes.
