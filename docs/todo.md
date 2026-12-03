@@ -54,6 +54,7 @@ This is how I am planning Overloaded. The open work comes first, then what I dro
 
 ## Gameplay and table, still open
 - [ ] **Ask to see another player's library (Kevin, 2026-12-02).** A right-click on their library asks; they allow or refuse; on yes their page writes a copy of the library where only I can read it. Needs a new database path and a rules paste.
+- [ ] **Three failing checks in the Seats live check (found 2026-12-02, entry 357).** In Grid view at 2 and 3 seats a pile's count sits 14 px off the middle of its pile, and the check of Bob's exile window fails. They fail the same way without entry 357's changes.
 - [ ] **A dungeon tracker (Kevin, 2026-12-02, after Dec 7).** A window with the dungeon's rooms and a marker the player moves; the other players see it move. Dungeons are in the card list (Undercity in the token list); today a counter on the card does it by hand.
 - [ ] **Game history header shifts when opened or closed (Kevin, 2026-12-02).** Not reproduced on the solo table; find out which view.
 - [ ] **Menus (`docs/menus.md`).** The library, hand, hand group and battlefield card menus, card details and Add counter are built. The rest of that plan (command zone, life, turn, graveyard and exile extras) was not re-audited, and a menu for a picked group on the battlefield is not built.

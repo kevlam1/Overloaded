@@ -237,3 +237,12 @@ My own notes, after trying entry 354:
 - **The shared table 2 cells larger, everything kept where it is.** Done (entry 355).
 - **The other players' piles and command zone changed like mine.** Done (entry 355).
 - **The pile count below the pile; counters and power and toughness kept apart.** Done (entry 356).
+
+## List 18, 2 December (log entry 357)
+My own notes:
+- **The kept hand flies into place without shrinking and popping up.** Done (entry 357).
+- **A pile count hidden by the border shows on top.** Done (entry 357): above the pile at the bottom edge.
+- **No board zoom and no Mulligan button on the solo table.** Done (entry 357).
+- **Mulligan on the library's right-click menu in every mode.** Done (entry 357).
+- **The opening zoom grows from the middle of the table.** Done (entry 357).
+- **Counters on a selected pile reach every card in it.** Done (entry 357).

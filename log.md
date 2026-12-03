@@ -7967,6 +7967,35 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 **Decisions**
 - Claude kept the number always visible, 1 included, so every counter chip looks the same.
 
+## 357. The kept hand lands in place, Mulligan on the library's menu, no zoom on the solo table, the table grows from the middle, and counters on whole piles (2026-12-02)
+
+**What I asked for**
+- Cards going from the mulligan screen into my hand should not shrink and then suddenly pop up in the hand.
+- A pile count hidden by the border should show on top.
+- No board zoom on the solo table, and no Mulligan button there.
+- Mulligan on the library's right-click menu in every game mode.
+- The opening zoom should come from straight above the table, growing out from the middle (I drew it), not slide down from the top. This is for every table view.
+- Selecting a pile and adding counters should change every card in it. Only the front 3 got them, not the one at the bottom.
+
+**What changed**
+- **The kept hand** (`frontend/src/opening-hand.js` `sendToHand`, `handTarget(uid)` on both pages): each card flies to its own place in the hand, at the hand's size and tilt. The hand is laid out underneath while the screen is up, only hidden, so its places can be measured. The hand shows the moment the cards arrive. Before, every card shrank to 35% at one point in the middle of the hand area, and then the real hand appeared.
+- **The pile count at the bottom edge** goes above the pile when there are fewer than 2 cells under it, where the edge cannot hide it (`above` class in `frontend/src/card-nodes.js`).
+- **The solo table** has no opening zoom and no Mulligan button. The Mulligan key still works.
+- **Mulligan** is the last line of the library's right-click menu on the solo table and on the live table, in every view.
+- **The opening zoom** starts small in the middle of the table and grows out to its corners, in the Grid and Sidebar views (`frontend/src/match-intro.js`) and the Shared view (`arrive` in `frontend/src/plane-camera.js`). It no longer comes from above the window.
+- **Counters on a whole pile:** a pile shows only its top 3 cards, and the rectangle pick only touched cards it could see. The pick is now widened to every card of each pile it touches (`wholePiles` in `shared/stacks.mjs`, on both pages), so a counter added to the group reaches the bottom cards too.
+
+**What I checked**
+- Frames of the kept hand flying in, with motion on, at 250 ms, 400 ms and the end: the cards stay full size and land on the hand's places.
+- `scripts/test-stacks.mjs` 124 (new: picking a pile's top card picks the whole pile, and not the card beside it, a Forest on the same cell or a tapped copy).
+- `check-solo-ui` 470, `check-settings-ui` 23 (the Mulligan key and the mulligan kinds now go through the library's menu), `check-opening-ui` 15, `check-history-and-select-ui` 48 (the pile count is below the pile, or above it at the bottom edge).
+- `check-shared-live --intro` 23 of 23 (the Shared view arrival, with motion on).
+- `check-seats-live` 56 of 59. The 3 failures (her piles' count 14 px off the middle in Grid view at 2 and 3 seats, and Bob's exile window) happen the same way with this round's changes put aside, so they come from earlier work. They are on the to-do list.
+- **Not checked:** a rectangle over a pile of 4 or more and then a counter, in a browser (the logic has a unit test); the new zoom by eye on the live table.
+
+**Decisions**
+- "Should appear on top" became: above the pile when there is no room under it. I can change it to "drawn over the border" if I meant that.
+
 ## Where AI misread me, or I had to correct course
 - (2026-11-24, entry 277) Claude told me the tool docks remembered their layout (entries 273 and 276) when the code stored "[object Object]"; the audit for the spec found it.
 - (2026-11-23, entry 273) I said "commit and push after every big change" and meant every big prompt; Claude pushed after each of three changes.

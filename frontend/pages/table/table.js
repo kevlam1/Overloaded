@@ -112,6 +112,7 @@ import { parseLife } from '../../../shared/life-input.mjs';
 import { MAX_LIFE, reorderZone, canDelete, deleteCard, setNote, changeCounter, addCard, changeCommanderDamage, setFaceDown, makeGame, draw, moveCard, shuffleLibrary, setTapped, turnOver, untapAll, beginTurn, adjustLife, boardCells, settleBoard, isLandCard, placeCard, placeStack, placeGroup, arrangeBoard, zoneCounts, reorderHand, createToken, createEmblem } from '../../../shared/zones.mjs';
 import { gameWrites, joinGame, readPublic, SERVER_TIME, taxToStore } from '../../../shared/game-sync.mjs';
 import { placeAll, stepFrom, setBoardSize, CARD_COLS, CARD_ROWS } from '../../../shared/board-grid.mjs';
+import { wholePiles } from '../../../shared/stacks.mjs';
 
 const $ = (id) => document.getElementById(id);
 const store = makeSafeStore();
@@ -275,7 +276,12 @@ const opening = mountOpeningHand({
     return true;
   },
   source: () => $('pile-library')?.getBoundingClientRect() ?? null,
-  handTarget: () => $('hand-section')?.getBoundingClientRect() ?? null,
+  handTarget: (uid) => { // (each card's own place in the hidden hand: its box unturned and its turn, src/opening-hand.js)
+    const node = uid ? [...$('hand').children].find((child) => child.dataset.uid === uid) : null;
+    if (!node || !node.offsetHeight) return $('hand-section')?.getBoundingClientRect() ?? null;
+    const r = node.getBoundingClientRect();
+    return { left: r.left + r.width / 2 - node.offsetWidth / 2, top: r.top + r.height / 2 - node.offsetHeight / 2, width: node.offsetWidth, height: node.offsetHeight, angle: parseFloat(node.style.getPropertyValue('--ha')) || 0 };
+  },
   beforeHand: () => camera.release(),
   onClosed: () => { introRunning = false; render(); showHelpOnce(seatsView()); }, // (the help for this view waits until the hand is kept)
 });
@@ -1986,8 +1992,11 @@ function openPile(zone, { look = null, search = false, bottom = false } = {}) {
 }
 // The pile menu as on the solo table, less the lines that would SHOW cards to the other players (Reveal top X, Play with top revealed: only you would see them, which is not a reveal; they need the
 // table to be told, a later step) and Exile face down (the database does not keep "face down in exile" yet).
+// Mulligan on the library's menu, on every table (Kevin, 2026-12-02; the solo table's Mulligan button is gone)
+const MULLIGAN_LINE = { id: 'mulligan', label: 'Mulligan', tip: 'Shuffle your hand back and draw a new one.' };
 function pickFromPileMenu(zone, id, amount) {
   if (!game) return;
+  if (id === 'mulligan') { doMulligan(); return; }
   if (id === 'search') { openPile(zone, { search: true }); return; }
   if (id === 'look') { openPile(zone, { look: amount ?? 1 }); return; }
   if (id === 'lookbottom') { openPile(zone, { look: amount ?? 1, bottom: true }); return; }
@@ -2026,7 +2035,7 @@ const libraryPage = {
 };
 function openPileMenu(zone, where) {
   if (!game) return;
-  openCardMenu({ title: `${ZONE_WORDS[zone][0].toUpperCase()}${ZONE_WORDS[zone].slice(1)}`, items: [...pileMenuItems(zone, game.zones[zone].length, { scry: true }), ...(zone === 'library' ? revealMenuItems(game.zones.library.length, commanderColors(game, (card) => lookup?.(card)?.ci)) : [])], x: where.x, y: where.y, returnFocus: where.element, toggleOn: where.toggleOn ?? null, avoid: where.avoid ?? null, onClose: where.onClose ?? null, onPick: (id, amount) => pickFromPileMenu(zone, id, amount) });
+  openCardMenu({ title: `${ZONE_WORDS[zone][0].toUpperCase()}${ZONE_WORDS[zone].slice(1)}`, items: [...pileMenuItems(zone, game.zones[zone].length, { scry: true }), ...(zone === 'library' ? [...revealMenuItems(game.zones.library.length, commanderColors(game, (card) => lookup?.(card)?.ci)), MULLIGAN_LINE] : [])], x: where.x, y: where.y, returnFocus: where.element, toggleOn: where.toggleOn ?? null, avoid: where.avoid ?? null, onClose: where.onClose ?? null, onPick: (id, amount) => pickFromPileMenu(zone, id, amount) });
 }
 for (const [zone, name] of [['library', 'Library'], ['graveyard', 'Graveyard'], ['exile', 'Exile']]) {
   const pile = $(`pile-${zone}`);
@@ -2215,6 +2224,12 @@ function deleteKey(event) {
 }
 // Dragging a rectangle over the empty part of your battlefield picks every card it touches; one that starts in the area of your hand picks the cards of the hand instead (never mixed). E, Q and F then act on
 // all of them, a drag carries all of them, a right-click on picked hand cards opens the group menu; a click on empty space or Escape lets the group go. (As on the solo table.)
+// The picked cards widened to whole piles (a pile hides all but its top cards): shared/stacks.mjs wholePiles, with the cells the board is drawn in
+function withWholePiles(uids) {
+  const cells = new Map([...$('battlefield').querySelectorAll(':scope > .card[data-col]')].map((node) => [node.dataset.uid, { col: Number(node.dataset.col), row: Number(node.dataset.row) }]));
+  return wholePiles(game?.zones.battlefield ?? [], cells, uids);
+}
+
 let marquee = null;
 let marqueeEnded = false;
 $('seat-me').addEventListener('pointerdown', (event) => {
@@ -2252,7 +2267,7 @@ document.addEventListener('pointerup', () => {
   setTimeout(() => { marqueeEnded = false; }, 0);
   multi.clear();
   multiZone = done.zone;
-  for (const uid of done.hits) multi.add(uid);
+  for (const uid of done.zone === 'battlefield' ? withWholePiles(done.hits) : done.hits) multi.add(uid);
   selected = null;
   say(multi.size > 1 ? (done.zone === 'hand' ? `${multi.size} cards picked.` : `${multi.size} cards picked.${keyHint()}`) : '');
   if (game) render();

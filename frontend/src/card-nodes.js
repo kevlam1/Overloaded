@@ -6,6 +6,7 @@
 // that is not on a counter or a number (your own cards: the menu is src/card-menu.js). onMark(uid, hit) is called for a click on a counter or on
 // the power/toughness numbers and returns false when the change was refused; printedStats(card) gives a card's printed power and
 // toughness as text ("2/2") or null.
+import { BOARD_ROWS, CARD_ROWS } from '../../shared/board-grid.mjs';
 import { imageUrl, cardBackUrl } from '../../shared/card-image.mjs';
 import { isLandCard } from '../../shared/zones.mjs';
 import { stackInfo, STACK_VISIBLE } from '../../shared/stacks.mjs';
@@ -317,6 +318,8 @@ export function makeCardNodes({ onSelect = () => {}, isSelected = () => false, r
             badge.textContent = `${stack.size}x`;
             badge.setAttribute('aria-hidden', 'true');
             if (!count) button.append(badge);
+            // (no room under the pile, at the bottom edge of the board: the count goes above it instead, or the edge hid it; Kevin, 2026-12-02)
+            badge.classList.toggle('above', Boolean(cell) && cell.row + CARD_ROWS > BOARD_ROWS - 2);
             button.setAttribute('aria-label', `${button.getAttribute('aria-label')}, top of a stack of ${stack.size}`);
           } else { count?.remove(); }
         } else {

@@ -44,6 +44,16 @@ export function stackInfo(cards, cells) {
   return info;
 }
 
+// The uids picked, widened to whole piles: a pile shows only its top STACK_VISIBLE cards, so a rectangle over it touched only those, and a counter added to the
+// group missed the cards further down (Kevin, 2026-12-02). cards and cells as for stackInfo; uids: the picked uids. Returns a new Set.
+export function wholePiles(cards, cells, uids) {
+  const picked = new Set(uids);
+  const keyOf = (card) => { const cell = cells.get(card.uid); return cell ? `${cell.col},${cell.row}|${stackKey(card)}` : null; };
+  const keys = new Set(cards.filter((card) => picked.has(card.uid)).map(keyOf).filter(Boolean));
+  for (const card of cards) if (keys.has(keyOf(card))) picked.add(card.uid);
+  return picked;
+}
+
 // The cell of the pile a new card would join: the last card in the list that has the same name and state and a cell. Null when there is none.
 export function stackCellFor(cards, candidate) {
   const key = stackKey(candidate);

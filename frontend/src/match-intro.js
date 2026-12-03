@@ -26,13 +26,14 @@ export function mountCamera(stage) {
     running = stage.animate(keyframes, { fill: 'forwards', ...options });
     return done(running);
   }
-  // The camera comes down onto the table: it starts above it and far away (the table small and high in the window) and zooms in to the whole table.
+  // The camera comes down onto the table from straight above it: the table starts small in the middle and grows out toward its corners (Kevin, 2026-12-02: it
+  // used to come down from the top of the window, which was not right).
   function glideIn() {
     if (!stage || off()) return Promise.resolve();
     now = 'none';
     const box = stage.getBoundingClientRect();
     const far = 0.4;
-    const start = `translate(${((1 - far) * box.width) / 2}px, ${((1 - far) * box.height) / 2 - window.innerHeight * 0.55}px) scale(${far})`; // (scaled about the middle; the stage turns about its top left corner)
+    const start = `translate(${((1 - far) * box.width) / 2}px, ${((1 - far) * box.height) / 2}px) scale(${far})`; // (scaled about the middle; the stage turns about its top left corner)
     const animation = move([{ transform: start, opacity: 0 }, { opacity: 1, offset: 0.25 }, { transform: 'none', opacity: 1 }], { duration: GLIDE_MS, easing: GLIDE_EASE });
     // (once down, nothing is left on the stage: a held transform animation would make it the box its fixed pieces are placed in)
     return animation.then(() => { if (now === 'none') { running?.cancel(); running = null; stage.style.transformOrigin = ''; } });

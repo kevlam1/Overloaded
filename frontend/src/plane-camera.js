@@ -76,7 +76,7 @@ export function mountPlaneCamera({ viewport, plane, controls, key, mine = () => 
     if (reduced() || window.__overloadedNoOpening || !viewport.clientHeight) return Promise.resolve();
     const { w, h } = size(); const far = 0.4; const s = view.scale;
     const cx = view.x + (s * w) / 2; const cy = view.y + (s * h) / 2; // (the plane turns about its middle, so the middle is the same at any turn)
-    draw({ x: cx - (far * s * w) / 2, y: cy - (far * s * h) / 2 - viewport.clientHeight * 0.55, scale: far * s, deg: view.turn * 90 });
+    draw({ x: cx - (far * s * w) / 2, y: cy - (far * s * h) / 2, scale: far * s, deg: view.turn * 90 });
     plane.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: ms * 0.25, easing: 'ease-out' });
     apply({ glide: true, ms });
     return new Promise((done) => setTimeout(done, ms));

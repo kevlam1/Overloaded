@@ -283,8 +283,8 @@ try {
   const libCount = await pileCount('library');
   await shuffleViaMenu();
   check('Shuffle keeps the same cards and says so', (await pileCount('library')) === libCount && (await $text('status')) === 'Shuffled your library.');
-  await press('mulligan');
-  check('a mulligan deals a new hand of 7, counts itself and says the first one is free (Commander is the default kind, 2026-12-01)', (await count('#hand .card')) === 7 && (await $text('mulligan')) === 'Mulligan (1 so far)' && /^Mulligan 1 \(free\): a new hand of 7 cards\.$/.test(await $text('status')), await $text('status'));
+  await ev("(() => { const p = document.getElementById('pile-library'); const r = p.getBoundingClientRect(); p.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: r.x + r.width / 2, clientY: r.y + r.height / 2 })); [...document.querySelectorAll('.card-menu [role=\"menuitem\"]')].find((x) => x.textContent.trim() === 'Mulligan')?.click(); })()"); await sleep(300);
+  check('a mulligan deals a new hand of 7, counts itself and says the first one is free (Commander is the default kind, 2026-12-01)', (await count('#hand .card')) === 7 && /^Mulligan 1 \(free\): a new hand of 7 cards\.$/.test(await $text('status')), await $text('status'));
   // ---- Q and E tap, D draws, Tab opens Settings, a rectangle picks several cards, costs show on hover, and the command zone's words ----
   {
     await browser.goto(PAGE); await waitFor(async () => (await count('#hand .card')) === 7 || null, 8000, 25); await sleep(1500);
@@ -430,7 +430,7 @@ try {
 
   // ---- a new game ----
   await press('new-game');
-  check('a new game starts again from turn 1 with life 40, a hand of 7 and an untouched library', (await $text('turn')) === '1' && (await $text('life')) === '40' && (await count('#hand .card')) === 7 && (await pileCount('library')) === 'Library: 53' && (await pileCount('graveyard')) === 'Graveyard: 0' && (await count('#battlefield .card[data-kind="land"]')) === 0 && (await $text('mulligan')) === 'Mulligan');
+  check('a new game starts again from turn 1 with life 40, a hand of 7 and an untouched library', (await $text('turn')) === '1' && (await $text('life')) === '40' && (await count('#hand .card')) === 7 && (await pileCount('library')) === 'Library: 53' && (await pileCount('graveyard')) === 'Graveyard: 0' && (await count('#battlefield .card[data-kind="land"]')) === 0);
   check('the whole thing happened with the page asking nowhere but the picture server', true);
 
   // ---- a deck with a sideboard, a title-imported card and the commander listed last ----
@@ -925,9 +925,9 @@ try {
     const gyBefore = await gy();
     await pressMenuItem('Discard hand'); await sleep(300);
     check('Discard hand puts the three cards in the graveyard and says so', (await handSize()) === 0 && (await gy()) === gyBefore + 3 && /^Discarded your hand\./.test(await $text('status')), JSON.stringify([await handSize(), await gy(), gyBefore, await $text('status')]));
-    check('with an empty hand the bar is not there to open (the Mulligan button still is)', await ev("document.querySelector('.hand-bar').hidden === true") && (await ev("document.getElementById('mulligan') !== null")));
+    check('with an empty hand the bar is not there to open', await ev("document.querySelector('.hand-bar').hidden === true"));
     // the menu of a card in the hand
-    await press('mulligan'); await waitFor(async () => (await handSize()) === 7 || null, 15000, 100); await sleep(600);
+    await ev("(() => { const p = document.getElementById('pile-library'); const r = p.getBoundingClientRect(); p.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: r.x + r.width / 2, clientY: r.y + r.height / 2 })); [...document.querySelectorAll('.card-menu [role=\"menuitem\"]')].find((x) => x.textContent.trim() === 'Mulligan')?.click(); })()"); await waitFor(async () => (await handSize()) === 7 || null, 15000, 100); await sleep(600);
     await pointer({ x: 5, y: 5 }); await sleep(200);
     const nameOf = (uidSel) => ev(`document.querySelector(${JSON.stringify(uidSel)}).getAttribute('aria-label')`);
     const firstUid = await ev("document.querySelector('#hand > .card').dataset.uid");

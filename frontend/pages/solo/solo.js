@@ -33,7 +33,6 @@ import { handMenuItems, handAction, moveAllGroupId } from '../../../shared/hand-
 import { takeMulligan, readMulligan, MULLIGAN_KEY, MULLIGANS, keepHand } from '../../../shared/mulligans.mjs';
 import { mainDeckCount, readSavedDeck } from '../../../shared/deck-preview.mjs';
 import { mountOpeningHand } from '../../src/opening-hand.js';
-import { mountCamera } from '../../src/match-intro.js';
 import { handGroupItems, groupAction, needsOrder } from '../../../shared/group-menu.mjs';
 import { openOrderWindow } from '../../src/order-window.js';
 import { mountViewerReorder } from '../../src/viewer-reorder.js';
@@ -50,6 +49,7 @@ import { cardNotes } from '../../../shared/card-notes.mjs';
 import { mountBoardDrag } from '../../src/board-drag.js';
 import { mountHand } from '../../src/hand-view.js';
 import { stepFrom, setBoardSize, CARD_COLS, CARD_ROWS } from '../../../shared/board-grid.mjs';
+import { wholePiles } from '../../../shared/stacks.mjs';
 import { createDealer, SHUFFLE_PAUSE_MS } from '../../../shared/deal-sequence.mjs';
 import { loadCardList } from '../../src/card-list.js';
 import { LIBRARY_KEY, LEGACY_KEY, SOLO_PRECON_KEY, readLibrary, selectedEntry } from '../../../shared/deck-library.mjs';
@@ -169,12 +169,15 @@ const opening = mountOpeningHand({
     return true;
   },
   source: () => $('pile-library')?.getBoundingClientRect() ?? null,
-  handTarget: () => $('hand-section')?.getBoundingClientRect() ?? null,
+  handTarget: (uid) => { // (each card's own place in the hidden hand: its box unturned and its turn, src/opening-hand.js)
+    const node = uid ? [...$('hand').children].find((child) => child.dataset.uid === uid) : null;
+    if (!node || !node.offsetHeight) return $('hand-section')?.getBoundingClientRect() ?? null;
+    const r = node.getBoundingClientRect();
+    return { left: r.left + r.width / 2 - node.offsetWidth / 2, top: r.top + r.height / 2 - node.offsetHeight / 2, width: node.offsetWidth, height: node.offsetHeight, angle: parseFloat(node.style.getPropertyValue('--ha')) || 0 };
+  },
   onClosed: () => { render(); showHelpOnce('solo'); }, // (the help waits until the hand is kept, 2026-12-01)
 });
 // The first game of the page glides in from above (src/match-intro.js); the whole window is your part of the table, so there is no pan.
-const camera = mountCamera(document.getElementById('my-board')); // (only the battlefield moves, not the bars and pieces round it; Kevin, 2026-12-01)
-let glided = false;
 let dealCount = 0; // (a deal waiting for the glide is dropped when another game is dealt)
 
 // The hand is shown one card at a time with the draw sound for each (shared/deal-sequence.mjs). Only what is SHOWN is staged: the game was dealt all at once, so
@@ -255,7 +258,6 @@ function render() {
   }
   $('pile-sideboard').textContent = `Sideboard: ${counts.sideboard}`;
   for (const zone of ['library', 'graveyard', 'exile', 'sideboard']) $(`pile-${zone}`).setAttribute('aria-pressed', String(viewing === zone));
-  $('mulligan').querySelector('.act-label').textContent = game.mulligans ? `Mulligan (${game.mulligans} so far)` : 'Mulligan'; // (the label only: the button keeps its icon)
   renderViewer();
   renderSelected();
 }
@@ -492,8 +494,7 @@ function deal({ pause = 0 } = {}) {
   historyBar.clear();
   record(`New game: ${plural(game.zones.hand.length, 'card', 'cards')} dealt.`);
   const dealt = ++dealCount;
-  const glide = glided ? Promise.resolve() : camera.glideIn();
-  glided = true;
+  const glide = Promise.resolve(); // (no zoom onto the solo table: Kevin, 2026-12-02)
   glide.then(() => new Promise((done) => setTimeout(done, pause))).then(() => {
     if (dealt !== dealCount || !game) return; // (another game was dealt meanwhile)
     // the first time in this browser the help shows once the hand is kept (2026-11-26 feedback); without the opening screen (the browser checks) at once
@@ -788,7 +789,10 @@ function openPile(zone, { look = null, search = false, reveal = false, bottom = 
   render();
   if (search) viewer.focusSearch();
 }
+// Mulligan on the library's menu, on every table (Kevin, 2026-12-02; the solo table's Mulligan button is gone)
+const MULLIGAN_LINE = { id: 'mulligan', label: 'Mulligan', tip: 'Shuffle your hand back and draw a new one.' };
 function pickFromPileMenu(zone, id, amount) {
+  if (id === 'mulligan') { doMulligan(); return; }
   if (id === 'search') { openPile(zone, { search: true }); return; }
   if (id === 'look') { openPile(zone, { look: amount ?? 1 }); return; }
   if (id === 'lookbottom') { openPile(zone, { look: amount ?? 1, bottom: true }); return; }
@@ -828,7 +832,7 @@ const libraryPage = {
 function openPileMenu(zone, where) {
   const caret = $(`pile-caret-${zone}`); // the arrow beside the pile's name turns while the menu is open
   caret?.setAttribute('aria-expanded', 'true');
-  openCardMenu({ title: `${ZONE_WORDS[zone][0].toUpperCase()}${ZONE_WORDS[zone].slice(1)}`, items: [...pileMenuItems(zone, game.zones[zone].length, { scry: true, reveal: true, topRevealed, downExile: true }), ...(zone === 'library' ? revealMenuItems(game.zones.library.length, commanderColors(game, (card) => lookup?.(card)?.ci)) : [])], x: where.x, y: where.y, returnFocus: where.element, toggleOn: caret, avoid: where.avoid ?? null, onPick: (id, amount) => pickFromPileMenu(zone, id, amount), onClose: () => caret?.setAttribute('aria-expanded', 'false') });
+  openCardMenu({ title: `${ZONE_WORDS[zone][0].toUpperCase()}${ZONE_WORDS[zone].slice(1)}`, items: [...pileMenuItems(zone, game.zones[zone].length, { scry: true, reveal: true, topRevealed, downExile: true }), ...(zone === 'library' ? [...revealMenuItems(game.zones.library.length, commanderColors(game, (card) => lookup?.(card)?.ci)), MULLIGAN_LINE] : [])], x: where.x, y: where.y, returnFocus: where.element, toggleOn: caret, avoid: where.avoid ?? null, onPick: (id, amount) => pickFromPileMenu(zone, id, amount), onClose: () => caret?.setAttribute('aria-expanded', 'false') });
 }
 // The name of each pile is above it, like the command zone's, with a small arrow that opens the pile's menu (the same one a right-click opens: search, shuffle, draw, look, mill, move all).
 for (const [zone, name] of [['library', 'Library'], ['graveyard', 'Graveyard'], ['exile', 'Exile']]) {
@@ -955,9 +959,10 @@ function flipFaceDown(found) {
 }
 // The other actions a key can do (Settings > Keybinds): the same as pressing the button or menu line; false when there is nothing to press.
 const GAME_KEYS = new Set(['undo', 'nextPhase', 'mulligan', 'shuffle', 'lifeUp', 'lifeDown', 'viewLibrary', 'viewGraveyard', 'viewExile', 'sortType', 'sortColor', 'sortCost', 'sortName', 'autoSort', 'history', 'stack']);
-const CLICKS = { mulligan: '#mulligan', viewLibrary: '#pile-library', viewGraveyard: '#pile-graveyard', viewExile: '#pile-exile', sortType: '.hand-sort[data-sort="type"]', sortColor: '.hand-sort[data-sort="color"]', sortCost: '.hand-sort[data-sort="cost"]', sortName: '.hand-sort[data-sort="name"]', autoSort: '.hand-sort-toggle', history: '#history-bar .history-head', stack: '.stack-tab' };
+const CLICKS = { viewLibrary: '#pile-library', viewGraveyard: '#pile-graveyard', viewExile: '#pile-exile', sortType: '.hand-sort[data-sort="type"]', sortColor: '.hand-sort[data-sort="color"]', sortCost: '.hand-sort[data-sort="cost"]', sortName: '.hand-sort[data-sort="name"]', autoSort: '.hand-sort-toggle', history: '#history-bar .history-head', stack: '.stack-tab' };
 function runGameKey(action) {
   if (action === 'undo') { doUndo(); return true; }
+  if (action === 'mulligan') { if (!game) return false; doMulligan(); return true; } // (no button since 2026-12-02: it is on the library's menu)
   if (action === 'nextPhase') { phaseStep = nextStep(phaseStep); render(); return true; }
   if (action === 'shuffle') { pickFromPileMenu('library', 'shuffle'); return true; }
   if (action === 'viewLibrary') { if (!game) return false; openPile('library', { search: true }); return true; } // (a click on the library does nothing here, so the key opens it like the menu's View library; Kevin 2026-11-24)
@@ -1007,6 +1012,12 @@ function deleteKey(event) {
 // Dragging a rectangle over the empty part of the battlefield picks up every card it touches (Kevin, 2026-11-13). E, Q and F then act on all of them; a click on empty space, Escape or a click on another card lets the group go.
 // A rectangle that starts in the area of the hand picks the cards of the HAND it touches instead (Kevin, 2026-11-18); the two are never mixed.
 // (Moving the group together is not built.)
+// The picked cards widened to whole piles (a pile hides all but its top cards): shared/stacks.mjs wholePiles, with the cells the board is drawn in
+function withWholePiles(uids) {
+  const cells = new Map([...$('battlefield').querySelectorAll(':scope > .card[data-col]')].map((node) => [node.dataset.uid, { col: Number(node.dataset.col), row: Number(node.dataset.row) }]));
+  return wholePiles(game?.zones.battlefield ?? [], cells, uids);
+}
+
 let marquee = null;
 let marqueeEnded = false;
 document.addEventListener('pointerdown', (event) => { // (on the page, not the board: since the redesign the board ends above the hand, and a rectangle can start in the area of the hand too)
@@ -1045,7 +1056,7 @@ document.addEventListener('pointerup', () => {
   setTimeout(() => { marqueeEnded = false; }, 0);
   multi.clear();
   multiZone = done.zone;
-  for (const uid of done.hits) multi.add(uid);
+  for (const uid of done.zone === 'battlefield' ? withWholePiles(done.hits) : done.hits) multi.add(uid);
   selected = null;
   say(multi.size > 1 ? (done.zone === 'hand' ? `${multi.size} cards picked.` : `${multi.size} cards picked.${keyHint()}`) : '');
   render();
@@ -1270,7 +1281,6 @@ mountViewerReorder({ root: $('viewer'), isEnabled: () => Boolean(game), onMove: 
 } });
 mountBoardDrag({ board: () => $('battlefield'), followersOf: (uid) => (game ? attachmentsOf(game.zones.battlefield, uid, attachable).map((card) => card.uid) : []), onDrop: dropOnBoard, groupOf: (uid) => (multi.size > 1 && multi.has(uid) ? [...multi] : null), hand: () => $('hand-section'), onDropHand: dropOnHand, onHandOver: (over) => handView.carry(over), onReorderHand: reorderInHand, handZone: () => handView.zone(), handHit: (x, y) => handView.over(x, y), zoneSource, pileAt, onDropPile: dropOnPile, isEnabled: () => Boolean(game) });
 
-$('mulligan').addEventListener('click', doMulligan);
 $('new-game').addEventListener('click', async () => { if (await askConfirm({ title: 'Start a new game?', message: 'This one will be lost.', confirmLabel: 'New game', returnFocus: $('new-game') })) { play('shuffle'); deal({ pause: SHUFFLE_PAUSE_MS }); } });
 // the life total is the number itself: click, right-click, Shift for 5, hold to set (src/life-control.js)
 // (the life sits in your console since the redesign; a - and a + beside the number)

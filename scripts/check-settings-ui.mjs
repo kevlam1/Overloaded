@@ -104,7 +104,7 @@ try {
   await choose('shuffle', 'h');
   await ev("document.getElementById('settings-close').click()");
   await press('m');
-  check('a key on Mulligan presses Mulligan', /1 so far/.test(await ev("document.getElementById('mulligan').textContent")));
+  check('a key on Mulligan takes a mulligan', /^Mulligan 1/.test(await ev("document.getElementById('status').textContent")), await ev("document.getElementById('status').textContent"));
   await ev("document.getElementById('settings-button').click()");
   await ev("document.getElementById('tab-hand').click()");
   const types = () => ev("[...document.querySelectorAll('#hand-order-settings .sort-card')[0].querySelectorAll('.type-name')].map((n) => n.textContent).join()");
@@ -130,13 +130,13 @@ try {
   const pickKind = (kind) => ev(`(() => { document.getElementById('settings-button').click(); const s = document.getElementById('mulligan-kind'); s.value = '${kind}'; s.dispatchEvent(new Event('change')); document.getElementById('settings-close').click(); return document.querySelector('.mulligan-tip').textContent; })()`);
   check('Settings has the mulligan kinds, Commander first, and the chosen one is explained under it', (await ev("[...document.querySelectorAll('#mulligan-kind option')].map((o) => o.textContent).join()")) === 'Commander,London,Paris,Houston,Unlimited' && /First one is free/.test(await ev("document.querySelector('.mulligan-tip').textContent")));
   const tip = await pickKind('drawthree');
-  await ev("document.getElementById('mulligan').click()"); await sleep(300);
+  await ev("(() => { const p = document.getElementById('pile-library'); const r = p.getBoundingClientRect(); p.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: r.x + r.width / 2, clientY: r.y + r.height / 2 })); [...document.querySelectorAll('.card-menu [role=\"menuitem\"]')].find((x) => x.textContent.trim() === 'Mulligan')?.click(); })()"); await sleep(300);
   check('Houston keeps the hand, draws 3 and asks for 3 on the bottom', (await hand()) === 10 && (await status()) === 'Houston: drew 3. Put 3 cards on the bottom.' && /random order/.test(tip), await status());
-  await ev("document.getElementById('mulligan').click()"); await sleep(300);
+  await ev("(() => { const p = document.getElementById('pile-library'); const r = p.getBoundingClientRect(); p.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: r.x + r.width / 2, clientY: r.y + r.height / 2 })); [...document.querySelectorAll('.card-menu [role=\"menuitem\"]')].find((x) => x.textContent.trim() === 'Mulligan')?.click(); })()"); await sleep(300);
   check('...and is refused the second time', (await status()) === 'Houston can be used once.', await status());
   await pickKind('paris');
   await start(); // (a new game after a reload: the choice comes from the browser)
-  await ev("document.getElementById('mulligan').click()"); await sleep(1500);
+  await ev("(() => { const p = document.getElementById('pile-library'); const r = p.getBoundingClientRect(); p.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: r.x + r.width / 2, clientY: r.y + r.height / 2 })); [...document.querySelectorAll('.card-menu [role=\"menuitem\"]')].find((x) => x.textContent.trim() === 'Mulligan')?.click(); })()"); await sleep(1500);
   check('the choice is kept after a reload, and Paris deals a hand of 6', (await hand()) === 6 && /Mulligan 1: a new hand of 6 cards\./.test(await status()), `${await hand()} ${await status()}`);
   check('no page errors', (await ev('window.__errors || []')).length === 0);
   await closeAllBrowsers();

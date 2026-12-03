@@ -25,7 +25,8 @@ const reduced = () => typeof matchMedia === 'function' && matchMedia('(prefers-r
 const wait = (ms) => new Promise((done) => setTimeout(done, reduced() ? 0 : ms));
 
 // onMulligan(): the page takes one mulligan and then calls update(game). onKeep(uids): the page keeps the hand with those cards on the bottom (false: refused).
-// source(): the rectangle of your library on screen (cards come out of it and go back into it). handTarget(): the rectangle of your hand.
+// source(): the rectangle of your library on screen (cards come out of it and go back into it). handTarget(uid): where that card sits in your hand (the hand is laid
+// out underneath, only hidden): { left, top, width, height, angle } of the card unturned, or the rectangle of the hand when it is not there.
 // beforeHand(): after Keep hand, before the cards go down into the hand (the page moves the view back). onClosed(): once they are there.
 export function mountOpeningHand({ identity = () => '', inspect = null, onMulligan, onKeep, source = () => null, handTarget = () => null, beforeHand = async () => {}, onClosed = () => {} }) {
   const root = document.createElement('div');
@@ -211,6 +212,24 @@ export function mountOpeningHand({ identity = () => '', inspect = null, onMullig
     for (const uid of uids) { cards.get(uid)?.node.remove(); cards.delete(uid); }
     layout();
   }
+  // Kept: each card goes to its own place in the hand, at the hand's size and turn, so the hand shows exactly where they land (Kevin, 2026-12-02: they shrank into
+  // one point and then the hand popped up).
+  async function sendToHand(uids) {
+    if (!uids.length) return;
+    const { cardH, cardW } = size();
+    for (const uid of uids) {
+      const entry = cards.get(uid);
+      if (!entry) continue;
+      const spot = handTarget(uid);
+      const end = at(spot, cardW, cardH, spot?.angle !== undefined && spot.height ? spot.height / cardH : 0.35);
+      entry.leaving = true;
+      Object.assign(entry, { tx: end.x, ty: end.y, ta: spot?.angle ?? 0, ts: end.s });
+      entry.node.classList.add('leaving', 'to-hand');
+    }
+    layout();
+    await wait(TRAVEL);
+    for (const uid of uids) { cards.get(uid)?.node.remove(); cards.delete(uid); }
+  }
   // Brings the cards on screen in line with the hand: cards no longer in it go back to the library, new ones are drawn.
   async function follow() {
     if (!state) return;
@@ -289,7 +308,7 @@ export function mountOpeningHand({ identity = () => '', inspect = null, onMullig
       root.classList.add('closing'); // (the words, the buttons and the dimming fade away while the cards go)
       await sendAway(picked.filter((uid) => cards.has(uid)), source()); // to the bottom of the library
       await beforeHand();
-      await sendAway([...cards.keys()], handTarget(), { faceDown: false, scale: 0.35 }); // and the rest down into the hand
+      await sendToHand([...cards.keys()]); // and the rest down into the hand, each to its own place there
       close();
       onClosed();
     });

@@ -1,6 +1,6 @@
 // Tests for shared/stacks.mjs and how stacks work in the game logic: what makes two cards one stack, how a stack is counted, where a new card goes (onto a pile it matches), the snap
 // when a card is dropped near a pile, and tidying (a pile stays one pile).
-import { stackKey, stackInfo, stackCellFor, snapToStack, STACK_VISIBLE, STACK_HOLD_MS, SNAP_RADIUS } from '../shared/stacks.mjs';
+import { wholePiles, stackKey, stackInfo, stackCellFor, snapToStack, STACK_VISIBLE, STACK_HOLD_MS, SNAP_RADIUS } from '../shared/stacks.mjs';
 import { arrangeAll } from '../shared/board-grid.mjs';
 import { makeGame, moveCard, placeCard, placeStack, setTapped, setTapStepOut, getTapStepOut, untapAll, setNoUntap, changeCounter, arrangeBoard, createToken, copyAsToken, seededRandom, isLandCard, checkGame, ZONES } from '../shared/zones.mjs';
 
@@ -402,4 +402,11 @@ for (const seed of [11, 12, 13]) {
   check(`random game ${seed}: 1,500 moves, drops, taps, counters and tidies; stacks always consistent and no card lost`, true);
 }
 
+{ // (Kevin, 2026-12-02) a rectangle over a pile touches only its drawn top cards; the pick is widened to the whole pile, and only to it
+  const elf = (uid) => ({ uid, n: 'Llanowar Elves' });
+  const cards = [elf('a'), elf('b'), elf('c'), elf('d'), elf('e'), { uid: 'f', n: 'Forest' }, { ...elf('g'), tapped: true }];
+  const cells = new Map([['a', { col: 0, row: 0 }], ['b', { col: 0, row: 0 }], ['c', { col: 0, row: 0 }], ['d', { col: 0, row: 0 }], ['e', { col: 7, row: 0 }], ['f', { col: 0, row: 0 }], ['g', { col: 0, row: 0 }]]);
+  same('picking the top card of a pile of 4 picks all 4, not the elf beside it, the Forest on its cell or a tapped elf there', [...wholePiles(cards, cells, ['d'])].sort(), ['a', 'b', 'c', 'd']);
+  same('...and a card on its own stays alone', [...wholePiles(cards, cells, ['e'])], ['e']);
+}
 console.log(`All ${checks} stack checks passed.`);
