@@ -196,7 +196,7 @@ My own notes:
 - **Attached cards move with their card while it is dragged.** Done (entry 348).
 - **Commander tax at the top center, pile counts centered.** Done (entry 348).
 - **Ask to see another player's library.** Not yet: it needs a rules paste (on the to-do list).
-- **Game history header shifts when opened or closed.** Not reproduced yet; need to know which view.
+- **Game history header shifts when opened or closed.** Not reproduced yet: in the Shared view too (entry 349), it stayed still.
 - **Ping box buttons cut off.** Fixed (entry 348), not yet seen on the live table.
 - **Stack: scroll bar blocked by the arrows, cards too far right, too short when floating.** Done (entry 348).
 - **My commander would not go on the stack.** Fixed (entry 348): a foil card was refused by the stack's rules.
@@ -204,3 +204,14 @@ My own notes:
 - **An arrow vanished while the stack scrolled.** Fixed (entry 348).
 - **A dungeon window where everyone sees the marker move.** On the to-do list, after Dec 7.
 
+## List 15, 2 December (log entry 349)
+My own notes:
+- **Drag a pile window card to the table only once it leaves the window; rearrange inside it.** Done (entry 349).
+- **Move to with several cards picked moved only one.** Fixed (entry 349).
+- **Raise the commander tax by itself when the commander leaves, on by default.** Done (entry 349).
+- **Equipment attached behind an instant.** Fixed (entry 349).
+- **Hold an Equipment over any permanent for 1.5 seconds to attach it.** Done (entry 349).
+- **A stack arrow between cards far apart could not be seen.** Fixed (entry 349): its ends stay at the list's edge.
+- **Ask to see another player's library or hand.** Next, with one rules paste.
+- **Life options on the battlefield menu, and setting anyone's life by holding it.** Next, with the same paste.
+- **Cascade, Reveal until a type, and Get basic land in the library menu.** After that.

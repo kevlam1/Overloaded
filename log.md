@@ -7682,6 +7682,42 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - I first stored the deck size on the game object; the storage round-trip tests caught that it is not saved, and it moved to a page variable.
 - My first browser walkthrough pressed Delete while the original card was still selected, so it looked as if Delete refused the copy.
 
+## 349. Rearranging pile windows, group moves, automatic commander tax, and attaching rules (2026-12-02)
+
+**What I asked for**
+- A card dragged in a library, graveyard or exile window should only go to the table when it leaves the window; inside it, I still need to rearrange the cards.
+- With several cards picked, "Move to" moved only one of them. It should move them all.
+- A setting that raises the commander tax by itself whenever the commander leaves the command zone, on by default.
+- Equipment attached itself behind an instant when I put the instant where an attached card would sit. Also, an artifact or a land can become a creature, so an Equipment held over any permanent for 1.5 seconds should be able to attach to it too, with the flickering corners.
+- The Game history header shifting is in the Shared view, when it is opened and closed.
+- A stack arrow between two cards far apart could not be seen at all.
+
+**What changed**
+- **Pile windows:** a card dragged inside the window moves to where a line shows and is dropped there (`frontend/src/viewer-reorder.js`, `reorderZone` in `shared/zones.mjs`). Once it is carried out of the window it is the table's drag, as before. On the live table this is only for my own piles.
+- **Group actions:** with several battlefield cards picked, Move to, Tap, Flip, Rotate, Delete, counters, Summoning sick and Doesn't untap from the menu act on all of them, on both tables.
+- **Commander tax:** "Count commander tax" in Settings (on by default, kept in this browser): a commander that leaves the command zone adds one cast to its tax (`autoTax` in `shared/commander-zone.mjs`, `frontend/src/auto-tax-setting.js`). The tax can still be changed by hand.
+- **Attaching:**
+  - an instant or a sorcery can never hold an attached card (`canBeHost` in `shared/attach.mjs`);
+  - an Equipment or Aura held over any other permanent for 1.5 seconds makes it a target: the corners show and letting go attaches it.
+- **Stack arrows:** a card scrolled out of the list now pins its end of the arrow to the list's top or bottom edge instead of hiding the arrow.
+
+**What I checked**
+- New small browser checks in `scripts/check-history-and-select-ui.mjs` (43 checks):
+  - two picked battlefield cards, Move to > Graveyard: both moved ("Moved 2 cards.");
+  - a graveyard card dragged in front of the first card moved there and the window stayed open.
+- The solo check (470) shows the automatic tax: casting a commander with a tax of 4 made it 6, and a right-click took it back to 4. The rest of that check now turns the setting off, because it counts casts by hand.
+- Unit tests: `test-attach` (an instant does not take an attachment), `test-commander-zone` (50, three new for the automatic tax), all 104 quick suites, the stack check (26).
+- **The Game history header in the Shared view:** two real browsers on a Shared table, four opens and closes each, docked in the rail and dragged out to float, with motion on and off. The header, its words and its count did not move by a single pixel. I need to know exactly where it was (and whether it had entries) to find it.
+- **Not checked in a browser:** the 1.5 second hold over a land or artifact, the pinned stack arrows, and all of this on the live table (only `npm test`).
+
+**Decisions**
+- The automatic tax counts a move out of the command zone as a cast. Returning a commander to the command zone counts nothing.
+- Seeing another player's library or hand, the life options, and Cascade, Reveal until and Get basic land are the next steps. The life options and the library requests go in one rules paste.
+
+**Claude's mistakes this step**
+- The `\b` in two regular expressions came out as a backspace character twice; the hidden-character check caught it.
+- My first group check expected three cards picked when only two had been Shift-clicked into place.
+
 ## Where AI misread me, or I had to correct course
 - (2026-11-24, entry 277) Claude told me the tool docks remembered their layout (entries 273 and 276) when the code stored "[object Object]"; the audit for the spec found it.
 - (2026-11-23, entry 273) I said "commit and push after every big change" and meant every big prompt; Claude pushed after each of three changes.
