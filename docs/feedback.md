@@ -196,7 +196,7 @@ My own notes:
 - **Attached cards move with their card while it is dragged.** Done (entry 348).
 - **Commander tax at the top center, pile counts centered.** Done (entry 348).
 - **Ask to see another player's library.** Not yet: it needs a rules paste (on the to-do list).
-- **Game history header shifts when opened or closed.** Not reproduced yet: in the Shared view too (entry 349), it stayed still.
+- **Game history header shifts when opened or closed.** Fixed (entry 350): a long list made the right-hand column taller than the window.
 - **Ping box buttons cut off.** Fixed (entry 348), not yet seen on the live table.
 - **Stack: scroll bar blocked by the arrows, cards too far right, too short when floating.** Done (entry 348).
 - **My commander would not go on the stack.** Fixed (entry 348): a foil card was refused by the stack's rules.

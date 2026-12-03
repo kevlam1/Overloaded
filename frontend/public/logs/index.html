@@ -13,8 +13,8 @@
 <header class="top">
   <div class="wrap">
     <p class="crumb"><a href="/">Overloaded</a> / build log</p>
-    <h1>Build log <span class="version">Version 0.349</span></h1>
-    <p class="lede">349 entries, Oct 25 to Dec 2, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
+    <h1>Build log <span class="version">Version 0.350</span></h1>
+    <p class="lede">350 entries, Oct 25 to Dec 2, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
   </div>
 </header>
 
@@ -26,7 +26,7 @@
 <a class="week-link" href="#week-1" data-target="week-1"><span class="wl-name">Week 1</span><span class="wl-range">Nov 9 to Nov 15</span><span class="wl-count">103</span></a>
 <a class="week-link" href="#week-2" data-target="week-2"><span class="wl-name">Week 2</span><span class="wl-range">Nov 16 to Nov 22</span><span class="wl-count">56</span></a>
 <a class="week-link" href="#week-3" data-target="week-3"><span class="wl-name">Week 3</span><span class="wl-range">Nov 23 to Nov 29</span><span class="wl-count">60</span></a>
-<a class="week-link" href="#week-4" data-target="week-4"><span class="wl-name">Week 4</span><span class="wl-range">Nov 30 to Dec 6</span><span class="wl-count">20</span></a>
+<a class="week-link" href="#week-4" data-target="week-4"><span class="wl-name">Week 4</span><span class="wl-range">Nov 30 to Dec 6</span><span class="wl-count">21</span></a>
 <a class="week-link" href="#reflection" data-target="reflection"><span class="wl-name">Reflection</span><span class="wl-range">misreads and decisions</span></a>
 <a class="week-link" href="#feedback" data-target="feedback"><span class="wl-name">Feedback</span><span class="wl-range">153 things friends asked for</span></a>
 <a class="week-link" href="#todo" data-target="todo"><span class="wl-name">To-do list</span><span class="wl-range">38 open, 78 done</span></a>
@@ -5592,7 +5592,7 @@
 </div>
 </section>
 <section class="week collapsed" id="week-4" aria-labelledby="week-4-title">
-<h2 class="week-head" id="week-4-title"><button type="button" aria-expanded="false" aria-controls="week-4-days"><span class="wname">Week 4</span><span class="range">Nov 30 to Dec 6</span><span class="week-count">20 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
+<h2 class="week-head" id="week-4-title"><button type="button" aria-expanded="false" aria-controls="week-4-days"><span class="wname">Week 4</span><span class="range">Nov 30 to Dec 6</span><span class="week-count">21 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
 <div class="days" id="week-4-days">
 <div class="day">
 <h3 class="day-title">Tuesday 1 December <span class="day-count">10</span></h3>
@@ -5768,7 +5768,7 @@
 </div>
 </div>
 <div class="day">
-<h3 class="day-title">Wednesday 2 December <span class="day-count">10</span></h3>
+<h3 class="day-title">Wednesday 2 December <span class="day-count">11</span></h3>
 <div class="entries">
 <article class="entry" id="entry-340" data-n="340">
   <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-340-body">
@@ -5942,6 +5942,25 @@
 <ul><li>The automatic tax counts a move out of the command zone as a cast. Returning a commander to the command zone counts nothing.</li><li>Seeing another player's library or hand, the life options, and Cascade, Reveal until and Get basic land are the next steps. The life options and the library requests go in one rules paste.</li></ul>
 <p class="sub"><strong>Claude's mistakes this step</strong></p>
 <ul><li>The <code>\b</code> in two regular expressions came out as a backspace character twice; the hidden-character check caught it.</li><li>My first group check expected three cards picked when only two had been Shift-clicked into place.</li></ul>
+  </div></div></div>
+</article>
+<article class="entry" id="entry-350" data-n="350">
+  <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-350-body">
+    <span class="num">350</span>
+    <span class="head-text"><span class="title">The Game history header, found</span><span class="sum">I told Claude the header shift happens once the moves list is long enough to scroll.</span></span>
+    <span class="caret" aria-hidden="true"></span>
+  </button></h4>
+  <div class="body" id="entry-350-body"><div class="body-in"><div class="body-pad">
+<p class="sub"><strong>What I asked for</strong></p>
+<ul><li>I told Claude the header shift happens once the moves list is long enough to scroll.</li></ul>
+<p class="sub"><strong>What changed</strong></p>
+<ul><li>With a long list, the open history made the right-hand column taller than the window, pushing the tools below it out of view. A column with <code>overflow: hidden</code> can still be scrolled by the page itself, which is the likely cause of the header moving.</li><li>The column is now <code>overflow: clip</code>, which can't be scrolled at all, and an open history shrinks to the room left in it; its list scrolls inside that room and its header never shrinks.</li><li>In a short window the docked stack also drew its buttons over the control bar; it now clips to its own box.</li></ul>
+<p class="sub"><strong>What I checked</strong></p>
+<ul><li>Two real browsers on a Shared table, Bob's window 560 px tall, 23 moves in the history:<ul><li>before the fix, the open column was 597 px tall in 516 px of room;</li><li>after it, the column fits exactly (516 of 516), and the header and its words stayed on the same pixel through every open and close.</li></ul></li><li>I looked at the screenshots before and after: the stack's Text button had covered Draw, and now it doesn't.</li><li>The history and select check (43), the stack check (26) and the table layout check (165) pass.</li><li><strong>Not checked:</strong> I never saw the header itself move in headless Chrome, so whether this was the cause rests on Kevin trying it.</li></ul>
+<p class="sub"><strong>Decisions</strong></p>
+<ul><li>None.</li></ul>
+<p class="sub"><strong>Claude's mistakes this step</strong></p>
+<ul><li>My first three tries reproduced it with too few moves to scroll; I should have asked how many moves were in the list first.</li></ul>
   </div></div></div>
 </article>
 </div>
@@ -6150,7 +6169,7 @@
   </button></h4>
   <div class="body" id="feedback-15-body"><div class="body-in"><div class="body-pad">
 <p>My own notes:</p>
-<ul><li><strong>Delete tokens, copies and added cards, with the Del key.</strong> Done (entry 348); deck cards cannot be deleted.</li><li><strong>Create copy &gt; Exact copy, with copies clearly marked.</strong> Done (entry 348): a COPY badge.</li><li><strong>Drag cards out of the library, graveyard and exile windows.</strong> Done (entry 348).</li><li><strong>Attached cards move with their card while it is dragged.</strong> Done (entry 348).</li><li><strong>Commander tax at the top center, pile counts centered.</strong> Done (entry 348).</li><li><strong>Ask to see another player's library.</strong> Not yet: it needs a rules paste (on the to-do list).</li><li><strong>Game history header shifts when opened or closed.</strong> Not reproduced yet: in the Shared view too (entry 349), it stayed still.</li><li><strong>Ping box buttons cut off.</strong> Fixed (entry 348), not yet seen on the live table.</li><li><strong>Stack: scroll bar blocked by the arrows, cards too far right, too short when floating.</strong> Done (entry 348).</li><li><strong>My commander would not go on the stack.</strong> Fixed (entry 348): a foil card was refused by the stack's rules.</li><li><strong>Text and Pictures views for the stack, with Alt in both.</strong> Done (entry 348).</li><li><strong>An arrow vanished while the stack scrolled.</strong> Fixed (entry 348).</li><li><strong>A dungeon window where everyone sees the marker move.</strong> On the to-do list, after Dec 7.</li></ul>
+<ul><li><strong>Delete tokens, copies and added cards, with the Del key.</strong> Done (entry 348); deck cards cannot be deleted.</li><li><strong>Create copy &gt; Exact copy, with copies clearly marked.</strong> Done (entry 348): a COPY badge.</li><li><strong>Drag cards out of the library, graveyard and exile windows.</strong> Done (entry 348).</li><li><strong>Attached cards move with their card while it is dragged.</strong> Done (entry 348).</li><li><strong>Commander tax at the top center, pile counts centered.</strong> Done (entry 348).</li><li><strong>Ask to see another player's library.</strong> Not yet: it needs a rules paste (on the to-do list).</li><li><strong>Game history header shifts when opened or closed.</strong> Fixed (entry 350): a long list made the right-hand column taller than the window.</li><li><strong>Ping box buttons cut off.</strong> Fixed (entry 348), not yet seen on the live table.</li><li><strong>Stack: scroll bar blocked by the arrows, cards too far right, too short when floating.</strong> Done (entry 348).</li><li><strong>My commander would not go on the stack.</strong> Fixed (entry 348): a foil card was refused by the stack's rules.</li><li><strong>Text and Pictures views for the stack, with Alt in both.</strong> Done (entry 348).</li><li><strong>An arrow vanished while the stack scrolled.</strong> Fixed (entry 348).</li><li><strong>A dungeon window where everyone sees the marker move.</strong> On the to-do list, after Dec 7.</li></ul>
   </div></div></div>
 </article>
 <article class="entry" id="feedback-16" data-n="•">

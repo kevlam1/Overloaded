@@ -7718,6 +7718,30 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - The `\b` in two regular expressions came out as a backspace character twice; the hidden-character check caught it.
 - My first group check expected three cards picked when only two had been Shift-clicked into place.
 
+## 350. The Game history header, found (2026-12-02)
+
+**What I asked for**
+- I told Claude the header shift happens once the moves list is long enough to scroll.
+
+**What changed**
+- With a long list, the open history made the right-hand column taller than the window, pushing the tools below it out of view. A column with `overflow: hidden` can still be scrolled by the page itself, which is the likely cause of the header moving.
+- The column is now `overflow: clip`, which can't be scrolled at all, and an open history shrinks to the room left in it; its list scrolls inside that room and its header never shrinks.
+- In a short window the docked stack also drew its buttons over the control bar; it now clips to its own box.
+
+**What I checked**
+- Two real browsers on a Shared table, Bob's window 560 px tall, 23 moves in the history:
+  - before the fix, the open column was 597 px tall in 516 px of room;
+  - after it, the column fits exactly (516 of 516), and the header and its words stayed on the same pixel through every open and close.
+- I looked at the screenshots before and after: the stack's Text button had covered Draw, and now it doesn't.
+- The history and select check (43), the stack check (26) and the table layout check (165) pass.
+- **Not checked:** I never saw the header itself move in headless Chrome, so whether this was the cause rests on Kevin trying it.
+
+**Decisions**
+- None.
+
+**Claude's mistakes this step**
+- My first three tries reproduced it with too few moves to scroll; I should have asked how many moves were in the list first.
+
 ## Where AI misread me, or I had to correct course
 - (2026-11-24, entry 277) Claude told me the tool docks remembered their layout (entries 273 and 276) when the code stored "[object Object]"; the audit for the spec found it.
 - (2026-11-23, entry 273) I said "commit and push after every big change" and meant every big prompt; Claude pushed after each of three changes.
