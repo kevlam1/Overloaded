@@ -82,7 +82,7 @@ body.playing:is(.solo, .seats) #spotlight { top: calc(var(--bar-h) + 8px); right
 /* ---- the rail: one dock (frontend/src/tool-dock.js), its sections stacked top to bottom, the stack taking the height the others leave ---- */
 body.playing:is(.solo, .seats) .tool-dock { position: fixed; z-index: 11; /* (under a floating tool, z-index 12, so a grip is never hidden by the rail) */ display: flex; flex-direction: column; min-height: 0; padding: 0; box-sizing: border-box; }
 body.playing:is(.solo, .seats) .tool-dock[hidden] { display: none; }
-body.playing:is(.solo, .seats) .tool-dock[data-dock="rail"] { top: var(--bar-h); right: 0; bottom: 0; width: var(--rail-w); overflow: hidden; border-left: 1px solid var(--line); background: var(--surface-1); }
+body.playing:is(.solo, .seats) .tool-dock[data-dock="rail"] { top: var(--bar-h); right: 0; bottom: 0; width: var(--rail-w); overflow: clip; /* (clip, not hidden: a hidden box can still be scrolled by the page, which moved the history header when a long list opened, Kevin 2026-12-02) */ border-left: 1px solid var(--line); background: var(--surface-1); }
 .tool-dock > .tool-docked { position: relative !important; inset: auto !important; left: auto !important; top: auto !important; translate: none !important; transform: none !important; margin: 0 !important; flex: none; width: auto; max-width: none !important; box-sizing: border-box; transition: none; }
 body.playing:is(.solo, .seats) .tool-dock > .tool-docked { width: 100%; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: transparent; backdrop-filter: none; box-shadow: none; }
 body.playing:is(.solo, .seats) .tool-dock > .tool-docked:last-child { border-bottom: 0; }
@@ -93,7 +93,7 @@ body.playing:is(.solo, .seats) :is(.players-head, .history-head) { height: 32px;
 /* the game history in the rail: open, its list as tall as it needs up to a limit */
 body.playing:is(.solo, .seats) .tool-dock > .history-panel.tool-docked .history-list { max-height: min(14rem, 30vh); }
 /* the stack in the rail: its title like the other headers, its four buttons in one row */
-.tool-dock > .stack-window.tool-docked { --stack-w: 100%; flex: 1 1 0; min-height: 5rem; display: flex; pointer-events: auto; }
+.tool-dock > .stack-window.tool-docked { --stack-w: 100%; flex: 1 1 0; min-height: 5rem; display: flex; pointer-events: auto; overflow: hidden; /* (a short rail: its buttons were drawn over the control bar, 2026-12-02) */ }
 .tool-dock > .stack-window.tool-docked .stack-tab { display: none; }
 body.playing:is(.solo, .seats) .tool-dock > .stack-window.tool-docked .stack-panel { width: 100%; gap: 8px; padding: 0 12px 10px; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
 body.playing:is(.solo, .seats) .tool-dock .stack-title { display: flex; align-items: center; height: 32px; margin: 0; color: var(--muted); font-size: var(--text-xs); font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
@@ -490,3 +490,8 @@ body.playing.seats[data-view="grid"][data-seats="4"]:not([data-facing="turned-al
 .game-bar > .plane-controls { position: static; flex: none; padding: 2px; box-shadow: none; }
 .game-bar > .plane-controls .plane-button { height: 26px; padding: 0 9px; font-size: 0.8rem; }
 .game-bar > .plane-controls .plane-zoom { min-width: 2.8rem; font-size: 0.85rem; }
+/* (Kevin, 2026-12-02) an open history with a long list shrinks to the room left in the rail instead of pushing the tools below it out of the window; its header never shrinks */
+body.playing:is(.solo, .seats) .tool-dock[data-dock="rail"] > .history-panel.tool-docked[data-open="true"] { display: flex; flex-direction: column; flex-shrink: 1; min-height: 0; }
+body.playing:is(.solo, .seats) .tool-dock[data-dock="rail"] > .history-panel.tool-docked .history-head { flex: none; }
+body.playing:is(.solo, .seats) .tool-dock[data-dock="rail"] > .history-panel.tool-docked .history-body:not([hidden]) { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
+body.playing:is(.solo, .seats) .tool-dock[data-dock="rail"] > .history-panel.tool-docked .history-list { min-height: 2rem; }
