@@ -2127,7 +2127,7 @@ mountFacing($('facing-settings'), { store });
 mountHandRestSetting($('hand-rest-settings'), { onChange: () => handView.arrange() });
 mountHandSizeSetting($('hand-rest-settings'), { onChange: () => handView.arrange() });
 mountAltModeSetting($('alt-mode-settings'));
-mountHelpSettings($('help-settings'), { views: ['grid', 'sidebar', 'shared'] });
+mountHelpSettings($('help-settings'), { views: ['shared', 'sidebar', 'grid'] });
 mountKeybindSettings($('keybind-settings'), { keybinds, page: 'table' });
 $('pile-sideboard').addEventListener('click', () => settings.close()); // the viewer opens over the table; the Settings panel would only be in the way
 

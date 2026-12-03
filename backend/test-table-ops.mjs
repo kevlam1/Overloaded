@@ -538,6 +538,7 @@ console.log('setName and setFormat: your name and the table\'s format in the lob
   check('a guest cannot change the format', /host/.test(await refused(() => guest.ops.setFormat(table.code, 'commander'))) && (await readAdmin(`tables/${table.code}/meta/format`)) === 'standard');
   check('a format that does not exist is refused before any request', /ormat|Commander|Standard/.test(await refused(() => host.ops.setFormat(table.code, 'modern'))) && (await readAdmin(`tables/${table.code}/meta/format`)) === 'standard');
   const viewOf = () => readAdmin(`tables/${table.code}/meta/view`);
+  check('a new table starts in the Shared view (2026-12-03)', (await viewOf()) === 'shared', String(await viewOf()));
   check('the host sets the table\'s view to Sidebar (how the game looks for everyone)', JSON.stringify(await host.ops.setView(table.code, 'sidebar')) === '{"view":"sidebar","changed":true}' && (await viewOf()) === 'sidebar');
   check('the same view again changes nothing', JSON.stringify(await host.ops.setView(table.code, 'sidebar')) === '{"view":"sidebar","changed":false}');
   check('a view that does not exist is refused before any request', /Grid, Sidebar or Shared/.test(await refused(() => host.ops.setView(table.code, 'tabletop'))) && (await viewOf()) === 'sidebar');

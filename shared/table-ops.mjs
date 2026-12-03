@@ -22,6 +22,7 @@ import { cleanDeckFields, deckFieldsChanged } from './deck-fields.mjs';
 
 export const LOBBY_IDLE_MS = 30 * 60 * 1000; // must equal the lobby idle limit in the rules
 export const PLAYING_IDLE_MS = 60 * 60 * 1000; // must equal the playing idle limit in the rules
+export const DEFAULT_VIEW = 'shared'; // the view of a new table (Kevin, 2026-12-03)
 export const SEAT_COUNTS = [2, 3, 4];
 export const MAX_SEATS = 4;
 const CREATE_ATTEMPTS = 5;
@@ -114,6 +115,7 @@ export function createTableOps({ sdk, db, getUid, makeCode = makeTableCode }) {
     } catch { return false; /* best effort: a live table refuses the delete, and nothing here needs to succeed */ }
   }
 
+  // A new table starts in the Shared view (Kevin, 2026-12-03: "we are now pushing Shared view as the default"); a table with no view stored (made before) is Grid.
   async function createTable({ name, seats = 4, format = DEFAULT_FORMAT }) {
     const playerName = cleanPlayerName(name);
     if (!SEAT_COUNTS.includes(seats)) throw new Error('A table has 2, 3 or 4 seats.');
@@ -136,7 +138,7 @@ export function createTableOps({ sdk, db, getUid, makeCode = makeTableCode }) {
       const code = makeCode();
       const table = `tables/${code}`;
       const writes = {
-        [`${table}/meta`]: { host: uid, createdAt: serverTimestamp(), seats, format, status: 'lobby', idleLimit: LOBBY_IDLE_MS, match: 1 },
+        [`${table}/meta`]: { host: uid, createdAt: serverTimestamp(), seats, format, status: 'lobby', idleLimit: LOBBY_IDLE_MS, match: 1, view: DEFAULT_VIEW },
         [`${table}/activity/lastActive`]: serverTimestamp(),
         [`${table}/members/${uid}`]: { name: playerName, seat: '1' },
         [`${table}/seats/1`]: uid,

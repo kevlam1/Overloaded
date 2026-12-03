@@ -64,6 +64,7 @@ try {
   }
   await waitFor(async () => (await alice.eval(`!document.getElementById('start').disabled`)) || null, 20000, 250);
   await alice.eval(`document.querySelector('#first-switch button[data-first="1"]').click()`); await sleep(400); // (Alice goes first)
+  await alice.eval(`document.querySelector('#view-switch button[data-view="grid"]').click()`); await sleep(400); // (a new table is Shared since 2026-12-03; this check is about the Grid layout)
   await click(alice, 'start');
   for (const page of [alice, bob]) await waitFor(async () => ((await page.eval(`document.querySelectorAll('#hand .card').length`)) === 7) || null, 40000, 300);
   await sleep(1500);

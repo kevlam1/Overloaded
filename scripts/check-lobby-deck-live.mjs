@@ -205,6 +205,7 @@ try {
   await click(alice, 'ready');
   const enabled = await waitFor(async () => { const s = await startState(alice); return !s.disabled ? s : null; }, 10000, 200);
   record('once everyone is ready the Start button turns on and says so', Boolean(enabled) && /Everyone is ready/.test(enabled.note), JSON.stringify(enabled));
+  await alice.eval(`document.querySelector('#view-switch button[data-view="grid"]').click()`); await sleep(400); // (a new table is Shared since 2026-12-03; this check is about the Grid layout)
   await alice.eval(`document.querySelector('#first-switch button[data-first="1"]').click()`); // (who goes first: Random by default since 2026-11-27; the turn checks below expect seat 1)
   await waitFor(async () => ((await rest('GET', `tables/${code}/meta/first`, cleanup.alice.token)).json === '1' ? true : null), 15000, 250);
   await click(alice, 'start');

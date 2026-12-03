@@ -90,6 +90,7 @@ try {
       const bobCannot = await bob.eval(`document.querySelector('#view-switch button[data-view="grid"]').disabled`);
       record('4 seats: the host picks Sidebar view in the lobby; Bob sees it and cannot change it', Boolean(seen) && bobCannot, JSON.stringify({ seen, bobCannot }));
     }
+    if (!sidebar) await alice.eval(`document.querySelector('#view-switch button[data-view="grid"]').click()`).then(() => sleep(400)); // (a new table is Shared since 2026-12-03; this check is about the Grid layout)
     if (seats === 2) { // the kind of mulligan (Kevin, 2026-12-01): the host picks it in the lobby; needs the rules with meta/mulligan pasted
       await alice.eval(`document.querySelector('#mulligan-switch button[data-mulligan="drawthree"]').click()`);
       const seen = await waitFor(async () => (await bob.eval(`document.querySelector('#mulligan-switch button[data-mulligan="drawthree"]').getAttribute('aria-pressed')`)) === 'true' || null, 15000, 250).catch(() => false);

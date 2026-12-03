@@ -117,6 +117,7 @@ try {
     && (await members(code, cleanup.alice.token))[cleanup.bob.uid]?.commander === undefined && /no saved Standard deck/.test(await text(bob, 'deck-note')));
   await alice.eval(`document.querySelector('#format-switch button[data-format="commander"]').click()`);
   record('and back to Commander: Bob has his deck to choose again, none chosen', Boolean(await waitFor(async () => ((await text(bob, 'table-format')) === 'Commander' && (await bob.eval(`document.querySelectorAll('#deck-tiles .deck-choice').length`)) === 1) ? true : null, 20000, 250)) && (await bob.eval(`document.querySelector('#deck-tiles .deck-choice.chosen')`)) === null);
+  record('a new table starts in the Shared view, the first of Shared, Sidebar and Grid (2026-12-03)', JSON.stringify(await bob.eval(`[...document.querySelectorAll('#view-switch button')].map((b) => b.dataset.view + (b.getAttribute('aria-pressed') === 'true' ? '*' : ''))`)) === JSON.stringify(['shared*', 'sidebar', 'grid']), JSON.stringify(await bob.eval(`[...document.querySelectorAll('#view-switch button')].map((b) => b.dataset.view + (b.getAttribute('aria-pressed') === 'true' ? '*' : ''))`)));
 
   // The Preconstructed tab (Kevin, 2026-12-01): every Commander precon, from /precons/commander.json
   await click(bob, 'tab-precons');
