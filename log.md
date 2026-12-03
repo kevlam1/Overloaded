@@ -8337,6 +8337,26 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - `check-room-live` 61 of 63 in its screenshot mode. The two that failed are the enlarged deck list checks of entry 373: today they failed in all four runs with `--screenshot` (one of them stopped at the same list instead) and passed in all four runs without it. The screenshot helper does not resize the window, and Claude did not find why.
 - `npm run test:quick` 107 suites, and the source hygiene check.
 
+## 377. Shared is the default view, listed first (2026-12-03)
+
+**What I asked for**
+- Reorder the views in the lobby to Shared, Sidebar, then Grid. We are now pushing the Shared view as the default.
+
+**What changed** (`frontend/pages/lobby/index.html`, `shared/table-ops.mjs`, `frontend/pages/table/table.js`, `CLAUDE.md`, `backend/test-table-ops.mjs`, `scripts/check-room-live.mjs`, `scripts/check-seats-live.mjs`, `scripts/check-life-peek-live.mjs`, `scripts/check-lobby-deck-live.mjs`)
+- The lobby's View switch reads Shared, Sidebar, Grid.
+- A new table is made with `view: 'shared'` stored (`DEFAULT_VIEW` in `shared/table-ops.mjs`). The rules already accepted a view on the table, so nothing needs pasting. A table with no view stored, made before today, still reads as Grid.
+- The home page line says "Shared, sidebar or grid", and the first-time help switches in Settings > About are in the same order.
+- Three live checks test the Grid layout and never picked a view, so they now press Grid in the lobby before Start, as the 4-seat run already picks Sidebar.
+
+**What I checked**
+- Emulator: 285 table logic checks (one new: a new table starts in Shared) and 3,349 flow steps.
+- Against the real project:
+  - `check-room-live` 64 of 64, with a new check that a new table shows Shared first and pressed.
+  - `check-seats-live` 59 of 59 on the second run. The first stopped at Bob's opening hand, which did not show; the rerun passed it.
+  - `check-life-peek-live` 4 of 4.
+  - `check-lobby-deck-live` 196 of 202. The same six fail on the commit before this change, so they are older. Three expect menus without the newer lines (Add counter on a card; the empty battlefield's menu). Three are about commander tax: Bob sees +2 on a commander that should have no tax yet. That may be a real bug, and it is not looked into yet.
+- `npm run test:quick` 107 suites.
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-03, entry 371) From entry 339 on, Claude added my own notes to the feedback page as Lists 6 to 20, as if they were feedback from playtesters. I never said they were.
 - (2026-11-24, entry 277) Claude told me the tool docks remembered their layout (entries 273 and 276) when the code stored "[object Object]"; the audit for the spec found it.
