@@ -8215,6 +8215,20 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - Screenshots with Ashling, Rekindled picked and the card turned over: the back shows Ashling, Rimebound. With Syr Konrad, the Grim the back is the Magic card back. Both pictures loaded.
 - `test-top-commanders` 12 (2 new), `test-card-list-build` 191, `check-lobby-ui` 66, `check-deploy-config` 72.
 
+## 370. No commander below rare on the home card (2026-12-03)
+
+**What I asked for**
+- I asked what decides the home page's top 1,000 commanders. Then: drop anything below rare.
+
+**What changed** (`shared/top-commanders.mjs`, `scripts/lib/card-list-build.mjs`, two tests)
+- A commander candidate must also be rare or above: Scryfall's `rarity` must not be `common` or `uncommon`. `special` is kept. The rarity is the one on the Oracle record's printing, so a card printed at more than one rarity counts by that printing.
+- Measured on the Oracle file: of 3,443 candidates, 61 were common, 753 uncommon, 1,696 rare, 926 mythic and 7 special, and 128 of the old top 1,000 were uncommon (Syr Konrad, the Grim, Kutzil, Tatyova...). There are 2,629 left, so the 1,000th now has rank 6,824 (it was 5,998).
+- `LIST_FORMAT` is 16, because the `cr` marks live in the cached card list: the next Vercel build rebuilds the list once (the usual 100 MB download).
+
+**What I checked**
+- My local list rebuilt in format 16: `/data/commanders.json` still has 1,000 commanders, Syr Konrad is gone, and 62 are two-sided now.
+- `test-top-commanders` 13 (1 new), `test-card-list-build` 191 (its format check moved to 16 after it failed on 15), `test-card-list` 246, `check-deploy-config` 72, `check-lobby-ui` 66.
+
 ## Where AI misread me, or I had to correct course
 - (2026-11-24, entry 277) Claude told me the tool docks remembered their layout (entries 273 and 276) when the code stored "[object Object]"; the audit for the spec found it.
 - (2026-11-23, entry 273) I said "commit and push after every big change" and meant every big prompt; Claude pushed after each of three changes.

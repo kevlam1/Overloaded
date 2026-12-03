@@ -13,6 +13,7 @@ same('a legendary creature legal as a commander, with a rank, counts', rankedCom
 same('not legendary: no', rankedCommander(record({ type_line: 'Creature — Goblin' })), false);
 same('a legendary planeswalker: no', rankedCommander(record({ type_line: 'Legendary Planeswalker — Karn' })), false);
 same('banned as a commander: no', rankedCommander(record({ legalities: { commander: 'banned' } })), false);
+same('uncommon or common: no; rare, mythic and special: yes', ['common', 'uncommon', 'rare', 'mythic', 'special'].map((rarity) => rankedCommander(record({ rarity }))), [false, false, true, true, true]);
 same('no rank: no', rankedCommander(record({ edhrec_rank: undefined })), false);
 
 const entry = (name) => ({ n: name, i: `00000000-0000-0000-0000-${String(name.length).padStart(12, '0')}` });

@@ -13,8 +13,8 @@
 <header class="top">
   <div class="wrap">
     <p class="crumb"><a href="/">Overloaded</a> / build log</p>
-    <h1>Build log <span class="version">Version 0.369</span></h1>
-    <p class="lede">369 entries, Oct 25 to Dec 3, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
+    <h1>Build log <span class="version">Version 0.370</span></h1>
+    <p class="lede">370 entries, Oct 25 to Dec 3, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
   </div>
 </header>
 
@@ -26,9 +26,9 @@
 <a class="week-link" href="#week-1" data-target="week-1"><span class="wl-name">Week 1</span><span class="wl-range">Nov 9 to Nov 15</span><span class="wl-count">103</span></a>
 <a class="week-link" href="#week-2" data-target="week-2"><span class="wl-name">Week 2</span><span class="wl-range">Nov 16 to Nov 22</span><span class="wl-count">56</span></a>
 <a class="week-link" href="#week-3" data-target="week-3"><span class="wl-name">Week 3</span><span class="wl-range">Nov 23 to Nov 29</span><span class="wl-count">60</span></a>
-<a class="week-link" href="#week-4" data-target="week-4"><span class="wl-name">Week 4</span><span class="wl-range">Nov 30 to Dec 6</span><span class="wl-count">40</span></a>
+<a class="week-link" href="#week-4" data-target="week-4"><span class="wl-name">Week 4</span><span class="wl-range">Nov 30 to Dec 6</span><span class="wl-count">41</span></a>
 <a class="week-link" href="#reflection" data-target="reflection"><span class="wl-name">Reflection</span><span class="wl-range">misreads and decisions</span></a>
-<a class="week-link" href="#feedback" data-target="feedback"><span class="wl-name">Feedback</span><span class="wl-range">193 things friends asked for</span></a>
+<a class="week-link" href="#feedback" data-target="feedback"><span class="wl-name">Feedback</span><span class="wl-range">194 things friends asked for</span></a>
 <a class="week-link" href="#todo" data-target="todo"><span class="wl-name">To-do list</span><span class="wl-range">39 open, 78 done</span></a>
     </div>
     <div class="tools">
@@ -5592,7 +5592,7 @@
 </div>
 </section>
 <section class="week collapsed" id="week-4" aria-labelledby="week-4-title">
-<h2 class="week-head" id="week-4-title"><button type="button" aria-expanded="false" aria-controls="week-4-days"><span class="wname">Week 4</span><span class="range">Nov 30 to Dec 6</span><span class="week-count">40 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
+<h2 class="week-head" id="week-4-title"><button type="button" aria-expanded="false" aria-controls="week-4-days"><span class="wname">Week 4</span><span class="range">Nov 30 to Dec 6</span><span class="week-count">41 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
 <div class="days" id="week-4-days">
 <div class="day">
 <h3 class="day-title">Tuesday 1 December <span class="day-count">10</span></h3>
@@ -6095,7 +6095,7 @@
 </div>
 </div>
 <div class="day">
-<h3 class="day-title">Thursday 3 December <span class="day-count">12</span></h3>
+<h3 class="day-title">Thursday 3 December <span class="day-count">13</span></h3>
 <div class="entries">
 <article class="entry" id="entry-358" data-n="358">
   <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-358-body">
@@ -6299,6 +6299,21 @@
 <ul><li>Screenshots with Ashling, Rekindled picked and the card turned over: the back shows Ashling, Rimebound. With Syr Konrad, the Grim the back is the Magic card back. Both pictures loaded.</li><li><code>test-top-commanders</code> 12 (2 new), <code>test-card-list-build</code> 191, <code>check-lobby-ui</code> 66, <code>check-deploy-config</code> 72.</li></ul>
   </div></div></div>
 </article>
+<article class="entry" id="entry-370" data-n="370">
+  <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-370-body">
+    <span class="num">370</span>
+    <span class="head-text"><span class="title">No commander below rare on the home card</span><span class="sum">I asked what decides the home page's top 1,000 commanders.</span></span>
+    <span class="caret" aria-hidden="true"></span>
+  </button></h4>
+  <div class="body" id="entry-370-body"><div class="body-in"><div class="body-pad">
+<p class="sub"><strong>What I asked for</strong></p>
+<ul><li>I asked what decides the home page's top 1,000 commanders. Then: drop anything below rare.</li></ul>
+<p><strong>What changed</strong> (<code>shared/top-commanders.mjs</code>, <code>scripts/lib/card-list-build.mjs</code>, two tests)</p>
+<ul><li>A commander candidate must also be rare or above: Scryfall's <code>rarity</code> must not be <code>common</code> or <code>uncommon</code>. <code>special</code> is kept. The rarity is the one on the Oracle record's printing, so a card printed at more than one rarity counts by that printing.</li><li>Measured on the Oracle file: of 3,443 candidates, 61 were common, 753 uncommon, 1,696 rare, 926 mythic and 7 special, and 128 of the old top 1,000 were uncommon (Syr Konrad, the Grim, Kutzil, Tatyova...). There are 2,629 left, so the 1,000th now has rank 6,824 (it was 5,998).</li><li><code>LIST_FORMAT</code> is 16, because the <code>cr</code> marks live in the cached card list: the next Vercel build rebuilds the list once (the usual 100 MB download).</li></ul>
+<p class="sub"><strong>What I checked</strong></p>
+<ul><li>My local list rebuilt in format 16: <code>/data/commanders.json</code> still has 1,000 commanders, Syr Konrad is gone, and 62 are two-sided now.</li><li><code>test-top-commanders</code> 13 (1 new), <code>test-card-list-build</code> 191 (its format check moved to 16 after it failed on 15), <code>test-card-list</code> 246, <code>check-deploy-config</code> 72, <code>check-lobby-ui</code> 66.</li></ul>
+  </div></div></div>
+</article>
 </div>
 </div>
 </div>
@@ -6329,7 +6344,7 @@
 </div></div></div>
 </section>
 <section class="week collapsed" id="feedback" aria-labelledby="feedback-title">
-<h2 class="week-head" id="feedback-title"><button type="button" aria-expanded="false" aria-controls="feedback-days"><span class="wname">Feedback</span><span class="range">193 things my friends asked for, and what changed</span><span class="caret" aria-hidden="true"></span></button></h2>
+<h2 class="week-head" id="feedback-title"><button type="button" aria-expanded="false" aria-controls="feedback-days"><span class="wname">Feedback</span><span class="range">194 things my friends asked for, and what changed</span><span class="caret" aria-hidden="true"></span></button></h2>
 <div class="days" id="feedback-days"><div class="day">
 <div class="todo-intro"><p>My friends played the game and gave me feedback, and I passed their lists to the AI as they were written. This page keeps each thing they asked for, what I changed because of it, and the log entry where the change is written up. It answers two comments from my professor: &quot;For Artifact 5, record in the log when someone outside the team plays the game and what they said&quot;, and &quot;When you do the UI overhaul, note in the log which friend feedback led to each change.&quot;</p></div>
 <div class="entries">
@@ -6566,12 +6581,12 @@
 <article class="entry" id="feedback-21" data-n="•">
   <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="feedback-21-body">
     <span class="num">•</span>
-    <span class="head-text"><span class="title">List 20, 3 December (log entry 359)</span><span class="sum">14 items</span></span>
+    <span class="head-text"><span class="title">List 20, 3 December (log entry 359)</span><span class="sum">15 items</span></span>
     <span class="caret" aria-hidden="true"></span>
   </button></h4>
   <div class="body" id="feedback-21-body"><div class="body-in"><div class="body-pad">
 <p>My own notes:</p>
-<ul><li><strong>Space and organize the deck page buttons.</strong> Done (entry 359): one row.</li><li><strong>The lobby seats level with the right column, Your deck level with its bottom.</strong> Done (entry 359).</li><li><strong>Decks and precons in 4 columns.</strong> Done (entry 359).</li><li><strong>The deck tiles are too tall.</strong> Done (entry 360): at most 4 a row, never narrower than 15rem.</li><li><strong>All decks in the lobby's import window got stuck on an empty paste box.</strong> Fixed (entry 361): it goes back to the decks, and a click outside closes the window too.</li><li><strong>With the deck list enlarged, All decks should come back to it, where I was.</strong> Done (entry 362).</li><li><strong>Clicking a precon in the enlarged list froze the site.</strong> Fixed (entry 363): the import window opened behind the list.</li><li><strong>Hybrid mana symbols (Ulalek showed text pills).</strong> Done (entry 364): colorless hybrids and colorless Phyrexian are drawn as symbols.</li><li><strong>A better home page background than the jiggling dots.</strong> Done (entry 365): still dots over a slow aurora.</li><li><strong>Less glow, centered off to the sides, a slowly moving background.</strong> Done (entry 366).</li><li><strong>The home card spills out at some angles.</strong> Changed (entries 366 and 367), not reproduced here: to be checked on my screen.</li><li><strong>It still spills when the card is turned edge-on.</strong> That was the live site (0.358); a clip round the whole card added (entry 367), to be checked on the <code>development</code> preview.</li><li><strong>The join form flashes for a split second before the lobby.</strong> Done (entry 368): a short &quot;Opening table&quot; ring instead.</li><li><strong>A two-sided commander on the home card should turn over to its own back.</strong> Done (entry 369); other cards keep the Magic card back.</li></ul>
+<ul><li><strong>Space and organize the deck page buttons.</strong> Done (entry 359): one row.</li><li><strong>The lobby seats level with the right column, Your deck level with its bottom.</strong> Done (entry 359).</li><li><strong>Decks and precons in 4 columns.</strong> Done (entry 359).</li><li><strong>The deck tiles are too tall.</strong> Done (entry 360): at most 4 a row, never narrower than 15rem.</li><li><strong>All decks in the lobby's import window got stuck on an empty paste box.</strong> Fixed (entry 361): it goes back to the decks, and a click outside closes the window too.</li><li><strong>With the deck list enlarged, All decks should come back to it, where I was.</strong> Done (entry 362).</li><li><strong>Clicking a precon in the enlarged list froze the site.</strong> Fixed (entry 363): the import window opened behind the list.</li><li><strong>Hybrid mana symbols (Ulalek showed text pills).</strong> Done (entry 364): colorless hybrids and colorless Phyrexian are drawn as symbols.</li><li><strong>A better home page background than the jiggling dots.</strong> Done (entry 365): still dots over a slow aurora.</li><li><strong>Less glow, centered off to the sides, a slowly moving background.</strong> Done (entry 366).</li><li><strong>The home card spills out at some angles.</strong> Changed (entries 366 and 367), not reproduced here: to be checked on my screen.</li><li><strong>It still spills when the card is turned edge-on.</strong> That was the live site (0.358); a clip round the whole card added (entry 367), to be checked on the <code>development</code> preview.</li><li><strong>The join form flashes for a split second before the lobby.</strong> Done (entry 368): a short &quot;Opening table&quot; ring instead.</li><li><strong>A two-sided commander on the home card should turn over to its own back.</strong> Done (entry 369); other cards keep the Magic card back.</li><li><strong>No commanders below rare on the home card.</strong> Done (entry 370).</li></ul>
   </div></div></div>
 </article>
 </div></div></div>
