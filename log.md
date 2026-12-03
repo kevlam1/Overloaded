@@ -8202,6 +8202,19 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 **Decisions**
 - At first Claude also sent the address back to `/` behind the closed window. A check expects the link to stay, so it does.
 
+## 369. The home card turns over to a two-sided commander's own back (2026-12-03)
+
+**What I asked for**
+- On the home page, a commander that really has two sides should show its back face when the card turns over. Other cards keep the normal Magic card back.
+
+**What changed** (`shared/top-commanders.mjs`, `frontend/src/react/hero.jsx`, `scripts/test-top-commanders.mjs`)
+- `/data/commanders.json` gives a two-sided commander (transform and modal cards, the card list's `b`) a third item, 1. It is written from the card list on every build, so no new list format and no new download: 54 of the 1,000 commanders have it.
+- The home card's back is then that card's back face picture from Scryfall (the same host as the front); if it can't load, the Magic card back takes its place.
+
+**What I checked**
+- Screenshots with Ashling, Rekindled picked and the card turned over: the back shows Ashling, Rimebound. With Syr Konrad, the Grim the back is the Magic card back. Both pictures loaded.
+- `test-top-commanders` 12 (2 new), `test-card-list-build` 191, `check-lobby-ui` 66, `check-deploy-config` 72.
+
 ## Where AI misread me, or I had to correct course
 - (2026-11-24, entry 277) Claude told me the tool docks remembered their layout (entries 273 and 276) when the code stored "[object Object]"; the audit for the spec found it.
 - (2026-11-23, entry 273) I said "commit and push after every big change" and meant every big prompt; Claude pushed after each of three changes.

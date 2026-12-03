@@ -10,12 +10,13 @@ export function rankedCommander(record) {
   return /\bLegendary\b/.test(type) && /\bCreature\b/.test(type) && record?.legalities?.commander === 'legal' && Number.isInteger(record?.edhrec_rank) && record.edhrec_rank > 0;
 }
 
-// The published file: [[id, name], ...] in rank order, from a built list's `cr` marks.
+// The published file: [[id, name], ...] in rank order, from a built list's `cr` marks. A card with a back face (the list's `b`, transform and modal cards)
+// has a third item, 1 (Kevin, 2026-12-03: the home card turns over to the card's own back face, and to the Magic card back only for other cards).
 export function commandersFromList(list) {
-  return list.filter((entry) => Number.isInteger(entry?.cr)).sort((a, b) => a.cr - b.cr).map((entry) => [entry.i, entry.n]);
+  return list.filter((entry) => Number.isInteger(entry?.cr)).sort((a, b) => a.cr - b.cr).map((entry) => (entry.b === 1 ? [entry.i, entry.n, 1] : [entry.i, entry.n]));
 }
 
-// A random one of them for the page: [id, name], or null when the file is empty or damaged. `random` is a number from 0 up to 1, passed in so tests can choose.
+// A random one of them for the page: [id, name] or [id, name, 1] (two-sided), or null when the file is empty or damaged. `random` is a number from 0 up to 1, passed in so tests can choose.
 export function pickCommander(rows, random = Math.random()) {
   const usable = Array.isArray(rows) ? rows.filter((row) => Array.isArray(row) && typeof row[0] === 'string' && /^[0-9a-f-]{36}$/.test(row[0]) && typeof row[1] === 'string') : [];
   return usable.length ? usable[Math.min(usable.length - 1, Math.floor(random * usable.length))] : null;
