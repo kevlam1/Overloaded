@@ -8257,6 +8257,62 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - Reruns: `check-seats-live` 56 of 59 before the fix and 59 of 59 after, `check-solo-ui` 472, `check-history-and-select-ui` 48 three times in a row on its own.
 - In the code: `claimHostSlot` is still not called by any page, no `confirm()` is left in the table page, the rules have no rad, ticket or speed, and `SUMMARIES` in `scripts/log-summaries.mjs` is still empty (those are mine to write).
 
+## 373. A left click on a precon picks it (2026-12-03)
+
+**What I asked for**
+- Left clicking a precon deck in the lobby shouldn't open the deck list. It should just select it. Players can right click it, or press an edit button that shows on hover, to see the list.
+
+**What changed** (`frontend/src/precon-tiles.js`, `frontend/pages/lobby/lobby.js`, `frontend/src/styles/pages.css`, `scripts/check-room-live.mjs`)
+- In the lobby, a left click on a precon reads its list without saving it and brings it to the table at once (`pickPrecon`). If I already saved that precon, it brings my saved copy.
+- A View button shows on a precon when the pointer is on it or it has focus. View or a right click opens the list with Add to Decks and Use Deck, as a click did before. A right click on the Collector's Edition star opens that edition's list.
+- The deck page's Preconstructed tab is unchanged: a click there still opens the list.
+
+**What I checked**
+- `check-room-live`: View opens the list, a right click opens it too, a left click only picks the deck (no window, and Alice's page shows its commander), and a right click on the star opens the Collector's Edition.
+- After this change, the two checks of the enlarged deck list failed three runs in a row. Claude had not run the whole check after the change. The window itself worked; the check was racing the page. It scrolled the list before it settled, and once it pressed the enlarge arrows on a list that was already enlarged, which made it small. The check now scrolls until the scroll stays and only enlarges a small list. After that it passed 63 of 63 three times; one run in between still failed this way before the enlarge fix. Claude did not find what moves the list back to the top.
+
+## 374. The stack keeps its room in Sidebar view, and player counters sit at the bottom right (2026-12-03)
+
+**What I asked for**
+- Sidebar view: the stack gets smashed by the other docks and you can't see anything. Either fix that, or attach the stack window to the left of the screen by default.
+- Show player counters like poison at the bottom right of each player's box in the Players section, without making the boxes taller.
+
+**What changed** (`frontend/src/styles/game-shell.css`)
+- Claude fixed it rather than moving the stack. In the rail, an open stack keeps at least `min(13rem, 34vh)`: enough for its buttons and one card. A long game history scrolls in the room that is left.
+- Each player's box in the Players section is now a small grid. The counter chips sit at its bottom right, beside the commander line, and are a little smaller (18 px tall). A commander name next to chips wraps instead of being cut short.
+
+**What I checked**
+- Screenshots of a 4-seat Sidebar table at 1400 by 909 with 30 history entries: the stack is 208 px tall and the history 143 px, scrolling.
+- With 4 chips Alice's box is 84 px tall; Bob's, with none, is 76 px. They were not exactly the same height.
+- Seen on the way, not fixed: with 4 chips (commander damage) the life line in the control bar runs past its right edge.
+
+## 375. The home card stands straight, and seats move with Move and Here (2026-12-03)
+
+**What I asked for**
+- The home page card image might be a tad blurry.
+- Alt to enlarge pictures is broken again.
+- Rework the seat swapping UI in the lobby.
+
+**What changed** (`frontend/src/styles/pages.css`, `frontend/src/style.css`, `frontend/pages/lobby/lobby.js`, `scripts/check-room-live.mjs`)
+- The home card no longer leans 6 degrees. Close-up screenshots of the card's text were compared with it tilted, still, and both straight and still. The tilt was what softened it: a turned picture is resampled. The float made little difference, so the card still floats.
+- Seats: the host's "Seat..." menu on every seat and the Swap button on every empty seat are gone.
+  - A seat you may move has a Move button: your own seat, and the host can move anyone's.
+  - After Move, the seats it can go to are outlined and show Here, or Swap here on a seat someone sits in. The other seats fade.
+  - Cancel or Escape stops.
+  - A seat card can also be dragged onto another seat.
+  - Anyone can take an empty seat; only the host can swap two players, as the rules already said.
+- The seat buttons on a seat with commander art were drawn under the art's dark shade (Ready? and Remove too). They are now above it.
+- Alt: not changed. Claude could not make it fail: the Alt picture works on hand cards, battlefield cards, another player's commander, and a card redrawn under a still pointer. It needs my steps (which view, which card, and whether Settings > Card picture is Hold or Toggle) to find it.
+
+**What I checked**
+- `check-room-live` 63 of 63:
+  - Carol presses Move, then Here on seat 4.
+  - The host presses Move on Bob, then Swap here on Carol.
+  - The host drags Bob's seat card back.
+- A screenshot of the host picking a seat, which showed the faint Cancel button and the outlines cut off at the top of the list; both fixed.
+- A screenshot of the home page with the straight card.
+- `npm run test:quick` 107 suites.
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-03, entry 371) From entry 339 on, Claude added my own notes to the feedback page as Lists 6 to 20, as if they were feedback from playtesters. I never said they were.
 - (2026-11-24, entry 277) Claude told me the tool docks remembered their layout (entries 273 and 276) when the code stored "[object Object]"; the audit for the spec found it.

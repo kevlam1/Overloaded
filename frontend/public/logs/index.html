@@ -13,8 +13,8 @@
 <header class="top">
   <div class="wrap">
     <p class="crumb"><a href="/">Overloaded</a> / build log</p>
-    <h1>Build log <span class="version">Version 0.372</span></h1>
-    <p class="lede">372 entries, Oct 25 to Dec 3, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
+    <h1>Build log <span class="version">Version 0.375</span></h1>
+    <p class="lede">375 entries, Oct 25 to Dec 3, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
   </div>
 </header>
 
@@ -26,7 +26,7 @@
 <a class="week-link" href="#week-1" data-target="week-1"><span class="wl-name">Week 1</span><span class="wl-range">Nov 9 to Nov 15</span><span class="wl-count">103</span></a>
 <a class="week-link" href="#week-2" data-target="week-2"><span class="wl-name">Week 2</span><span class="wl-range">Nov 16 to Nov 22</span><span class="wl-count">56</span></a>
 <a class="week-link" href="#week-3" data-target="week-3"><span class="wl-name">Week 3</span><span class="wl-range">Nov 23 to Nov 29</span><span class="wl-count">60</span></a>
-<a class="week-link" href="#week-4" data-target="week-4"><span class="wl-name">Week 4</span><span class="wl-range">Nov 30 to Dec 6</span><span class="wl-count">43</span></a>
+<a class="week-link" href="#week-4" data-target="week-4"><span class="wl-name">Week 4</span><span class="wl-range">Nov 30 to Dec 6</span><span class="wl-count">46</span></a>
 <a class="week-link" href="#reflection" data-target="reflection"><span class="wl-name">Reflection</span><span class="wl-range">misreads and decisions</span></a>
 <a class="week-link" href="#feedback" data-target="feedback"><span class="wl-name">Feedback</span><span class="wl-range">75 things friends asked for</span></a>
 <a class="week-link" href="#todo" data-target="todo"><span class="wl-name">To-do list</span><span class="wl-range">29 open, 85 done</span></a>
@@ -5592,7 +5592,7 @@
 </div>
 </section>
 <section class="week collapsed" id="week-4" aria-labelledby="week-4-title">
-<h2 class="week-head" id="week-4-title"><button type="button" aria-expanded="false" aria-controls="week-4-days"><span class="wname">Week 4</span><span class="range">Nov 30 to Dec 6</span><span class="week-count">43 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
+<h2 class="week-head" id="week-4-title"><button type="button" aria-expanded="false" aria-controls="week-4-days"><span class="wname">Week 4</span><span class="range">Nov 30 to Dec 6</span><span class="week-count">46 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
 <div class="days" id="week-4-days">
 <div class="day">
 <h3 class="day-title">Tuesday 1 December <span class="day-count">10</span></h3>
@@ -6095,7 +6095,7 @@
 </div>
 </div>
 <div class="day">
-<h3 class="day-title">Thursday 3 December <span class="day-count">15</span></h3>
+<h3 class="day-title">Thursday 3 December <span class="day-count">18</span></h3>
 <div class="entries">
 <article class="entry" id="entry-358" data-n="358">
   <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-358-body">
@@ -6342,6 +6342,51 @@
 <ul><li>Each open item was checked against the code and the log. Seven are checked off under &quot;Checked off on 2026-12-03&quot;: the Shared view overhaul, what the table page gets from the solo page, asking to see another player's library, the Seats check failures, the history header, emblems and the shared stack.</li><li>Removed as useless or repeated: re-measuring the cards with three opponents (that layout is gone), a second &quot;play a real game&quot; item, the 60-card Standard sample deck (the samples became the precons), and the foil check item (merged into the flaky checks item).</li><li>Rewritten with only what is left: the lobby remake (allow sideboard and a chat), the Shared view (dragging several of anyone's cards, a minimap, touch), the Seats phases (rad, ticket and speed live, exile face down, Create Misc, giving a card), the batched rules change, the match flow gaps (the <code>confirm()</code> placeholders are gone), the sound files (eight unrecorded now) and the demo (a precon instead of <code>/deck?sample</code>). The push of <code>main</code> notes that the live site is at 0.358.</li><li>The Seats live check's three failures were the checks, not the page: the pile count is centred with a translate the check did not count, and another player's library is no longer disabled because it can be asked for. Both checks now follow the page.</li><li>29 items stay open (there were 39).</li></ul>
 <p class="sub"><strong>What I checked</strong></p>
 <ul><li>Reruns: <code>check-seats-live</code> 56 of 59 before the fix and 59 of 59 after, <code>check-solo-ui</code> 472, <code>check-history-and-select-ui</code> 48 three times in a row on its own.</li><li>In the code: <code>claimHostSlot</code> is still not called by any page, no <code>confirm()</code> is left in the table page, the rules have no rad, ticket or speed, and <code>SUMMARIES</code> in <code>scripts/log-summaries.mjs</code> is still empty (those are mine to write).</li></ul>
+  </div></div></div>
+</article>
+<article class="entry" id="entry-373" data-n="373">
+  <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-373-body">
+    <span class="num">373</span>
+    <span class="head-text"><span class="title">A left click on a precon picks it</span><span class="sum">Left clicking a precon deck in the lobby shouldn't open the deck list.</span></span>
+    <span class="caret" aria-hidden="true"></span>
+  </button></h4>
+  <div class="body" id="entry-373-body"><div class="body-in"><div class="body-pad">
+<p class="sub"><strong>What I asked for</strong></p>
+<ul><li>Left clicking a precon deck in the lobby shouldn't open the deck list. It should just select it. Players can right click it, or press an edit button that shows on hover, to see the list.</li></ul>
+<p><strong>What changed</strong> (<code>frontend/src/precon-tiles.js</code>, <code>frontend/pages/lobby/lobby.js</code>, <code>frontend/src/styles/pages.css</code>, <code>scripts/check-room-live.mjs</code>)</p>
+<ul><li>In the lobby, a left click on a precon reads its list without saving it and brings it to the table at once (<code>pickPrecon</code>). If I already saved that precon, it brings my saved copy.</li><li>A View button shows on a precon when the pointer is on it or it has focus. View or a right click opens the list with Add to Decks and Use Deck, as a click did before. A right click on the Collector's Edition star opens that edition's list.</li><li>The deck page's Preconstructed tab is unchanged: a click there still opens the list.</li></ul>
+<p class="sub"><strong>What I checked</strong></p>
+<ul><li><code>check-room-live</code>: View opens the list, a right click opens it too, a left click only picks the deck (no window, and Alice's page shows its commander), and a right click on the star opens the Collector's Edition.</li><li>After this change, the two checks of the enlarged deck list failed three runs in a row. Claude had not run the whole check after the change. The window itself worked; the check was racing the page. It scrolled the list before it settled, and once it pressed the enlarge arrows on a list that was already enlarged, which made it small. The check now scrolls until the scroll stays and only enlarges a small list. After that it passed 63 of 63 three times; one run in between still failed this way before the enlarge fix. Claude did not find what moves the list back to the top.</li></ul>
+  </div></div></div>
+</article>
+<article class="entry" id="entry-374" data-n="374">
+  <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-374-body">
+    <span class="num">374</span>
+    <span class="head-text"><span class="title">The stack keeps its room in Sidebar view, and player counters sit at the bottom right</span><span class="sum">Sidebar view: the stack gets smashed by the other docks and you can't see anything.</span></span>
+    <span class="caret" aria-hidden="true"></span>
+  </button></h4>
+  <div class="body" id="entry-374-body"><div class="body-in"><div class="body-pad">
+<p class="sub"><strong>What I asked for</strong></p>
+<ul><li>Sidebar view: the stack gets smashed by the other docks and you can't see anything. Either fix that, or attach the stack window to the left of the screen by default.</li><li>Show player counters like poison at the bottom right of each player's box in the Players section, without making the boxes taller.</li></ul>
+<p><strong>What changed</strong> (<code>frontend/src/styles/game-shell.css</code>)</p>
+<ul><li>Claude fixed it rather than moving the stack. In the rail, an open stack keeps at least <code>min(13rem, 34vh)</code>: enough for its buttons and one card. A long game history scrolls in the room that is left.</li><li>Each player's box in the Players section is now a small grid. The counter chips sit at its bottom right, beside the commander line, and are a little smaller (18 px tall). A commander name next to chips wraps instead of being cut short.</li></ul>
+<p class="sub"><strong>What I checked</strong></p>
+<ul><li>Screenshots of a 4-seat Sidebar table at 1400 by 909 with 30 history entries: the stack is 208 px tall and the history 143 px, scrolling.</li><li>With 4 chips Alice's box is 84 px tall; Bob's, with none, is 76 px. They were not exactly the same height.</li><li>Seen on the way, not fixed: with 4 chips (commander damage) the life line in the control bar runs past its right edge.</li></ul>
+  </div></div></div>
+</article>
+<article class="entry" id="entry-375" data-n="375">
+  <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-375-body">
+    <span class="num">375</span>
+    <span class="head-text"><span class="title">The home card stands straight, and seats move with Move and Here</span><span class="sum">The home page card image might be a tad blurry.</span></span>
+    <span class="caret" aria-hidden="true"></span>
+  </button></h4>
+  <div class="body" id="entry-375-body"><div class="body-in"><div class="body-pad">
+<p class="sub"><strong>What I asked for</strong></p>
+<ul><li>The home page card image might be a tad blurry.</li><li>Alt to enlarge pictures is broken again.</li><li>Rework the seat swapping UI in the lobby.</li></ul>
+<p><strong>What changed</strong> (<code>frontend/src/styles/pages.css</code>, <code>frontend/src/style.css</code>, <code>frontend/pages/lobby/lobby.js</code>, <code>scripts/check-room-live.mjs</code>)</p>
+<ul><li>The home card no longer leans 6 degrees. Close-up screenshots of the card's text were compared with it tilted, still, and both straight and still. The tilt was what softened it: a turned picture is resampled. The float made little difference, so the card still floats.</li><li>Seats: the host's &quot;Seat...&quot; menu on every seat and the Swap button on every empty seat are gone.<ul><li>A seat you may move has a Move button: your own seat, and the host can move anyone's.</li><li>After Move, the seats it can go to are outlined and show Here, or Swap here on a seat someone sits in. The other seats fade.</li><li>Cancel or Escape stops.</li><li>A seat card can also be dragged onto another seat.</li><li>Anyone can take an empty seat; only the host can swap two players, as the rules already said.</li></ul></li><li>The seat buttons on a seat with commander art were drawn under the art's dark shade (Ready? and Remove too). They are now above it.</li><li>Alt: not changed. Claude could not make it fail: the Alt picture works on hand cards, battlefield cards, another player's commander, and a card redrawn under a still pointer. It needs my steps (which view, which card, and whether Settings &gt; Card picture is Hold or Toggle) to find it.</li></ul>
+<p class="sub"><strong>What I checked</strong></p>
+<ul><li><code>check-room-live</code> 63 of 63:<ul><li>Carol presses Move, then Here on seat 4.</li><li>The host presses Move on Bob, then Swap here on Carol.</li><li>The host drags Bob's seat card back.</li></ul></li><li>A screenshot of the host picking a seat, which showed the faint Cancel button and the outlines cut off at the top of the list; both fixed.</li><li>A screenshot of the home page with the straight card.</li><li><code>npm run test:quick</code> 107 suites.</li></ul>
   </div></div></div>
 </article>
 </div>
