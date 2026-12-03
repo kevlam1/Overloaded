@@ -2016,6 +2016,8 @@ const libraryPage = {
   commit: (next, message, text) => { if (!game) return; apply(() => next, message); if (text) logText(text); },
   shuffled: () => shuffleAnimation($('pile-library'), cardBackUrl('small')),
   get anchor() { return $('pile-library'); },
+  get board() { return document.querySelector('#battlefield .plane-home.mine') ?? $('battlefield'); }, // (in the Shared view the play area is my home on the plane)
+  targets: () => ({ battlefield: document.querySelector('#battlefield .plane-home.mine') ?? $('battlefield'), hand: $('hand'), graveyard: $('pile-graveyard') }),
   nodeOf: (uid) => [...$('battlefield').children].find((child) => child.dataset.uid === uid) ?? null,
   say,
   play,

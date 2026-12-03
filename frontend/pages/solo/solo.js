@@ -818,6 +818,8 @@ const libraryPage = {
   commit: (next, message) => apply(() => next, message),
   shuffled: () => shuffleAnimation($('pile-library'), cardBackUrl('small')),
   get anchor() { return $('pile-library'); },
+  get board() { return $('battlefield'); },
+  targets: () => ({ battlefield: $('battlefield'), hand: $('hand'), graveyard: $('pile-graveyard') }),
   nodeOf: (uid) => [...$('battlefield').children].find((child) => child.dataset.uid === uid) ?? null,
   say,
   play,

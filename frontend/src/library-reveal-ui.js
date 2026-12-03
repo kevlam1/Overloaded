@@ -1,16 +1,16 @@
 // Runs the library lines of shared/library-reveal.mjs on a page (solo and table, Kevin 2026-12-02): Cascade X (asked how many times), Reveal until a type (X times)
 // and Get basic land. The page gives: getGame(), commit(game, message, logText) (saves and draws), anchor (the library pile), nodeOf(uid) (a battlefield card's
 // element, for the pop out of the library), say(text, isError), play(sound).
-import { revealUntil, cascadeHit, typeHit, castZone, finishReveal, getBasic, MAX_REPEAT } from '../../shared/library-reveal.mjs';
+import { revealUntil, cascadeHit, typeHit, castZone, finishReveal, getBasic } from '../../shared/library-reveal.mjs';
 import { openRevealWindow } from './reveal-window.js';
-import { askNumber } from './number-box.js';
 import { reducedMotion } from './card-fly.js';
 
 export async function runLibraryLine(id, amount, page) {
-  if (id === 'cascade') {
-    const at = page.anchor?.getBoundingClientRect?.() ?? { left: innerWidth / 2, top: innerHeight / 2 };
-    const times = await askNumber({ title: 'How many cascades', x: at.left, y: at.top, max: MAX_REPEAT, start: '1', returnFocus: page.anchor });
-    if (times) await repeatReveal(page, { times, test: cascadeHit(amount), title: (i) => `Cascade CMC < ${amount} (${i}/${times})`, cascade: true, x: amount });
+  if (id === 'cascade') { // (one box asks for both numbers: Kevin, 2026-12-02)
+    const x = amount?.x;
+    const times = amount?.times;
+    if (!Number.isSafeInteger(x) || !Number.isSafeInteger(times)) return true;
+    await repeatReveal(page, { times, test: cascadeHit(x), title: (i) => `Cascading CMC < ${x} (${i}/${times})`, cascade: true, x });
     return true;
   }
   if (id.startsWith('revealuntil:')) {
@@ -39,8 +39,8 @@ async function repeatReveal(page, { times, test, title, cascade, x, type }) {
     const { revealed, hit } = revealUntil(game.zones.library, test);
     const heading = title(i);
     page.notice?.(heading);
-    const choices = cascade ? (hit ? [{ id: castZone(hit), label: '✓ Cast', yes: true }] : []) : [{ id: 'hand', label: 'Hand', yes: true }, { id: 'battlefield', label: 'Battlefield' }, { id: 'graveyard', label: 'Graveyard' }];
-    const { choice, rest } = await openRevealWindow({ title: heading, cards: revealed, hit, choices, rest: !cascade, anchor: page.anchor });
+    const choices = cascade ? (hit ? [{ id: castZone(hit), label: '✓ Cast', yes: true, tip: castZone(hit) === 'battlefield' ? 'Cast it for free: it enters the battlefield.' : 'Cast it for free: it resolves and goes to your graveyard.' }] : []) : [{ id: 'hand', label: 'Hand', yes: true, tip: 'Put it into your hand.' }, { id: 'battlefield', label: 'Battlefield', tip: 'Put it onto the battlefield.' }, { id: 'graveyard', label: 'Graveyard', tip: 'Put it into your graveyard.' }];
+    const { choice, rest } = await openRevealWindow({ title: heading, cards: revealed, hit, choices, rest: !cascade, library: page.anchor, board: page.board, targets: page.targets?.() ?? {} });
     const now = page.getGame();
     if (!now) return;
     let next;

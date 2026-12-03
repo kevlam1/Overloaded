@@ -5,10 +5,9 @@
 import { moveCard, shuffleLibrary, commanderUids } from './zones.mjs';
 import { manaValue } from './deck-view.mjs';
 import { typeWordsOf, TYPE_OPTIONS } from './pile-filter.mjs';
+import { centerCell } from './board-grid.mjs';
 
 export const REVEAL_TYPES = ['nonland', ...TYPE_OPTIONS];
-export const MAX_REPEAT = 20;
-export const MAX_CASCADE = 20;
 export const BASIC_BY_COLOR = { W: 'Plains', U: 'Island', B: 'Swamp', R: 'Mountain', G: 'Forest' };
 
 const words = (card) => typeWordsOf(card?.t ?? '');
@@ -35,7 +34,7 @@ export function finishReveal(game, { uids, keep = null, rest = 'bottom', random 
   const top = game.zones.library.slice(0, uids.length).map((card) => card.uid);
   if (uids.some((uid, index) => top[index] !== uid)) throw new Error('The library changed. Try again.');
   let next = game;
-  if (keep) next = moveCard(next, keep.uid, keep.to);
+  if (keep) { const card = next.zones.library.find((c) => c.uid === keep.uid); next = moveCard(next, keep.uid, keep.to, keep.to === 'battlefield' && !isLand(card) ? { cell: centerCell(next.zones.battlefield) } : {}); } // (a nonland card goes to the middle of the board, Kevin 2026-12-02)
   const others = uids.filter((uid) => uid !== keep?.uid);
   if (rest === 'graveyard' || rest === 'exile') { for (const uid of others) next = moveCard(next, uid, rest); return next; }
   const set = new Set(others);
@@ -73,8 +72,8 @@ export function getBasic(game, name, to = 'battlefield', random) {
 export function revealMenuItems(count, ci) {
   if (count < 1) return [];
   return [
-    { id: 'cascade', label: 'Cascade...', ask: { title: 'Cascade: mana value', max: MAX_CASCADE } },
-    { id: 'revealuntil', label: 'Reveal until', items: REVEAL_TYPES.map((type) => ({ id: `revealuntil:${type}`, label: type === 'nonland' ? 'Nonland' : `${type[0].toUpperCase()}${type.slice(1)}`, ask: { title: 'How many times', max: MAX_REPEAT } })) },
-    { id: 'basic', label: 'Get basic land', items: basicChoices(ci).map((name) => ({ id: `basic:${name}`, label: name })) },
+    { id: 'cascade', label: 'Cascade...', tip: 'Reveal from the top until a nonland card with mana value under X. You may cast it free; the rest go to the bottom in a random order.', ask: { title: 'Cascade', hint: 'Reveal until a nonland card with mana value under X.', fields: [{ key: 'x', label: 'CMC of the cascade spell (X)', start: 4 }, { key: 'times', label: 'How many cascades', start: 1 }] } },
+    { id: 'revealuntil', label: 'Reveal until', tip: 'Reveal from the top until a card of a type.', items: REVEAL_TYPES.map((type) => { const name = type === 'nonland' ? 'nonland card' : type; const label = `${name[0].toUpperCase()}${name.slice(1)}`; return { id: `revealuntil:${type}`, label, tip: `Reveal from the top until a ${name}.`, ask: { title: `Reveal until a ${name}: how many times?`, hint: 'Each time you choose where the card goes. The others go to the bottom or the graveyard.', start: 1 } }; }) },
+    { id: 'basic', label: 'Get basic land', tip: 'A basic land of your commander colors: onto the battlefield, then the library is shuffled.', items: basicChoices(ci).map((name) => ({ id: `basic:${name}`, label: name, tip: `Put a ${name} from your library onto the battlefield, then shuffle.` })) },
   ];
 }

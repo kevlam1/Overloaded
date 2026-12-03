@@ -17,6 +17,7 @@ same('a cast instant goes to the graveyard, a creature to the battlefield', [cas
 const cast = finishReveal(game, { uids: ['c1', 'c2', 'c3'], keep: { uid: 'c3', to: 'graveyard' }, random: () => 0 });
 same('cast: Bolt in the graveyard, the rest under the library', [uids(cast.zones.graveyard), uids(cast.zones.library)], [['c3'], ['c4', 'c5', 'c2', 'c1']]);
 same('declined: all three go to the bottom', uids(finishReveal(game, { uids: ['c1', 'c2', 'c3'], random: () => 0.99 }).zones.library).slice(0, 2), ['c4', 'c5']);
+same('a cast creature lands in the middle of the board', (({ px, py }) => [px, py])(finishReveal(game, { uids: ['c1', 'c2'], keep: { uid: 'c2', to: 'battlefield' } }).zones.battlefield[0]), [49, 20]);
 same('the rest into the graveyard', uids(finishReveal(game, { uids: ['c1', 'c2'], keep: { uid: 'c2', to: 'hand' }, rest: 'graveyard' }).zones.graveyard), ['c1']);
 checks++; try { finishReveal(game, { uids: ['c2'] }); fail('a stale reveal', 'was accepted'); } catch { /* refused */ }
 same('basics by the commander colors, Wastes for colorless, all with no commander', [basicChoices('RG'), basicChoices(''), basicChoices(null).length], [['Mountain', 'Forest'], ['Wastes'], 6]);
