@@ -7628,6 +7628,60 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - My first pictures showed four faults the plan had not foreseen, listed above.
 - My throwaway script for the picture sheet broke on a backslash in a shell heredoc and had to be fixed.
 
+## 348. Delete, Exact copy, dragging out of pile windows, and stack fixes (2026-12-02)
+
+**What I asked for**
+- A Delete line in the card menu and the Del key, for tokens and other cards that are not needed. Cards from my own deck cannot be deleted, copies can.
+- "Create copy > Exact copy", which keeps everything the original had, and a copy should be clearly marked somewhere.
+- Dragging cards from the library, graveyard and exile windows onto the table.
+- Attached cards moving with their card while it is dragged, not only after the drop.
+- The commander tax at the top center in every view, and the pile counts centered across.
+- Asking to see another player's library from a right-click on it.
+- Fixes: the Game history header shifting when it opens and closes, the ping box cutting off its buttons, the stack's scroll bar hard to use because of the arrows, the stack cards too far right, the floating stack too short, my commander that would not go on the stack, Text and Pictures views for the stack with Alt in both, and an arrow vanishing while the stack scrolled under it.
+- A dungeon tracker later: a window where players move a marker on the dungeon's rooms and everyone sees it move.
+
+**What changed**
+- **Delete:**
+  - `canDelete` and `deleteCard` in `shared/zones.mjs`: tokens, copies, emblems and cards added from the card list can go;
+  - a card of the deck is any uid below the game's first uid after dealing, which each page keeps as `deckEnd` (it is not stored, so a reload works it out again from the deck);
+  - the card menu has Delete only on cards that can go, and the Delete key acts on the picked cards, else the selected card, else the card under the pointer; a deck card says "is from your deck, so it can't be deleted".
+- **Exact copy:** Create copy is now a submenu with Token copy (as before) and Exact copy (`exactCopy`): a token with the counters, modifier, note, tapped, face down, turned, rotation and foil of the original.
+- **The COPY mark:** a token whose picture is a real card of the list shows a blue COPY badge, on my board and on other players' boards. It needs no stored field. A copy of a token is not marked.
+- **Pile windows:** a card in the library, graveyard or exile window can be dragged onto the table, the hand or a pile; the window fades while it is carried (`zoneSource` on both pages).
+- **Attachments:** while a card is carried, what is attached to it moves with it (`followersOf` in `frontend/src/board-drag.js`, in the board's own pixels so the zoomed Shared view works too).
+- **Centering:** the commander tax badge sits at the top center of its slot on the multiplayer table, and every pile count is centered across its pile.
+- **The stack:**
+  - cards sit at the left, so arrows run between the cards and the scroll bar;
+  - a floating stack is up to 42rem tall;
+  - a Text button switches to one line per card with its cost; Alt shows the big picture on a card or a line;
+  - an arrow being aimed starts from the list's edge when its card scrolls out, instead of disappearing.
+- **The commander on the live stack:** the stack's database rules never got the foil and rotation fields of the last rules batch, so stacking a foil card was refused. The stack now stores its copies without them (no rules paste needed); foil does not show on the stack for other players.
+- **The ping box:** on the table it grows with its content, so Close for all and Close are never cut off.
+
+**What I checked**
+- In real headless Chrome on the solo table:
+  - Exact copy makes a second card with the COPY badge;
+  - Delete removes the copy and refuses the deck card;
+  - a Bonesplitter attached to Grizzly Bears moved 150 by 80 pixels mid-drag, the same as the bear, and nothing stayed shifted after the drop;
+  - a Grizzly Bears dragged out of the graveyard window landed on the battlefield (the graveyard went from 1 to 0) while the window was faded out;
+  - the stack's Text view shows "Grizzly Bears 1G";
+  - my commander goes on the solo table's stack.
+- I looked at screenshots of the pile counts, the stack's text view, and the attached card following.
+- Tests: a new `scripts/test-delete-copy.mjs` (5 checks), one new stack sync check (a foil card is stored without `fo`, `lk` and `rt`), and the card menu, solo, stack and token checks brought up to date. The full `npm test` passed, 120 of 120 suites.
+- **Not checked:**
+  - the Game history header: I could not make it move on the solo table, docked or with 30 entries;
+  - the ping box and the commander on the live table's stack (they need the live table);
+  - the Alt picture on a stack card;
+  - the Shared view's following attachments.
+
+**Decisions**
+- Asking to see another player's library is not built: the other player has to allow it, and their library is private, so it needs a new place in the database and a rules paste. It is on `docs/todo.md`.
+- The dungeon tracker is on `docs/todo.md`, for after Dec 7.
+
+**Claude's mistakes this step**
+- I first stored the deck size on the game object; the storage round-trip tests caught that it is not saved, and it moved to a page variable.
+- My first browser walkthrough pressed Delete while the original card was still selected, so it looked as if Delete refused the copy.
+
 ## Where AI misread me, or I had to correct course
 - (2026-11-24, entry 277) Claude told me the tool docks remembered their layout (entries 273 and 276) when the code stored "[object Object]"; the audit for the spec found it.
 - (2026-11-23, entry 273) I said "commit and push after every big change" and meant every big prompt; Claude pushed after each of three changes.

@@ -53,6 +53,9 @@ This is how I am planning Overloaded. The open work comes first, then what I dro
 - [ ] **Smaller known gaps.** One person can sit at several tables, two players can share a name, and a second tab of one browser after leaving is untested. "You're offline" is only unit tested, and the takeover has no screenshot after the click.
 
 ## Gameplay and table, still open
+- [ ] **Ask to see another player's library (Kevin, 2026-12-02).** A right-click on their library asks; they allow or refuse; on yes their page writes a copy of the library where only I can read it. Needs a new database path and a rules paste.
+- [ ] **A dungeon tracker (Kevin, 2026-12-02, after Dec 7).** A window with the dungeon's rooms and a marker the player moves; the other players see it move. Dungeons are in the card list (Undercity in the token list); today a counter on the card does it by hand.
+- [ ] **Game history header shifts when opened or closed (Kevin, 2026-12-02).** Not reproduced on the solo table; find out which view.
 - [ ] **Menus (`docs/menus.md`).** The library, hand, hand group and battlefield card menus, card details and Add counter are built. The rest of that plan (command zone, life, turn, graveyard and exile extras) was not re-audited, and a menu for a picked group on the battlefield is not built.
 - [x] **Tokens.** Create token (from Scryfall's token list, with the tokens of your deck first) works on the solo and live tables since 2026-11-19 and 2026-11-20. Emblems on the live table are built (log entry 250), waiting for the rules paste.
 - [ ] **Emblems.** The card list drops them, but they should go to the command zone. First check whether Scryfall links a planeswalker to its emblem through `all_parts`.

@@ -187,3 +187,20 @@ My own notes after trying entry 345:
 - **Flashing corner marks on the card it would go on.** Done (entry 346).
 - **Mulligan buttons above the cards.** Done (entry 346).
 - **Real 3D dice.** Done (entry 347), with three.js, which I approved.
+
+## List 14, 2 December (log entry 348)
+My own notes:
+- **Delete tokens, copies and added cards, with the Del key.** Done (entry 348); deck cards cannot be deleted.
+- **Create copy > Exact copy, with copies clearly marked.** Done (entry 348): a COPY badge.
+- **Drag cards out of the library, graveyard and exile windows.** Done (entry 348).
+- **Attached cards move with their card while it is dragged.** Done (entry 348).
+- **Commander tax at the top center, pile counts centered.** Done (entry 348).
+- **Ask to see another player's library.** Not yet: it needs a rules paste (on the to-do list).
+- **Game history header shifts when opened or closed.** Not reproduced yet; need to know which view.
+- **Ping box buttons cut off.** Fixed (entry 348), not yet seen on the live table.
+- **Stack: scroll bar blocked by the arrows, cards too far right, too short when floating.** Done (entry 348).
+- **My commander would not go on the stack.** Fixed (entry 348): a foil card was refused by the stack's rules.
+- **Text and Pictures views for the stack, with Alt in both.** Done (entry 348).
+- **An arrow vanished while the stack scrolled.** Fixed (entry 348).
+- **A dungeon window where everyone sees the marker move.** On the to-do list, after Dec 7.
+
