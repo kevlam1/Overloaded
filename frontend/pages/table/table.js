@@ -231,13 +231,15 @@ const commandSlots = new Map(); // uid -> 1 or 2: the command slot a commander w
 const lifeChips = mountCounterChips($('life-chips'));
 const damageSeats = () => commanderDamageSeatsFor(members, game?.cd, meta?.format);
 const seatNames = () => Object.fromEntries(damageSeats().map(({ seat, name }) => [seat, name]));
-$('life-area').addEventListener('contextmenu', (event) => {
+$('life-area').addEventListener('contextmenu', (event) => openCountersMenu(event));
+// (also from your own pill in the Shared view, where the life piece is hidden: 2026-12-03 feedback)
+function openCountersMenu(event) {
   if (!game) return;
   event.preventDefault();
   const box = event.currentTarget.getBoundingClientRect();
   const fromKeyboard = event.clientX === 0 && event.clientY === 0;
   openCardMenu({ title: 'Your counters', items: playerMenuItems(game, { live: true, seats: damageSeats() }), x: fromKeyboard ? box.left + box.width / 2 : event.clientX, y: fromKeyboard ? box.top + box.height / 2 : event.clientY, returnFocus: event.currentTarget, onPick: (id) => { if (!game) return; const action = playerAction(id, game, { live: true, names: seatNames() }); if (action) apply(() => action.run(game), action.message); } });
-});
+}
 
 // The arrow under the life total opens the counters panel (src/counter-panel.js): commander damage from each seat's commander, then poison and the other counters, each with a minus and a plus.
 const counterPanel = createCounterPanel({
@@ -867,7 +869,7 @@ function renderTurn() {
   $('next-step').querySelector('.act-label').textContent = `${PHASES[phaseNow(info)].name} »`; // (the step being played; on your turn a click moves to the next)
   $('next-step').disabled = !mine || phaseNow(info) >= LAST_PHASE;
   const pass = $('pass-turn');
-  const passWords = mine ? 'Next turn' : `Skip ${whoseWords(info, myUid).replace(/ \(no one is there\)$/, '')}`; // (the label only: the button keeps its icon for the column of icons)
+  const passWords = mine ? (phaseNow(info) < LAST_PHASE ? 'Skip to end step' : 'Next turn') : `Skip ${whoseWords(info, myUid).replace(/ \(no one is there\)$/, '')}`; // (the label only: the button keeps its icon for the column of icons)
   pass.querySelector('.act-label').textContent = passWords;
   pass.title = passWords;
   pass.classList.toggle('secondary', !mine);
@@ -1495,8 +1497,10 @@ function planePill(uid, member, home, seats) {
     lifeBox.insertBefore(number, lifeBox.lastChild);
     holdToType(number, (event) => askLife(uid, event), HOLD_LIFE_MS);
     const chipBox = make('span', 'plane-cds');
-    pill.append(make('span', 'plate-dot'), lifeBox, chipBox);
-    entry = { pill, number, chipBox, chips: new Map() };
+    const counterBox = make('span', 'plane-counters'); // (poison, energy, the monarch and the rest: 2026-12-03 feedback, the Shared view had none)
+    if (uid === myUid) pill.addEventListener('contextmenu', (event) => openCountersMenu(event));
+    pill.append(make('span', 'plate-dot'), lifeBox, counterBox, chipBox);
+    entry = { pill, number, chipBox, counterChips: mountCounterChips(counterBox), counterBox, chips: new Map() };
     planePills.set(uid, entry);
   }
   const { pill, number, chipBox } = entry;
@@ -1511,6 +1515,7 @@ function planePill(uid, member, home, seats) {
   pill.dataset.chipsOut = (right && !top) || (left && top) || (!left && !right && !top) ? 'end' : 'start';
   const life = lifeOf(uid);
   if (Number.isFinite(life)) showLife(number, life); else number.textContent = '';
+  entry.counterBox.hidden = !entry.counterChips.update(chipEntries(uid === myUid ? game?.pc : opponents.get(uid)?.view?.pc));
   number.title = `${member.name}: ${life ?? ''} life. Hold to type a number.`;
   for (const button of pill.querySelectorAll('.plane-life-step')) button.setAttribute('aria-label', `${button.textContent === '+' ? 'Gain' : 'Lose'} 1 life for ${member.name} (Shift: 5)`);
   // a chip for every other player at the table, at 0 too
@@ -1943,7 +1948,9 @@ mountMarksPanel($('marks'), {
 $('draw').addEventListener('click', () => { if (!game) return; const info = currentTurnInfo(); const step = info.uid === myUid ? phaseNow(info) : null; drawOne(); if (step === 2) setStep(3); }); // (on your turn, Draw during the Draw step moves on to Main 1: Kevin's friends, 2026-11-26)
 $('draw').addEventListener('contextmenu', (event) => { event.preventDefault(); if (game) drawCards(3); }); // (a right-click draws 3: Kevin's friends, 2026-11-26)
 $('draw').title = 'Draw. Right-click: draw 3';
-$('pass-turn').addEventListener('click', async () => {
+// On your turn the button first skips to the End step, and then passes the turn (2026-12-03 feedback); the Next turn key passes at once.
+$('pass-turn').addEventListener('click', () => { if (!game) return; const info = currentTurnInfo(); if (info.uid === myUid && phaseNow(info) < LAST_PHASE) { setStep(LAST_PHASE); return; } passTurn(); });
+async function passTurn() {
   if (!game) return;
   const info = currentTurnInfo();
   // Anyone may press it: when it is not your turn it skips that player (they have left the table, or cannot play), so it asks first.
@@ -1954,7 +1961,7 @@ $('pass-turn').addEventListener('click', async () => {
   } catch (error) {
     say(error.message, true);
   }
-});
+}
 $('take-back').addEventListener('click', () => { if (game) { const action = takeBackAction(currentTurnInfo()); apply(() => action.run(game), action.message); } });
 $('untap-all').addEventListener('click', () => { if (game) { const info = currentTurnInfo(); const step = info.uid === myUid ? phaseNow(info) : null; play('tap'); apply(() => onPlane(untapAll), untapMessage(game)); if (step === 0) setStep(1); } }); // (on your turn, Untap all during Untap moves on to Upkeep)
 // Next step does what its step does (Kevin, 2026-11-28): in Untap it untaps everything and in Draw it draws a card (those buttons move the step on themselves); otherwise it moves on
@@ -2205,7 +2212,8 @@ document.addEventListener('keydown', (event) => {
   if (action === null || action === 'settings') return;
   if (event.target instanceof Element && event.target.closest('input, select, textarea, [contenteditable]')) return; // typing a number or a search is not a tap
   if (action === 'draw') { if (game) { event.preventDefault(); drawOne(); } return; }
-  if (action === 'untapAll' || action === 'nextTurn') { const button = $(action === 'untapAll' ? 'untap-all' : 'pass-turn'); if (game && button && !button.disabled) { event.preventDefault(); button.click(); } return; }
+  if (action === 'nextTurn') { const button = $('pass-turn'); if (game && button && !button.disabled && !button.hidden) { event.preventDefault(); passTurn(); } return; }
+  if (action === 'untapAll') { const button = $('untap-all'); if (game && button && !button.disabled) { event.preventDefault(); button.click(); } return; }
   if (GAME_KEYS.has(action)) { if (game && runGameKey(action)) event.preventDefault(); return; }
   if (action === 'toCommand') { // the card under the pointer, from the battlefield or the hand, to the command zone (a key of its own, unbound at first)
     const under = pointerAt ? document.elementFromPoint(pointerAt.x, pointerAt.y)?.closest('#battlefield > .card, #hand > .card') : null;

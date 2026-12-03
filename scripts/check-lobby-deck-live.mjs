@@ -755,6 +755,7 @@ try {
   // branch (a player cannot write another's); both pages read everyone's branches, and the player the newest record names starts their own turn.
   const bobPath = (where) => `tables/${code}/public/${cleanup.bob.uid}${where ? `/${where}` : ''}`;
   const turnFacts = (browser) => browser.eval(`({ banner: document.getElementById('turn-banner').hidden ? '' : document.getElementById('turn-banner').textContent, mine: document.getElementById('turn-banner').classList.contains('mine'), whose: document.getElementById('turn-whose').textContent, turn: document.getElementById('turn').textContent, pass: document.getElementById('pass-turn').textContent, passHidden: document.getElementById('pass-turn').hidden, passSecondary: document.getElementById('pass-turn').classList.contains('secondary'), takeBack: !document.getElementById('take-back').hidden, title: document.title })`);
+  const passOwn = async (browser) => { if ((await turnFacts(browser)).pass !== 'Next turn') await click(browser, 'pass-turn'); await click(browser, 'pass-turn'); }; // (on your turn the button first skips to the End step, 2026-12-03 feedback)
   const panelState = (browser, uid) => browser.eval(`(() => { const p = document.querySelector('#opponent-list .opponent[data-uid="${uid}"]'); return p ? { active: p.classList.contains('active'), mark: Boolean(p.querySelector('.turn-mark')) } : null; })()`);
   const handCount = async (uid) => (await rest('GET', `tables/${code}/public/${uid}/counts/hand`, cleanup.alice.token)).json;
   const aliceStart = await waitFor(async () => { const f = await turnFacts(alice); return /^It is your turn \(turn 1\)\./.test(f.banner) && f.mine ? f : null; }, 20000, 250);
@@ -783,6 +784,9 @@ try {
   const bobHandBefore = await handCount(cleanup.bob.uid);
   const aliceDialogsBefore = alice.dialogs.length;
   await bob.eval(`window.__plays = []; HTMLMediaElement.prototype.play = function () { window.__plays.push(new URL(this.src).pathname); return Promise.resolve(); };`);
+  const aliceSkipWords = (await turnFacts(alice)).pass;
+  await click(alice, 'pass-turn');
+  record('on your turn the button first reads Skip to end step, and then Next turn', aliceSkipWords === 'Skip to end step' && (await waitFor(async () => ((await turnFacts(alice)).pass === 'Next turn') || null, 10000, 200).catch(() => false)) === true, aliceSkipWords);
   await click(alice, 'pass-turn');
   record('passing your OWN turn asks nothing (no popup)', alice.dialogs.length === aliceDialogsBefore, JSON.stringify(alice.dialogs.slice(aliceDialogsBefore)));
   const timeOf = (p) => (p && typeof p.at === 'number' && Math.abs(Date.now() - p.at) < 120000 ? 'time ok' : `bad time ${p?.at}`);
@@ -814,7 +818,7 @@ try {
 
   // Bob passes back: Alice's page starts her turn 3: she draws, summoning sickness ends, the lock stays and the card stays tapped.
   const aliceHandBefore = await handCount(cleanup.alice.uid);
-  await click(bob, 'pass-turn');
+  await passOwn(bob);
   const bobPassStored = await waitFor(async () => { const p = (await rest('GET', bobPath('pass'), cleanup.alice.token)).json; return p && p.n === 3 ? p : null; }, 15000, 250);
   record("Bob's pass is turn 3, to seat 1, and remembers the turn it replaced (turn 2, seat 2), so it can be taken back", Boolean(bobPassStored) && (JSON.stringify(withoutTime(bobPassStored)) === '{"from":{"n":2,"to":"2"},"n":3,"to":"1"}' || JSON.stringify(withoutTime(bobPassStored)) === '{"n":3,"to":"1","from":{"n":2,"to":"2"}}') && timeOf(bobPassStored) === 'time ok', JSON.stringify(bobPassStored));
   const aliceStarted = await waitFor(async () => { const t = (await rest('GET', pathOf('public/turn'), cleanup.bob.token)).json; return t === 3 ? true : null; }, 20000, 250);
@@ -881,8 +885,8 @@ try {
   // A conceded player is skipped by Pass turn, and a conceded player's page does not start a turn even if a record names them.
   const bobTurnBefore = (await rest('GET', bobPath('turn'), cleanup.alice.token)).json;
   const bobHandBeforeNaming = await handCount(cleanup.bob.uid);
-  await waitFor(async () => (await turnFacts(alice)).pass === 'Next turn' ? true : null, 20000, 250); // it is Alice's turn (turn 3)
-  await click(alice, 'pass-turn');
+  await waitFor(async () => (await turnFacts(alice)).mine ? true : null, 20000, 250); // it is Alice's turn (turn 3)
+  await passOwn(alice);
   const skippedConceded = await waitFor(async () => { const p = (await rest('GET', pathOf('public/pass'), cleanup.bob.token)).json; return p && p.n === 4 ? p : null; }, 15000, 250);
   record('Alice passes while Bob has conceded: the pass skips him and comes back to Alice herself (turn 4, seat 1)', Boolean(skippedConceded) && skippedConceded.to === '1', JSON.stringify(skippedConceded));
   const wrote = await rest('PUT', pathOf('public/pass'), cleanup.alice.token, { n: 5, to: '2', from: { n: 4, to: '1' } }); // a record that names Bob, which the page never writes

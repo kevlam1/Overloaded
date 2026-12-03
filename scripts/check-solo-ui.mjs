@@ -70,6 +70,8 @@ try {
   const $text = (id) => ev(`document.getElementById(${JSON.stringify(id)}).textContent`);
   const $hidden = (id) => ev(`document.getElementById(${JSON.stringify(id)}).hidden`);
   const press = (id) => ev(`document.getElementById(${JSON.stringify(id)}).click()`);
+  const turnLabel = () => ev("document.querySelector('#next-turn .act-label').textContent");
+  const nextTurn = async () => { if ((await turnLabel()) !== 'Next turn') await press('next-turn'); await press('next-turn'); }; // (the button first skips to the End step, 2026-12-03 feedback)
   const count = (selector) => ev(`document.querySelectorAll(${JSON.stringify(selector)}).length`);
   const names = (selector) => ev(`Array.from(document.querySelectorAll(${JSON.stringify(selector)})).map((b) => b.getAttribute('aria-label') || b.textContent)`);
   const asked = await browser.fakeImages('https://cards.scryfall.io/*', cardArt);
@@ -148,7 +150,10 @@ try {
   // ---- drawing, turns and life ----
   await press('draw');
   check('Draw adds a card to the hand and takes one from the library', (await count('#hand .card')) === 8 && (await pileCount('library')) === 'Library: 52' && /^Drew .+\.$/.test(await $text('status')), await $text('status'));
+  const skipWords = await turnLabel();
   await press('next-turn');
+  check('the turn button first skips to the End step, then reads Next turn', skipWords === 'Skip to end step' && (await turnLabel()) === 'Next turn' && (await ev("document.querySelector('#phase-strip .current')?.textContent")) === 'End' && (await $text('turn')) === '1');
+  await nextTurn();
   check('Next turn: turn 2, one more card, and the status says so', (await $text('turn')) === '2' && (await count('#hand .card')) === 9 && /^Turn 2: everything untapped and you drew .+\.$/.test(await $text('status')), await $text('status'));
   // the life total is the number itself (frontend/src/life-control.js): real mouse input and real key presses
   const lifeAt = () => ev("(() => { const r = document.getElementById('life').getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + Math.min(r.height, innerHeight - r.y) / 2 }; })()");
@@ -236,7 +241,7 @@ try {
   await clickAction('Tap');
   await press('untap-all');
   check('Untap all untaps everything', (await count('.card.tapped')) === 0 && (await $text('status')) === 'Untapped everything.');
-  check('Next turn untaps too', await (async () => { await clickAction('Tap'); await press('next-turn'); return (await count('.card.tapped')) === 0; })());
+  check('Next turn untaps too', await (async () => { await clickAction('Tap'); await nextTurn(); return (await count('.card.tapped')) === 0; })());
 
   // ---- a card that is not a land goes in the other row ----
   check('a card that is not a land can be found in the hand', await drawUntil((n) => !LANDS.includes(n)));
@@ -1419,7 +1424,7 @@ try {
   await clickAction('Summoning sick'); await clickAction('Deselect');
   check('and the button marks a card as the menu does', (await count(`${cardAt('Hellrider')} .badge-sick`)) === 1);
   const sickBefore = await count('.card .badge-sick');
-  await press('next-turn');
+  await nextTurn();
   check('Next turn ends every summoning sickness by itself, untaps, and says it', sickBefore >= 3 && (await count('.card .badge-sick')) === 0 && /^Turn 2: everything untapped/.test(await $text('status')), `${sickBefore} then ${await count('.card .badge-sick')} | ${await $text('status')}`);
   check('a battlefield card is not marked again by a new turn', (await count('#battlefield .card .badge:not(.badge-copy)')) === 0);
 
@@ -1434,7 +1439,7 @@ try {
   await press('untap-all');
   check('Untap all untaps the Forest and leaves the marked Sol Ring tapped, and says how many it held back', (await ev(`document.querySelector(${JSON.stringify(cardAt('Forest'))}).classList.contains('tapped')`)) === false && (await ev(`document.querySelector(${JSON.stringify(cardAt('Sol Ring'))}).classList.contains('tapped')`)) === true && (await $text('status')) === 'Untapped everything except 1 card that does not untap.', await $text('status'));
   await clickCard(cardAt('Forest')); await clickAction('Tap'); await clickAction('Deselect');
-  await press('next-turn');
+  await nextTurn();
   check('Next turn does the same, and the turn goes on', (await ev(`document.querySelector(${JSON.stringify(cardAt('Sol Ring'))}).classList.contains('tapped')`)) === true && (await ev(`document.querySelector(${JSON.stringify(cardAt('Forest'))}).classList.contains('tapped')`)) === false && /^Turn 3: everything untapped except 1 that do not untap/.test(await $text('status')), await $text('status'));
   check('the lock stays across the turn (a Claustrophobia aura lasts many turns)', (await count(`${cardAt('Sol Ring')} .badge-lock`)) === 1);
   await clickCard(cardAt('Sol Ring'));

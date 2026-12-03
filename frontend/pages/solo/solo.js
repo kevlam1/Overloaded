@@ -242,6 +242,7 @@ function render() {
   phaseStrip.update({ step: phaseStep, mine: true });
   $('next-step').querySelector('.act-label').textContent = `${PHASES[phaseStep].name} »`; // (the step you are on; a click moves to the next: Kevin's friends, 2026-11-26)
   $('next-step').disabled = phaseStep >= LAST_PHASE;
+  { const words = phaseStep < LAST_PHASE ? 'Skip to end step' : 'Next turn'; const label = $('next-turn').querySelector('.act-label'); if (label) label.textContent = words; $('next-turn').title = words; }
   showLife($('life'), game.life);
   lifeChips.update(chipEntries(game.pc));
   place($('battlefield'), game.zones.battlefield, { battlefield: true, cells: boardCells(game), sharp: true });
@@ -647,7 +648,7 @@ mountMarksPanel($('marks'), {
 $('draw').addEventListener('click', () => { const step = phaseStep; drawOne(); if (step === 2) { phaseStep = 3; render(); } }); // (Draw during the Draw step moves on to Main 1)
 $('draw').addEventListener('contextmenu', (event) => { event.preventDefault(); drawCards(3); }); // (a right-click draws 3: Kevin's friends, 2026-11-26)
 $('draw').title = 'Draw. Right-click: draw 3';
-$('next-turn').addEventListener('click', goNextTurn);
+$('next-turn').addEventListener('click', () => { if (phaseStep < LAST_PHASE) { phaseStep = LAST_PHASE; if (game) render(); return; } goNextTurn(); }); // (first to the End step, then the next turn: 2026-12-03 feedback; the Next turn key passes at once)
 $('untap-all').addEventListener('click', () => { const step = phaseStep; play('tap'); apply(() => untapAll(game), untapMessage(game)); if (step === 0) { phaseStep = 1; render(); } }); // (Untap all during Untap moves on to Upkeep: Kevin's friends, 2026-11-26)
 $('next-step').addEventListener('click', () => { if (phaseStep === 0 && game) { $('untap-all').click(); return; } phaseStep = nextStep(phaseStep); if (game) render(); }); // (in Untap it untaps, Kevin 2026-11-28; in Draw it only moves on, it does not draw, Kevin 2026-11-28 later)
 mountLookSettings($('look-settings'));
@@ -990,7 +991,8 @@ document.addEventListener('keydown', (event) => {
   if (action === null || action === 'settings') return;
   if (event.target instanceof Element && event.target.closest('input, select, textarea, [contenteditable]')) return; // typing a number or a search is not a tap
   if (action === 'draw') { if (game) { event.preventDefault(); drawOne(); } return; }
-  if (action === 'untapAll' || action === 'nextTurn') { const button = $(action === 'untapAll' ? 'untap-all' : 'next-turn'); if (game && button && !button.disabled) { event.preventDefault(); button.click(); } return; }
+  if (action === 'nextTurn') { if (game && !$('next-turn').disabled) { event.preventDefault(); goNextTurn(); } return; }
+  if (action === 'untapAll') { const button = $('untap-all'); if (game && button && !button.disabled) { event.preventDefault(); button.click(); } return; }
   if (GAME_KEYS.has(action)) { if (game && runGameKey(action)) event.preventDefault(); return; }
   if (action === 'toCommand') { // the card under the pointer, from the battlefield or the hand, to the command zone (a key of its own, unbound at first)
     const under = pointerAt ? document.elementFromPoint(pointerAt.x, pointerAt.y)?.closest('#battlefield > .card, #hand > .card') : null;
