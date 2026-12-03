@@ -74,6 +74,16 @@ export function firstEmptyCell(cards, land) {
   return freeBlock(cellOrder(land), placed);
 }
 
+// The free block nearest the middle of the board, for a token, a copy or a card added from the menu (Kevin, 2026-12-02: "should appear in the center of the playmat"):
+// the block nearest the middle that no card covers, nearest first. When none is free, the middle block itself (cards may overlap).
+export function centerCell(cards) {
+  const placed = cards.map(cellOf).filter(Boolean);
+  const middle = { col: MAX_COL / 2, row: MAX_ROW / 2 };
+  const distance = (cell) => Math.hypot(cell.col - middle.col, cell.row - middle.row) + (cell.row > middle.row ? 0.1 : 0);
+  const candidates = cellOrder(false).sort((a, b) => distance(a) - distance(b)); // (the usual blocks, so the grid stays tidy and a full board still fills every one)
+  return candidates.find((cell) => !placed.some((p) => overlaps(cell, p))) ?? candidates[0];
+}
+
 // The cell every card is drawn in: a card keeps its stored cell when it is on the grid (overlapping is allowed); every other card gets the first free block for its kind, in the
 // order the cards are listed, or, when every block is covered, the last block tried. Returns a Map from uid to { col, row }.
 export function placeAll(cards, isLand) {

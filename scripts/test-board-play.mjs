@@ -79,7 +79,8 @@ const noOverlap = (game) => game.zones.battlefield.every((a, i) => game.zones.ba
   check('a block is free again when its card leaves', cellOfCard(cardOf(moveCard(moveCard(game, spell.uid, 'graveyard'), spell2.uid, 'battlefield'), spell2.uid)).join() === '0,0');
   const overlapped = moveCard(game, spell2.uid, 'battlefield', { cell: { col: 4, row: 0 } });
   const made = createToken(overlapped, { ...TOKEN, n: 'Spirit' });
-  same('a new card of another name skips the blocks that the cards at (0, 0) and (4, 0) cover', cellOfCard(cardOf(made.game, made.uid)), [14, 0]);
+  same('a token goes to the middle of the board, not the first free block (Kevin, 2026-12-02)', cellOfCard(cardOf(made.game, made.uid)), [49, 20]);
+same('a second token of another name takes the free block nearest the middle', cellOfCard(cardOf(createToken(made.game, { ...TOKEN, n: 'Bird' }).game, 'c' + (Number(made.uid.slice(1)) + 1))), [56, 20]);
   const third = handCard(overlapped, false);
   same('a new Goblin Guide joins the Goblin Guide that is already there (same name and state) instead of taking a block', cellOfCard(cardOf(moveCard(overlapped, third.uid, 'battlefield'), third.uid)), [0, 0]);
 }
@@ -88,11 +89,11 @@ const noOverlap = (game) => game.zones.battlefield.every((a, i) => game.zones.ba
 {
   let game = fresh();
   const made = createToken(game, TOKEN);
-  same('a token goes to the first free block for other cards', cellOfCard(cardOf(made.game, made.uid)), [0, 0]);
+  same('a token goes to the middle of an empty board', cellOfCard(cardOf(made.game, made.uid)), [49, 20]);
   const landToken = createToken(made.game, LAND_TOKEN);
   same('a land token goes to the bottom-left like a land', cellOfCard(cardOf(landToken.game, landToken.uid)), [0, 40]);
   const copied = copyAsToken(landToken.game, made.uid);
-  same('a copy of a token joins the pile of the token (same name and state)', cellOfCard(cardOf(copied.game, copied.uid)), [0, 0]);
+  same('a copy of a token joins the pile of the token (same name and state)', cellOfCard(cardOf(copied.game, copied.uid)), cellOfCard(cardOf(made.game, made.uid)));
   check('a token that leaves the battlefield is gone, and its block is free', cardOf(moveCard(copied.game, made.uid, 'hand'), made.uid) === undefined && cellOfCard(cardOf(createToken(moveCard(copied.game, made.uid, 'hand'), TOKEN).game, 'c' + (copied.game.nextUid))) !== null);
   same('everything is consistent', checkGame(copied.game), []);
 }

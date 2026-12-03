@@ -23,7 +23,7 @@
 
 import { scrubText } from './player-name.mjs';
 import { isCounterKey } from './counter-catalog.mjs';
-import { validCell, cellOf, cellOrder, firstEmptyCell, placeAll, arrangeAll, overlaps, nearbyFreeBlock, CARD_COLS, CARD_ROWS, TAP_GAP, BOARD_COLS, MAX_COL, MAX_ROW } from './board-grid.mjs';
+import { validCell, cellOf, cellOrder, firstEmptyCell, centerCell, placeAll, arrangeAll, overlaps, nearbyFreeBlock, CARD_COLS, CARD_ROWS, TAP_GAP, BOARD_COLS, MAX_COL, MAX_ROW } from './board-grid.mjs';
 import { stackKey, stackCellFor, snapToStack } from './stacks.mjs';
 
 const SCRYFALL_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -154,9 +154,9 @@ function locate(game, uid) {
 }
 
 // A card with a cell on the battlefield: the cell given, or the first free block for its kind (when every block is covered, the last block tried: cards may overlap, nothing is refused).
-function withCell(game, card, cell = null) {
+function withCell(game, card, cell = null, { center = false } = {}) {
   const land = isLandCard(card);
-  const at = cell ?? stackCellFor(game.zones.battlefield, card) ?? firstEmptyCell(game.zones.battlefield, land) ?? cellOrder(land).at(-1); // a card that matches a pile joins it
+  const at = cell ?? stackCellFor(game.zones.battlefield, card) ?? (center && !land ? centerCell(game.zones.battlefield) : null) ?? firstEmptyCell(game.zones.battlefield, land) ?? cellOrder(land).at(-1); // a card that matches a pile joins it; a token or copy goes to the middle (center), a land to the lands row
   return { ...card, px: at.col, py: at.row };
 }
 
@@ -464,7 +464,7 @@ export function createToken(game, spec) {
   if (game.zones.battlefield.length >= MAX_ZONE_CARDS) throw new Error(`The battlefield holds at most ${MAX_ZONE_CARDS} cards.`);
   const uid = `c${game.nextUid}`;
   const token = { uid, i: spec.i, n, t, m: '', k: [], tok: true, ...(spec.pt ? { pt: spec.pt } : {}), ...(spec.cl ? { cl: spec.cl } : {}), ...(entersSick({ t, k: [] }) ? { sick: true } : {}), tapped: false, turnEntered: game.turn };
-  return { game: { ...game, zones: { ...game.zones, battlefield: [...game.zones.battlefield, withCell(game, token)] }, nextUid: game.nextUid + 1 }, uid };
+  return { game: { ...game, zones: { ...game.zones, battlefield: [...game.zones.battlefield, withCell(game, token, null, { center: true })] }, nextUid: game.nextUid + 1 }, uid };
 }
 
 // A card added from the card list onto the battlefield (2026-11-26 feedback, "Add a card"): a REAL card, not a token (it is stored, moved and seen like any card of the deck, and does not vanish
@@ -478,7 +478,7 @@ export function addCard(game, saved, lookup = () => null) {
   const t = known.t ?? ''; const k = known.k ?? [];
   const uid = `c${game.nextUid}`;
   const card = { uid, i: saved.i, n, t, m: known.m ?? '', k, ...(known.b === 1 ? { b: 1, ...(known.md === 1 ? { md: 1 } : {}) } : {}), ...(entersSick({ t, k }) ? { sick: true } : {}), tapped: false, turnEntered: game.turn };
-  return { game: { ...game, zones: { ...game.zones, battlefield: [...game.zones.battlefield, withCell(game, card)] }, nextUid: game.nextUid + 1 }, uid };
+  return { game: { ...game, zones: { ...game.zones, battlefield: [...game.zones.battlefield, withCell(game, card, null, { center: true })] }, nextUid: game.nextUid + 1 }, uid };
 }
 
 // An emblem (Kevin, 2026-11-19): a marker in the command zone that stays for the rest of the game, made from the emblem list (shared/card-tokens.mjs). It is a card-shaped entry with emb: true, a type line that starts with "Emblem" and the
@@ -534,7 +534,7 @@ export function copyAsToken(game, uid, { printed = null } = {}) {
   const back = card.turned === true && !card.tok; // a token copy of a turned card; a token that already is one keeps its own mark below
   const copy = { uid: copyUid, i: card.i, ...(card.p ? { p: card.p } : {}), n: faceName(card), t: faceType(card), m: back ? '' : card.m, k: card.k, tok: true, ...(stats ? { pt: stats } : {}), ...(card.cl ? { cl: card.cl } : {}), ...(card.turned === true ? { turned: true } : {}), tapped: false, turnEntered: game.turn };
   if (entersSick(copy)) copy.sick = true; // a copy is a new permanent: a creature without printed haste comes in sick
-  return { game: { ...game, zones: { ...game.zones, battlefield: [...game.zones.battlefield, withCell(game, copy)] }, nextUid: game.nextUid + 1 }, uid: copyUid };
+  return { game: { ...game, zones: { ...game.zones, battlefield: [...game.zones.battlefield, withCell(game, copy, null, { center: true })] }, nextUid: game.nextUid + 1 }, uid: copyUid };
 }
 
 // An exact copy (Kevin, 2026-12-02, "Create copy > Exact copy"): a token with EVERYTHING the card has (counters, the modifier, a note, tapped,
@@ -549,7 +549,7 @@ export function exactCopy(game, uid, { printed = null } = {}) {
   const { px, py, pt, ...rest } = card;
   const copyUid = `c${game.nextUid}`;
   const copy = { ...rest, uid: copyUid, n, t, tok: true, ...(stats ? { pt: stats } : {}), ...(card.ct ? { ct: { ...card.ct } } : {}) };
-  return { game: { ...game, zones: { ...game.zones, battlefield: [...game.zones.battlefield, withCell(game, copy)] }, nextUid: game.nextUid + 1 }, uid: copyUid };
+  return { game: { ...game, zones: { ...game.zones, battlefield: [...game.zones.battlefield, withCell(game, copy, null, { center: true })] }, nextUid: game.nextUid + 1 }, uid: copyUid };
 }
 
 // Delete (Kevin, 2026-12-02): tokens, copies, emblems and cards added from the card list can be deleted; the cards of your own deck cannot.

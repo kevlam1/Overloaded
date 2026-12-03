@@ -134,7 +134,7 @@ const cellOf2 = (c) => [c.px, c.py];
   let g4 = createToken(fresh(), { n: 'Goblin', i: id(70), tt: 'Token Creature - Goblin', pt: '1/1', cl: 'R' }).game;
   g4 = createToken(g4, { n: 'Goblin', i: id(70), tt: 'Token Creature - Goblin', pt: '1/1', cl: 'R' }).game;
   g4 = copyAsToken(g4, field(g4)[0].uid).game;
-  same('two Goblin tokens and a copy of one are one pile', field(g4).map(cellOf2), [[0, 0], [0, 0], [0, 0]]);
+  same('two Goblin tokens and a copy of one are one pile, in the middle of the board (Kevin, 2026-12-02)', field(g4).map(cellOf2), [[49, 20], [49, 20], [49, 20]]);
 
   // a drop near a pile snaps to it, and a card can be taken a short way off its own pile
   let g5 = fresh();
