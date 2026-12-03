@@ -542,3 +542,6 @@ body.playing:is(.solo, .seats) .pile-slot .pile-stack { padding-left: 0; padding
 .counter-pick-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .counter-pick-custom { font-weight: 650; }
 .counter-picker-none { margin: 14px 0 0; color: var(--muted); }
+/* (Kevin, 2026-12-03: in the Sidebar view with four players and an open history, the docked stack was squeezed down to its buttons) the stack keeps room for its buttons
+   and about one card; when the rail is short, the open history gives way and its list scrolls (the Players section never does, Kevin 2026-11-28). A folded stack is only its title. */
+body.playing:is(.solo, .seats) .tool-dock[data-dock="rail"] > .stack-window.tool-docked:not([data-folded="true"]) { min-height: min(13rem, 34vh); }
