@@ -319,3 +319,7 @@ body.deck-expanded:has(#import-overlay:not([hidden]))::after { z-index: 29; } /*
 @media (prefers-reduced-motion: reduce) { .hero-dots::before, .hero-dots::after { animation: none; } }
 /* The card's faces are clipped with clip-path: in 3D, overflow: hidden did not always clip the sliding light band, which spilled out as a pale rectangle at some angles */
 .hero-face { clip-path: inset(0 round 4.8% / 3.4%); }
+/* A second net (Kevin, 2026-12-03: a grey rectangle still spilled out when the card was turned edge-on, on a real graphics card): nothing of the card may draw
+   outside a box a little larger than it. The box leaves room for the lift, the tilt and the shadow. It is on the card's outer element, which holds the
+   perspective but is not itself 3D, so the card keeps its depth. */
+.hero-card > div { clip-path: inset(-18% -14% -24% -14%); }

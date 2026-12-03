@@ -266,4 +266,5 @@ My own notes:
 - **Hybrid mana symbols (Ulalek showed text pills).** Done (entry 364): colorless hybrids and colorless Phyrexian are drawn as symbols.
 - **A better home page background than the jiggling dots.** Done (entry 365): still dots over a slow aurora.
 - **Less glow, centered off to the sides, a slowly moving background.** Done (entry 366).
-- **The home card spills out at some angles.** Changed (entry 366), not reproduced here: to be checked on my screen.
+- **The home card spills out at some angles.** Changed (entries 366 and 367), not reproduced here: to be checked on my screen.
+- **It still spills when the card is turned edge-on.** That was the live site (0.358); a clip round the whole card added (entry 367), to be checked on the `development` preview.

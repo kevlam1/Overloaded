@@ -8169,6 +8169,22 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 **Decisions**
 - The glow is plain gradients, without the blur that made it a heavier layer to draw.
 
+## 367. A second clip around the home card (2026-12-03)
+
+**What I asked for**
+- The spill was still there. To get it, turn the card until its side faces me.
+
+**What changed** (`frontend/src/styles/pages.css`, the end of the home page block)
+- The card's outer element (the one that holds the perspective, not itself 3D) is clipped to a box a little larger than the card: 18% above, 24% below for the shadow, 14% each side. Whatever the graphics card draws wrongly when the card is edge-on can no longer reach far outside it. The component is unchanged.
+
+**What I checked**
+- **My screenshot was of version 0.358, the live site on `main`**, which does not have entry 366's clip on the faces yet; `development` is at 0.366. So entry 366 was not what I saw.
+- Claude tried to make it happen in headless Chrome again, with the graphics card flags on, at 88°, 89.5°, 89.95° and 90°: still no spill, only the thin edge. Screenshots at 0° and 45° with the new clip: the card, its depth, its shadow and the glow behind it are whole.
+- Whether it is gone still has to be seen on my own screen, on the `development` preview.
+
+**Decisions**
+- A clip around the card rather than hiding the edge slices near 90°: it keeps the 3D edge I like and needs no change to the copied component.
+
 ## Where AI misread me, or I had to correct course
 - (2026-11-24, entry 277) Claude told me the tool docks remembered their layout (entries 273 and 276) when the code stored "[object Object]"; the audit for the spec found it.
 - (2026-11-23, entry 273) I said "commit and push after every big change" and meant every big prompt; Claude pushed after each of three changes.
