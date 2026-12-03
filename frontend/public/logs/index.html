@@ -13,8 +13,8 @@
 <header class="top">
   <div class="wrap">
     <p class="crumb"><a href="/">Overloaded</a> / build log</p>
-    <h1>Build log <span class="version">Version 0.353</span></h1>
-    <p class="lede">353 entries, Oct 25 to Dec 2, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
+    <h1>Build log <span class="version">Version 0.354</span></h1>
+    <p class="lede">354 entries, Oct 25 to Dec 2, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
   </div>
 </header>
 
@@ -26,9 +26,9 @@
 <a class="week-link" href="#week-1" data-target="week-1"><span class="wl-name">Week 1</span><span class="wl-range">Nov 9 to Nov 15</span><span class="wl-count">103</span></a>
 <a class="week-link" href="#week-2" data-target="week-2"><span class="wl-name">Week 2</span><span class="wl-range">Nov 16 to Nov 22</span><span class="wl-count">56</span></a>
 <a class="week-link" href="#week-3" data-target="week-3"><span class="wl-name">Week 3</span><span class="wl-range">Nov 23 to Nov 29</span><span class="wl-count">60</span></a>
-<a class="week-link" href="#week-4" data-target="week-4"><span class="wl-name">Week 4</span><span class="wl-range">Nov 30 to Dec 6</span><span class="wl-count">24</span></a>
+<a class="week-link" href="#week-4" data-target="week-4"><span class="wl-name">Week 4</span><span class="wl-range">Nov 30 to Dec 6</span><span class="wl-count">25</span></a>
 <a class="week-link" href="#reflection" data-target="reflection"><span class="wl-name">Reflection</span><span class="wl-range">misreads and decisions</span></a>
-<a class="week-link" href="#feedback" data-target="feedback"><span class="wl-name">Feedback</span><span class="wl-range">153 things friends asked for</span></a>
+<a class="week-link" href="#feedback" data-target="feedback"><span class="wl-name">Feedback</span><span class="wl-range">162 things friends asked for</span></a>
 <a class="week-link" href="#todo" data-target="todo"><span class="wl-name">To-do list</span><span class="wl-range">38 open, 78 done</span></a>
     </div>
     <div class="tools">
@@ -5592,7 +5592,7 @@
 </div>
 </section>
 <section class="week collapsed" id="week-4" aria-labelledby="week-4-title">
-<h2 class="week-head" id="week-4-title"><button type="button" aria-expanded="false" aria-controls="week-4-days"><span class="wname">Week 4</span><span class="range">Nov 30 to Dec 6</span><span class="week-count">24 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
+<h2 class="week-head" id="week-4-title"><button type="button" aria-expanded="false" aria-controls="week-4-days"><span class="wname">Week 4</span><span class="range">Nov 30 to Dec 6</span><span class="week-count">25 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
 <div class="days" id="week-4-days">
 <div class="day">
 <h3 class="day-title">Tuesday 1 December <span class="day-count">10</span></h3>
@@ -5768,7 +5768,7 @@
 </div>
 </div>
 <div class="day">
-<h3 class="day-title">Wednesday 2 December <span class="day-count">14</span></h3>
+<h3 class="day-title">Wednesday 2 December <span class="day-count">15</span></h3>
 <div class="entries">
 <article class="entry" id="entry-340" data-n="340">
   <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-340-body">
@@ -6020,6 +6020,25 @@
 <ul><li>The first browser check expected Plains and Mountain for Eowyn, who is white only, so the expectation was wrong, not the page.</li></ul>
   </div></div></div>
 </article>
+<article class="entry" id="entry-354" data-n="354">
+  <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-354-body">
+    <span class="num">354</span>
+    <span class="head-text"><span class="title">Stuck cards beside the Shared view piles, the cascade laid out on the table, and a number box in the middle of the screen</span><span class="sum">A big bug: a card placed near the piles in the Shared view got stuck there forever.</span></span>
+    <span class="caret" aria-hidden="true"></span>
+  </button></h4>
+  <div class="body" id="entry-354-body"><div class="body-in"><div class="body-pad">
+<p class="sub"><strong>What I asked for</strong></p>
+<ul><li>A big bug: a card placed near the piles in the Shared view got stuck there forever.</li><li>Larger exile, library and graveyard piles, their card counts centered, and the piles centered between the two command zones.</li><li>The cascade shown the way I asked the first time: the cards passed over beside the library on the side away from the play area, the card found between the play area and the library, animated and not janky. One box for the CMC and the number of cascades.</li><li>Clearer tooltips everywhere, above all &quot;Everyone lose X&quot; and its number box.</li><li>For everything:<ul><li>tokens and copies arrive in the middle of the playmat;</li><li>the number box opens in the middle of the screen and can be moved;</li><li>no limits on typed numbers (&quot;why 1-20?&quot;);</li><li>cards dragged inside a pile window move as smoothly as in the hand, with the wobble if possible.</li></ul></li></ul>
+<p class="sub"><strong>What changed</strong></p>
+<ul><li><strong>The stuck cards:</strong> each player's pile column in the Shared view is a box 16 cells wide and 50 tall over the table, and it took every click in it. A card dropped beside the piles was under that box and could never be picked up again. Now only the piles and command slots take the pointer (<code>frontend/src/styles/game-shell.css</code>, the last block).</li><li><strong>The piles:</strong> exile, library and graveyard are as wide as a command slot (116 px on the plane, from 96). The two command slots are one cell further apart.<ul><li>The piles sat about 10 px right of center. The rule that gives every in-game button side padding was pushing each pile's picture away from its button's middle, which is also where the count sits. Removing that padding on these piles centered both the piles and their counts.</li></ul></li><li><strong>The cascade</strong> (<code>frontend/src/reveal-window.js</code>, rewritten):<ul><li>Cards come out of the library one at a time and turn face up on the way.</li><li>The cards passed over fan out on the library's side away from the play area, squeezed to fit.</li><li>The card found lands larger on the side toward the play area, with ✓ Cast and ✗ No beside or under it, and the title &quot;Cascading CMC &lt; 4 (1/3)&quot; above it.</li><li>On the solo table and in Grid view the library sits under the table, so the card found goes on top of the library and the others fan out sideways.</li><li>A choice sends the card where it goes and the others back into the library before the game changes.</li><li>Under reduced motion nothing flies.</li><li>Reveal until uses the same layout.</li></ul></li><li><strong>One box for both cascade numbers:</strong> the CMC of the cascade spell (X) and how many cascades.</li><li><strong>The number box</strong> (<code>frontend/src/number-box.js</code>):<ul><li>it opens in the middle of the screen, and its title drags it;</li><li>it has a line saying what the number does;</li><li>it can ask for several numbers at once.</li></ul></li><li><strong>No limits:</strong> the box accepts up to 15 digits. Draw X, mill, look at, reveal and discard at random have no maximum (more than the pile simply takes all of it). Life X is only kept within the life limit, and counters within the game's number limit (one trillion). The old maximums were 20, 99, a million, or the size of the pile.</li><li><strong>Tooltips and questions:</strong><ul><li>every life, library, hand and cascade line that asks for a number has a tooltip;</li><li>its box asks a question: &quot;Everyone loses how much life?&quot; with &quot;Every player, you included, loses this much life.&quot;;</li><li>the basic lands, the reveal types and the cascade choices have tooltips too.</li></ul></li><li><strong>Tokens and copies arrive in the middle:</strong> a token, a token copy, an exact copy, an added card, and a nonland card cast from a cascade or put onto the battlefield from a reveal go to the free block nearest the middle of the board (<code>centerCell</code> in <code>shared/board-grid.mjs</code>). A token that matches a pile still joins it, and lands still go to the lands row.</li><li><strong>Reordering a pile window</strong> (<code>frontend/src/viewer-reorder.js</code>, rewritten):<ul><li>the carried card follows the pointer with a little lag and leans as it swings, like a hand card;</li><li>the other cards slide aside to open its place as it passes;</li><li>on letting go it glides into place.</li></ul></li></ul>
+<p class="sub"><strong>What I checked</strong></p>
+<ul><li>In the Shared view, two real browsers on the real project (<code>scripts/check-shared-live.mjs</code>, 21 of 21):<ul><li>a point in the empty part of the pile column now reaches the table;</li><li>exile, library and graveyard are centered between the two command slots, measured to the pixel.</li></ul></li><li>I looked at screenshots of:<ul><li>the Shared view piles;</li><li>the cascade box with its two numbers;</li><li>the cascade laid out on the solo table (the card found above the library, the others fanned out to the right);</li><li>a card carried inside the graveyard window, with the gap open where it will go.</li></ul></li><li><code>scripts/check-history-and-select-ui.mjs</code>, 46 of 46: Cascade from the one box, cast; Get basic land; reordering the graveyard window.</li><li>The unit suites:<ul><li>the tests that expected the old limits or tokens at the top left now expect no maximum and the middle of the board;</li><li>new checks: every line that asks a number has a tooltip and a question, a second token takes the next block nearest the middle, and a cast creature lands in the middle.</li></ul></li><li><strong>Not checked:</strong><ul><li>the cascade layout in the Shared view and on the live table in a browser;</li><li>the wobble's feel with a real hand on a mouse;</li><li>dragging the number box by hand.</li></ul></li></ul>
+<p class="sub"><strong>Decisions</strong></p>
+<ul><li>Claude kept two older rules: a token that matches a pile on the board joins that pile instead of going to the middle, and a land token goes to the lands row.</li><li>&quot;Move the command zone nearest the play area by one dot&quot; became both command slots one cell further apart. The piles under them are centered either way.</li><li>The middle of the board is the grid block nearest it, half a card left of the exact middle, so a full board still fits every block.</li></ul>
+<p class="sub"><strong>Claude's mistakes this step</strong></p>
+<ul><li>The first version of the cascade was a pop-up window beside the library, not cards laid out on the table as I had described.</li><li>The first version of this centering fix (a centered command row) changed nothing, because the cause was the buttons' padding.</li><li>My edit scripts broke on regular expressions and on Windows line endings several times, so I redid those edits with the Edit tool.</li></ul>
+  </div></div></div>
+</article>
 </div>
 </div>
 </div>
@@ -6050,7 +6069,7 @@
 </div></div></div>
 </section>
 <section class="week collapsed" id="feedback" aria-labelledby="feedback-title">
-<h2 class="week-head" id="feedback-title"><button type="button" aria-expanded="false" aria-controls="feedback-days"><span class="wname">Feedback</span><span class="range">153 things my friends asked for, and what changed</span><span class="caret" aria-hidden="true"></span></button></h2>
+<h2 class="week-head" id="feedback-title"><button type="button" aria-expanded="false" aria-controls="feedback-days"><span class="wname">Feedback</span><span class="range">162 things my friends asked for, and what changed</span><span class="caret" aria-hidden="true"></span></button></h2>
 <div class="days" id="feedback-days"><div class="day">
 <div class="todo-intro"><p>My friends played the game and gave me feedback, and I passed their lists to the AI as they were written. This page keeps each thing they asked for, what I changed because of it, and the log entry where the change is written up. It answers two comments from my professor: &quot;For Artifact 5, record in the log when someone outside the team plays the game and what they said&quot;, and &quot;When you do the UI overhaul, note in the log which friend feedback led to each change.&quot;</p></div>
 <div class="entries">
@@ -6238,6 +6257,17 @@
   <div class="body" id="feedback-16-body"><div class="body-in"><div class="body-pad">
 <p>My own notes:</p>
 <ul><li><strong>Drag a pile window card to the table only once it leaves the window; rearrange inside it.</strong> Done (entry 349).</li><li><strong>Move to with several cards picked moved only one.</strong> Fixed (entry 349).</li><li><strong>Raise the commander tax by itself when the commander leaves, on by default.</strong> Done (entry 349).</li><li><strong>Equipment attached behind an instant.</strong> Fixed (entry 349).</li><li><strong>Hold an Equipment over any permanent for 1.5 seconds to attach it.</strong> Done (entry 349).</li><li><strong>A stack arrow between cards far apart could not be seen.</strong> Fixed (entry 349): its ends stay at the list's edge.</li><li><strong>Ask to see another player's library or hand.</strong> Done (entries 351 and 352), checked on the real project.</li><li><strong>Life options on the battlefield menu, and setting anyone's life by holding it.</strong> Done (entries 351 and 352), checked on the real project.</li><li><strong>Cascade, Reveal until a type, and Get basic land in the library menu.</strong> Done (entry 353): Cascade asks for X and how many times, Reveal until takes a type, and Get basic land follows the commander colors.</li></ul>
+  </div></div></div>
+</article>
+<article class="entry" id="feedback-17" data-n="•">
+  <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="feedback-17-body">
+    <span class="num">•</span>
+    <span class="head-text"><span class="title">List 16, 2 December (log entry 354)</span><span class="sum">9 items</span></span>
+    <span class="caret" aria-hidden="true"></span>
+  </button></h4>
+  <div class="body" id="feedback-17-body"><div class="body-in"><div class="body-pad">
+<p>My own notes, after trying entry 353:</p>
+<ul><li><strong>A card placed beside the piles in the Shared view was stuck forever.</strong> Fixed (entry 354).</li><li><strong>Larger exile, library and graveyard, counts centered, piles centered between the command zones.</strong> Done (entry 354).</li><li><strong>Cascade cards laid out on the table, passed-over cards away from the play area and the card found toward it, animated.</strong> Done (entry 354).</li><li><strong>One box for the cascade's CMC and repeats.</strong> Done (entry 354).</li><li><strong>Clearer tooltips, above all &quot;Everyone lose X&quot; and its box.</strong> Done (entry 354): every line that asks a number has a tooltip, and the box asks a question.</li><li><strong>Tokens and copies arrive in the middle of the playmat.</strong> Done (entry 354).</li><li><strong>The number box in the middle of the screen, and movable.</strong> Done (entry 354).</li><li><strong>No limits on typed numbers.</strong> Done (entry 354).</li><li><strong>Cards dragged in a pile window move like the hand, with the wobble.</strong> Done (entry 354).</li></ul>
   </div></div></div>
 </article>
 </div></div></div>

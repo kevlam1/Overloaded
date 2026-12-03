@@ -7838,6 +7838,75 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 **Claude's mistakes this step**
 - The first browser check expected Plains and Mountain for Eowyn, who is white only, so the expectation was wrong, not the page.
 
+## 354. Stuck cards beside the Shared view piles, the cascade laid out on the table, and a number box in the middle of the screen (2026-12-02)
+
+**What I asked for**
+- A big bug: a card placed near the piles in the Shared view got stuck there forever.
+- Larger exile, library and graveyard piles, their card counts centered, and the piles centered between the two command zones.
+- The cascade shown the way I asked the first time: the cards passed over beside the library on the side away from the play area, the card found between the play area and the library, animated and not janky. One box for the CMC and the number of cascades.
+- Clearer tooltips everywhere, above all "Everyone lose X" and its number box.
+- For everything:
+  - tokens and copies arrive in the middle of the playmat;
+  - the number box opens in the middle of the screen and can be moved;
+  - no limits on typed numbers ("why 1-20?");
+  - cards dragged inside a pile window move as smoothly as in the hand, with the wobble if possible.
+
+**What changed**
+- **The stuck cards:** each player's pile column in the Shared view is a box 16 cells wide and 50 tall over the table, and it took every click in it. A card dropped beside the piles was under that box and could never be picked up again. Now only the piles and command slots take the pointer (`frontend/src/styles/game-shell.css`, the last block).
+- **The piles:** exile, library and graveyard are as wide as a command slot (116 px on the plane, from 96). The two command slots are one cell further apart.
+  - The piles sat about 10 px right of center. The rule that gives every in-game button side padding was pushing each pile's picture away from its button's middle, which is also where the count sits. Removing that padding on these piles centered both the piles and their counts.
+- **The cascade** (`frontend/src/reveal-window.js`, rewritten):
+  - Cards come out of the library one at a time and turn face up on the way.
+  - The cards passed over fan out on the library's side away from the play area, squeezed to fit.
+  - The card found lands larger on the side toward the play area, with ✓ Cast and ✗ No beside or under it, and the title "Cascading CMC < 4 (1/3)" above it.
+  - On the solo table and in Grid view the library sits under the table, so the card found goes on top of the library and the others fan out sideways.
+  - A choice sends the card where it goes and the others back into the library before the game changes.
+  - Under reduced motion nothing flies.
+  - Reveal until uses the same layout.
+- **One box for both cascade numbers:** the CMC of the cascade spell (X) and how many cascades.
+- **The number box** (`frontend/src/number-box.js`):
+  - it opens in the middle of the screen, and its title drags it;
+  - it has a line saying what the number does;
+  - it can ask for several numbers at once.
+- **No limits:** the box accepts up to 15 digits. Draw X, mill, look at, reveal and discard at random have no maximum (more than the pile simply takes all of it). Life X is only kept within the life limit, and counters within the game's number limit (one trillion). The old maximums were 20, 99, a million, or the size of the pile.
+- **Tooltips and questions:**
+  - every life, library, hand and cascade line that asks for a number has a tooltip;
+  - its box asks a question: "Everyone loses how much life?" with "Every player, you included, loses this much life.";
+  - the basic lands, the reveal types and the cascade choices have tooltips too.
+- **Tokens and copies arrive in the middle:** a token, a token copy, an exact copy, an added card, and a nonland card cast from a cascade or put onto the battlefield from a reveal go to the free block nearest the middle of the board (`centerCell` in `shared/board-grid.mjs`). A token that matches a pile still joins it, and lands still go to the lands row.
+- **Reordering a pile window** (`frontend/src/viewer-reorder.js`, rewritten):
+  - the carried card follows the pointer with a little lag and leans as it swings, like a hand card;
+  - the other cards slide aside to open its place as it passes;
+  - on letting go it glides into place.
+
+**What I checked**
+- In the Shared view, two real browsers on the real project (`scripts/check-shared-live.mjs`, 21 of 21):
+  - a point in the empty part of the pile column now reaches the table;
+  - exile, library and graveyard are centered between the two command slots, measured to the pixel.
+- I looked at screenshots of:
+  - the Shared view piles;
+  - the cascade box with its two numbers;
+  - the cascade laid out on the solo table (the card found above the library, the others fanned out to the right);
+  - a card carried inside the graveyard window, with the gap open where it will go.
+- `scripts/check-history-and-select-ui.mjs`, 46 of 46: Cascade from the one box, cast; Get basic land; reordering the graveyard window.
+- The unit suites:
+  - the tests that expected the old limits or tokens at the top left now expect no maximum and the middle of the board;
+  - new checks: every line that asks a number has a tooltip and a question, a second token takes the next block nearest the middle, and a cast creature lands in the middle.
+- **Not checked:**
+  - the cascade layout in the Shared view and on the live table in a browser;
+  - the wobble's feel with a real hand on a mouse;
+  - dragging the number box by hand.
+
+**Decisions**
+- Claude kept two older rules: a token that matches a pile on the board joins that pile instead of going to the middle, and a land token goes to the lands row.
+- "Move the command zone nearest the play area by one dot" became both command slots one cell further apart. The piles under them are centered either way.
+- The middle of the board is the grid block nearest it, half a card left of the exact middle, so a full board still fits every block.
+
+**Claude's mistakes this step**
+- The first version of the cascade was a pop-up window beside the library, not cards laid out on the table as I had described.
+- The first version of this centering fix (a centered command row) changed nothing, because the cause was the buttons' padding.
+- My edit scripts broke on regular expressions and on Windows line endings several times, so I redid those edits with the Edit tool.
+
 ## Where AI misread me, or I had to correct course
 - (2026-11-24, entry 277) Claude told me the tool docks remembered their layout (entries 273 and 276) when the code stored "[object Object]"; the audit for the spec found it.
 - (2026-11-23, entry 273) I said "commit and push after every big change" and meant every big prompt; Claude pushed after each of three changes.

@@ -215,3 +215,15 @@ My own notes:
 - **Ask to see another player's library or hand.** Done (entries 351 and 352), checked on the real project.
 - **Life options on the battlefield menu, and setting anyone's life by holding it.** Done (entries 351 and 352), checked on the real project.
 - **Cascade, Reveal until a type, and Get basic land in the library menu.** Done (entry 353): Cascade asks for X and how many times, Reveal until takes a type, and Get basic land follows the commander colors.
+
+## List 16, 2 December (log entry 354)
+My own notes, after trying entry 353:
+- **A card placed beside the piles in the Shared view was stuck forever.** Fixed (entry 354).
+- **Larger exile, library and graveyard, counts centered, piles centered between the command zones.** Done (entry 354).
+- **Cascade cards laid out on the table, passed-over cards away from the play area and the card found toward it, animated.** Done (entry 354).
+- **One box for the cascade's CMC and repeats.** Done (entry 354).
+- **Clearer tooltips, above all "Everyone lose X" and its box.** Done (entry 354): every line that asks a number has a tooltip, and the box asks a question.
+- **Tokens and copies arrive in the middle of the playmat.** Done (entry 354).
+- **The number box in the middle of the screen, and movable.** Done (entry 354).
+- **No limits on typed numbers.** Done (entry 354).
+- **Cards dragged in a pile window move like the hand, with the wobble.** Done (entry 354).
