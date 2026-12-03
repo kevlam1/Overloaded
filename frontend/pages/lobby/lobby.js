@@ -238,8 +238,8 @@ $('players').addEventListener('click', (event) => {
   else if (action === 'here' && seatPick) moveSeatOf(seatPick, target);
   else if (action === 'ask') run(async () => { await askReady(currentCode, target); say(`Asked ${name}.`); });
   else if (action === 'remove') run(async () => {
-    if (!(await askConfirm({ title: `Remove ${name}?`, message: 'They cannot join this table again.', confirmLabel: 'Remove', returnFocus: button }))) return;
-    await removePlayer(currentCode, target); say(`Removed ${name}.`);
+    if (!(await askConfirm({ title: `Kick ${name}?`, message: 'They cannot join this table again.', confirmLabel: 'Kick', returnFocus: button }))) return;
+    await removePlayer(currentCode, target); say(`Kicked ${name}.`);
   });
 });
 // Dragging a seat card onto another seat does the same as Move then Here (mouse; Move is the keyboard and touch way).
@@ -459,18 +459,18 @@ function renderPlayers() {
     }
     item.append(pills);
     // the seat tools (lobby only): Move (your own seat; the host: anyone's), and the host's Ready? and Remove on another player's seat; while a seat is being moved, Here on each seat it may go to
+    // (in a row at the bottom right, Move last so it is always in the corner: Kevin, 2026-12-03; Kick was Remove, and a bot has only its own Remove bot)
     const tools = piece('span', 'seat-tools', '');
+    if (canManageSeats && !mine && !botSeats.has(String(member.seat))) {
+      if (!isReady(member, currentMeta)) tools.append(seatAction('ask', uid, 'Ready?', `Ask ${member.name} if they are ready`));
+      tools.append(seatAction('remove', uid, 'Kick', `Kick ${member.name} from the table`));
+    }
     if (canMoveSeatOf(uid)) {
       item.draggable = true;
-      const move = seatAction('pick', uid, seatPick === uid ? 'Cancel' : 'Move', seatPick === uid ? 'Stop moving' : (mine ? 'Move to another seat' : `Move ${member.name} to another seat`));
-      tools.append(move);
+      tools.append(seatAction('pick', uid, seatPick === uid ? 'Cancel' : 'Move', seatPick === uid ? 'Stop moving' : (mine ? 'Move to another seat' : `Move ${member.name} to another seat`)));
     }
     if (seatPick === uid) item.classList.add('moving');
     if (seatPick && canMoveTo(seatPick, member.seat)) { item.classList.add('pick-target'); tools.append(hereButton(String(member.seat))); }
-    if (canManageSeats && !mine) {
-      if (!isReady(member, currentMeta) && !botSeats.has(String(member.seat))) tools.append(seatAction('ask', uid, 'Ready?', `Ask ${member.name} if they are ready`));
-      tools.append(seatAction('remove', uid, 'Remove', `Remove ${member.name} from the table`));
-    }
     if (tools.childElementCount) item.append(tools);
     list.append(item);
   }

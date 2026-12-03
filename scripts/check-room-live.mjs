@@ -163,6 +163,12 @@ try {
   const fleet = await waitFor(async () => { const r = await bob.eval(`({ cards: document.querySelectorAll('#precon-tiles .deck-choice').length, stars: [...document.querySelectorAll('#precon-tiles .precon-collector')].map((s) => s.title) })`); return r.cards ? r : null; }, 20000, 250).catch(() => null);
   record("a deck with a Collector's Edition is one card, with a star saying Use Collector's Edition", JSON.stringify(fleet) === JSON.stringify({ cards: 1, stars: ["Use Collector's Edition"] }), JSON.stringify(fleet));
   if (process.argv.includes('--screenshot')) { await bob.eval("document.querySelector('#precon-tiles').scrollIntoView({ block: 'start' })"); await sleep(1500); await bob.screenshot('scratch-room-collector.png'); }
+  if (process.argv.includes('--screenshot')) { // (the tile buttons on hover: View left of the star; Edit and the trash can at the top right)
+    { const r = JSON.parse(await bob.eval(`JSON.stringify((() => { const el = document.querySelector("#precon-tiles .precon-wrap:has(.precon-collector)"); el?.scrollIntoView({ block: 'center' }); const b = el?.getBoundingClientRect(); return b ? { x: b.x + b.width / 2, y: b.y + b.height / 2 } : null; })())`)); if (r) { await bob.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: r.x, y: r.y }); await sleep(600); await bob.screenshot('scratch-room-precon-hover.png'); } }
+    await bob.eval(`document.getElementById('tab-mine').click()`); await sleep(800);
+    { const r = JSON.parse(await bob.eval(`JSON.stringify((() => { const el = document.querySelector("#deck-tiles .deck-choice-wrap"); el?.scrollIntoView({ block: 'center' }); const b = el?.getBoundingClientRect(); return b ? { x: b.x + b.width / 2, y: b.y + b.height / 2 } : null; })())`)); if (r) { await bob.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: r.x, y: r.y }); await sleep(600); await bob.screenshot('scratch-room-deck-hover.png'); } }
+    await bob.eval(`document.getElementById('tab-precons').click()`); await sleep(800);
+  }
   await bob.eval(`document.querySelector('#precon-tiles .precon-collector').dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }))`);
   await waitFor(async () => ((await shown(bob, 'import-add')) && (await bob.eval(`document.getElementById('deck-app').dataset.screen`)) === 'deck' ? true : null), 20000, 250).catch(() => false);
   if (process.argv.includes('--screenshot')) { await sleep(800); await bob.screenshot('scratch-room-precon-open.png'); }
@@ -211,9 +217,9 @@ try {
   await alice.eval(`document.querySelector('#players [data-seat-action="remove"][data-target="${cleanup.carol.uid}"]')?.click()`);
   await waitFor(async () => ((await alice.eval(`Boolean(document.querySelector('.confirm-overlay .confirm-yes'))`)) ? true : null), 5000, 100).catch(() => null);
   await alice.eval(`document.querySelector('.confirm-overlay .confirm-yes')?.click()`);
-  record('the host removes Carol: her seat is free', Boolean(await waitFor(async () => (!(cleanup.carol.uid in (await members(code, cleanup.alice.token))) ? true : null), 20000, 250)));
+  record('the host kicks Carol: her seat is free', Boolean(await waitFor(async () => (!(cleanup.carol.uid in (await members(code, cleanup.alice.token))) ? true : null), 20000, 250)));
   const removedTitle = await waitFor(async () => (await carol.eval(`document.querySelector('.closed-table h2')?.textContent ?? null`)) || null, 20000, 250);
-  record('...and her page says she was removed', removedTitle === 'You were removed', String(removedTitle));
+  record('...and her page says she was removed (the words for the kicked player)', removedTitle === 'You were removed', String(removedTitle));
 
   // A link to a table that does not exist.
   await dave.goto(START);
