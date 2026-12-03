@@ -27,6 +27,8 @@ import { mountPileStack } from '../../src/pile-stack.js';
 import { mountCommandZone } from '../../src/command-zone.js';
 import { taxAction, autoTax } from '../../../shared/commander-zone.mjs';
 import { pileMenuItems, pileAction } from '../../../shared/pile-menu.mjs';
+import { revealMenuItems, commanderColors } from '../../../shared/library-reveal.mjs';
+import { runLibraryLine } from '../../src/library-reveal-ui.js';
 import { handMenuItems, handAction, moveAllGroupId } from '../../../shared/hand-menu.mjs';
 import { takeMulligan, readMulligan, MULLIGAN_KEY, MULLIGANS, keepHand } from '../../../shared/mulligans.mjs';
 import { mainDeckCount, readSavedDeck } from '../../../shared/deck-preview.mjs';
@@ -804,15 +806,26 @@ function pickFromPileMenu(zone, id, amount) {
     return;
   }
   if (id === 'toprevealed') { topRevealed = !topRevealed; render(); say(topRevealed ? 'The top card of your library is face up now.' : 'The top card of your library is face down again.'); return; }
+  if (zone === 'library' && /^(cascade$|revealuntil:|basic:)/.test(id)) { runLibraryLine(id, amount, libraryPage); return; }
   const action = pileAction(id, zone, amount);
   if (!action) return;
   if (id === 'shuffle') { play('shuffle'); if (zone === 'library') shuffleAnimation($('pile-library'), cardBackUrl('small')); } else if (id === 'intolibrary') play('shuffle'); else if (id === 'draw') play('draw');
   apply(() => action.run(game), action.message);
 }
+// Cascade, Reveal until and Get basic land (src/library-reveal-ui.js, 2026-12-02)
+const libraryPage = {
+  getGame: () => game,
+  commit: (next, message) => apply(() => next, message),
+  shuffled: () => shuffleAnimation($('pile-library'), cardBackUrl('small')),
+  get anchor() { return $('pile-library'); },
+  nodeOf: (uid) => [...$('battlefield').children].find((child) => child.dataset.uid === uid) ?? null,
+  say,
+  play,
+};
 function openPileMenu(zone, where) {
   const caret = $(`pile-caret-${zone}`); // the arrow beside the pile's name turns while the menu is open
   caret?.setAttribute('aria-expanded', 'true');
-  openCardMenu({ title: `${ZONE_WORDS[zone][0].toUpperCase()}${ZONE_WORDS[zone].slice(1)}`, items: pileMenuItems(zone, game.zones[zone].length, { scry: true, reveal: true, topRevealed, downExile: true }), x: where.x, y: where.y, returnFocus: where.element, toggleOn: caret, avoid: where.avoid ?? null, onPick: (id, amount) => pickFromPileMenu(zone, id, amount), onClose: () => caret?.setAttribute('aria-expanded', 'false') });
+  openCardMenu({ title: `${ZONE_WORDS[zone][0].toUpperCase()}${ZONE_WORDS[zone].slice(1)}`, items: [...pileMenuItems(zone, game.zones[zone].length, { scry: true, reveal: true, topRevealed, downExile: true }), ...(zone === 'library' ? revealMenuItems(game.zones.library.length, commanderColors(game, (card) => lookup?.(card)?.ci)) : [])], x: where.x, y: where.y, returnFocus: where.element, toggleOn: caret, avoid: where.avoid ?? null, onPick: (id, amount) => pickFromPileMenu(zone, id, amount), onClose: () => caret?.setAttribute('aria-expanded', 'false') });
 }
 // The name of each pile is above it, like the command zone's, with a small arrow that opens the pile's menu (the same one a right-click opens: search, shuffle, draw, look, mill, move all).
 for (const [zone, name] of [['library', 'Library'], ['graveyard', 'Graveyard'], ['exile', 'Exile']]) {

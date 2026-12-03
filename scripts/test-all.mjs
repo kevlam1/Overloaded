@@ -96,6 +96,7 @@ const suites = [
   { name: 'the life total: clicks, keys, typed numbers', cmd: node, args: ['scripts/test-life-input.mjs'] },
   { name: 'life options: gain, drain, exchange, notation', cmd: node, args: ['scripts/test-life-moves.mjs'] },
   { name: 'asking to see a library or hand', cmd: node, args: ['scripts/test-peek.mjs'] },
+  { name: 'cascade, reveal until and get basic land', cmd: node, args: ['scripts/test-library-reveal.mjs'] },
   { name: 'the hand: sorts, type order, fan layout, rearranging', cmd: node, args: ['scripts/test-hand.mjs'] },
   { name: 'the deck stats: curve, color demand, averages', cmd: node, args: ['scripts/test-deck-stats.mjs'] },
   { name: 'mana costs: reading the symbols', cmd: node, args: ['scripts/test-mana-cost.mjs'] },

@@ -27,6 +27,8 @@ import { mountPileStack } from '../../src/pile-stack.js';
 import { mountCommandZone, drawEmblemCounts, drawOtherSlots } from '../../src/command-zone.js';
 import { autoTax, taxAction, taxEntries, otherCommandSlots, COMMANDER_TAX_PUBLISHED, TAX_PER_CAST } from '../../../shared/commander-zone.mjs';
 import { pileMenuItems, pileAction } from '../../../shared/pile-menu.mjs';
+import { revealMenuItems, commanderColors } from '../../../shared/library-reveal.mjs';
+import { runLibraryLine } from '../../src/library-reveal-ui.js';
 import { mountAltModeSetting, mountCardHover } from '../../src/card-hover.js';
 import { cardNotes } from '../../../shared/card-notes.mjs';
 import { mountBoardDrag } from '../../src/board-drag.js';
@@ -2002,14 +2004,25 @@ function pickFromPileMenu(zone, id, amount) {
     });
     return;
   }
+  if (zone === 'library' && /^(cascade$|revealuntil:|basic:)/.test(id)) { runLibraryLine(id, amount, libraryPage); return; }
   const action = pileAction(id, zone, amount);
   if (!action) return;
   if (id === 'shuffle') { play('shuffle'); if (zone === 'library') shuffleAnimation($('pile-library'), cardBackUrl('small')); } else if (id === 'intolibrary') play('shuffle'); else if (id === 'draw') play('draw');
   apply(() => action.run(game), action.message, { note: id === 'shuffle' || id === 'intolibrary' ? 'shuffle' : null });
 }
+// Cascade, Reveal until and Get basic land (src/library-reveal-ui.js, 2026-12-02): the others see each one in the history and a banner
+const libraryPage = {
+  getGame: () => game,
+  commit: (next, message, text) => { if (!game) return; apply(() => next, message); if (text) logText(text); },
+  shuffled: () => shuffleAnimation($('pile-library'), cardBackUrl('small')),
+  get anchor() { return $('pile-library'); },
+  nodeOf: (uid) => [...$('battlefield').children].find((child) => child.dataset.uid === uid) ?? null,
+  say,
+  play,
+};
 function openPileMenu(zone, where) {
   if (!game) return;
-  openCardMenu({ title: `${ZONE_WORDS[zone][0].toUpperCase()}${ZONE_WORDS[zone].slice(1)}`, items: pileMenuItems(zone, game.zones[zone].length, { scry: true }), x: where.x, y: where.y, returnFocus: where.element, toggleOn: where.toggleOn ?? null, avoid: where.avoid ?? null, onClose: where.onClose ?? null, onPick: (id, amount) => pickFromPileMenu(zone, id, amount) });
+  openCardMenu({ title: `${ZONE_WORDS[zone][0].toUpperCase()}${ZONE_WORDS[zone].slice(1)}`, items: [...pileMenuItems(zone, game.zones[zone].length, { scry: true }), ...(zone === 'library' ? revealMenuItems(game.zones.library.length, commanderColors(game, (card) => lookup?.(card)?.ci)) : [])], x: where.x, y: where.y, returnFocus: where.element, toggleOn: where.toggleOn ?? null, avoid: where.avoid ?? null, onClose: where.onClose ?? null, onPick: (id, amount) => pickFromPileMenu(zone, id, amount) });
 }
 for (const [zone, name] of [['library', 'Library'], ['graveyard', 'Graveyard'], ['exile', 'Exile']]) {
   const pile = $(`pile-${zone}`);

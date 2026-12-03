@@ -1,0 +1,80 @@
+// Library lines that reveal cards from the top (Kevin, 2026-12-02): Cascade, Reveal until a card type, and Get a basic land.
+// Cascade (the rule): exile cards from the top until a nonland card with a mana value LESS than X; you may cast it free; the other exiled cards go to the bottom
+// in a random order. Here the game only changes once the player has chosen (finishReveal), so a cascade never leaves cards half moved.
+// Plain JavaScript with no browser or network code, so Node tests can load it (scripts/test-library-reveal.mjs).
+import { moveCard, shuffleLibrary, commanderUids } from './zones.mjs';
+import { manaValue } from './deck-view.mjs';
+import { typeWordsOf, TYPE_OPTIONS } from './pile-filter.mjs';
+
+export const REVEAL_TYPES = ['nonland', ...TYPE_OPTIONS];
+export const MAX_REPEAT = 20;
+export const MAX_CASCADE = 20;
+export const BASIC_BY_COLOR = { W: 'Plains', U: 'Island', B: 'Swamp', R: 'Mountain', G: 'Forest' };
+
+const words = (card) => typeWordsOf(card?.t ?? '');
+export const isLand = (card) => words(card).has('land');
+
+// The tests: a card that stops a cascade of x, or a reveal until a type.
+export const cascadeHit = (x) => (card) => !isLand(card) && manaValue(card?.m ?? '') < x;
+export const typeHit = (type) => (card) => (type === 'nonland' ? !isLand(card) : words(card).has(type));
+
+// The cards from the top up to and including the first that passes test: { revealed, hit } (hit is null when none does; then the whole library is revealed).
+export function revealUntil(library, test) {
+  const at = library.findIndex(test);
+  return at < 0 ? { revealed: [...library], hit: null } : { revealed: library.slice(0, at + 1), hit: library[at] };
+}
+
+// Where a cast card goes: an instant or sorcery to the graveyard (it resolved), anything else to the battlefield.
+export const castZone = (card) => (words(card).has('instant') || words(card).has('sorcery') ? 'graveyard' : 'battlefield');
+
+const shuffled = (list, random) => { const out = [...list]; for (let i = out.length - 1; i > 0; i--) { const j = Math.floor(random() * (i + 1)); [out[i], out[j]] = [out[j], out[i]]; } return out; };
+
+// Ends a reveal. uids: the revealed cards (from the top of the library). keep: { uid, to } for the card that is kept (null when none is), rest: where the others go
+// ('bottom' in a random order, 'graveyard' or 'exile'). Returns a new game; throws when a revealed card is no longer on top of the library.
+export function finishReveal(game, { uids, keep = null, rest = 'bottom', random = Math.random }) {
+  const top = game.zones.library.slice(0, uids.length).map((card) => card.uid);
+  if (uids.some((uid, index) => top[index] !== uid)) throw new Error('The library changed. Try again.');
+  let next = game;
+  if (keep) next = moveCard(next, keep.uid, keep.to);
+  const others = uids.filter((uid) => uid !== keep?.uid);
+  if (rest === 'graveyard' || rest === 'exile') { for (const uid of others) next = moveCard(next, uid, rest); return next; }
+  const set = new Set(others);
+  const library = next.zones.library;
+  const bottom = shuffled(library.filter((card) => set.has(card.uid)), random);
+  return { ...next, zones: { ...next.zones, library: [...library.filter((card) => !set.has(card.uid)), ...bottom] } };
+}
+
+// The basic lands to offer: by the commanders' colors (ci, "WUBRG" letters), Wastes for a colorless commander, and all of them with no commander.
+export function basicChoices(ci) {
+  if (ci === null || ci === undefined) return [...Object.values(BASIC_BY_COLOR), 'Wastes'];
+  const names = Object.entries(BASIC_BY_COLOR).filter(([letter]) => ci.includes(letter)).map(([, name]) => name);
+  return names.length ? names : ['Wastes'];
+}
+
+// The commanders' colors ("RG"), wherever the commanders are; null with no commander. ciOf(card) gives a card's color identity from the card list.
+export function commanderColors(game, ciOf) {
+  const uids = commanderUids(game);
+  if (!uids.length) return null;
+  const all = Object.values(game.zones).flat();
+  return uids.map((uid) => all.find((card) => card.uid === uid)).filter(Boolean).map((card) => ciOf(card) ?? '').join('');
+}
+
+// The first basic of that name in the library (a snow-covered one counts), or null.
+export const findBasic = (library, name) => library.find((card) => card.n === name || card.n === `Snow-Covered ${name}`) ?? null;
+
+// Takes that basic out of the library to `to` (battlefield or hand), then shuffles. Returns { game, card } or null when there is none.
+export function getBasic(game, name, to = 'battlefield', random) {
+  const card = findBasic(game.zones.library, name);
+  if (!card) return null;
+  return { game: shuffleLibrary(moveCard(game, card.uid, to), random), card };
+}
+
+// The menu lines (the library's right-click menu). ci: the commanders' colors, null with no commander.
+export function revealMenuItems(count, ci) {
+  if (count < 1) return [];
+  return [
+    { id: 'cascade', label: 'Cascade...', ask: { title: 'Cascade: mana value', max: MAX_CASCADE } },
+    { id: 'revealuntil', label: 'Reveal until', items: REVEAL_TYPES.map((type) => ({ id: `revealuntil:${type}`, label: type === 'nonland' ? 'Nonland' : `${type[0].toUpperCase()}${type.slice(1)}`, ask: { title: 'How many times', max: MAX_REPEAT } })) },
+    { id: 'basic', label: 'Get basic land', items: basicChoices(ci).map((name) => ({ id: `basic:${name}`, label: name })) },
+  ];
+}

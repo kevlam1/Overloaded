@@ -50,7 +50,7 @@ export function rollText(roll) {
   return `rolled ${results.slice(0, -1).join(', ')} and ${results.at(-1)} on ${results.length} D${roll.sides} (total ${total})`;
 }
 
-export const isRollText = (text) => typeof text === 'string' && /^(rolled|flipped) /.test(text);
+export const isRollText = (text) => typeof text === 'string' && /^(rolled|flipped|cascaded|revealed until|fetched) /.test(text);
 
 // The roll sentences other players added since the last call. seen: a Map uid -> the highest entry number seen; a player seen for the first time is only
 // remembered, so old rolls never come back after a refresh. Returns [{ uid, text }] oldest first.
