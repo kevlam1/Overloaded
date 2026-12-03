@@ -1710,6 +1710,12 @@ try {
       await mouseAt('mouseMoved', { x: 5, y: 5 }, 0); await sleep(80);
       await key('f', 'KeyF', 70); await sleep(100);
       check('F with the pointer over no card does nothing', (await picture()).down === false);
+      // R turns the card under the pointer a quarter turn, like the menu's Rotate 90 (2026-12-03)
+      await mouseAt('mouseMoved', at, 0); await sleep(80);
+      await key('r', 'KeyR', 82); await sleep(150);
+      check('pressing R over a card on the battlefield turns it a quarter turn', (await ev("document.querySelector('#battlefield > .card').dataset.rt ?? ''")) === '1' && /Rotated /.test(await $text('status')), await $text('status'));
+      await key('r', 'KeyR', 82); await key('r', 'KeyR', 82); await key('r', 'KeyR', 82); await sleep(150); // (four quarter turns: back as it was, so the rest of the check is unchanged)
+      await mouseAt('mouseMoved', { x: 5, y: 5 }, 0); await sleep(80);
     }
     // a card of the hand onto the exile, and then dropped on the pile it came from: nothing
     await dragTo(await handPoint(), await face('graveyard'));

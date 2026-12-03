@@ -73,7 +73,7 @@ import { menuItems, menuAction, turnLabel, turnMessage, playBackLabel, PLAY_BACK
 import { marksSentence, markClick, printedOf } from '../../../shared/marks.mjs';
 import { chipEntries, playerMenuItems, playerAction, playerAddItems } from '../../../shared/player-counters.mjs';
 import { showLife, lifeMenuItems, lifeChanges, lifeWords } from '../../../shared/life-moves.mjs';
-import { reorderZone, canDelete, deleteCard, setNote, addCard, createToken, createEmblem, changeCounter, setFaceDown, makeGame, draw, moveCard, shuffleLibrary, setTapped, turnOver, untapAll, heldTapped, adjustLife, nextTurn, boardCells, placeCard, placeStack, placeGroup, zoneCounts, reorderHand } from '../../../shared/zones.mjs';
+import { rotateCard, reorderZone, canDelete, deleteCard, setNote, addCard, createToken, createEmblem, changeCounter, setFaceDown, makeGame, draw, moveCard, shuffleLibrary, setTapped, turnOver, untapAll, heldTapped, adjustLife, nextTurn, boardCells, placeCard, placeStack, placeGroup, zoneCounts, reorderHand } from '../../../shared/zones.mjs';
 import { createToolDocks } from '../../src/tool-dock.js';
 import { emptyUndo, remember, canUndo, takeBack, undoWords } from '../../../shared/undo.mjs';
 import { nextStep, PHASES, LAST_PHASE } from '../../../shared/phase.mjs';
@@ -955,6 +955,12 @@ let pointerAt = null;
 document.addEventListener('pointermove', (event) => { pointerAt = { x: event.clientX, y: event.clientY }; }, { passive: true });
 document.documentElement.addEventListener('pointerleave', () => { pointerAt = null; });
 const cardUnderPointer = () => (pointerAt ? document.elementFromPoint(pointerAt.x, pointerAt.y)?.closest('#battlefield > .card') ?? null : null);
+// R turns the card a quarter turn, like the menu's Rotate 90° (Kevin, 2026-12-03); with a group picked, each card of the group.
+function rotateCards(found) {
+  const targets = keyTargets(found);
+  if (targets.length === 0) return;
+  apply(() => targets.reduce((game_, entry) => rotateCard(game_, entry.card.uid), game), targets.length > 1 ? `Rotated ${targets.length} cards.` : `Rotated ${targets[0].card.n}.`);
+}
 // F flips the card face down (to the sleeve) or face up again, the same way (Kevin, 2026-11-12)
 function flipFaceDown(found) {
   const targets = keyTargets(found);
@@ -999,7 +1005,7 @@ document.addEventListener('keydown', (event) => {
   if (!game || (!found && multi.size === 0)) return;
   if (found && found.zone !== 'battlefield') return;
   event.preventDefault();
-  if (action === 'flip') flipFaceDown(found); else toggleTapped(found);
+  if (action === 'flip') flipFaceDown(found); else if (action === 'rotate') rotateCards(found); else toggleTapped(found);
 });
 // (Tab opens and closes Settings, and does nothing else: src/settings-menu.js)
 

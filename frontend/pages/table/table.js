@@ -109,7 +109,7 @@ import { showLife, lifeMenuItems, lifeChanges, lifeWords } from '../../../shared
 import { makeAsk, readAsks, makeShown, makeRefusal, readShown } from '../../../shared/peek.mjs';
 import { showPeek } from '../../src/peek-window.js';
 import { parseLife } from '../../../shared/life-input.mjs';
-import { MAX_LIFE, reorderZone, canDelete, deleteCard, setNote, changeCounter, addCard, changeCommanderDamage, setFaceDown, makeGame, draw, moveCard, shuffleLibrary, setTapped, turnOver, untapAll, beginTurn, adjustLife, boardCells, settleBoard, isLandCard, placeCard, placeStack, placeGroup, arrangeBoard, zoneCounts, reorderHand, createToken, createEmblem } from '../../../shared/zones.mjs';
+import { MAX_LIFE, rotateCard, reorderZone, canDelete, deleteCard, setNote, changeCounter, addCard, changeCommanderDamage, setFaceDown, makeGame, draw, moveCard, shuffleLibrary, setTapped, turnOver, untapAll, beginTurn, adjustLife, boardCells, settleBoard, isLandCard, placeCard, placeStack, placeGroup, arrangeBoard, zoneCounts, reorderHand, createToken, createEmblem } from '../../../shared/zones.mjs';
 import { gameWrites, joinGame, readPublic, SERVER_TIME, taxToStore } from '../../../shared/game-sync.mjs';
 import { placeAll, stepFrom, setBoardSize, CARD_COLS, CARD_ROWS } from '../../../shared/board-grid.mjs';
 import { openCounterPicker } from '../../src/counter-picker.js';
@@ -2170,6 +2170,12 @@ let pointerAt = null;
 document.addEventListener('pointermove', (event) => { pointerAt = { x: event.clientX, y: event.clientY }; }, { passive: true });
 document.documentElement.addEventListener('pointerleave', () => { pointerAt = null; });
 const cardUnderPointer = () => (pointerAt ? document.elementFromPoint(pointerAt.x, pointerAt.y)?.closest('#battlefield > .card') ?? null : null);
+// R turns the card a quarter turn, like the menu's Rotate 90° (Kevin, 2026-12-03); with a group picked, each card of the group.
+function rotateCards(found) {
+  const targets = keyTargets(found);
+  if (targets.length === 0) return;
+  apply(() => targets.reduce((game_, entry) => rotateCard(game_, entry.card.uid), game), targets.length > 1 ? `Rotated ${targets.length} cards.` : `Rotated ${targets[0].card.n}.`);
+}
 // F flips the card face down (to the sleeve) or face up again, the same way (Kevin, 2026-11-12)
 function flipFaceDown(found) {
   const targets = keyTargets(found);
@@ -2214,7 +2220,7 @@ document.addEventListener('keydown', (event) => {
   if (!game || (!found && multi.size === 0)) return;
   if (found && found.zone !== 'battlefield') return;
   event.preventDefault();
-  if (action === 'flip') flipFaceDown(found); else toggleTapped(found);
+  if (action === 'flip') flipFaceDown(found); else if (action === 'rotate') rotateCards(found); else toggleTapped(found);
 });
 // Delete (Kevin, 2026-12-02): tokens, copies, emblems and added cards go; the cards of your own deck stay.
 function deleteKey(event) {
