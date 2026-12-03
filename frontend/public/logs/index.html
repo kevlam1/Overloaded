@@ -13,8 +13,8 @@
 <header class="top">
   <div class="wrap">
     <p class="crumb"><a href="/">Overloaded</a> / build log</p>
-    <h1>Build log <span class="version">Version 0.351</span></h1>
-    <p class="lede">351 entries, Oct 25 to Dec 2, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
+    <h1>Build log <span class="version">Version 0.352</span></h1>
+    <p class="lede">352 entries, Oct 25 to Dec 2, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
   </div>
 </header>
 
@@ -26,7 +26,7 @@
 <a class="week-link" href="#week-1" data-target="week-1"><span class="wl-name">Week 1</span><span class="wl-range">Nov 9 to Nov 15</span><span class="wl-count">103</span></a>
 <a class="week-link" href="#week-2" data-target="week-2"><span class="wl-name">Week 2</span><span class="wl-range">Nov 16 to Nov 22</span><span class="wl-count">56</span></a>
 <a class="week-link" href="#week-3" data-target="week-3"><span class="wl-name">Week 3</span><span class="wl-range">Nov 23 to Nov 29</span><span class="wl-count">60</span></a>
-<a class="week-link" href="#week-4" data-target="week-4"><span class="wl-name">Week 4</span><span class="wl-range">Nov 30 to Dec 6</span><span class="wl-count">22</span></a>
+<a class="week-link" href="#week-4" data-target="week-4"><span class="wl-name">Week 4</span><span class="wl-range">Nov 30 to Dec 6</span><span class="wl-count">23</span></a>
 <a class="week-link" href="#reflection" data-target="reflection"><span class="wl-name">Reflection</span><span class="wl-range">misreads and decisions</span></a>
 <a class="week-link" href="#feedback" data-target="feedback"><span class="wl-name">Feedback</span><span class="wl-range">153 things friends asked for</span></a>
 <a class="week-link" href="#todo" data-target="todo"><span class="wl-name">To-do list</span><span class="wl-range">38 open, 78 done</span></a>
@@ -5592,7 +5592,7 @@
 </div>
 </section>
 <section class="week collapsed" id="week-4" aria-labelledby="week-4-title">
-<h2 class="week-head" id="week-4-title"><button type="button" aria-expanded="false" aria-controls="week-4-days"><span class="wname">Week 4</span><span class="range">Nov 30 to Dec 6</span><span class="week-count">22 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
+<h2 class="week-head" id="week-4-title"><button type="button" aria-expanded="false" aria-controls="week-4-days"><span class="wname">Week 4</span><span class="range">Nov 30 to Dec 6</span><span class="week-count">23 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
 <div class="days" id="week-4-days">
 <div class="day">
 <h3 class="day-title">Tuesday 1 December <span class="day-count">10</span></h3>
@@ -5768,7 +5768,7 @@
 </div>
 </div>
 <div class="day">
-<h3 class="day-title">Wednesday 2 December <span class="day-count">12</span></h3>
+<h3 class="day-title">Wednesday 2 December <span class="day-count">13</span></h3>
 <div class="entries">
 <article class="entry" id="entry-340" data-n="340">
   <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-340-body">
@@ -5980,6 +5980,25 @@
 <ul><li>What is shown is a snapshot: the cards when the owner said yes, not a live view.</li><li>Opponents means every other player with a game, conceded or not.</li></ul>
 <p class="sub"><strong>Claude's mistakes this step</strong></p>
 <ul><li>Twice the shell ate the backslashes in a regular expression; I fixed them with the Edit tool.</li><li>I wrote the new imports one folder short (<code>../../shared</code>), and imported a name twice; the build caught both.</li></ul>
+  </div></div></div>
+</article>
+<article class="entry" id="entry-352" data-n="352">
+  <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-352-body">
+    <span class="num">352</span>
+    <span class="head-text"><span class="title">The third rules batch is live, and two bugs it found</span><span class="sum">I pasted the rules and asked Claude to continue.</span></span>
+    <span class="caret" aria-hidden="true"></span>
+  </button></h4>
+  <div class="body" id="entry-352-body"><div class="body-in"><div class="body-pad">
+<p class="sub"><strong>What I asked for</strong></p>
+<ul><li>I pasted the rules and asked Claude to continue.</li></ul>
+<p class="sub"><strong>What changed</strong></p>
+<ul><li><strong>Drain left my own life unchanged on the live table:</strong> right after my move, the database still held my old total until my save went out, and the page took that old total back in as if another player had set it. A page now takes in only a CHANGE of its stored total (<code>storedLifeSeen</code> in <code>frontend/pages/table/table.js</code>).</li><li><strong>Asking to see a library failed:</strong> the three new database functions used the player's id without waiting for it (<code>getUid()</code> gives a promise), so the request was written under &quot;[object Promise]&quot;. They wait for it now.</li><li><code>scripts/check-life-peek-live.mjs</code> is part of <code>npm run test:live</code>.</li></ul>
+<p class="sub"><strong>What I checked</strong></p>
+<ul><li><code>scripts/check-live-rules.mjs</code>: 157 of 157 match the published rules.</li><li><code>scripts/check-life-peek-live.mjs</code>, two real browsers on the real project, 4 of 4:<ul><li>Bob drains 3 in Grid view: Alice goes from 40 to 37 on her own page, and Bob from 40 to 43;</li><li>Bob asks for Alice's library, Alice's page asks her, and Bob sees all 23 cards, top first;</li><li>closing it removes it from the database.</li></ul></li><li>I looked at a screenshot of the window of Alice's library.</li><li>The Shared view check (19 of 19), since it changes life the same way, and all 106 unit suites.</li><li><strong>Not checked:</strong> asking for a hand, saying no, and Exchange life, in a browser (the logic and the rules are tested).</li></ul>
+<p class="sub"><strong>Decisions</strong></p>
+<ul><li>None.</li></ul>
+<p class="sub"><strong>Claude's mistakes this step</strong></p>
+<ul><li>Both bugs were mine, and only the live check found them: the emulator tests write to the database directly and never ran the page's own code.</li></ul>
   </div></div></div>
 </article>
 </div>
@@ -6199,7 +6218,7 @@
   </button></h4>
   <div class="body" id="feedback-16-body"><div class="body-in"><div class="body-pad">
 <p>My own notes:</p>
-<ul><li><strong>Drag a pile window card to the table only once it leaves the window; rearrange inside it.</strong> Done (entry 349).</li><li><strong>Move to with several cards picked moved only one.</strong> Fixed (entry 349).</li><li><strong>Raise the commander tax by itself when the commander leaves, on by default.</strong> Done (entry 349).</li><li><strong>Equipment attached behind an instant.</strong> Fixed (entry 349).</li><li><strong>Hold an Equipment over any permanent for 1.5 seconds to attach it.</strong> Done (entry 349).</li><li><strong>A stack arrow between cards far apart could not be seen.</strong> Fixed (entry 349): its ends stay at the list's edge.</li><li><strong>Ask to see another player's library or hand.</strong> Built (entry 351); works once the rules are pasted.</li><li><strong>Life options on the battlefield menu, and setting anyone's life by holding it.</strong> Built (entry 351); on the live table once the rules are pasted.</li><li><strong>Cascade, Reveal until a type, and Get basic land in the library menu.</strong> After that.</li></ul>
+<ul><li><strong>Drag a pile window card to the table only once it leaves the window; rearrange inside it.</strong> Done (entry 349).</li><li><strong>Move to with several cards picked moved only one.</strong> Fixed (entry 349).</li><li><strong>Raise the commander tax by itself when the commander leaves, on by default.</strong> Done (entry 349).</li><li><strong>Equipment attached behind an instant.</strong> Fixed (entry 349).</li><li><strong>Hold an Equipment over any permanent for 1.5 seconds to attach it.</strong> Done (entry 349).</li><li><strong>A stack arrow between cards far apart could not be seen.</strong> Fixed (entry 349): its ends stay at the list's edge.</li><li><strong>Ask to see another player's library or hand.</strong> Done (entries 351 and 352), checked on the real project.</li><li><strong>Life options on the battlefield menu, and setting anyone's life by holding it.</strong> Done (entries 351 and 352), checked on the real project.</li><li><strong>Cascade, Reveal until a type, and Get basic land in the library menu.</strong> After that.</li></ul>
   </div></div></div>
 </article>
 </div></div></div>

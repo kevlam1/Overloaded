@@ -7777,6 +7777,32 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - Twice the shell ate the backslashes in a regular expression; I fixed them with the Edit tool.
 - I wrote the new imports one folder short (`../../shared`), and imported a name twice; the build caught both.
 
+## 352. The third rules batch is live, and two bugs it found (2026-12-02)
+
+**What I asked for**
+- I pasted the rules and asked Claude to continue.
+
+**What changed**
+- **Drain left my own life unchanged on the live table:** right after my move, the database still held my old total until my save went out, and the page took that old total back in as if another player had set it. A page now takes in only a CHANGE of its stored total (`storedLifeSeen` in `frontend/pages/table/table.js`).
+- **Asking to see a library failed:** the three new database functions used the player's id without waiting for it (`getUid()` gives a promise), so the request was written under "[object Promise]". They wait for it now.
+- `scripts/check-life-peek-live.mjs` is part of `npm run test:live`.
+
+**What I checked**
+- `scripts/check-live-rules.mjs`: 157 of 157 match the published rules.
+- `scripts/check-life-peek-live.mjs`, two real browsers on the real project, 4 of 4:
+  - Bob drains 3 in Grid view: Alice goes from 40 to 37 on her own page, and Bob from 40 to 43;
+  - Bob asks for Alice's library, Alice's page asks her, and Bob sees all 23 cards, top first;
+  - closing it removes it from the database.
+- I looked at a screenshot of the window of Alice's library.
+- The Shared view check (19 of 19), since it changes life the same way, and all 106 unit suites.
+- **Not checked:** asking for a hand, saying no, and Exchange life, in a browser (the logic and the rules are tested).
+
+**Decisions**
+- None.
+
+**Claude's mistakes this step**
+- Both bugs were mine, and only the live check found them: the emulator tests write to the database directly and never ran the page's own code.
+
 ## Where AI misread me, or I had to correct course
 - (2026-11-24, entry 277) Claude told me the tool docks remembered their layout (entries 273 and 276) when the code stored "[object Object]"; the audit for the spec found it.
 - (2026-11-23, entry 273) I said "commit and push after every big change" and meant every big prompt; Claude pushed after each of three changes.

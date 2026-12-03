@@ -212,6 +212,6 @@ My own notes:
 - **Equipment attached behind an instant.** Fixed (entry 349).
 - **Hold an Equipment over any permanent for 1.5 seconds to attach it.** Done (entry 349).
 - **A stack arrow between cards far apart could not be seen.** Fixed (entry 349): its ends stay at the list's edge.
-- **Ask to see another player's library or hand.** Built (entry 351); works once the rules are pasted.
-- **Life options on the battlefield menu, and setting anyone's life by holding it.** Built (entry 351); on the live table once the rules are pasted.
+- **Ask to see another player's library or hand.** Done (entries 351 and 352), checked on the real project.
+- **Life options on the battlefield menu, and setting anyone's life by holding it.** Done (entries 351 and 352), checked on the real project.
 - **Cascade, Reveal until a type, and Get basic land in the library menu.** After that.
