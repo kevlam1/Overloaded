@@ -259,3 +259,4 @@ My own notes:
 - **Space and organize the deck page buttons.** Done (entry 359): one row.
 - **The lobby seats level with the right column, Your deck level with its bottom.** Done (entry 359).
 - **Decks and precons in 4 columns.** Done (entry 359).
+- **The deck tiles are too tall.** Done (entry 360): at most 4 a row, never narrower than 15rem.

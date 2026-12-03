@@ -8044,6 +8044,23 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - I read "flush with the right section" as the top of the seats level with the top of the settings column, and the bottom of Your deck level with its bottom.
 - In the lobby, 4 columns make the deck tiles narrow, so a long deck name wraps onto two lines.
 
+## 360. Deck tiles no taller than they need to be (2026-12-03)
+
+**What I asked for**
+- The deck and precon tiles in the lobby were too tall. In my narrower window, 4 columns squeezed each tile so much that the names broke letter by letter.
+
+**What changed**
+- A row holds at most 4 tiles, and a tile is never narrower than 15rem: a narrow box gets 3 or 2 columns instead of squeezed tiles (`frontend/src/styles/pages.css`, the deck page and the lobby).
+- A deck name breaks only between words, unless one word is too long for the tile.
+- The lobby's deck header stays on one row: the search box shrinks before the expand button would wrap onto a line of its own.
+
+**What I checked**
+- Screenshots of the lobby's precons at 1100 by 800 (2 columns, names on one or two lines) and 1400 by 800 (3 columns), and the header on one row in both.
+- `check-deck-ui` 292, `check-lobby-ui` 66, `check-room-live` 57 of 57.
+
+**Decisions**
+- Claude's mistake in entry 359: it made the 4 columns fixed and looked only at a 1400-wide window, where the lobby's deck box is wide enough. My window is narrower, so the tiles came out squeezed and tall.
+
 ## Where AI misread me, or I had to correct course
 - (2026-11-24, entry 277) Claude told me the tool docks remembered their layout (entries 273 and 276) when the code stored "[object Object]"; the audit for the spec found it.
 - (2026-11-23, entry 273) I said "commit and push after every big change" and meant every big prompt; Claude pushed after each of three changes.
