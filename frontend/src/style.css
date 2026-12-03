@@ -1693,7 +1693,7 @@ body[data-screen="start"] .hero-actions { justify-content: center; }
 body[data-screen="start"] #who { margin-bottom: 1rem; }
 .start-pair { display: grid; grid-template-columns: 1.25fr 1fr; gap: 1rem; align-items: stretch; }
 .start-pair section { margin-bottom: 0; }
-body[data-screen="room-join"] .start-pair, body[data-screen="room"] .start-pair { display: none; }
+body[data-screen="room-join"] .start-pair, body[data-screen="room-wait"] .start-pair, body[data-screen="room"] .start-pair { display: none; }
 @media (max-width: 52rem) { .start-pair { grid-template-columns: 1fr; } .start-pair section { margin-bottom: 1rem; } }
 #make-section .row, #join-section .row { align-items: flex-end; flex-wrap: wrap; }
 #make-section .row .field, #join-section .row .field { min-width: 8rem; }

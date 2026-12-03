@@ -8185,6 +8185,23 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 **Decisions**
 - A clip around the card rather than hiding the edge slices near 90°: it keeps the 3D edge I like and needs no change to the copied component.
 
+## 368. No join form flashing before the lobby (2026-12-03)
+
+**What I asked for**
+- Opening a table's link showed the "Your name" box and "Join this table" for a split second before I was in the lobby. Do something about it.
+
+**What changed** (`frontend/pages/lobby/index.html`, `lobby.js`, `frontend/src/style.css`, `frontend/src/styles/pages.css`)
+- A table's link now starts on a new waiting screen (`room-wait`): only a ring and "Opening table CODE" in the middle, with no title or name box. It fades in after a quarter of a second, so a quick join shows nothing at all, and the ring stands still under reduced motion.
+- The name form shows only when it is needed: no name saved in this browser, or a join that failed for a reason I can retry (the reason is in the status line).
+- A link to a table I can't be at (gone, full or started) now shows its "Can't join this table" window over the start page, not over a join form that said the opposite. The address stays the table's link.
+
+**What I checked**
+- Screenshots of the waiting screen (set by hand, because a real join was too fast to catch) and of the window over the start page for a table that does not exist.
+- `check-lobby-ui` 66, `check-room-live` 61 (the first two runs each failed one check: once the start of the run, once the address check below; the third passed in full), `check-deploy-config` 72.
+
+**Decisions**
+- At first Claude also sent the address back to `/` behind the closed window. A check expects the link to stay, so it does.
+
 ## Where AI misread me, or I had to correct course
 - (2026-11-24, entry 277) Claude told me the tool docks remembered their layout (entries 273 and 276) when the code stored "[object Object]"; the audit for the spec found it.
 - (2026-11-23, entry 273) I said "commit and push after every big change" and meant every big prompt; Claude pushed after each of three changes.

@@ -81,22 +81,24 @@ function busy(isBusy) {
 }
 
 const START_TITLE = 'Welcome to Overloaded';
-// Which screen shows: 'start' (make a table, join by code), 'room-join' (a table's address, you are not at it yet) or 'room' (you are
-// at the table). The name box is shared: it is on the start screen and on the join screen, not once you are at the table.
+// Which screen shows: 'start' (make a table, join by code), 'room-wait' (a table's address while the page finds out whether you are at it or
+// can join it by yourself: only a loading ring, Kevin 2026-12-03, so the name form no longer flashes before you are in), 'room-join' (a table's
+// address, you are not at it yet and must type a name) or 'room' (you are at the table). The name box is shared: it is on the start screen and on the join screen, not once you are at the table.
 function setScreen(screen) {
   document.body.dataset.screen = screen; // (the style sheet gives the start page its larger title)
   // the header marks the page you are on (Kevin, 2026-11-27: it stayed on Home in a lobby): Lobby on a table's screen, shown with its link, else Home
   const homeLink = document.querySelector('.site-nav a[href="/"]:not(#site-lobby)');
   const lobbyLink = document.getElementById('site-lobby');
-  const inRoom = screen === 'room' || screen === 'room-join';
+  const inRoom = screen === 'room' || screen === 'room-join' || screen === 'room-wait';
   if (lobbyLink && inRoom) { lobbyLink.hidden = false; lobbyLink.href = location.pathname; lobbyLink.setAttribute('aria-current', 'page'); } else lobbyLink?.removeAttribute('aria-current');
   if (homeLink) { if (inRoom) homeLink.removeAttribute('aria-current'); else homeLink.setAttribute('aria-current', 'page'); }
   $('page-title').textContent = screen === 'start' ? START_TITLE : 'Lobby';
   $('intro').hidden = screen !== 'start';
-  $('who').hidden = screen === 'room';
+  $('who').hidden = screen === 'room' || screen === 'room-wait';
   $('make-section').hidden = screen !== 'start';
   $('join-section').hidden = screen !== 'start';
   $('room-join').hidden = screen !== 'room-join';
+  $('room-wait').hidden = screen !== 'room-wait';
   $('table').hidden = screen !== 'room';
   // The table's screen is wider (the seats, and the deck importer's columns need the room).
   for (const element of [document.querySelector('main'), document.querySelector('footer')]) element.classList.toggle('wide', screen === 'room');
@@ -1096,12 +1098,13 @@ const SEAT_CHOICES = [2, 3, 4];
 // join); otherwise the person types a name and presses the one button.
 async function startRoom(code) {
   $('room-join-code').textContent = code;
-  setScreen('room-join');
-  say(`Opening table ${code}...`);
+  $('room-wait-code').textContent = code;
+  setScreen('room-wait');
   let table;
   try {
     table = await rejoinTable(code);
   } catch {
+    setScreen('room-join');
     say('Can’t reach the server. Check your connection and reload.', true);
     return;
   }
@@ -1109,7 +1112,15 @@ async function startRoom(code) {
   if (store.get(TABLE_KEY) === code) { await reopenMyTable(code); return; } // this is the table this browser was at, and it is not there any more
   let saved = null;
   try { saved = store.get(NAME_KEY) ? cleanPlayerName(store.get(NAME_KEY)) : null; } catch { saved = null; }
-  if (saved) { await run(() => joinHere(code)); return; }
+  if (saved) {
+    await run(() => joinHere(code));
+    if (document.body.dataset.screen !== 'room-wait') return;
+    // the join failed. A table you cannot be at shows its window over the start page (a join form behind "Can't join this table" said the opposite);
+    // any other failure has its reason in the status line, and the form lets you try again
+    if (document.querySelector('.closed-table')) await startStart(); else setScreen('room-join'); // (the address stays the table's link)
+    return;
+  }
+  setScreen('room-join');
   say(`Type your name to join table ${code}.`);
   nameInput.focus();
 }

@@ -268,3 +268,4 @@ My own notes:
 - **Less glow, centered off to the sides, a slowly moving background.** Done (entry 366).
 - **The home card spills out at some angles.** Changed (entries 366 and 367), not reproduced here: to be checked on my screen.
 - **It still spills when the card is turned edge-on.** That was the live site (0.358); a clip round the whole card added (entry 367), to be checked on the `development` preview.
+- **The join form flashes for a split second before the lobby.** Done (entry 368): a short "Opening table" ring instead.
