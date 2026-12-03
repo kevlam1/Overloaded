@@ -60,7 +60,8 @@ body[data-screen="start"] .hero { position: relative; isolation: isolate; }
 body[data-screen="start"] .hero > :not(.hero-dots):not(.hero-card) { position: relative; z-index: 1; }
 .hero-dots { position: absolute; top: -3rem; bottom: -1rem; left: calc(50% - 50vw); right: calc(50% - 50vw); z-index: 0; color: color-mix(in srgb, var(--text) 22%, transparent); } /* (the dots take this color: faint in both themes) */
 body[data-screen="start"] { overflow-x: clip; } /* (the field reaches the window edges; never a sideways scroll) */
-.hero-card { position: absolute; z-index: 2; top: -1.6rem; right: 0.5rem; rotate: 6deg; }
+.hero-card { position: absolute; z-index: 2; top: -1.6rem; right: 0.5rem; }
+/* (No tilt since 2026-12-03: Kevin found the card a tad blurry, and a turned picture is resampled; side by side the straight card is the sharper one.) */
 @media (max-width: 1100px) { .hero-card { display: none; } }
 .hero-card [tabindex]:focus-visible { outline: 2px solid var(--gold); outline-offset: 4px; }
 
@@ -100,7 +101,7 @@ body[data-screen="start"] .hero { text-align: left; }
 body[data-screen="start"] .hero .lede { max-width: 34rem; margin: 0; font-size: 1.15rem; }
 .hero-actions { justify-content: flex-start; margin: 1.6rem 0 1.1rem; }
 .hero-points { justify-content: flex-start; margin: 0; }
-.hero-card { position: relative; top: auto; right: auto; z-index: 1; margin: 0 2.5rem 0 0; rotate: 5deg; }
+.hero-card { position: relative; top: auto; right: auto; z-index: 1; margin: 0 2.5rem 0 0; }
 
 /* home: play with friends, one row */
 .friends { margin-top: 2.6rem; }
