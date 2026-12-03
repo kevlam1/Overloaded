@@ -13,8 +13,8 @@
 <header class="top">
   <div class="wrap">
     <p class="crumb"><a href="/">Overloaded</a> / build log</p>
-    <h1>Build log <span class="version">Version 0.361</span></h1>
-    <p class="lede">361 entries, Oct 25 to Dec 3, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
+    <h1>Build log <span class="version">Version 0.362</span></h1>
+    <p class="lede">362 entries, Oct 25 to Dec 3, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
   </div>
 </header>
 
@@ -26,9 +26,9 @@
 <a class="week-link" href="#week-1" data-target="week-1"><span class="wl-name">Week 1</span><span class="wl-range">Nov 9 to Nov 15</span><span class="wl-count">103</span></a>
 <a class="week-link" href="#week-2" data-target="week-2"><span class="wl-name">Week 2</span><span class="wl-range">Nov 16 to Nov 22</span><span class="wl-count">56</span></a>
 <a class="week-link" href="#week-3" data-target="week-3"><span class="wl-name">Week 3</span><span class="wl-range">Nov 23 to Nov 29</span><span class="wl-count">60</span></a>
-<a class="week-link" href="#week-4" data-target="week-4"><span class="wl-name">Week 4</span><span class="wl-range">Nov 30 to Dec 6</span><span class="wl-count">32</span></a>
+<a class="week-link" href="#week-4" data-target="week-4"><span class="wl-name">Week 4</span><span class="wl-range">Nov 30 to Dec 6</span><span class="wl-count">33</span></a>
 <a class="week-link" href="#reflection" data-target="reflection"><span class="wl-name">Reflection</span><span class="wl-range">misreads and decisions</span></a>
-<a class="week-link" href="#feedback" data-target="feedback"><span class="wl-name">Feedback</span><span class="wl-range">184 things friends asked for</span></a>
+<a class="week-link" href="#feedback" data-target="feedback"><span class="wl-name">Feedback</span><span class="wl-range">185 things friends asked for</span></a>
 <a class="week-link" href="#todo" data-target="todo"><span class="wl-name">To-do list</span><span class="wl-range">39 open, 78 done</span></a>
     </div>
     <div class="tools">
@@ -5592,7 +5592,7 @@
 </div>
 </section>
 <section class="week collapsed" id="week-4" aria-labelledby="week-4-title">
-<h2 class="week-head" id="week-4-title"><button type="button" aria-expanded="false" aria-controls="week-4-days"><span class="wname">Week 4</span><span class="range">Nov 30 to Dec 6</span><span class="week-count">32 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
+<h2 class="week-head" id="week-4-title"><button type="button" aria-expanded="false" aria-controls="week-4-days"><span class="wname">Week 4</span><span class="range">Nov 30 to Dec 6</span><span class="week-count">33 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
 <div class="days" id="week-4-days">
 <div class="day">
 <h3 class="day-title">Tuesday 1 December <span class="day-count">10</span></h3>
@@ -6095,7 +6095,7 @@
 </div>
 </div>
 <div class="day">
-<h3 class="day-title">Thursday 3 December <span class="day-count">4</span></h3>
+<h3 class="day-title">Thursday 3 December <span class="day-count">5</span></h3>
 <div class="entries">
 <article class="entry" id="entry-358" data-n="358">
   <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-358-body">
@@ -6165,6 +6165,23 @@
 <ul><li>I read &quot;clicking outside also closes the menu&quot; as something it should do, not a complaint about it.</li></ul>
   </div></div></div>
 </article>
+<article class="entry" id="entry-362" data-n="362">
+  <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-362-body">
+    <span class="num">362</span>
+    <span class="head-text"><span class="title">The enlarged deck list stays enlarged, and where it was, after the import window</span><span class="sum">With the Your deck list enlarged, &quot;‹ All decks&quot; in the import window should bring me back to that enlarged list, where I was in it.</span></span>
+    <span class="caret" aria-hidden="true"></span>
+  </button></h4>
+  <div class="body" id="entry-362-body"><div class="body-in"><div class="body-pad">
+<p class="sub"><strong>What I asked for</strong></p>
+<ul><li>With the Your deck list enlarged, &quot;‹ All decks&quot; in the import window should bring me back to that enlarged list, where I was in it.</li></ul>
+<p><strong>What changed</strong> (<code>frontend/pages/lobby/lobby.js</code>)</p>
+<ul><li>Clicking a precon no longer shrinks the enlarged list. Any click on a deck tile used to shrink it after 150 ms, so the window always came back to the small list.</li><li>The list's scroll is kept when the window opens, and put back when the window closes without choosing a deck (All decks, Escape, a click outside).</li><li>The list still shrinks when a deck is chosen: one of my own decks, a precon I already saved, Use Deck, or Done after importing a new deck.</li><li>An Escape that closes the window no longer shrinks the list in the same key press.</li></ul>
+<p class="sub"><strong>What I checked</strong></p>
+<ul><li><code>check-room-live</code> 60 of 60, with one new check: enlarge the precons, scroll down 400 px, open one, press All decks; the list is still enlarged and at 400 px.</li><li><code>check-lobby-ui</code> 66, <code>npm run test:quick</code> 107 suites.</li></ul>
+<p class="sub"><strong>Decisions</strong></p>
+<ul><li>Claude's mistakes: a comment it put at the end of the one-line Escape listener hid the line's closing brackets, and the page would not load; the room check caught it. Its first try still shrank the list after a precon, because it waited 150 ms for the window, and a precon loads its list before the window opens.</li></ul>
+  </div></div></div>
+</article>
 </div>
 </div>
 </div>
@@ -6195,7 +6212,7 @@
 </div></div></div>
 </section>
 <section class="week collapsed" id="feedback" aria-labelledby="feedback-title">
-<h2 class="week-head" id="feedback-title"><button type="button" aria-expanded="false" aria-controls="feedback-days"><span class="wname">Feedback</span><span class="range">184 things my friends asked for, and what changed</span><span class="caret" aria-hidden="true"></span></button></h2>
+<h2 class="week-head" id="feedback-title"><button type="button" aria-expanded="false" aria-controls="feedback-days"><span class="wname">Feedback</span><span class="range">185 things my friends asked for, and what changed</span><span class="caret" aria-hidden="true"></span></button></h2>
 <div class="days" id="feedback-days"><div class="day">
 <div class="todo-intro"><p>My friends played the game and gave me feedback, and I passed their lists to the AI as they were written. This page keeps each thing they asked for, what I changed because of it, and the log entry where the change is written up. It answers two comments from my professor: &quot;For Artifact 5, record in the log when someone outside the team plays the game and what they said&quot;, and &quot;When you do the UI overhaul, note in the log which friend feedback led to each change.&quot;</p></div>
 <div class="entries">
@@ -6432,12 +6449,12 @@
 <article class="entry" id="feedback-21" data-n="•">
   <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="feedback-21-body">
     <span class="num">•</span>
-    <span class="head-text"><span class="title">List 20, 3 December (log entry 359)</span><span class="sum">5 items</span></span>
+    <span class="head-text"><span class="title">List 20, 3 December (log entry 359)</span><span class="sum">6 items</span></span>
     <span class="caret" aria-hidden="true"></span>
   </button></h4>
   <div class="body" id="feedback-21-body"><div class="body-in"><div class="body-pad">
 <p>My own notes:</p>
-<ul><li><strong>Space and organize the deck page buttons.</strong> Done (entry 359): one row.</li><li><strong>The lobby seats level with the right column, Your deck level with its bottom.</strong> Done (entry 359).</li><li><strong>Decks and precons in 4 columns.</strong> Done (entry 359).</li><li><strong>The deck tiles are too tall.</strong> Done (entry 360): at most 4 a row, never narrower than 15rem.</li><li><strong>All decks in the lobby's import window got stuck on an empty paste box.</strong> Fixed (entry 361): it goes back to the decks, and a click outside closes the window too.</li></ul>
+<ul><li><strong>Space and organize the deck page buttons.</strong> Done (entry 359): one row.</li><li><strong>The lobby seats level with the right column, Your deck level with its bottom.</strong> Done (entry 359).</li><li><strong>Decks and precons in 4 columns.</strong> Done (entry 359).</li><li><strong>The deck tiles are too tall.</strong> Done (entry 360): at most 4 a row, never narrower than 15rem.</li><li><strong>All decks in the lobby's import window got stuck on an empty paste box.</strong> Fixed (entry 361): it goes back to the decks, and a click outside closes the window too.</li><li><strong>With the deck list enlarged, All decks should come back to it, where I was.</strong> Done (entry 362).</li></ul>
   </div></div></div>
 </article>
 </div></div></div>

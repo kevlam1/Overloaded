@@ -665,7 +665,7 @@ function drawPrecons({ retry = false } = {}) {
 // A precon you already saved is simply chosen; otherwise it opens in the importer, which saves it as one of your decks, and Done brings it.
 async function usePrecon(deck) {
   const have = decksOfFormat(readMyLibrary(), 'commander').find((entry) => entry.deck.name === deck.name && entry.deck.text === deck.text);
-  if (have) { deckTab = 'mine'; $('deck-pick').value = have.id; $('deck-pick').dispatchEvent(new Event('change')); drawTiles(); return; }
+  if (have) { deckTab = 'mine'; $('deck-pick').value = have.id; $('deck-pick').dispatchEvent(new Event('change')); drawTiles(); shrinkDeckList(); return; }
   await openImporter();
   usingPrecon = deck;
   setImportButtons();
@@ -701,6 +701,7 @@ async function useBorrowed() {
     if (wantedReady) { await setReady(currentCode); say('You are ready.'); }
   });
   refreshDeckPicker();
+  shrinkDeckList();
 }
 for (const [id, tab] of [['tab-mine', 'mine'], ['tab-precons', 'precons']]) $(id).addEventListener('click', () => { if (deckTab === tab) { if (tab === 'precons') drawPrecons({ retry: true }); return; } deckTab = tab; deckQuery = ''; $('deck-search').value = ''; drawTiles(); if (tab === 'precons') drawPrecons({ retry: true }); });
 
@@ -842,6 +843,7 @@ async function openImporter(editId = null) {
   setImportButtons();
   if ($('deck-dialog').open) $('deck-dialog').close();
   libraryBeforeImport = new Set(readMyLibrary().decks.map((entry) => entry.id));
+  listScroll = visibleChoices()?.scrollTop ?? 0;
   if (editId) $('import-overlay').dataset.opening = '1'; else delete $('import-overlay').dataset.opening; // (Edit: the panel stays hidden until the deck shows, so the box to paste into does not flash first; Kevin 2026-11-27)
   $('import-overlay').hidden = false;
   for (const part of pageParts()) part.inert = true;
@@ -874,11 +876,18 @@ async function closeImporter() {
     } else if (chosenDeckId && currentMeta?.status === 'lobby') await bringDeck(chosenDeckId).catch(() => {});
   });
   refreshDeckPicker();
+  if (added) shrinkDeckList(); else restoreListScroll();
 }
 $('import-close').addEventListener('click', closeImporter);
 // While the list is still in the box to paste into, the window's button is Cancel, not Done (Kevin, 2026-11-26: Done did nothing until the deck had been read):
 // "Add deck" reads it, and Done comes back with the deck. The importer marks its screen on #deck-app (data-screen).
 new MutationObserver(() => { setImportButtons(); }).observe($('deck-app'), { attributes: true, attributeFilter: ['data-screen'] });
+// The deck list as the window found it (Kevin, 2026-12-03: leaving the window should bring me back to the enlarged list, where I was):
+// its scroll is kept when the window opens and put back when it closes without choosing; choosing a deck shrinks an enlarged list.
+let listScroll = 0;
+let shrinkDeckList = () => {}; // (set by the enlarge block at the end of this file)
+const visibleChoices = () => [$('deck-tiles'), $('precon-tiles')].find((element) => element && !element.hidden);
+function restoreListScroll() { const top = listScroll; requestAnimationFrame(() => { const list = visibleChoices(); if (list) list.scrollTop = top; }); }
 // Leaving the window without Use Deck: a precon open in it is neither used nor saved; a deck just imported is still brought, as with Done
 function leaveImporter() {
   if (usingPrecon) { usingPrecon = null; setImportButtons(); }
@@ -1134,7 +1143,9 @@ if (roomCode) startRoom(roomCode); else startStart().then(newTableFromLink);
   if (button && section) {
     setLarge(false);
     button.addEventListener('click', () => setLarge(!section.classList.contains('expanded')));
-    document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && section.classList.contains('expanded') && !document.querySelector('#import-overlay:not([hidden])')) setLarge(false); });
-    section.addEventListener('click', (event) => { if (section.classList.contains('expanded') && event.target.closest?.('.deck-choices button[aria-pressed]')) setTimeout(() => setLarge(false), 150); });
+    document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && !event.defaultPrevented && section.classList.contains('expanded') && !document.querySelector('#import-overlay:not([hidden])')) setLarge(false); }); // (an Escape that closed the import window leaves it large)
+    // (a precon opens the import window and leaves it large, so the window comes back to it; a precon is chosen, and the list shrinks, by Use Deck or usePrecon)
+    section.addEventListener('click', (event) => { if (section.classList.contains('expanded') && event.target.closest?.('#deck-tiles button[aria-pressed]')) setTimeout(() => setLarge(false), 150); });
+    shrinkDeckList = () => setLarge(false);
   }
 }

@@ -8079,6 +8079,24 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 **Decisions**
 - I read "clicking outside also closes the menu" as something it should do, not a complaint about it.
 
+## 362. The enlarged deck list stays enlarged, and where it was, after the import window (2026-12-03)
+
+**What I asked for**
+- With the Your deck list enlarged, "‹ All decks" in the import window should bring me back to that enlarged list, where I was in it.
+
+**What changed** (`frontend/pages/lobby/lobby.js`)
+- Clicking a precon no longer shrinks the enlarged list. Any click on a deck tile used to shrink it after 150 ms, so the window always came back to the small list.
+- The list's scroll is kept when the window opens, and put back when the window closes without choosing a deck (All decks, Escape, a click outside).
+- The list still shrinks when a deck is chosen: one of my own decks, a precon I already saved, Use Deck, or Done after importing a new deck.
+- An Escape that closes the window no longer shrinks the list in the same key press.
+
+**What I checked**
+- `check-room-live` 60 of 60, with one new check: enlarge the precons, scroll down 400 px, open one, press All decks; the list is still enlarged and at 400 px.
+- `check-lobby-ui` 66, `npm run test:quick` 107 suites.
+
+**Decisions**
+- Claude's mistakes: a comment it put at the end of the one-line Escape listener hid the line's closing brackets, and the page would not load; the room check caught it. Its first try still shrank the list after a precon, because it waited 150 ms for the window, and a precon loads its list before the window opens.
+
 ## Where AI misread me, or I had to correct course
 - (2026-11-24, entry 277) Claude told me the tool docks remembered their layout (entries 273 and 276) when the code stored "[object Object]"; the audit for the spec found it.
 - (2026-11-23, entry 273) I said "commit and push after every big change" and meant every big prompt; Claude pushed after each of three changes.
