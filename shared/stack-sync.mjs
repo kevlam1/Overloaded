@@ -17,10 +17,13 @@ const listOf = (value) => (Array.isArray(value) ? value : value && typeof value 
 
 // A stack to what is stored, or null for an empty one (nothing is kept). me: your uid (by, and the owner of items that have none yet). match: the table's match number (m: a stack of another match
 // is not shown, readStack).
+// A card copy as the stack stores it: as in a zone, but without foil and rotation (fo, lk, rt), which the stack's database rules do not accept
+// (Kevin, 2026-12-02: a foil commander could not be put on the live table's stack: the whole write was refused).
+const stackCard = (card) => { const { fo, lk, rt, ...rest } = packCard({ ...card, uid: CARD_ID.test(card.src ?? '') ? card.src : 'c1' }); return rest; };
 export function packStack(stack, me, match = 1) {
   if (!stack || (stack.items.length === 0 && stack.arrows.length === 0)) return null;
   const items = stack.items.slice(0, MAX_ITEMS).map((item) => (item.kind === 'card'
-    ? { id: item.id, k: 'c', o: item.owner ?? me, c: packCard({ ...item.card, uid: CARD_ID.test(item.card.src ?? '') ? item.card.src : 'c1' }) }
+    ? { id: item.id, k: 'c', o: item.owner ?? me, c: stackCard(item.card) }
     : { id: item.id, k: 't', o: item.owner ?? me, t: cleanText(item.text) || '...' }));
   const arrows = stack.arrows.slice(0, MAX_ARROWS).map((arrow) => (arrow.to.item !== undefined
     ? { id: arrow.id, from: arrow.from, ti: arrow.to.item }

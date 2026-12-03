@@ -27,7 +27,7 @@ export const readHoverScale = (text) => (text === null || text === undefined || 
 // The bigger picture's address for a card button, or null when the card shows no picture (a name only, or an address that is not one of Scryfall's).
 export function largeAddress(button) {
   const picture = button?.querySelector?.('img');
-  const src = picture?.getAttribute('src') ?? '';
+  const src = picture?.getAttribute('src') ?? button?.dataset?.picture ?? ''; // (a line of the stack's text view has no picture of its own)
   if (button?.classList?.contains('noimage')) return null;
   if (src.startsWith(NORMAL) || src.startsWith(LARGE)) return src; // a card of the hand already has the normal size, and the Shared view's table the large one (2026-12-01: Alt showed nothing there)
   if (!src.startsWith(SMALL)) return null;
@@ -158,13 +158,13 @@ export function mountCardHover(doc = document, { notesFor = null } = {}) {
 
   const onOver = (event) => {
     if (event.pointerType === 'touch' || event.pointerType === 'pen') return;
-    over = event.target.closest?.('.card, .token-tile, .pile-stack') ?? null; // (the top card of a pile too: a graveyard, an exile or a library played face up, yours or another player's, Kevin 2026-11-28)
+    over = event.target.closest?.('.card, .token-tile, .pile-stack, .stack-card') ?? null; // (the top card of a pile too: a graveyard, an exile or a library played face up, yours or another player's, Kevin 2026-11-28)
     sync();
   };
   const onOut = (event) => {
-    const from = event.target.closest?.('.card, .token-tile, .pile-stack');
+    const from = event.target.closest?.('.card, .token-tile, .pile-stack, .stack-card');
     if (!from) return;
-    const to = event.relatedTarget?.closest?.('.card, .token-tile, .pile-stack');
+    const to = event.relatedTarget?.closest?.('.card, .token-tile, .pile-stack, .stack-card');
     if (to === from) return; // moved between the parts of the same card
     if (suppressed === from) suppressed = null;
     over = to ?? null;

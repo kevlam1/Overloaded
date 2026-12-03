@@ -9,6 +9,7 @@ import { isMacPlatform, platformText } from '../../shared/platform-keys.mjs';
 import { emptyStack, addCard, addText, setText, moveItem, removeItem, resolveTop, clearStack, undo, canUndo, cardCount, summary, addArrow, removeArrow, removeArrowsOf, arrowsOf, MAX_TEXT } from '../../shared/stack.mjs';
 import { arrowPath, overlaps, visible } from '../../shared/arrow-geometry.mjs';
 import { mountFloatingBar } from './floating-bar.js';
+import { imageUrl } from '../../shared/card-image.mjs';
 
 const make = (tag, className, text) => { const node = document.createElement(tag); if (className) node.className = className; if (text !== undefined) node.textContent = text; return node; };
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -57,7 +58,13 @@ export function mountStackWindow({ root, printedStats = () => null, say = () => 
   const undoButton = button('Undo', 'Undo', () => { if (!canUndo(stack)) return; say('Undone.'); set(undo(stack)); });
   const textButton = button('Add note', 'Add a note at the top', () => addNote(0));
   const clearButton = button('Clear', 'Remove everything', () => { say('Cleared.'); set(clearStack(stack)); });
-  buttons.append(resolveButton, undoButton, textButton, clearButton);
+  // Pictures or Text (Kevin, 2026-12-02): text shows one line per card; Alt still shows the big picture of either. Kept in the browser.
+  const VIEW_KEY = 'overloaded.stackView';
+  let textView = store?.get(VIEW_KEY) === 'text';
+  const viewButton = button('', 'Show the cards as pictures or as text', () => { textView = !textView; store?.set(VIEW_KEY, textView ? 'text' : 'pictures'); viewButton.textContent = textView ? 'Pictures' : 'Text'; draw(); });
+  viewButton.textContent = textView ? 'Pictures' : 'Text';
+  viewButton.classList.add('stack-view');
+  buttons.append(resolveButton, undoButton, textButton, clearButton, viewButton);
   head.append(buttons, make('p', 'stack-hint', 'Drag to reorder. Shift+drag to aim.'));
   const live = make('p', 'sr-only');
   live.setAttribute('role', 'status');
@@ -144,7 +151,8 @@ export function mountStackWindow({ root, printedStats = () => null, say = () => 
       }
       const sourceLi = itemEl(draft.from);
       const whole = sourceLi?.getBoundingClientRect();
-      const path = whole && overlaps(whole, listBox) ? arrowPath(clipTo(whole, listBox), { kind: 'point', x: draft.x, y: draft.y }) : null;
+      const edge = whole ? (whole.bottom <= listBox.top + 8 ? { ...whole, top: listBox.top, bottom: listBox.top + 8, height: 8 } : whole.top >= listBox.bottom - 8 ? { ...whole, top: listBox.bottom - 8, bottom: listBox.bottom, height: 8 } : clipTo(whole, listBox)) : null;
+      const path = edge ? arrowPath({ left: edge.left, right: edge.right, width: edge.width, top: edge.top, bottom: edge.bottom, height: edge.height }, { kind: 'point', x: draft.x, y: draft.y }) : null;
       draftPath.style.display = path ? '' : 'none';
       if (path) draftPath.setAttribute('d', path.d);
     } else draftPath.style.display = 'none';
@@ -322,7 +330,12 @@ export function mountStackWindow({ root, printedStats = () => null, say = () => 
     li.tabIndex = 0;
     li.setAttribute('aria-label', `${item.card.n}${item.id === topId ? ', top' : ''}. Alt+arrows move, Delete removes.`);
     if (item.id === topId) li.dataset.top = 'true';
-    li.append(sharpenPicture(nodes.nodeFor(item.card, true))); // (the normal size of the picture: the small one was blurry at this size)
+    if (textView) { // one line: the name and its cost; data-picture is what the Alt picture shows
+      li.classList.add('stack-line');
+      li.dataset.picture = imageUrl(item.card.p ?? item.card.i, 'normal') ?? '';
+      li.append(make('span', 'stack-line-name', item.card.n));
+      if (item.card.m) li.append(make('span', 'stack-line-cost', item.card.m.replace(/[{}]/g, '')));
+    } else li.append(sharpenPicture(nodes.nodeFor(item.card, true))); // (the normal size of the picture: the small one was blurry at this size)
     li.addEventListener('contextmenu', (event) => openMenu(item, li, event));
     li.addEventListener('keydown', (event) => onItemKey(item, event));
     return li;
