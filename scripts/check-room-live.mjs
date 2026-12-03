@@ -148,6 +148,8 @@ try {
   const scrolledTo = await bob.eval(`document.getElementById('precon-tiles').scrollTop`);
   await bob.eval(`(() => { const list = document.getElementById('precon-tiles').getBoundingClientRect(); [...document.querySelectorAll('#precon-tiles .deck-choice')].find((t) => { const r = t.getBoundingClientRect(); return r.top >= list.top && r.bottom <= list.bottom; }).click(); })()`);
   await waitFor(async () => ((await shown(bob, 'import-add')) && (await bob.eval(`document.getElementById('deck-app').dataset.screen`)) === 'deck' ? true : null), 20000, 250).catch(() => false);
+  const onTop = await bob.eval(`(() => { const r = document.querySelector('.import-panel').getBoundingClientRect(); const hit = document.elementFromPoint(r.left + r.width / 2, r.top + 30); return Boolean(hit?.closest('.import-panel')); })()`);
+  record('opened from the enlarged list, the import window is on top of it (it opened behind it once, and the page froze)', onTop);
   await bob.eval(`document.getElementById('back-to-decks').click()`); await sleep(600);
   const kept = await bob.eval(`({ large: document.querySelector('.room-deck').classList.contains('expanded'), top: document.getElementById('precon-tiles').scrollTop })`);
   record('with the list enlarged, All decks comes back to it enlarged and scrolled where it was', scrolledTo > 0 && kept.large && Math.abs(kept.top - scrolledTo) < 5 && !(await shown(bob, 'import-overlay')), JSON.stringify({ scrolledTo, kept }));

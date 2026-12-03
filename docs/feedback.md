@@ -262,3 +262,4 @@ My own notes:
 - **The deck tiles are too tall.** Done (entry 360): at most 4 a row, never narrower than 15rem.
 - **All decks in the lobby's import window got stuck on an empty paste box.** Fixed (entry 361): it goes back to the decks, and a click outside closes the window too.
 - **With the deck list enlarged, All decks should come back to it, where I was.** Done (entry 362).
+- **Clicking a precon in the enlarged list froze the site.** Fixed (entry 363): the import window opened behind the list.

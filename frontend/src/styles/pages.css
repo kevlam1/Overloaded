@@ -292,3 +292,7 @@ body[data-screen="room"] .room-deck .deck-head h3 { flex: none; }
 body[data-screen="room"] .room-deck .deck-head .deck-tabs { flex: none; }
 body[data-screen="room"] .room-deck .deck-head input[type="search"] { flex: 0 1 18rem; width: auto; min-width: 6rem; }
 body[data-screen="room"] .room-deck .deck-head .deck-expand { flex: none; margin-left: 0; }
+/* the enlarged deck list (z-index 60) stays large while the import window is open (z-index 40), so it goes under the window then (2026-12-03: the window opened
+   behind it, and the page under the window takes no clicks, so the site looked frozen) */
+body[data-screen="room"]:has(#import-overlay:not([hidden])) .room-deck.expanded { z-index: 30; }
+body.deck-expanded:has(#import-overlay:not([hidden]))::after { z-index: 29; } /* (and its dimming too) */

@@ -8097,6 +8097,23 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 **Decisions**
 - Claude's mistakes: a comment it put at the end of the one-line Escape listener hid the line's closing brackets, and the page would not load; the room check caught it. Its first try still shrank the list after a precon, because it waited 150 ms for the window, and a precon loads its list before the window opens.
 
+## 363. The import window opened behind the enlarged deck list and froze the lobby (2026-12-03)
+
+**What I asked for**
+- I clicked a precon in the enlarged deck list and the site froze on that screen.
+
+**What changed**
+- Entry 362 left the deck list enlarged while the import window was open. The enlarged list and its dimming are drawn above the window (z-index 60 and 59, the window 40), so the window opened behind them. The page under the window takes no clicks while the window is open, so nothing on screen answered.
+- While the import window is open, the enlarged list and its dimming now go under it (`frontend/src/styles/pages.css`, the last lines). When the window closes they come back on top, so All decks still returns to the enlarged list.
+
+**What I checked**
+- A new check in `check-room-live`: opened from the enlarged list, the point at the top of the import window is the window, found with the browser's own hit test. It fails without the fix and passes with it; 61 of 61.
+- A screenshot of the window open over the enlarged list: the window is in front.
+- `check-lobby-ui` 66.
+
+**Decisions**
+- Claude's mistake in entry 362: its checks clicked the buttons by script, which works even on a button that is covered or unclickable. So the checks passed while the page was frozen for a real mouse. The new check tests what is actually on top.
+
 ## Where AI misread me, or I had to correct course
 - (2026-11-24, entry 277) Claude told me the tool docks remembered their layout (entries 273 and 276) when the code stored "[object Object]"; the audit for the spec found it.
 - (2026-11-23, entry 273) I said "commit and push after every big change" and meant every big prompt; Claude pushed after each of three changes.
