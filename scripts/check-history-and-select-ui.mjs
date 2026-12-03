@@ -317,6 +317,7 @@ try {
     const from = await cardBox(before.at(-1)); const to = await cardBox(before[0]);
     await mouse('mouseMoved', from.cx, from.cy); await mouse('mousePressed', from.cx, from.cy, 1);
     for (let n = 1; n <= 8; n++) { await mouse('mouseMoved', from.cx + ((to.x + 4 - from.cx) * n) / 8, from.cy + ((to.cy - from.cy) * n) / 8, 1); await sleep(25); }
+    if (process.argv.includes('--screenshot')) await browser.screenshot('scratch-reorder.png');
     await mouse('mouseReleased', to.x + 4, to.cy); await sleep(300);
     const after = await order();
     check('in the graveyard window, a card dragged in front of the first card moves there, and nothing leaves the window', after.length === before.length && after[0] === before.at(-1) && !(await ev("document.getElementById('viewer').hidden")), JSON.stringify({ before, after }));
@@ -330,14 +331,16 @@ try {
     check('Life > Double my life on the battlefield menu doubles the life total', found && (await lifeNow()) === was * 2, JSON.stringify({ found, was, now: await lifeNow() }));
     // ---- (Kevin, 2026-12-02) the library's Cascade and Get basic land ----
     const libraryMenu = () => ev("(() => { const p = document.getElementById('pile-library'); const r = p.getBoundingClientRect(); p.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: r.x + r.width / 2, clientY: r.y + r.height / 2 })); })()").then(() => sleep(300));
-    const typeNumber = (n) => ev(`(() => { const box = document.querySelector('.number-box'); if (!box) return false; box.querySelector('input').value = '${n}'; box.requestSubmit(); return true; })()`).then(async (ok) => { await sleep(300); return ok; });
     await libraryMenu();
-    const asked = (await item('Cascade...')) && (await typeNumber(2)) && (await typeNumber(1));
-    const shown = await ev("(() => { const w = document.querySelector('.reveal-window'); return w ? { title: w.querySelector('.reveal-title').textContent, hit: w.querySelector('.reveal-card.hit .reveal-name')?.textContent ?? null } : null; })()");
-    if (process.argv.includes('--screenshot')) { await sleep(600); await browser.screenshot('scratch-cascade.png'); }
-    await ev("document.querySelector('.reveal-window .reveal-choice.yes')?.click()"); await sleep(400);
+    const openedBox = await item('Cascade...');
+    if (process.argv.includes('--screenshot')) await browser.screenshot('scratch-numberbox.png');
+    const asked = openedBox && (await ev("(() => { const box = document.querySelector('.number-box'); const fields = box ? [...box.querySelectorAll('input')] : []; if (fields.length !== 2) return false; fields[0].value = '2'; fields[1].value = '1'; box.requestSubmit(); return true; })()"));
+    await sleep(1500);
+    const shown = await ev("(() => { const w = document.querySelector('.reveal-spread'); return w ? { title: w.querySelector('.reveal-spread-label').textContent, hit: w.querySelector('.reveal-spread-card.hit')?.title ?? null, cards: w.querySelectorAll('.reveal-spread-card').length } : null; })()");
+    if (process.argv.includes('--screenshot')) await browser.screenshot('scratch-cascade.png');
+    await ev("document.querySelector('.reveal-spread .reveal-choice.yes')?.click()"); await sleep(900);
     const status = await ev("document.getElementById('status').textContent");
-    check('Cascade 2 shows the revealed cards with the hit, and Cast casts it', asked && shown?.title === 'Cascade CMC < 2 (1/1)' && Boolean(shown.hit) && status.startsWith(`Cascade CMC < 2 (1/1): cast ${shown.hit}`) && !(await ev("Boolean(document.querySelector('.reveal-window'))")), JSON.stringify({ asked, shown, status }));
+    check('Cascade asks for X and the times in one box, lays the cards out with the hit, and Cast casts it', asked && shown?.title === 'Cascading CMC < 2 (1/1)' && Boolean(shown.hit) && status.startsWith(`Cascading CMC < 2 (1/1): cast ${shown.hit}`) && !(await ev("Boolean(document.querySelector('.reveal-spread'))")), JSON.stringify({ asked, shown, status }));
     await libraryMenu();
     const basics = (await item('Get basic land')) && (await ev("[...document.querySelectorAll('.card-menu [role=\"menuitem\"]')].filter((x) => !x.closest('[hidden]')).map((x) => x.textContent.trim())"));
     check('Get basic land offers the commander colors (only Plains for a white commander)', Array.isArray(basics) && basics.at(-1) === 'Plains' && !basics.includes('Forest') && !basics.includes('Island'), JSON.stringify(basics));

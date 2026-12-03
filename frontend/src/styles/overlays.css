@@ -337,9 +337,9 @@ body.dragging-card #viewer { opacity: 0; pointer-events: none; transition: opaci
 @media (prefers-reduced-motion: reduce) { body.dragging-card #viewer { transition: none; } }
 
 /* (2026-12-02) rearranging a pile window: where the card will go, and the card being moved */
-.viewer-drop-line { position: fixed; z-index: 90; width: 4px; border-radius: 2px; background: var(--ring); pointer-events: none; }
-.viewer-drop-line[hidden] { display: none; }
-#viewer .card.reordering { opacity: 0.45; }
+/* the card carried inside a pile window (src/viewer-reorder.js): its place stays open in the list while the picture follows the pointer */
+#viewer .viewer-card.reordering { opacity: 0; }
+.viewer-ghost { position: fixed; left: 0; top: 0; z-index: 90; margin: 0; pointer-events: none; will-change: transform; filter: drop-shadow(0 14px 24px rgba(0, 0, 0, 0.55)); }
 
 /* Another player's library or hand, shown after they allowed it (src/peek-window.js, 2026-12-02) */
 .peek-layer { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; background: rgba(0, 0, 0, 0.45); }
@@ -354,16 +354,22 @@ body.dragging-card #viewer { opacity: 0; pointer-events: none; transition: opaci
 .peek-name { overflow: hidden; color: var(--muted); font-size: 0.72rem; text-overflow: ellipsis; white-space: nowrap; }
 .peek-empty { margin: 0; padding: 16px; color: var(--muted); }
 
-/* Cascade and Reveal until, beside the library (src/reveal-window.js, 2026-12-02) */
-.reveal-window { position: fixed; z-index: 58; display: flex; flex-direction: column; gap: 8px; width: min(34rem, calc(100vw - 16px)); max-height: calc(100vh - 16px); padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-1, var(--bg)); box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5); }
-.reveal-title { margin: 0; font-size: 1rem; }
-.reveal-note { margin: 0; font-size: 0.85rem; opacity: 0.8; }
-.reveal-list { display: flex; gap: 8px; margin: 0; padding: 2px 2px 6px; overflow-x: auto; list-style: none; }
-.reveal-card { flex: none; display: flex; flex-direction: column; gap: 3px; width: 6.5rem; font-size: 0.75rem; opacity: 0.6; }
-.reveal-card.hit { opacity: 1; }
-.reveal-card img { width: 100%; height: auto; aspect-ratio: 488 / 680; border-radius: 4.8% / 3.4%; background: var(--surface-0, #222); }
-.reveal-card.hit img { outline: 3px solid var(--gold, #e6b450); outline-offset: 1px; }
-.reveal-name { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+/* Cascade and Reveal until, laid out beside the library (src/reveal-window.js, 2026-12-02): the cards passed over fan out away from the play area, the card found
+   sits toward it, larger, with the choices under it */
+.reveal-spread { position: fixed; inset: 0; z-index: 58; pointer-events: none; perspective: 900px; }
+.reveal-spread-card { position: absolute; border-radius: 4.8% / 3.4%; background: var(--surface-0, #222); box-shadow: 0 8px 22px rgba(0, 0, 0, 0.55); pointer-events: auto; }
+.reveal-spread-card img { display: block; width: 100%; height: 100%; border-radius: inherit; }
+.reveal-spread-card[data-name]::after { content: attr(data-name); display: block; padding: 6px; font-size: 0.75rem; }
+.reveal-spread-card.hit { outline: 3px solid var(--gold, #e6b450); outline-offset: 2px; box-shadow: 0 0 24px color-mix(in srgb, var(--gold, #e6b450) 55%, transparent), 0 10px 26px rgba(0, 0, 0, 0.6); }
+.reveal-spread-label { position: absolute; width: 280px; padding: 4px 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface-1, var(--bg)); color: var(--text); font-weight: 650; font-size: 0.9rem; text-align: center; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4); }
+.reveal-spread-controls { position: absolute; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 8px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-1, var(--bg)); box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5); pointer-events: auto; }
 .reveal-rest { font-size: 0.85rem; }
-.reveal-buttons { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
-.reveal-choice.yes { font-weight: 600; }
+.reveal-buttons { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+.reveal-choice.yes { font-weight: 650; }
+
+/* The number box in the middle of the screen, dragged by its title, with a line that says what the number does (src/number-box.js, 2026-12-02) */
+.number-box { width: 17rem; }
+.number-box-title { cursor: grab; user-select: none; touch-action: none; }
+.number-box-hint { margin: -0.2rem 0 0.5rem; color: var(--muted); font-size: 0.82rem; line-height: 1.3; }
+.number-box-label { display: block; margin-bottom: 0.45rem; font-size: 0.82rem; color: var(--muted); }
+.number-box-label .number-box-line { margin-top: 0.2rem; }
