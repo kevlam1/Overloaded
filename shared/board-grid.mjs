@@ -19,14 +19,15 @@ export const TAP_GAP = 1; // a tapped card steps out of its pile to a place this
 export let BOARD_CAPACITY = (BOARD_COLS / CARD_COLS) * (BOARD_ROWS / CARD_ROWS); // 80 blocks (16 by 5): how many cards fit side by side without overlapping
 export const MAX_STORED = 4000; // the largest column or row the database accepts on a card (backend/database.rules.json px, py)
 
-// Sets the size of the grid: cols from CARD_COLS to MAX_STORED, rows a whole number of card heights. Returns whether it changed.
-export function setBoardSize({ cols, rows }) {
+// Sets the size of the grid: cols from CARD_COLS to MAX_STORED, rows a whole number of card heights (loose: any number of rows from CARD_ROWS, for the Shared view's
+// plane, whose 2-cell margin makes 134 rows; Kevin, 2026-12-02). Returns whether it changed.
+export function setBoardSize({ cols, rows, loose = false }) {
   const c = Number.isInteger(cols) ? Math.min(MAX_STORED, Math.max(CARD_COLS, cols)) : BOARD_COLS;
-  const r = Number.isInteger(rows) && rows >= CARD_ROWS && rows % CARD_ROWS === 0 ? Math.min(MAX_STORED, rows) : BOARD_ROWS;
+  const r = Number.isInteger(rows) && rows >= CARD_ROWS && (loose || rows % CARD_ROWS === 0) ? Math.min(MAX_STORED, rows) : BOARD_ROWS;
   if (c === BOARD_COLS && r === BOARD_ROWS) return false;
   BOARD_COLS = c; BOARD_ROWS = r;
   MAX_COL = BOARD_COLS - CARD_COLS; MAX_ROW = BOARD_ROWS - CARD_ROWS;
-  BOARD_CAPACITY = Math.floor(BOARD_COLS / CARD_COLS) * (BOARD_ROWS / CARD_ROWS);
+  BOARD_CAPACITY = Math.floor(BOARD_COLS / CARD_COLS) * Math.floor(BOARD_ROWS / CARD_ROWS);
   return true;
 }
 
@@ -45,7 +46,7 @@ export function cellOf(card) {
 // The blocks in the order a new card tries them. Lands: the bottom row of blocks from the left, then the row above, and so on up. Everything else: the top row from the left, then down.
 export function cellOrder(land) {
   const order = [];
-  const rows = BOARD_ROWS / CARD_ROWS;
+  const rows = Math.floor(BOARD_ROWS / CARD_ROWS);
   for (let step = 0; step < rows; step++) {
     const row = (land ? rows - 1 - step : step) * CARD_ROWS;
     for (let col = 0; col <= MAX_COL; col += CARD_COLS) order.push({ col, row });

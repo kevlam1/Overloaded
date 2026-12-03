@@ -40,7 +40,7 @@ async function repeatReveal(page, { times, test, title, cascade, x, type }) {
     const heading = title(i);
     page.notice?.(heading);
     const choices = cascade ? (hit ? [{ id: castZone(hit), label: '✓ Cast', yes: true, tip: castZone(hit) === 'battlefield' ? 'Cast it for free: it enters the battlefield.' : 'Cast it for free: it resolves and goes to your graveyard.' }] : []) : [{ id: 'hand', label: 'Hand', yes: true, tip: 'Put it into your hand.' }, { id: 'battlefield', label: 'Battlefield', tip: 'Put it onto the battlefield.' }, { id: 'graveyard', label: 'Graveyard', tip: 'Put it into your graveyard.' }];
-    const { choice, rest } = await openRevealWindow({ title: heading, cards: revealed, hit, choices, rest: !cascade, library: page.anchor, board: page.board, targets: page.targets?.() ?? {} });
+    const { choice, rest } = await openRevealWindow({ title: heading, cards: revealed, hit, choices, rest: !cascade, library: page.anchor, board: page.board, targets: page.targets?.() ?? {}, host: page.host ?? null, inspect: page.inspect ?? null });
     const now = page.getGame();
     if (!now) return;
     let next;

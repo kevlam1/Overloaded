@@ -201,7 +201,7 @@ body.playing.seats[data-view="shared"] #seat-me > .seat-head { display: none; } 
 body.playing.seats[data-view="shared"] #my-board { overflow: hidden; background: var(--surface-0); }
 body.playing.seats[data-view="shared"] #my-board.can-pan { cursor: grab; }
 body.playing.seats[data-view="shared"] #my-board.panning, body.playing.seats[data-view="shared"] #my-board.panning * { cursor: grabbing !important; }
-body.playing.seats[data-view="shared"] #my-board > .battlefield { position: relative; width: calc(272 * 16px); height: calc(130 * 16px); max-width: none; max-height: none; aspect-ratio: auto; border-radius: 14px; box-shadow: 0 0 0 1px var(--line-strong), 0 30px 80px rgba(0, 0, 0, 0.45); }
+body.playing.seats[data-view="shared"] #my-board > .battlefield { position: relative; width: calc(var(--cols, 276) * 16px); height: calc(var(--rows, 134) * 16px); max-width: none; max-height: none; aspect-ratio: auto; border-radius: 14px; box-shadow: 0 0 0 1px var(--line-strong), 0 30px 80px rgba(0, 0, 0, 0.45); }
 .plane-homes, .plane-layer { grid-column: 1 / -1; grid-row: 1 / -1; display: grid; grid-template-columns: subgrid; grid-template-rows: subgrid; pointer-events: none; }
 body.playing.seats .plane-layer.battlefield { position: static; min-height: 0; width: auto; height: auto; aspect-ratio: auto; container-type: normal; background: none; box-shadow: none; outline: 0; --card-h: inherit; --card-w: inherit; }
 .plane-layer > .card { pointer-events: auto; cursor: grab; }
@@ -504,3 +504,7 @@ body.playing.seats .plane-piles :is(.piles-section, .opp-zones, .command-zone, .
 body.playing.seats .plane-piles :is(.pile-stack, .cmd-slot, .opp-pile, .opp-command, .card, button) { pointer-events: auto; }
 body.playing.seats .plane-piles .pile-stack.pile-stack { width: var(--sw); padding-left: 0; padding-right: 0; } /* (every game button gets side padding, which pushed the picture right of its count) */
 body.playing.seats .plane-piles .command-slots { gap: calc(28px + var(--cell, 16px)); justify-content: center; width: max-content; }
+/* the other players' pile columns match mine (Kevin, 2026-12-02): the same size of pile, exactly as wide as its card, and command slots as far apart */
+body.playing.seats .plane-piles .opp-zones, body.playing.seats .plane-piles .opp-command-zone { --sw: 116px; }
+body.playing.seats .plane-piles .opp-pile.pile-stack { width: var(--sw); padding-left: 0; padding-right: 0; }
+body.playing.seats .plane-piles .opp-command { gap: calc(28px + var(--cell, 16px)); justify-content: center; }

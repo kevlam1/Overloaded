@@ -1159,7 +1159,7 @@ setBoardSize({ cols: 112, rows: TABLE_ROWS });
 function fitBoard(element, mine = false) {
   if (mine && sharedOn) { // the Shared view: one plane of a fixed size (shared/plane.mjs), moved and zoomed by its camera
     element.style.setProperty('--cols', String(PLANE_COLS)); element.style.setProperty('--rows', String(PLANE_ROWS));
-    return { cols: PLANE_COLS, changed: setBoardSize({ cols: PLANE_COLS, rows: PLANE_ROWS }) };
+    return { cols: PLANE_COLS, changed: setBoardSize({ cols: PLANE_COLS, rows: PLANE_ROWS, loose: true }) };
   }
   if (mine) element.style.removeProperty('--rows');
   const width = element?.clientWidth ?? 0; const height = element?.clientHeight ?? 0; // (the size in the layout: a small copy in the Sidebar column is the same size, only scaled)
@@ -1493,7 +1493,7 @@ function planePill(uid, member, home, seats) {
   pill.style.setProperty('--seat-color', playerColor(uid));
   const facing = facingOf(String(member.seat), seats);
   const right = home.x + HOME_COLS / 2 > PLANE_COLS / 2 + 1; const left = home.x + HOME_COLS / 2 < PLANE_COLS / 2 - 1;
-  const top = home.y === 0;
+  const top = home.y < PLANE_ROWS / 2;
   pill.dataset.side = `${top ? 'top' : 'bottom'}-${right ? 'right' : left ? 'left' : 'middle'}`;
   pill.dataset.facing = String(facing);
   // the chips on the side away from the middle of the table, after the pill is turned to face its player
@@ -2019,6 +2019,8 @@ const libraryPage = {
   get board() { return document.querySelector('#battlefield .plane-home.mine') ?? $('battlefield'); }, // (in the Shared view the play area is my home on the plane)
   targets: () => ({ battlefield: document.querySelector('#battlefield .plane-home.mine') ?? $('battlefield'), hand: $('hand'), graveyard: $('pile-graveyard') }),
   nodeOf: (uid) => [...$('battlefield').children].find((child) => child.dataset.uid === uid) ?? null,
+  get host() { return document.querySelector('#battlefield .plane-piles.mine'); }, // (the Shared view: a cascade is drawn on the table, in my pile column)
+  inspect: (card) => openCardDetails({ card, info: lookup?.(card) ?? null, loader: rulesLoader, rulingsLoader }), // (a right click on a revealed card)
   say,
   play,
 };

@@ -8,20 +8,23 @@
 import { CARD_COLS, CARD_ROWS } from './board-grid.mjs';
 
 export const SIDE_GAP = 12;
+export const MARGIN = 2; // (Kevin, 2026-12-02) the table reaches 2 cells past the outermost piles and homes on every side
 export const PILE_COLS = 16; // (Kevin, 2026-11-28) a column of piles at each outer edge: the two command zones side by side, then exile, library and graveyard
 export const PILE_ROWS = 50;
 export const EDGE = PILE_COLS + 2; // the pile column and 2 cells between it and the area
-export const PLANE_COLS = 2 * EDGE + 224 + SIDE_GAP;
-export const PLANE_ROWS = 130;
+export const PLANE_COLS = 2 * MARGIN + 2 * EDGE + 224 + SIDE_GAP;
+export const PLANE_ROWS = 2 * MARGIN + 130;
 export const HOME_COLS = 112;
 export const HOME_ROWS = 50;
-export const COMMONS = { top: 50, bottom: 80 };
+const TOP = MARGIN; // the row of the homes along the top
+const BOTTOM = MARGIN + 80; // the row of the homes along the bottom
+export const COMMONS = { top: MARGIN + 50, bottom: BOTTOM };
 export const MAX_X = PLANE_COLS - CARD_COLS;
 export const MAX_Y = PLANE_ROWS - CARD_ROWS;
-const LEFT = EDGE;
-const RIGHT = EDGE + HOME_COLS + SIDE_GAP;
+const LEFT = MARGIN + EDGE;
+const RIGHT = LEFT + HOME_COLS + SIDE_GAP;
 // bottom right, bottom left, top left, top right: turns go clockwise round the table, 1 and 2 side by side, 3 across from 1 (Kevin, 2026-11-28)
-const CORNERS = [[RIGHT, 80], [LEFT, 80], [LEFT, 0], [RIGHT, 0]];
+const CORNERS = [[RIGHT, BOTTOM], [LEFT, BOTTOM], [LEFT, TOP], [RIGHT, TOP]];
 
 const whole = (n, low, high) => Number.isInteger(n) && n >= low && n <= high;
 
@@ -30,7 +33,7 @@ export function homeOf(seat, seats) {
   const order = [...new Set((seats ?? []).map(String))].sort();
   const index = order.indexOf(String(seat));
   if (index === -1) return null;
-  const [x, y] = order.length <= 2 ? [(PLANE_COLS - HOME_COLS) / 2, index === 0 ? 80 : 0] : CORNERS[index];
+  const [x, y] = order.length <= 2 ? [(PLANE_COLS - HOME_COLS) / 2, index === 0 ? BOTTOM : TOP] : CORNERS[index];
   return { x, y, w: HOME_COLS, h: HOME_ROWS };
 }
 
@@ -66,7 +69,7 @@ export function entryFor(cell, z, by, match) {
 // plane is turned by it, so their own home is at the bottom and their cards upright (2026-11-26 feedback: everyone sees the table from their own seat).
 export function facingOf(seat, seats) {
   const home = homeOf(seat, seats);
-  return home && home.y === 0 ? 2 : 0;
+  return home && home.y === TOP ? 2 : 0;
 }
 
 // The corner of a seat's area as one player sees the table, for the 2 by 2 of the Grid view with four players (Kevin, 2026-11-28: the same seating as the Shared view):
@@ -74,7 +77,7 @@ export function facingOf(seat, seats) {
 export function cornerOf(seat, seats, viewerSeat) {
   const home = homeOf(seat, seats);
   if (!home) return null;
-  let left = home.x < PLANE_COLS / 2 - HOME_COLS / 2; let bottom = home.y !== 0;
+  let left = home.x < PLANE_COLS / 2 - HOME_COLS / 2; let bottom = home.y !== TOP;
   if (facingOf(viewerSeat, seats) === 2) { left = !left; bottom = !bottom; }
   return `${bottom ? 'b' : 't'}${left ? 'l' : 'r'}`;
 }

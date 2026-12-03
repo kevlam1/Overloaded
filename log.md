@@ -7907,6 +7907,47 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - The first version of this centering fix (a centered command row) changed nothing, because the cause was the buttons' padding.
 - My edit scripts broke on regular expressions and on Windows line endings several times, so I redid those edits with the Edit tool.
 
+## 355. The cascade on the table in the Shared view, a 2-cell margin round the shared table, and the other players' piles like mine (2026-12-02)
+
+**What I asked for**
+- The cascade drawn on the table itself in the Shared view, not over it.
+- In the Shared and Grid views, the card found and the exiled cards both above the library's menu button, the exiled cards to the right of the card found.
+- The exiled cards in one pile on top of each other, not fanned out. A right click on the pile shows what is in it.
+- Alt and a right click (View details) on those cards, like a normal card.
+- The shared table 2 cells larger, with everything kept where it is.
+- The other 3 players' piles and command zone changed the way mine were, since they were not changed yet.
+
+**What changed**
+- **The cascade and Reveal until** (`frontend/src/reveal-window.js`, reworked):
+  - the card found lands above the library (above its name and menu arrow on the solo table and in Grid view);
+  - the cards passed over land in one pile to its right, a couple of pixels apart, with a count under it; the two are centered over the library;
+  - a right click on the pile opens a row of its cards;
+  - Alt shows any of these cards large (`frontend/src/card-hover.js` knows them now), and a right click on the card found, or on a card in that row, offers View details;
+  - in the Shared view the cards are drawn inside my pile column on the plane, so they pan, zoom and turn with the table (`host` on the table page's `libraryPage`). Positions there come from the elements' offsets, not the screen, so a zoomed or turned table does not throw them off;
+  - the title and the buttons stay at screen size in a small box just above the cards, and follow them while the table pans.
+- **The 2-cell margin:** the shared table is 276 by 134 cells (it was 272 by 130), and every home, pile column and the middle strip moved 2 cells right and down (`MARGIN` in `shared/plane.mjs`).
+  - The grid code only accepted a board a whole number of cards tall, so 134 rows were refused and the drag worked in the wrong size. `setBoardSize` now takes `loose: true` for the plane only; the Seats table still refuses anything else.
+- **The other players' piles** in the Shared view use my sizes: piles as wide as a command slot (116 px), no side padding, and their two command slots as far apart as mine (`frontend/src/styles/game-shell.css`, the last block).
+
+**What I checked**
+- `scripts/check-shared-live.mjs`, two real browsers on the real project, 22 of 22, also with 4 seats (22 of 22):
+  - a new check: Cascade in the Shared view draws its cards inside my pile column, the card found above the library and the passed-over pile to its right, with the buttons showing;
+  - a drag onto a given cell still lands there: the check now reads the plane's size from the page.
+- `scripts/check-history-and-select-ui.mjs`, 47 of 47: on the solo table the card found sits above the library's name, the others are stacked to its right, and a right click on the pile shows all of them.
+- `scripts/test-plane.mjs` 20 and `scripts/test-board-grid.mjs` 145, with the new home places.
+- I looked at screenshots of the solo cascade, the Shared view at 4 seats (the margin and the other players' piles) and the Shared view cascade.
+- `npm test`: every suite passed except two. The token check failed once in the first run and passed alone, 23 of 23, and again in the second full run. The logs page check failed until the page was rebuilt with this entry.
+- **Not checked:**
+  - Alt and View details on the revealed cards by hand;
+  - a long cascade in the Shared view whose pile goes past the edge of the table.
+
+**Decisions**
+- Claude centered the card found and the pile together over the library. Putting the card found right over the library would have pushed the pile off the edge of the table in the Shared view.
+- In the Shared view the card found covers the exile pile while it is out, since exile is the pile above the library there.
+
+**Claude's mistakes this step**
+- My first try at the margin added it on the left and right only, because the grid code refused 134 rows. I then made the grid accept the plane's size instead.
+
 ## Where AI misread me, or I had to correct course
 - (2026-11-24, entry 277) Claude told me the tool docks remembered their layout (entries 273 and 276) when the code stored "[object Object]"; the audit for the spec found it.
 - (2026-11-23, entry 273) I said "commit and push after every big change" and meant every big prompt; Claude pushed after each of three changes.

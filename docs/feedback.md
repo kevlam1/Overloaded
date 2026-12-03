@@ -227,3 +227,12 @@ My own notes, after trying entry 353:
 - **The number box in the middle of the screen, and movable.** Done (entry 354).
 - **No limits on typed numbers.** Done (entry 354).
 - **Cards dragged in a pile window move like the hand, with the wobble.** Done (entry 354).
+
+## List 17, 2 December (log entry 355)
+My own notes, after trying entry 354:
+- **The cascade drawn on the table itself in the Shared view.** Done (entry 355).
+- **In the Shared and Grid views, the card found and the exiled cards above the library's menu button, the exiled cards to the right.** Done (entry 355).
+- **Exiled cards in one pile, not fanned; a right click on the pile shows them.** Done (entry 355).
+- **Alt and View details on those cards.** Done (entry 355).
+- **The shared table 2 cells larger, everything kept where it is.** Done (entry 355).
+- **The other players' piles and command zone changed like mine.** Done (entry 355).

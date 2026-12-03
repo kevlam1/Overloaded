@@ -12,13 +12,13 @@ for (const seats of [['1', '2'], ['1', '2', '3'], ['1', '2', '3', '4'], ['2', '4
   const homes = seats.map((seat) => homeOf(seat, seats));
   same(`${seats.length} seats (${seats}): every home is on the plane, off the commons, and none overlap`, homes.every(inside) && homes.every((a, i) => homes.every((b, j) => i === j || apart(a, b))), true);
 }
-same('with two players, one home is at the bottom and one at the top, both centred', [homeOf('1', ['1', '2']), homeOf('2', ['1', '2'])].map((h) => [h.x, h.y]), [[80, 80], [80, 0]]);
+same('with two players, one home is at the bottom and one at the top, both centred', [homeOf('1', ['1', '2']), homeOf('2', ['1', '2'])].map((h) => [h.x, h.y]), [[82, 82], [82, 2]]);
 same('a seat that is not at the table has no home', homeOf('3', ['1', '2']), null);
-same('a card with an entry shows there; one without shows at its cell in its owner\'s home', [planeCell({ col: 3, row: 4 }, { x: 150, y: 60 }, homeOf('1', ['1', '2'])), planeCell({ col: 3, row: 4 }, null, homeOf('1', ['1', '2']))], [{ col: 150, row: 60 }, { col: 83, row: 84 }]);
+same('a card with an entry shows there; one without shows at its cell in its owner\'s home', [planeCell({ col: 3, row: 4 }, { x: 150, y: 60 }, homeOf('1', ['1', '2'])), planeCell({ col: 3, row: 4 }, null, homeOf('1', ['1', '2']))], [{ col: 150, row: 60 }, { col: 85, row: 86 }]);
 same('an entry of another match, or out of the plane, is no entry', [readPlaneEntry({ x: 1, y: 1, z: 0, m: 2 }, 3), readPlaneEntry({ x: MAX_X + 1, y: 0, z: 0, m: 3 }, 3), readPlaneEntry({ x: 5, y: 6, z: 2, m: 3 }, 3)], [null, null, { x: 5, y: 6, z: 2 }]);
 same('an entry is kept on the plane', entryFor({ col: 999, row: -4 }, 3, 'u1', 2), { x: MAX_X, y: 0, z: 3, by: 'u1', m: 2 });
 same('with 3 or 4 players there are 12 cells between the left and right homes', homeOf('1', ['1', '2', '3']).x - (homeOf('2', ['1', '2', '3']).x + homeOf('2', ['1', '2', '3']).w), 12);
-same('seats 1 and 2 sit side by side along the bottom (1 on the right, so turns go clockwise), 3 and 4 along the top, 3 across from 1', ['1', '2', '3', '4'].map((seat) => { const h = homeOf(seat, ['1', '2', '3', '4']); return [h.x < PLANE_COLS / 2 - 56 ? 'left' : 'right', h.y === 0 ? 'top' : 'bottom']; }), [['right', 'bottom'], ['left', 'bottom'], ['left', 'top'], ['right', 'top']]);
+same('seats 1 and 2 sit side by side along the bottom (1 on the right, so turns go clockwise), 3 and 4 along the top, 3 across from 1', ['1', '2', '3', '4'].map((seat) => { const h = homeOf(seat, ['1', '2', '3', '4']); return [h.x < PLANE_COLS / 2 - 56 ? 'left' : 'right', h.y < PLANE_ROWS / 2 ? 'top' : 'bottom']; }), [['right', 'bottom'], ['left', 'bottom'], ['left', 'top'], ['right', 'top']]);
 same('the homes along the top face it (half a turn), the others face the bottom', ['1', '2', '3', '4'].map((seat) => facingOf(seat, ['1', '2', '3', '4'])), [0, 0, 2, 2]);
 const all = ['1', '2', '3', '4'];
 same('in Grid view seat 1 sees 3 4 on top and 2 1 at the bottom', all.map((seat) => cornerOf(seat, all, '1')), ['br', 'bl', 'tl', 'tr']);
@@ -30,7 +30,7 @@ const three = ['1', '2', '4'];
 same('with three players the free corner (top right) is an empty home, apart from the three; none with two or four', [emptyHomes(three).length, emptyHomes(three).every((e) => inside(e) && three.every((seat) => apart(e, homeOf(seat, three)))), emptyHomes(three)[0]?.x > homeOf('4', three).x, emptyHomes(['1', '2']).length, emptyHomes(all).length], [1, true, true, 0, 0]);
 void MAX_Y;
 // (2026-12-02) tapping a card out of a pile in the Shared view: worked out at the plane cells, the stored cells kept
-setBoardSize({ cols: PLANE_COLS, rows: PLANE_ROWS }); // (as the table page does in the Shared view)
+setBoardSize({ cols: PLANE_COLS, rows: PLANE_ROWS, loose: true }); // (as the table page does in the Shared view)
 const land = (uid) => ({ uid, i: 'x', n: 'Forest', t: 'Basic Land — Forest', px: 2, py: 30, tapped: false });
 const pile = { zones: { battlefield: [land('a'), land('b'), land('c')], hand: [], library: [], graveyard: [], exile: [], command: [], sideboard: [] } };
 const onPlane = new Map(['a', 'b', 'c'].map((uid) => [uid, { col: 150, row: 60 }])); // (all three moved together onto the commons, away from their stored cells)

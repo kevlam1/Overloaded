@@ -821,6 +821,7 @@ const libraryPage = {
   get board() { return $('battlefield'); },
   targets: () => ({ battlefield: $('battlefield'), hand: $('hand'), graveyard: $('pile-graveyard') }),
   nodeOf: (uid) => [...$('battlefield').children].find((child) => child.dataset.uid === uid) ?? null,
+  inspect: (card) => openCardDetails({ card, info: lookup?.(card) ?? null, loader: rulesLoader, rulingsLoader }), // (a right click on a revealed card)
   say,
   play,
 };
