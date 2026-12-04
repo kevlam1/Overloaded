@@ -108,3 +108,54 @@ Step 7, the Shared view:
 - **The piles and command zones on the board,** at each player's edge. Done (entry 311): a column at each player's outer edge, the command zones on top, then exile, library and graveyard; the strip under the table is gone and the hand rests over it.
 - **Tapping and dragging other players' cards,** several at once. Tapping done in step 7 (entry 307, after the rules paste); dragging several of anyone's at once still planned.
 
+
+## List 6, 3 December (log entry 378)
+A friend played live tables in the Shared view and sent eleven points. I gave them to the AI as they were written.
+- **Filter the precons by color,** one mana symbol per color and one for colorless, as many as you like. Done (entry 378).
+- **Cards snapping to the X or Y of other cards while moving one,** off by default with a switch in Settings. On the to-do list (entry 378).
+- **R rotates a card.** Done (entry 378).
+- **"Skip to end step" in place of "Next turn",** which becomes "Next turn" once clicked. Done (entry 378).
+- **Player counters in the Shared view,** like the other views. Done (entry 378): on each player's pill.
+- **Searching in Add counter closed the list.** Changed (entry 378), but never reproduced, so the fix is a guess.
+- **Tapped piles on the right of the pile, also for the player across the table.** Done (entry 378).
+- **The outline of a pile across the table was off-centre.** Done (entry 378).
+- **The keyword notes should grow with the Alt picture's zoom.** Done (entry 378).
+- **The player across the table had trouble putting cards in piles and tapping.** Done (entry 378).
+- **Other players' P/T not shown.** Done (entry 378).
+
+## List 7, 3 December (log entry 379)
+The same friend sent a second list the same day.
+- **A bigger grace area for dropping a card on a pile** in the Shared view. Done (entry 379): 9 cells. List 8 asked for 7.
+- **The command zones one dot further from the playmat,** with the other piles lined up under the nearest one. Done (entry 379).
+- **"GY" should say Graveyard.** Done (entry 379).
+- **Populate and other keywords with no definition.** About 155 added (entry 379); List 8 asked for all of them.
+- **Commander damage that also changes life,** a switch in Settings, without gaining life by taking damage away at 0. Done (entry 379).
+- **A mana counter.** Done (entry 379): a floating, folding mana pool.
+- **In 1v1 the zones on each player's right.** Done (entry 379).
+- **Holding a player's life still didn't change it.** Changed (entry 379), but never reproduced.
+- **Playing a card face down from the hand,** with no name in the history, P/T that can be changed, and Alt showing the real card only to its owner. Done (entry 379).
+- **Flipping a card in the hand** and playing it face down. Done (entry 379).
+- **Playing a card as a morph.** Done as "Play face down" (entry 379), since a face-down card is always a 2/2.
+
+## List 8, 3 December (log entry 380)
+The same friend sent a third list the same day.
+- **Keyword definitions: Transmute, Web-slinging and many more,** and a better one for Commander ninjutsu, general with no costs. Done (entry 380): every keyword on two or more cards has a note, and the details window shows them too. A name used by a single card only says its text is on the card.
+- **Planeswalkers show their loyalty** the way creatures show power and toughness. Done (entry 380): a planeswalker enters with its loyalty counters, shown in a box in the corner.
+- **Moving the mana pool was laggy.** Fixed (entry 380).
+- **The grace area for dropping on a pile, from 9 down to 7.** Done (entry 380).
+- **The mana pool in the bottom left corner,** not getting wider as the numbers grow, a hold on a color to type its number, and the symbols centred. Done (entry 380).
+- **F did not flip a card in the hand.** Fixed (entry 380).
+- **A face-down card showed no 2/2,** and changing it only changed the front. Fixed (entry 380).
+- **On cards across from me, the sickness mark and P/T were in the wrong corners,** and 6 and 9 need a line. Done (entry 380): they stay in their corners and face you, and 6 and 9 are underlined.
+- **The control bar left its column too easily** and was hard to put back. Changed (entry 380): it must be pulled further before it leaves, and its column takes it back from further away.
+- **A right click on a commander damage pill opened the counters menu.** Fixed (entry 380).
+- **A number of tokens in Create token.** Done (entry 380).
+- **Tapping a pile of lands fast, some bounced back.** Changed (entry 380); not reproduced live.
+- **Adding commander damage fast made the pill jump back.** Changed (entry 380); not reproduced live.
+- **The counters in the Players card too close to the life.** Done (entry 380).
+- **The Players card should name only the commanders, without tax,** one line each. Done (entry 380).
+- **Hovering the card in the details window was laggy.** Fixed (entry 380).
+- **V to view a card's details, or the graveyard or exile.** Done (entry 380).
+- **Turning the table by 180° instead of 90°,** in Settings. Done (entry 380).
+- **In the Shared view the player in seat 3 sat beside me, not across.** Fixed (entry 380): each seat has its own corner, so an empty seat leaves its corner empty.
+- **The mulligan numbers stayed for half a second after Keep hand.** Fixed (entry 380).

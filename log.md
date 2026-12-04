@@ -8495,6 +8495,85 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
   - The mana pool's first place covered the hand and broke two browser checks before I moved it.
   - Six old checks expected the old hand menu, or that a hand card can't be face down. I updated them.
 
+## 380. Feedback part 3: keyword notes for every mechanic, loyalty, the mana pool, seats across the Shared table (2026-12-03)
+
+**What I asked for**
+- Parts 1 and 2 of today's feedback came from a friend, so they go on the feedback page. This is part 3, from the same friend:
+- Keyword definitions: Transmute, Web-slinging and many more have none. Commander ninjutsu's is poor. Go through them all, and be general, with no costs.
+- Planeswalkers should show their loyalty the way creatures show their P/T.
+- Moving the mana pool is laggy. Put it in the bottom left corner, don't let it get wider as the numbers grow, let a hold on a color type its number, and centre the symbols.
+- The pile grace area from 9 down to 7.
+- F doesn't flip a card in the hand, even though the keybind hint says so.
+- Morph and disguise: a face-down card shows no P/T, and adding to it changes only the front.
+- On the cards across from me, the sickness mark and P/T are in the wrong corners, but they should still face me. Add a line under 6 and 9.
+- The control bar leaves its column too easily and is hard to put back.
+- A right click on a commander damage pill shouldn't open the counters menu.
+- A number in Create token, to make that many.
+- Tapping or untapping a pile of lands fast, some bounce back. Adding commander damage fast, the pill jumps back.
+- In the Players card, the counters are too close to the life, it should name only the commanders (no tax, no other cards), and two commanders each get a line.
+- Hovering the card in the details window is laggy.
+- V to view a card's details, or the graveyard or exile.
+- A Settings option to turn the table by 180° instead of 90°.
+- In the Shared view, Bot 4 in seat 3 sat next to me instead of across.
+- After Keep hand, the mulligan numbers stay for half a second.
+
+**What changed**
+- **Feedback page** (`docs/feedback.md`): Lists 6, 7 and 8 for the three parts.
+- **Keyword notes** (`shared/keyword-glossary.mjs`, `frontend/src/card-details.js`, `card-hover.js`):
+  - I listed every keyword in the card list with no note (614), and read the reminder text Scryfall prints for each one on two or more cards.
+  - 45 new notes, among them Web-slinging, Sneak, Blight, Prepared, Power-up, Increment, Teamwork, Recruit, Augment and the pairs of commanders. Commander ninjutsu says what it does.
+  - Scryfall lists a short name beside the real one on some cards (Jump with Jump-start, Seek with Seek out, Heal with Regenerate). The short one is now left out there.
+  - The details window's Keywords row shows each keyword with its note. Transmute already had a note, but this window only listed the names, which is probably where my friend looked.
+  - 569 names are still without a note: 561 are on one card each (Gelato, Omnislash), and 8 are one name used by two unrelated cards. They have no general meaning, so they say "Its text is on the card".
+- **Loyalty** (list format 17, `scripts/lib/card-list.mjs`, `shared/zones.mjs`, `frontend/src/card-nodes.js`):
+  - The card list keeps a planeswalker's printed loyalty (`lo`, 325 of 343). It enters the battlefield with that many loyalty counters.
+  - Loyalty shows in a shield-shaped box in the corner, which you click like P/T.
+- **Mana pool** (`frontend/src/mana-pool.js`):
+  - Starts folded in the bottom left corner. Each count has a fixed width, so it no longer grows.
+  - A hold on a color asks for its number. The total shows only on the folded tab.
+  - No transition while dragging, which was the lag.
+- **Table fixes**:
+  - Pile grace area 7 (`PLANE_SNAP`).
+  - F flips the card of the hand under the pointer.
+  - A face-down card shows its 2/2 box.
+  - Commander damage pills keep their own right click.
+  - Create token has a count from 1 to 99.
+  - Counter chips in the Players card sit lower, and each commander has its own line with no tax and no other cards.
+  - The mulligan numbers fade out with the buttons.
+- **Cards across from you** (`style.css`, `card-nodes.js`): the marks, badges and pile counts are turned back toward you in their own corners, and every 6 and 9 is underlined.
+- **Control bar** (`floating-bar.js`, `tool-dock.js`): a docked tool must be pulled 18 px before it moves. Its column takes it back from 140 px away.
+- **Bouncing back** (`table.js`): a tap or a commander damage number from the database is taken only when it changed there since my page last read it. My own fast clicks are no longer undone by older values coming back.
+- **Details window**: the card's lean uses its size before tilting and updates at most once a frame. Before, each lean changed the next one.
+- **V** (`shared/keybinds.mjs`): it opens your card's details, or the graveyard or exile under the pointer. It can be changed in Keybinds.
+- **180°**: a Settings switch makes Ctrl+Q and Ctrl+E turn the Shared table a half turn.
+- **Seats in the Shared view** (`shared/plane.mjs`): with three or four players each seat has the corner of its number. The empty seat's corner is the gray one, so seat 3 is always across from seat 1.
+
+**What I checked**
+- `npm run test:quick`: 109 suites. `test-loyalty` is new, `test-card-notes` checks the hidden Jump and Commander ninjutsu, `test-plane` 26 checks Kevin's seats 1, 3 and 4, and `test-card-list` checks `lo`.
+- Solo table: `check-solo-ui` 474.
+  - I fixed three stale checks: the loyalty box, a hand card under the folded mana tab, and the bar block, which now moves the pool aside.
+  - `check-deck-ui` 292, `check-opening-ui` 15, `check-view-help-ui` 5, `check-precons-ui` 6.
+- In a browser:
+  - V opened Éowyn's details.
+  - The Keywords row of Yuriko showed its notes in a screenshot, and Jump was hidden.
+  - Sweeping the pointer across the card leaned it smoothly from -7.2° to +7.4°.
+  - Screenshots of the bottom left at 1366 by 768 and 1920 by 1000: the tab sits under the battlefield and covers only the bottom edge of the first hand card.
+- Live: `check-shared-live --seats=4` 23 of 23 (Players card screenshot looked at), `check-lobby-deck-live` 203 of 203, `check-seats-live` 59 of 59, with the Players card check now expecting no list of other cards.
+- Not checked:
+  - The bouncing back, because I couldn't make fast clicks race the database in a check.
+  - The SICK mark and P/T on another player's turned card. The live check's screenshot had only a stand-in card with neither, though its pile counts read the right way up.
+
+**Decisions**
+- The next Vercel build rebuilds the card list once, for format 17.
+- A planeswalker's back face has no printed loyalty in the list, so a turned planeswalker keeps the counters it has.
+- A face-down card still stores its id on my public branch, as in entry 379.
+- Mistakes of mine:
+  - A heredoc ate the backslashes of the loyalty pattern, so no card had `lo` at first.
+  - The game didn't pass `lo` on from the card list.
+  - An apostrophe broke two test labels.
+  - I first lifted the mana tab above the control bar. It then covered the first lands and the name of the first hand card, so I put it back in the corner.
+  - The test browser runs with reduced motion, so my first lean check saw nothing.
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-03, entry 371) From entry 339 on, Claude added my own notes to the feedback page as Lists 6 to 20, as if they were feedback from playtesters. I never said they were.
 - (2026-11-24, entry 277) Claude told me the tool docks remembered their layout (entries 273 and 276) when the code stored "[object Object]"; the audit for the spec found it.
