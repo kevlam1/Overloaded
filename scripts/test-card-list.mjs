@@ -37,6 +37,7 @@ check('and is undefined when there is none', oracleIdOf({ name: 'x' }) === undef
 // ---- toEntry ----
 same('a plain card', toEntry({ id: 'i1', name: 'Sol Ring', type_line: 'Artifact', mana_cost: '{1}', keywords: [] }), { n: 'Sol Ring', t: 'Artifact', m: '{1}', k: [], i: 'i1' });
 check('a double-faced card takes its cost from the front face', toEntry({ id: 'i', name: 'D', type_line: 'T', card_faces: [{ mana_cost: '{U}' }, { mana_cost: '' }] }).m === '{U}');
+same('a planeswalker has its printed loyalty as lo; X or a star has none (format 17)', ['3', 'X', '*'].map((loyalty) => toEntry({ id: 'i', name: 'P', type_line: 'Planeswalker', mana_cost: '', keywords: [], loyalty }).lo), [3, undefined, undefined]);
 check('a record cost wins over the faces (split cards keep both costs)', toEntry({ id: 'i', name: 'F // I', type_line: 'T', mana_cost: '{1}{R} // {1}{U}', card_faces: [{ mana_cost: '{1}{R}' }] }).m === '{1}{R} // {1}{U}');
 check('a land has an empty cost, not undefined', toEntry({ id: 'i', name: 'Island', type_line: 'Basic Land', mana_cost: '' }).m === '');
 check('a missing cost becomes an empty string', toEntry({ id: 'i', name: 'X', type_line: 'T' }).m === '');

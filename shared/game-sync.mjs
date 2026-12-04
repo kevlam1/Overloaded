@@ -118,6 +118,7 @@ export function unpackCard(raw, lookup = () => null) {
     // A back face exists only when this page's card list says so (by id, never for a token): a stored turned-over mark on any
     // other card is ignored, so another player cannot make an ordinary card show a back picture it does not have.
     ...(emblem ? { emb: true, ...(raw.em > 1 ? { ec: raw.em } : {}) } : {}),
+    ...(!token && !emblem && Number.isInteger(known.lo) ? { lo: known.lo } : {}), // (a planeswalker's printed loyalty, from the card list like b: never stored)
     ...(!token && !emblem && known.b === 1 ? { b: 1, ...(known.md === 1 ? { md: 1 } : {}), ...(raw.bk === 1 ? { turned: true } : {}) } : {}),
     // A token that copies a turned-over card shows the back picture of the card it copies. It is no two-sided card (no b), so the mark
     // means only "draw the back picture"; a card that has no such picture shows its name instead.

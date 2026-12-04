@@ -136,7 +136,7 @@ export function makeGame(deck, lookup = () => null, { random = secureRandom, han
     if (!zone) throw new Error(`A card is in a section this game does not know: ${saved.section}`);
     const known = lookup(saved) ?? {};
     for (let copy = 0; copy < saved.qty; copy++) {
-      zones[zone].push({ uid: `c${uid++}`, i: saved.i, ...(saved.p ? { p: saved.p } : {}), ...(saved.foil === true ? { foil: true, ...(typeof saved.look === 'string' ? { look: saved.look } : {}) } : {}), n: saved.n, t: known.t ?? '', m: known.m ?? '', k: known.k ?? [], ...(known.b === 1 ? { b: 1, ...(known.md === 1 ? { md: 1 } : {}) } : {}), tapped: false, turnEntered: null });
+      zones[zone].push({ uid: `c${uid++}`, i: saved.i, ...(saved.p ? { p: saved.p } : {}), ...(saved.foil === true ? { foil: true, ...(typeof saved.look === 'string' ? { look: saved.look } : {}) } : {}), n: saved.n, t: known.t ?? '', m: known.m ?? '', k: known.k ?? [], ...(Number.isInteger(known.lo) ? { lo: known.lo } : {}), ...(known.b === 1 ? { b: 1, ...(known.md === 1 ? { md: 1 } : {}) } : {}), tapped: false, turnEntered: null });
     }
   }
   zones.library = shuffled(zones.library, random);
@@ -183,6 +183,7 @@ export function moveCard(game, uid, to, { position, cell = null, faceDown = fals
   if (from !== to) delete moved.nt; // a note or tag belongs to the place the card was in (Kevin, 2026-11-29)
   if (to === 'exile' && faceDown) moved.xd = true;
   if (to === 'battlefield' && from !== 'battlefield' && faceDown) moved.faceDown = true;
+  if (to === 'battlefield' && from !== 'battlefield' && Number.isInteger(moved.lo) && moved.lo > 0 && !moved.faceDown && !moved.ct?.l) moved.ct = { ...(moved.ct ?? {}), l: moved.lo }; // a planeswalker comes in with its printed loyalty as counters (2026-12-03 feedback)
   if (to === 'battlefield' && from !== 'battlefield' && entersSick(moved)) moved.sick = true; // a creature that comes in is summoning sick, unless it has printed haste
   if (to === 'battlefield' && from !== 'battlefield') { // it takes the cell it was dropped on, or the first empty cell (lands from the bottom-left, the rest from the top-left)
     if (cell && !validCell(cell.col, cell.row)) throw new Error('That is not a space on the battlefield.');
@@ -488,7 +489,7 @@ export function addCard(game, saved, lookup = () => null) {
   const known = lookup(saved) ?? {};
   const t = known.t ?? ''; const k = known.k ?? [];
   const uid = `c${game.nextUid}`;
-  const card = { uid, i: saved.i, n, t, m: known.m ?? '', k, ...(known.b === 1 ? { b: 1, ...(known.md === 1 ? { md: 1 } : {}) } : {}), ...(entersSick({ t, k }) ? { sick: true } : {}), tapped: false, turnEntered: game.turn };
+  const card = { uid, i: saved.i, n, t, m: known.m ?? '', k, ...(Number.isInteger(known.lo) ? { lo: known.lo } : {}), ...(known.b === 1 ? { b: 1, ...(known.md === 1 ? { md: 1 } : {}) } : {}), ...(entersSick({ t, k }) ? { sick: true } : {}), tapped: false, turnEntered: game.turn };
   return { game: { ...game, zones: { ...game.zones, battlefield: [...game.zones.battlefield, withCell(game, card, null, { center: true })] }, nextUid: game.nextUid + 1 }, uid };
 }
 
@@ -761,6 +762,7 @@ export function checkGame(game) {
       if ('nt' in card && !(typeof card.nt === 'string' && card.nt.length > 0 && card.nt.length <= MAX_NOTE)) problems.push(`card ${card.uid} has a damaged note`);
       if ('faceDown' in card && card.faceDown !== true) problems.push(`card ${card.uid} has a damaged face-down mark`);
       if ('b' in card && card.b !== 1) problems.push(`card ${card.uid} has a damaged back-face mark`);
+      if ('lo' in card && !(Number.isInteger(card.lo) && card.lo >= 0 && card.lo <= 99)) problems.push(`card ${card.uid} has a damaged printed loyalty`);
       if ('sick' in card && card.sick !== true) problems.push(`card ${card.uid} has a damaged summoning sickness mark`);
       if ('noUntap' in card && card.noUntap !== true) problems.push(`card ${card.uid} has a damaged "doesn't untap" mark`);
       if ('md' in card && !(card.md === 1 && card.b === 1)) problems.push(`card ${card.uid} has a damaged modal mark`);

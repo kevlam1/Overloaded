@@ -67,6 +67,9 @@ export function toEntry(record, alternateNames = [], alternateIds = []) {
   const entry = { n: record.name, t: record.type_line, m: record.mana_cost ?? record.card_faces?.[0]?.mana_cost ?? '', k: record.keywords ?? [], i: record.id };
   const stats = printedStats(record);
   if (stats) entry.pt = stats;
+  // lo (list format 17, 2026-12-03 feedback): a planeswalker's printed loyalty, a whole number, from the record or its front face (none for "X" or "*")
+  const loyalty = record.loyalty ?? record.card_faces?.[0]?.loyalty;
+  if (typeof loyalty === 'string' && /^\d{1,2}$/.test(loyalty)) entry.lo = Number(loyalty);
   const identity = colorIdentity(record);
   if (identity) entry.ci = identity;
   if (record.game_changer === true) entry.gc = 1;
@@ -257,6 +260,7 @@ export function validateList(list, { minCards = MIN_CARDS, previousCount = null,
     if ('pt' in e && !(typeof e.pt === 'string' && PRINTED_STATS.test(e.pt))) { badEntries++; continue; }
     // `b` and `bpt` (format 5): a back face to turn over, and its power and toughness (only with `b`). A list in format 4 has neither.
     if ('b' in e && e.b !== 1) { badEntries++; continue; }
+    if ('lo' in e && !(Number.isInteger(e.lo) && e.lo >= 0 && e.lo <= 99)) { badEntries++; continue; } // (format 17)
     if ('bpt' in e && !(e.b === 1 && typeof e.bpt === 'string' && PRINTED_STATS.test(e.bpt))) { badEntries++; continue; }
     // `ci` and `gc` (format 9): the color identity and the Game Changers mark. A list in format 8 has neither, and is still fine.
     if ('ci' in e && !(typeof e.ci === 'string' && /^W?U?B?R?G?$/.test(e.ci) && e.ci.length > 0)) { badEntries++; continue; }
