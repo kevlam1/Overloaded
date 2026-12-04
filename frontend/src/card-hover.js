@@ -90,11 +90,13 @@ export function mountCardHover(doc = document, { notesFor = null } = {}) {
   function placeNotes(rect, spot, boxWidth, boxHeight) {
     const width = doc.defaultView.innerWidth;
     const height = doc.defaultView.innerHeight;
+    const grow = Math.max(1, scale); // (the notes grow with the picture, from their normal size: 2026-12-03 feedback)
+    notes.style.setProperty('--ns', String(grow));
     const awayRight = spot.left >= rect.left; // the picture is on the card's right
-    let left = awayRight ? spot.left + boxWidth + 8 : spot.left - 8 - NOTES_WIDTH;
-    if (left < 4 || left + NOTES_WIDTH > width - 4) left = awayRight ? rect.left - 8 - NOTES_WIDTH : rect.right + 8;
-    left = Math.max(4, Math.min(left, width - NOTES_WIDTH - 4));
-    notes.style.width = `${NOTES_WIDTH}px`;
+    let left = awayRight ? spot.left + boxWidth + 8 : spot.left - 8 - NOTES_WIDTH * grow;
+    if (left < 4 || left + NOTES_WIDTH * grow > width - 4) left = awayRight ? rect.left - 8 - NOTES_WIDTH * grow : rect.right + 8;
+    left = Math.max(4, Math.min(left, width - NOTES_WIDTH * grow - 4));
+    notes.style.width = `${Math.round(NOTES_WIDTH * grow)}px`;
     notes.style.left = `${left}px`;
     notes.style.top = '0px';
     notes.hidden = false;

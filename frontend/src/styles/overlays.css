@@ -101,14 +101,15 @@
 .settings-menu { height: min(40rem, calc(100vh - 2rem)); }
 
 /* ---- the notes beside the Alt picture (src/card-hover.js, shared/card-notes.mjs): each keyword with its Mana icon and what it means, the counters and the state ---- */
-.card-hover-notes { position: fixed; z-index: 90; display: flex; flex-direction: column; gap: 2px; padding: 8px; border: 1px solid var(--line-strong); border-radius: 12px; background: var(--surface-1); color: var(--text); box-shadow: var(--win-shadow); pointer-events: none; }
+/* --ns: the notes grow with the picture's wheel zoom, never below their normal size (2026-12-03 feedback; set by src/card-hover.js) */
+.card-hover-notes { position: fixed; z-index: 90; display: flex; flex-direction: column; gap: calc(2px * var(--ns, 1)); padding: calc(8px * var(--ns, 1)); border: 1px solid var(--line-strong); border-radius: calc(12px * var(--ns, 1)); background: var(--surface-1); color: var(--text); box-shadow: var(--win-shadow); pointer-events: none; }
 .card-hover-notes[hidden] { display: none; }
-.hover-note { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 9px; align-items: start; padding: 6px 6px; border-radius: 8px; }
+.hover-note { display: grid; grid-template-columns: calc(22px * var(--ns, 1)) minmax(0, 1fr); gap: calc(9px * var(--ns, 1)); align-items: start; padding: calc(6px * var(--ns, 1)); border-radius: calc(8px * var(--ns, 1)); }
 .hover-note + .hover-note { border-top: 1px solid color-mix(in srgb, var(--line) 70%, transparent); }
-.hover-note-icon { display: block; width: 20px; height: 20px; margin-top: 1px; color: var(--gold); }
+.hover-note-icon { display: block; width: calc(20px * var(--ns, 1)); height: calc(20px * var(--ns, 1)); margin-top: 1px; color: var(--gold); }
 .hover-note-icon.none { visibility: hidden; }
-.hover-note strong { display: block; font-size: var(--text-sm); font-weight: 650; }
-.hover-note p { margin: 2px 0 0; color: var(--text-2); font-size: var(--text-xs); line-height: 1.4; }
+.hover-note strong { display: block; font-size: calc(var(--text-sm) * var(--ns, 1)); font-weight: 650; }
+.hover-note p { margin: 2px 0 0; color: var(--text-2); font-size: calc(var(--text-xs) * var(--ns, 1)); line-height: 1.4; }
 .hover-note.plain strong { color: var(--text-2); font-weight: 600; }
 
 /* Settings > Look: the same rows as the other choices (the label on the left, the choice on the right) */
@@ -210,8 +211,8 @@
 .details-head .details-title { margin: 0; }
 .details-window .details-close { position: static; flex: none; }
 /* (Kevin, 2026-11-29) a keyword with no Mana icon: a round badge with its first letter; an icon drawn edge to edge (summoning sickness) a little smaller so it matches the others */
-.hover-note-icon.badge { display: grid; place-items: center; box-sizing: border-box; width: 20px; height: 20px; border: 1.5px solid var(--gold); border-radius: 50%; color: var(--gold); font-size: 10px; font-weight: 800; line-height: 1; }
-.hover-note-icon.mana-icon[data-fill="full"] { width: 16px; height: 16px; margin: 3px 2px 0; }
+.hover-note-icon.badge { display: grid; place-items: center; box-sizing: border-box; width: calc(20px * var(--ns, 1)); height: calc(20px * var(--ns, 1)); border: 1.5px solid var(--gold); border-radius: 50%; color: var(--gold); font-size: calc(10px * var(--ns, 1)); font-weight: 800; line-height: 1; }
+.hover-note-icon.mana-icon[data-fill="full"] { width: calc(16px * var(--ns, 1)); height: calc(16px * var(--ns, 1)); margin: 3px 2px 0; }
 /* (Kevin, 2026-11-29) the slider of each kind of sound, indented under the main Volume */
 .settings-menu .sound-settings .sound-level { padding-left: 14px; font-size: var(--text-sm); }
 .settings-menu .sound-settings .sound-level .slider-value { color: var(--text); }
