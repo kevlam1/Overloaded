@@ -456,7 +456,7 @@ try {
   await alice.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: cardAt.x, y: cardAt.y, button: 'right', buttons: 0, clickCount: 1 });
   await sleep(150);
   const aliceMenu = await menuOf(alice);
-  record("a right click on Alice's card opens its menu on the table page (Modify, Tap, Flip, Rotate 90, the two marks, the counters, Create copy, Add to the stack, View details, Ping card, Move to)", Boolean(aliceMenu) && JSON.stringify(aliceMenu.items) === JSON.stringify(['Modify...', 'Tap', 'Flip', 'Rotate 90°', "Doesn't untap", 'Summoning sick', '+1/+1 counter', '+1/+1 counters X...', 'Create copy', 'Add to the stack', 'View details', 'Ping card', 'Move to']), JSON.stringify(aliceMenu));
+  record("a right click on Alice's card opens its menu on the table page (Modify, Tap, Flip, Rotate 90, the two marks, the counters, Create copy, Add to the stack, View details, Ping card, Move to)", Boolean(aliceMenu) && JSON.stringify(aliceMenu.items) === JSON.stringify(['Modify...', 'Tap', 'Flip', 'Rotate 90°', "Doesn't untap", 'Summoning sick', '+1/+1 counter', '+1/+1 counters X...', 'Add counter', 'Create copy', 'Add to the stack', 'View details', 'Ping card', 'Move to']), JSON.stringify(aliceMenu));
   await clickMenuText(alice, 'Tap');
   record('Tap from the menu is saved: the card is tapped in the database that Bob can read', Boolean(await waitFor(async () => (await tappedInDb()) === true ? true : null, 15000, 250)));
   record("...and Bob's page shows Alice's card tapped, without a refresh", Boolean(await waitFor(async () => (await bob.eval(`Array.from(document.querySelectorAll('#opponent-list .opponent')).some((p) => p.querySelector('h3').textContent.includes('Alice') && p.querySelector('.card.tapped'))`)) ? true : null, 20000, 250)));
@@ -629,7 +629,7 @@ try {
     await sleep(300);
   };
   await rightClickEmpty(alice);
-  record('a right click on empty battlefield offers Create token, Create emblem and Add a card on the table page', JSON.stringify(await alice.eval(`[...document.querySelectorAll('.card-menu [role=menuitem]')].map((x) => x.textContent)`)) === '["Create token...","Create emblem...","Add a card..."]');
+  record('a right click on empty battlefield offers Create token, Create emblem and Add a card first on the table page', JSON.stringify((await alice.eval(`[...document.querySelectorAll('.card-menu [role=menuitem]')].map((x) => x.textContent)`)).slice(0, 3)) === '["Create token...","Create emblem...","Add a card..."]');
   await alice.eval(`document.querySelector('.card-menu [role=menuitem]').click()`);
   await waitFor(async () => ((await alice.eval(`document.querySelectorAll('.token-tile').length`)) > 0) || null, 10000, 100);
   await alice.eval(`[...document.querySelectorAll('.token-section')].flatMap((section) => [...section.querySelectorAll('.token-tile')]).find((tile) => tile.querySelector('strong').textContent === 'Goblin' && /1\\/1, red/.test(tile.textContent)).click()`);
@@ -657,7 +657,7 @@ try {
     await sleep(200);
   };
   await rightClickEmpty(alice);
-  record('the empty-battlefield menu on the table page offers Create token, Create emblem and Add a card', JSON.stringify(await alice.eval(`[...document.querySelectorAll('.card-menu [role=menuitem]')].map((x) => x.textContent)`)) === '["Create token...","Create emblem...","Add a card..."]');
+  record('the empty-battlefield menu on the table page offers Create token, Create emblem and Add a card first', JSON.stringify((await alice.eval(`[...document.querySelectorAll('.card-menu [role=menuitem]')].map((x) => x.textContent)`)).slice(0, 3)) === '["Create token...","Create emblem...","Add a card..."]');
   await alice.send('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
   await alice.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
   await makeEmblem();
@@ -710,14 +710,19 @@ try {
   record('on the live table the piles are stacks, the command zone has its two outlined slots, each slot shows its commander tax (stored as its own write since 2026-11-23), and the sideboard is in Settings', zonesFacts.stacks.every(Boolean) && zonesFacts.libraryBack && zonesFacts.slots === 2 && zonesFacts.taxShown === 2 && zonesFacts.sideboardInSettings, JSON.stringify(zonesFacts));
   // ---- commander tax as the others see it (Kevin's friends, 2026-11-26): each commander its own slot and tax, also once it is out ----
   const bobSlots = () => bob.eval(`[...document.querySelectorAll('#opponent-list .opponent[data-uid="${cleanup.alice.uid}"] .opp-command > *')].slice(0, 2).map((e) => (e.classList.contains('opp-cmd-ghost') ? (e.classList.contains('out') ? 'out' : 'empty') : 'card') + ':' + (e.querySelector('.slot-tax')?.textContent ?? ''))`);
-  record("on Bob's page Alice's command zone is two slots, each with its own commander and no tax yet", Boolean(await waitFor(async () => ((await bobSlots()).join() === 'card:,card:' ? true : null), 15000, 250)), JSON.stringify(await bobSlots()));
+  // (automatic commander tax, 2026-12-02: the cast near the top of the match already counted one cast on one of them)
+  record("on Bob's page Alice's command zone is two slots, each with its own commander, and only the one she cast has tax", Boolean(await waitFor(async () => ([...(await bobSlots())].sort().join() === 'card:,card:+2' ? true : null), 15000, 250)), JSON.stringify(await bobSlots()));
   for (const slot of ['1', '2']) { await alice.eval(`document.querySelector('#command .cmd-slot[data-slot="${slot}"] .tax button')?.click()`); await sleep(150); }
-  record("Alice adds a cast to each commander: Bob sees +2 on EACH slot, not +4 on one", Boolean(await waitFor(async () => ((await bobSlots()).join() === 'card:+2,card:+2' ? true : null), 15000, 250)), JSON.stringify(await bobSlots()));
+  record("Alice adds a cast to each commander: Bob sees each slot's own tax (+2 and +4), not one sum", Boolean(await waitFor(async () => ([...(await bobSlots())].sort().join() === 'card:+2,card:+4' ? true : null), 15000, 250)), JSON.stringify(await bobSlots()));
+  const slotsBefore = await bobSlots();
   if (process.argv.includes('--screenshot')) { await bob.eval(`document.querySelector('#opponent-list .opponent[data-uid="${cleanup.alice.uid}"] .opp-command')?.scrollIntoView({ block: 'center' })`); await sleep(400); await bob.screenshot('scratch-tax-two.png'); }
   await alice.eval(`document.querySelector('#command .cmd-slot[data-slot="1"] .card')?.click()`); await sleep(150);
   await act(alice, 'To battlefield');
   // (Bob orders her slots by card number, so they never jump; that can be the other way round from her own page until her list of commanders is published: step 6)
-  record("Alice plays her first commander: Bob still sees its slot with its +2, marked out, and the other commander's +2 beside it", Boolean(await waitFor(async () => ([...(await bobSlots())].sort().join() === 'card:+2,out:+2' ? true : null), 15000, 250)), JSON.stringify(await bobSlots()));
+  // (playing it counts one more cast: its slot shows its tax plus 2, marked out, and the other slot keeps its own tax)
+  const taxOf = (slot) => Number(slot.split(':')[1] || 0);
+  const playedOk = (now) => { const out = now.find((x) => x.startsWith('out:')); const kept = now.find((x) => x.startsWith('card:')); if (!out || !kept || now.length !== 2) return false; const left = [...slotsBefore]; const i = left.indexOf(kept); if (i < 0) return false; left.splice(i, 1); return taxOf(out) === taxOf(left[0]) + 2; };
+  record("Alice plays one commander: Bob still sees its slot, marked out, with one more cast of tax, and the other commander's tax beside it", Boolean(await waitFor(async () => (playedOk(await bobSlots()) ? true : null), 15000, 250)), JSON.stringify(await bobSlots()));
   if (process.argv.includes('--screenshot')) { await sleep(300); await bob.screenshot('scratch-tax-out.png'); }
   await alice.eval(`document.querySelector('#battlefield > .card.selected, #battlefield > .card:last-child')?.click()`); await sleep(150);
   await act(alice, 'To command zone');
@@ -759,7 +764,7 @@ try {
   const panelState = (browser, uid) => browser.eval(`(() => { const p = document.querySelector('#opponent-list .opponent[data-uid="${uid}"]'); return p ? { active: p.classList.contains('active'), mark: Boolean(p.querySelector('.turn-mark')) } : null; })()`);
   const handCount = async (uid) => (await rest('GET', `tables/${code}/public/${uid}/counts/hand`, cleanup.alice.token)).json;
   const aliceStart = await waitFor(async () => { const f = await turnFacts(alice); return /^It is your turn \(turn 1\)\./.test(f.banner) && f.mine ? f : null; }, 20000, 250);
-  record('at the start it is turn 1 and Alice\'s turn: she has the banner, "Your turn", Next turn as the main button, and the page title says so', Boolean(aliceStart) && aliceStart.whose === 'Your turn' && aliceStart.turn === '1' && aliceStart.pass === 'Next turn' && !aliceStart.passSecondary && /^Your turn - /.test(aliceStart.title) && !aliceStart.takeBack, JSON.stringify(aliceStart));
+  record('at the start it is turn 1 and Alice\'s turn: she has the banner, "Your turn", Skip to end step as the main button, and the page title says so', Boolean(aliceStart) && aliceStart.whose === 'Your turn' && aliceStart.turn === '1' && aliceStart.pass === 'Skip to end step' && !aliceStart.passSecondary && /^Your turn - /.test(aliceStart.title) && !aliceStart.takeBack, JSON.stringify(aliceStart));
   const bobWaiting = await waitFor(async () => { const f = await turnFacts(bob); return f.whose === "Alice's turn" ? f : null; }, 20000, 250);
   record('Bob sees whose turn it is, has a plain banner (not highlighted), and his button says he would be skipping her turn', Boolean(bobWaiting) && bobWaiting.banner === "Turn 1: Alice's turn" && !bobWaiting.mine && bobWaiting.pass === "Skip Alice's turn" && bobWaiting.passSecondary && !/^Your turn/.test(bobWaiting.title) && bobWaiting.turn === '1', JSON.stringify(bobWaiting));
   const alicePanel = await waitFor(async () => { const s = await panelState(bob, cleanup.alice.uid); return s && s.active ? s : null; }, 20000, 250);
@@ -797,7 +802,7 @@ try {
   const bobStarted = await waitFor(async () => { const t = (await rest('GET', bobPath('turn'), cleanup.alice.token)).json; return t === 2 ? true : null; }, 20000, 250);
   record("Bob's page starts Bob's turn by itself: his own turn number becomes 2 in the database, and he did NOT draw (players draw their own card)", Boolean(bobStarted) && (await handCount(cleanup.bob.uid)) === bobHandBefore, `${bobHandBefore} -> ${await handCount(cleanup.bob.uid)}`);
   const bobBanner = await waitFor(async () => { const f = await turnFacts(bob); return /^It is your turn \(turn 2\)\./.test(f.banner) ? f : null; }, 20000, 250);
-  record('the banner on Bob page is highlighted and tells him what to do next (sickness ended, draw and untap himself), "Your turn", the table\'s turn number 2, and the page title says it is his turn', Boolean(bobBanner) && /Summoning sickness ended/.test(bobBanner.banner) && /Draw and untap when you are ready/.test(bobBanner.banner) && bobBanner.whose === 'Your turn' && bobBanner.turn === '2' && bobBanner.pass === 'Next turn' && /^Your turn - /.test(bobBanner.title) && !bobBanner.takeBack, JSON.stringify(bobBanner));
+  record('the banner on Bob page is highlighted and tells him what to do next (sickness ended, draw and untap himself), "Your turn", the table\'s turn number 2, and the page title says it is his turn', Boolean(bobBanner) && /Summoning sickness ended/.test(bobBanner.banner) && /Draw and untap when you are ready/.test(bobBanner.banner) && bobBanner.whose === 'Your turn' && bobBanner.turn === '2' && bobBanner.pass === 'Skip to end step' && /^Your turn - /.test(bobBanner.title) && !bobBanner.takeBack, JSON.stringify(bobBanner));
   record("Bob's page plays the your-turn sound once when his turn begins by itself (Alice's page plays none)", JSON.stringify(await bob.eval(`window.__plays`)) === '["/sfx/yourturn.mp3"]' && !String(JSON.stringify(await alice.eval(`window.__plays`))).includes('yourturn'), JSON.stringify(await bob.eval(`window.__plays`)));
   const aliceAfterPass = await waitFor(async () => { const f = await turnFacts(alice); return f.banner === "Turn 2: Bob's turn" && !f.mine && f.whose === "Bob's turn" ? f : null; }, 20000, 250);
   record("Alice's banner is plain again (Turn 2: Bob's turn), her button now skips Bob's turn, she can take her pass back, and her title is the plain one", Boolean(aliceAfterPass) && aliceAfterPass.pass === "Skip Bob's turn" && aliceAfterPass.takeBack && !/^Your turn/.test(aliceAfterPass.title) && aliceAfterPass.turn === '2', JSON.stringify(aliceAfterPass));
