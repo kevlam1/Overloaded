@@ -294,8 +294,58 @@ export const GLOSSARY = {
   gravestorm: K('When you cast it, copy it for each permanent put into a graveyard this turn.'),
   fateseal: K("Look at the top cards of an opponent's library. Put any on the bottom and the rest back in any order."),
   fortify: K('Pay the cost to attach it to a land you control. Only as a sorcery.'),
-  'commander ninjutsu': K('Ninjutsu that also works from the command zone.'),
+  'commander ninjutsu': K('During combat, return an unblocked attacker you control to your hand: put this onto the battlefield tapped and attacking, from your hand or the command zone.', 'ninjutsu'),
+  // (2026-12-03 feedback, "go through them all": every keyword on two or more cards that had no note, written from the reminder text Scryfall prints, general, no costs)
+  'roll to visit your attractions': K('Roll a six-sided die. Each Attraction you control with that number lit up is visited.'),
+  'open an attraction': K('Put the top card of your Attraction deck onto the battlefield.'),
+  assemble: K('Put the top card of your Contraption deck face up onto one of your sprockets.'),
+  double: K('Doubles what the card names: damage, life, counters, power or the like.'),
+  triple: K('Triples what the card names, usually damage.'),
+  prepared: K("While it's prepared, you may cast a copy of its spell. Doing so unprepares it."),
+  'power-up': K('Each power-up ability can be activated only once. It costs less if the creature entered this turn.'),
+  'empower jace': K('Put two loyalty counters on a Jace token you control, creating one first if you have none.'),
+  heal: K('Removes all damage marked on it.'),
+  blight: K('Put that many -1/-1 counters on a creature you control (multiblight spreads them among your creatures).'),
+  sneak: K('Cast it for its sneak cost by returning an unblocked attacker you control to your hand during combat.'),
+  behold: K('Choose a permanent of that kind you control, or reveal a card of that kind from your hand.'),
+  'hidden agenda': K('Starts the game face down in the command zone with a card name chosen in secret. Turn it face up any time to reveal the name.'),
+  'double agenda': K('Starts the game face down in the command zone with two card names chosen in secret. Turn it face up any time to reveal them.'),
+  'beam me up': K("Cast it from your graveyard by also returning a creature you control to its owner's hand. Then it is exiled."),
+  'web-slinging': K("Cast it for its web-slinging cost by also returning a tapped creature you control to its owner's hand."),
+  rulebreaker: K('Changes the deck-building rules when it is your commander. The card says how.'),
+  flurry: K('Triggers whenever you cast your second spell each turn.'),
+  increment: K('Whenever you cast a spell, if you spent more mana than its power or toughness, put a +1/+1 counter on it.'),
+  assimilate: K('Put that creature onto the battlefield under your control with a +1/+1 counter. It becomes a Borg artifact creature.'),
+  'strange new worlds': K('Gets stronger for each differently named land you control.'),
+  teamwork: K('As an extra cost you may tap your creatures with at least that much total power, for a bigger effect.'),
+  'mono eminence': K("Works from the battlefield or the command zone, if your deck's color identity is one color."),
+  vivid: K('Counts the colors among permanents you control.'),
+  storied: K('If you control three or more artifacts, legendaries and/or Sagas, you have an enduring story for the rest of the game.'),
+  recruit: K('Draw a card, then discard a card. If you discarded a nonland card, create a 1/1 white Human Soldier token.'),
+  augment: K('Reveal it from your hand and pay the cost to combine it with a host. Only as a sorcery.'),
+  jump: K('During your turn, it has flying.'),
+  seek: K('Put a random card of that kind from your library into your hand. A digital-only action.'),
+  'seek out': K('Triggers whenever you draw your second card each turn.'),
+  conjure: K('Creates a new card and puts it where the card says. A digital-only action: use Add a card here.'),
+  tiered: K('Choose one of its extra costs; a higher one gives a bigger effect.'),
+  battlefront: K('When you attack, the more opponents you attacked this turn, the bigger the effect.'),
+  disappear: K('Works if a permanent left the battlefield under your control this turn.'),
+  'face a dilemma': K('You face a dilemma as you choose one or more modes for a spell or ability.'),
+  federation: K('Counts the creature types among your non-Borg creatures.'),
+  opus: K('Whenever you cast an instant or sorcery. Bigger if five or more mana was spent on it.'),
+  repartee: K('Whenever you cast an instant or sorcery that targets a creature.'),
+  infusion: K('Better if you gained life this turn.'),
+  paradigm: K('After it first resolves, it is exiled; at each of your first main phases you may cast a copy of it free.'),
+  gruulfriends: K('Lets it share the command zone with the card it names, as a pair of commanders.'),
+  dinobots: K('Lets it share the command zone with the card it names, as a pair of commanders.'),
+  'law and ardor': K('Lets it share the command zone with the card it names, as a pair of commanders.'),
+  'slayers of agnomakhos': K('Lets it share the command zone with the card it names, as a pair of commanders.'),
+  'will of the planeswalkers': K('Each player votes for planeswalk or chaos. Planeswalk if it wins; chaos on a tie.'),
 };
+
+// A keyword Scryfall lists next to the real one, which says more (2026-12-03): Jump beside Jump-start, Seek beside Seek out, Heal beside Regenerate.
+// The shorter one is left out when the longer is there.
+const SHADOWED = { jump: 'jump-start', seek: 'seek out', heal: 'regenerate' };
 // Names that are one keyword under many names (2026-12-03): every kind of typecycling (Swampcycling, Basic landcycling, Wizardcycling, ...) and of landwalk (Islandwalk, Nonbasic landwalk, ...).
 const FAMILIES = [
   [/^.*[a-z]cycling$/, K('Pay the cost and discard it to search your library for a card of that kind, reveal it and put it into your hand.')],
@@ -316,9 +366,10 @@ export function keywordNotes(keywords) {
   const list = Array.isArray(keywords) ? keywords.filter((k) => typeof k === 'string' && k.trim()) : [];
   const seen = new Set();
   const out = [];
+  const keys = new Set(list.map((name) => name.trim().toLowerCase()));
   for (const name of list) {
     const key = name.trim().toLowerCase();
-    if (seen.has(key)) continue;
+    if (seen.has(key) || keys.has(SHADOWED[key])) continue;
     seen.add(key);
     out.push(keywordNote(name) ?? { name: name.trim(), text: null, icon: null });
   }

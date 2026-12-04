@@ -8,6 +8,7 @@ import { manaNode } from './mana-pips.js';
 import { manaIcon } from './mana-icon.js';
 import { makeFoilLayer } from './foil-layer.js';
 import { cardLookGroup } from '../../shared/foil-looks.mjs';
+import { keywordNotes } from '../../shared/keyword-glossary.mjs';
 
 const make = (tag, className, text) => { const element = document.createElement(tag); if (className) element.className = className; if (text !== undefined) element.textContent = text; return element; };
 const COLOR_WORDS = { W: 'White', U: 'Blue', B: 'Black', R: 'Red', G: 'Green' };
@@ -54,17 +55,29 @@ export function openCardDetails({ card, info = null, loader, rulingsLoader = nul
   document.body.append(overlay);
   // Depth (2026-12-02): the card leans toward the pointer; held still under reduced motion.
   if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    picture.addEventListener('pointermove', (event) => {
+    // (2026-12-03 feedback, "oddly very laggy": the box was measured AFTER the tilt, so each lean changed the next one, and a
+    // transition restarted on every move. Now the untilted size is used, the centre does not move under a turn about it, and the
+    // lean is set at most once a frame.)
+    let frame = 0;
+    let last = null;
+    const lean = () => {
+      frame = 0;
       const card = picture.querySelector('.details-card, .foil-frame') ?? picture; // (the lean follows the card itself, and ends as the pointer leaves it: Kevin, 2026-12-03)
       const box = card.getBoundingClientRect();
-      const x = (event.clientX - box.left) / box.width - 0.5;
-      const y = (event.clientY - box.top) / box.height - 0.5;
+      const w = card.offsetWidth || box.width;
+      const h = card.offsetHeight || box.height;
+      const x = (last.clientX - (box.left + box.width / 2)) / w;
+      const y = (last.clientY - (box.top + box.height / 2)) / h;
       if (Math.abs(x) > 0.5 || Math.abs(y) > 0.5) { picture.classList.remove('leaning'); picture.style.setProperty('--tilt-x', '0deg'); picture.style.setProperty('--tilt-y', '0deg'); return; }
       picture.style.setProperty('--tilt-x', (-y * 14).toFixed(2) + 'deg');
       picture.style.setProperty('--tilt-y', (x * 18).toFixed(2) + 'deg');
       picture.classList.add('leaning');
+    };
+    picture.addEventListener('pointermove', (event) => {
+      last = event;
+      if (!frame) frame = requestAnimationFrame(lean);
     });
-    picture.addEventListener('pointerleave', () => { picture.classList.remove('leaning'); picture.style.setProperty('--tilt-x', '0deg'); picture.style.setProperty('--tilt-y', '0deg'); });
+    picture.addEventListener('pointerleave', () => { cancelAnimationFrame(frame); frame = 0; picture.classList.remove('leaning'); picture.style.setProperty('--tilt-x', '0deg'); picture.style.setProperty('--tilt-y', '0deg'); });
   }
 
   function drawPicture() {
@@ -158,7 +171,11 @@ export function openCardDetails({ card, info = null, loader, rulingsLoader = nul
     if (entry) list.append(row('Mana value', String(Number.isInteger(entry.v) ? entry.v : entry.v)), row('Colors', words(entry.c ?? '')));
     else if (info?.m) list.append(row('Mana cost', info.m));
     list.append(row('Color identity', words(info?.ci ?? '')));
-    if (info?.k?.length) list.append(row('Keywords', info.k.join(', ')));
+    if (info?.k?.length) { // (2026-12-03 feedback: each keyword with what it means, as the Alt picture has them)
+      const words = make('dd', 'details-keywords');
+      for (const note of keywordNotes(info.k)) { const line = make('p'); line.append(make('b', '', note.name)); line.append(note.text ? ': ' + note.text : ' (its text is on the card)'); words.append(line); }
+      const r = make('div', 'details-row'); r.append(make('dt', '', 'Keywords'), words); list.append(r);
+    }
     if (!entry && info?.pt) list.append(row('Power and toughness', info.pt));
     body.append(list);
     if (entry) {
