@@ -152,11 +152,12 @@ export function createToolDocks({ elements, stackWindow, onFloat = () => {}, sto
   // Made easier on 2026-11-26 (Kevin: docking the control bar under the stack was hard): the dock reaches DOCK_REACH px past its edges (and down to the window's
   // bottom); a zone at the bottom of the dock that always meant "under everything" was taken out on 2026-11-28 (it hid the place above the control bar).
   const DOCK_REACH = 48;
+  const DOCK_REACH_X = 140; // (2026-12-03 feedback: the control bar was confusingly hard to put back; the rail now catches it from further away at its side)
   function over(name, x, y) {
     for (const [dockName, dock] of Object.entries(docks)) {
       if (dock.hidden) continue;
       const box = dock.getBoundingClientRect();
-      if (x < box.left - DOCK_REACH || x > box.right + DOCK_REACH || y < box.top - DOCK_REACH || y > Math.max(box.bottom + DOCK_REACH, window.innerHeight)) continue;
+      if (x < box.left - DOCK_REACH_X || x > box.right + DOCK_REACH_X || y < box.top - DOCK_REACH || y > Math.max(box.bottom + DOCK_REACH, window.innerHeight)) continue;
       const others = (lists[dockName] ?? []).filter((tool) => tool !== name);
       let index = others.length;
       // above the middle of a tool: before it (2026-11-28, Kevin: the stack was very hard to put back above the control bar, because the bottom 35% of the rail always meant "at the bottom")

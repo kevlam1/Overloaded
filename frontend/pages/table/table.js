@@ -20,6 +20,7 @@ import { mountPileStyle } from '../../src/pile-style.js';
 import { mountPtSetting } from '../../src/pt-setting.js';
 import { mountAttachSetting, attachSide } from '../../src/attach-setting.js';
 import { mountCdLifeSetting, cdHitsLife } from '../../src/cd-life-setting.js';
+import { mountHalfTurnSetting } from '../../src/half-turn-setting.js';
 import { mountManaPool } from '../../src/mana-pool.js';
 import { mountPileViewer } from '../../src/pile-viewer.js';
 import { mountSettingsMenu } from '../../src/settings-menu.js';
@@ -117,7 +118,7 @@ import { gameWrites, joinGame, readPublic, SERVER_TIME, taxToStore } from '../..
 import { placeAll, stepFrom, setBoardSize, CARD_COLS, CARD_ROWS } from '../../../shared/board-grid.mjs';
 import { openCounterPicker } from '../../src/counter-picker.js';
 import { wholePiles, snapToStack } from '../../../shared/stacks.mjs';
-const PLANE_SNAP = 9; // (2026-12-03 feedback) how near, in cells, a card let go on the Shared view's table must be to a pile it could join: more than elsewhere (6), the table is shown small
+const PLANE_SNAP = 7; // (2026-12-03 feedback) how near, in cells, a card let go on the Shared view's table must be to a pile it could join: more than elsewhere (6), the table is shown small
 
 const $ = (id) => document.getElementById(id);
 const store = makeSafeStore();
@@ -1328,6 +1329,10 @@ function dealBots() {
 // Another player's change lands on MY stored branch; my page takes it into my game (it is stored already, so nothing is saved again). My own writes are seen by the
 // database's local copy at once, so a stored value that differs from my game is someone else's.
 let storedLifeSeen = null; // the last life total of mine read from the database
+// ...and, the same way, my commander damage and the tapped state of my cards as last read: only a value that CHANGED in the database is someone else's. Taking any value that differed
+// from my screen took back my own taps and damage clicks before my save had gone out, so fast clicks bounced back (2026-12-03 feedback).
+let storedCdSeen = null;
+const storedTapSeen = new Map(); // uid -> tapped, as last read
 function adoptRemoteChanges() {
   if (!game || !myUid) return;
   const mine = publicAll[myUid];
@@ -1342,11 +1347,16 @@ function adoptRemoteChanges() {
   const storedCd = mine.cd && typeof mine.cd === 'object' ? mine.cd : {};
   const cdNow = Object.fromEntries(Object.entries(storedCd).filter(([, v]) => Number.isSafeInteger(v) && v > 0));
   const cdMine = Object.fromEntries(Object.entries(game.cd ?? {}).filter(([, v]) => v > 0));
-  if (JSON.stringify(cdNow) !== JSON.stringify(cdMine)) { next = { ...next, cd: cdNow }; changed = true; }
+  const cdKey = JSON.stringify(cdNow);
+  if (storedCdSeen !== null && cdKey !== storedCdSeen && cdKey !== JSON.stringify(cdMine)) { next = { ...next, cd: cdNow }; changed = true; }
+  storedCdSeen = cdKey;
   const stored = Object.values(mine.battlefield && typeof mine.battlefield === 'object' ? mine.battlefield : {});
   const battlefield = next.zones.battlefield.map((card) => {
     const there = stored.find((each) => each?.u === card.uid);
-    if (!there || (there.x === 1) === Boolean(card.tapped)) return card;
+    if (!there) return card;
+    const before = storedTapSeen.get(card.uid);
+    storedTapSeen.set(card.uid, there.x === 1);
+    if (before === undefined || before === (there.x === 1) || (there.x === 1) === Boolean(card.tapped)) return card;
     changed = true;
     return { ...card, tapped: there.x === 1 };
   });
@@ -1541,7 +1551,7 @@ function planePill(uid, member, home, seats) {
       chip = make('button', 'plane-cd num');
       chip.type = 'button';
       chip.addEventListener('click', (event) => { if (chip.dataset.held) { delete chip.dataset.held; return; } changeDamage(uid, seat, damageOf(uid, seat) + (event.shiftKey ? 5 : 1)); });
-      chip.addEventListener('contextmenu', (event) => { event.preventDefault(); changeDamage(uid, seat, damageOf(uid, seat) - (event.shiftKey ? 5 : 1)); });
+      chip.addEventListener('contextmenu', (event) => { event.preventDefault(); event.stopPropagation(); changeDamage(uid, seat, damageOf(uid, seat) - (event.shiftKey ? 5 : 1)); });
       holdToType(chip, async (event) => {
         const value = await askNumber({ title: `Commander damage from ${members[other]?.name ?? `seat ${seat}`}`, x: event.clientX, y: event.clientY, min: 0, max: 999 });
         if (Number.isSafeInteger(value)) changeDamage(uid, seat, value);
@@ -1988,6 +1998,7 @@ mountPileStyle($('pile-style-settings'));
 mountPtSetting($('pile-style-settings'));
 mountAttachSetting($('pile-style-settings'));
 mountCdLifeSetting($('pile-style-settings'));
+mountHalfTurnSetting($('pile-style-settings'));
 mountAutoTaxSetting($('pile-style-settings'));
 let viewingOther = null; // { uid, zone }: another player's graveyard or exile is open in the pile window (read-only)
 const viewer = mountPileViewer({ root: $('viewer'), nodeFor: (card) => (viewingOther ? opponents.get(viewingOther.uid)?.nodes.nodeFor(card, false) ?? cardNodes.nodeFor(card, false) : (viewing === 'hand' ? handViewNodes : cardNodes).nodeFor(card, false)), onClose: () => { viewing = null; viewingOther = null; viewTop = null; viewBottom = false; viewReveal = false; if (game) render(); } });
@@ -2236,6 +2247,20 @@ document.addEventListener('keydown', (event) => {
     apply(() => moveCard(game, card.card.uid, 'command', {}), `${card.card.n} to the command zone.`);
     return;
   }
+  // F on a card of the hand flips it there; V shows the details of your card under the pointer, or opens the pile under it (2026-12-03 feedback)
+  if (action === 'flip' || action === 'view') {
+    const under = pointerAt ? document.elementFromPoint(pointerAt.x, pointerAt.y) : null;
+    const handCard = under?.closest('#hand > .card');
+    if (action === 'flip' && handCard) { const card = game ? findCard(handCard.dataset.uid) : null; if (card) { event.preventDefault(); flipFaceDown(card); } return; }
+    if (action === 'view') {
+      const pile = under?.closest('#pile-library, #pile-graveyard, #pile-exile');
+      if (pile && game && !pile.disabled) { event.preventDefault(); pile.click(); return; }
+      const mine = under?.closest('#battlefield > .card, #hand > .card, #command-zone .card[data-uid]'); // (only your own: every player's cards are numbered from c1)
+      const card = mine && game ? findCard(mine.dataset.uid) : null;
+      if (card) { event.preventDefault(); openCardDetails({ card: card.card, info: lookup?.(card.card) ?? null, loader: rulesLoader, rulingsLoader }); }
+      return;
+    }
+  }
   const hovered = cardUnderPointer();
   const found = hovered && game ? findCard(hovered.dataset.uid) : null;
   if (!game || (!found && multi.size === 0)) return;
@@ -2330,14 +2355,15 @@ async function openTokens(returnFocus, kind = 'token') {
   if (!data) { say('Tokens didn’t load. Check your connection.', true); return; }
   say('');
   const deckNames = Object.values(game.zones).flat().filter((card) => !card.tok).map((card) => card.n);
-  openTokenPicker({ data, deckNames, kind, returnFocus, onCreate: ({ token, printing }) => {
+  openTokenPicker({ data, deckNames, kind, returnFocus, onCreate: ({ token, printing, count = 1 }) => {
     if (kind === 'emblem') { // an emblem goes in the command zone and stays (several of one are a count)
       if (!apply(() => createEmblem(game, { n: token.name, tt: token.type, i: printing.id }).game, `Made ${token.name}.`)) throw new Error(`Could not make ${token.name}.`);
       return `Made ${token.name}.`;
     }
     const spec = { n: token.name, tt: token.type, i: printing.id, ...(token.pt ? { pt: token.pt } : {}), ...(token.colors ? { cl: token.colors } : {}) };
-    if (!apply(() => createToken(game, spec).game, `Created a ${token.name} token.`)) throw new Error(`Could not make ${token.name}.`);
-    return `Made a ${token.name} token.`;
+    const words = count > 1 ? `Created ${count} ${token.name} tokens.` : `Created a ${token.name} token.`;
+    if (!apply(() => { let next = game; for (let made = 0; made < count; made += 1) next = createToken(next, spec).game; return next; }, words)) throw new Error(`Could not make ${token.name}.`);
+    return words.replace('Created', 'Made');
   } });
 }
 $('battlefield').addEventListener('contextmenu', (event) => {

@@ -161,6 +161,9 @@
 .help-switch { display: inline-flex; align-items: center; gap: 0.35rem; cursor: pointer; }
 /* the token window's Random art switch, and the art that is the token's own (2026-11-26 feedback) */
 .token-random { display: inline-flex; align-items: center; gap: 0.3rem; margin-right: 0.4rem; font-size: 0.85rem; cursor: pointer; }
+.token-count { display: inline-flex; align-items: center; gap: 0.3rem; margin-right: 0.4rem; font-size: 0.85rem; }
+.token-count[hidden] { display: none; }
+.token-count input { width: 3.6rem; }
 .token-tile[aria-pressed="true"] { outline: 2px solid var(--gold); outline-offset: 2px; }
 
 /* the reveal of who goes first (2026-11-26 feedback; src/first-reveal.js) */
@@ -264,10 +267,10 @@ body.playing button.opening-card, button.opening-card { padding: 0; min-height: 
 body.opening-on #hand-section, body.opening-on #hand { visibility: hidden; } /* (the hand shows once it is kept) */
 /* On Keep hand the words, the buttons and the dimming fade away while the cards go down into the hand (log entry 339) */
 .opening { transition: background-color 0.35s ease; }
-.opening-title, .opening-sub, .opening-actions { transition: opacity 0.2s ease; }
+.opening-title, .opening-sub, .opening-stats, .opening-actions { transition: opacity 0.2s ease; }
 .opening.closing { background-color: transparent; pointer-events: none; }
-.opening.closing .opening-title, .opening.closing .opening-sub, .opening.closing .opening-actions { opacity: 0; }
-@media (prefers-reduced-motion: reduce) { .opening, .opening-title, .opening-sub, .opening-actions { transition: none; } }
+.opening.closing .opening-title, .opening.closing .opening-sub, .opening.closing .opening-stats, .opening.closing .opening-actions { opacity: 0; } /* (the hand stats go with the buttons: 2026-12-03 feedback) */
+@media (prefers-reduced-motion: reduce) { .opening, .opening-title, .opening-sub, .opening-stats, .opening-actions { transition: none; } }
 /* The first-time help phases in instead of popping up (Kevin, 2026-12-01, log entry 340): the dimming fades in, the window rises and sharpens */
 @keyframes view-help-dim { from { background-color: rgba(5, 5, 8, 0); } }
 @keyframes view-help-in { from { opacity: 0; transform: translateY(18px) scale(0.96); filter: blur(6px); } }
@@ -381,3 +384,5 @@ body.dragging-card #viewer { opacity: 0; pointer-events: none; transition: opaci
 .number-box-hint { margin: -0.2rem 0 0.5rem; color: var(--muted); font-size: 0.82rem; line-height: 1.3; }
 .number-box-label { display: block; margin-bottom: 0.45rem; font-size: 0.82rem; color: var(--muted); }
 .number-box-label .number-box-line { margin-top: 0.2rem; }
+.details-keywords > p { margin: 0 0 4px; }
+.details-keywords > p:last-child { margin: 0; }

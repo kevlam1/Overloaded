@@ -5,6 +5,7 @@
 // can move in, so it is in the same spot on a window of another size. Plain DOM, no dependencies.
 import { MARGIN, CORNER_DISTANCE, DEFAULT_PLACE, readPlace, writePlace, placeToPixels, pixelsToPlace, anchored, isVertical, dockPlan, nudge } from '../../shared/bar-place.mjs';
 
+const DOCKED_SLOP = 18; // (pixels the pointer must move before a docked tool comes out of its dock)
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
 // bar: the element that floats (position: absolute in a full-screen parent). grip: the button inside it that moves it. store: a safe store (get, set). key: where the place is kept.
@@ -89,7 +90,9 @@ export function mountFloatingBar({ bar, grip, store, key = 'overloaded.actionBar
   }
   const press = (event) => {
     if (event.button !== 0 || drag || pending) return;
-    if (clickThrough) pending = { x: event.clientX, y: event.clientY }; else { event.preventDefault(); begin(event.clientX, event.clientY); }
+    // a tool in a dock leaves it only once the pointer has really moved (DOCKED_SLOP): a press on the control bar between its buttons lifted it out at once (2026-12-03 feedback)
+    const docked = Boolean(docking?.isDocked());
+    if (clickThrough || docked) { pending = { x: event.clientX, y: event.clientY, slop: docked ? DOCKED_SLOP : 5 }; if (!clickThrough) event.preventDefault(); } else { event.preventDefault(); begin(event.clientX, event.clientY); }
     document.addEventListener('pointermove', move);
     document.addEventListener('pointerup', release);
     document.addEventListener('pointercancel', release);
@@ -98,7 +101,7 @@ export function mountFloatingBar({ bar, grip, store, key = 'overloaded.actionBar
   if (byBody) bar.addEventListener('pointerdown', (event) => { if (!grip.contains(event.target) && !event.target.closest('button, input, select, textarea, a, [role="button"], [role="slider"]')) press(event); });
   function move(event) {
     if (pending) {
-      if (Math.hypot(event.clientX - pending.x, event.clientY - pending.y) < 5) return;
+      if (Math.hypot(event.clientX - pending.x, event.clientY - pending.y) < pending.slop) return;
       begin(pending.x, pending.y); // (from where the press was, so the bar does not jump)
       pending = null;
     }

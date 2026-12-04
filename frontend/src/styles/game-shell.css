@@ -255,7 +255,7 @@ body.playing:is(.solo, .seats) .seat-area.active { border-color: var(--seat-colo
 .pp-row.active { border-color: var(--seat-color); box-shadow: inset 0 0 0 1px var(--seat-color); }
 .pp-row.active .pp-tag { background: var(--seat-color); color: var(--seat-ink, var(--gold-ink)); }
 .pp-name { color: color-mix(in srgb, var(--seat-color) 72%, var(--text)); }
-.pp-sub > span:first-child { color: color-mix(in srgb, var(--seat-color) 55%, var(--muted)); }
+.pp-sub > span.pp-cmd { color: color-mix(in srgb, var(--seat-color) 55%, var(--muted)); }
 
 /* ---- the stack's handle (2026-11-26 feedback, step 4): its title is a button like Game history's; a click folds it, a drag moves it out of the rail to float ---- */
 body.playing .stack-window .stack-grip, .stack-grip { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; width: 100%; min-height: 0; padding: 0; border: 0; background: none; box-shadow: none; color: inherit; font: inherit; text-align: left; cursor: grab; }
@@ -470,8 +470,7 @@ body.playing.seats .seat-area .pile-stack::before { top: auto; bottom: 3px; left
 body.playing .card .marks .chip, body.playing .opponent .card .marks .chip { padding: 1px 5px; font-size: 0.72rem; font-weight: 700; line-height: 1.15rem; border-radius: 0.7rem; }
 body.playing .card .marks .chip .mana-icon { width: 1.15em; height: 1.15em; vertical-align: -0.2em; }
 body.playing .card .marks .chips { gap: 2px; }
-/* (Kevin, 2026-11-29) a face-down card shows no power and toughness and no counters (they stay on it and come back when it is turned face up) */
-.card.face-down > .marks { display: none; }
+/* (a face-down card shows its 2/2 box and its counters since the 2026-12-03 feedback: morph and disguise are 2/2 creatures you can change) */
 /* ...and the power and toughness box keeps its size: on a narrow card it moves under the counters instead of being squeezed ("1 /") */
 .card .marks { flex-wrap: wrap; align-content: flex-end; }
 .card .marks .ptbox { flex: none; }
@@ -560,7 +559,7 @@ body.playing:is(.solo, .seats) .tool-dock[data-dock="rail"] > .stack-window.tool
 .pp-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px; align-items: end; }
 .pp-row > .pp-top, .pp-row > .pp-summary { grid-column: 1 / -1; }
 .pp-row > .pp-sub { grid-column: 1; align-self: start; }
-.pp-row > .pp-chips { grid-column: 2; grid-row: 2; margin: 0; max-width: 11rem; justify-content: flex-end; align-self: end; }
+.pp-row > .pp-chips { grid-column: 2; grid-row: 2; margin: 8px 0 0; max-width: 11rem; justify-content: flex-end; align-self: end; }
 .pp-row > .pp-chips .counter-chip { height: 18px; min-height: 0; padding: 0 5px; font-size: 0.68rem; line-height: 1; }
 .pp-row:has(> .pp-chips:not([hidden]):not(:empty)) > .pp-sub > span { white-space: normal; overflow-wrap: anywhere; } /* (beside the chips, a long commander name wraps instead of being cut) */
 
@@ -574,14 +573,17 @@ body.playing:is(.solo, .seats) .tool-dock[data-dock="rail"] > .stack-window.tool
 body.playing:is(.solo, .seats) .mana-pool { position: absolute; z-index: 15; display: flex; align-items: center; gap: 0.3rem; padding: 0.25rem 0.4rem; border: 1px solid var(--line); border-radius: 0.8rem; background: var(--glass); backdrop-filter: blur(8px); box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3); transition: left 0.25s ease, top 0.25s ease; }
 body.playing:is(.solo, .seats) .mana-pool[data-vertical="true"] { flex-direction: column; align-items: stretch; }
 .mana-pool .mana-grip { padding: 0.2rem 0.45rem; border: 0; background: none; color: var(--muted); font-size: 0.75rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; cursor: grab; }
-.mana-pool .mana-grip[data-total]:not([data-total=""])::after { content: " " attr(data-total); color: var(--text); }
+.mana-pool.folded .mana-grip[data-total]:not([data-total=""])::after { content: " " attr(data-total); color: var(--text); } /* (the total only while folded, where the counts are hidden) */
+.mana-pool.folded .mana-grip { min-width: 5.2rem; font-variant-numeric: tabular-nums; text-align: left; } /* (room for "Mana 999": the piece keeps its width as the total grows) */
 .mana-pool .mana-body { display: flex; align-items: center; gap: 0.25rem; }
-.mana-pool[data-vertical="true"] .mana-body { flex-direction: column; align-items: stretch; }
+.mana-pool[data-vertical="true"] .mana-body { flex-direction: column; align-items: center; }
 .mana-pool .mana-body[hidden] { display: none; }
-body.playing .mana-pool .mana-step { display: inline-flex; align-items: center; justify-content: space-between; gap: 0.3rem; min-width: 3.1rem; padding: 0.2rem 0.4rem; border: 1px solid var(--line); border-radius: 0.6rem; background: transparent; color: var(--muted); opacity: 0.75; }
+body.playing .mana-pool .mana-step { display: inline-flex; align-items: center; justify-content: center; gap: 0.35rem; width: 3.9rem; flex: none; padding: 0.2rem 0.4rem; border: 1px solid var(--line); border-radius: 0.6rem; background: transparent; color: var(--muted); opacity: 0.75; }
 body.playing .mana-pool .mana-step.has { opacity: 1; color: var(--text); border-color: var(--line-strong); background: color-mix(in srgb, var(--accent) 14%, transparent); }
 .mana-pool .mana-step .cost { font-size: 1.05rem; }
-.mana-pool .mana-count { min-width: 1.2em; font-weight: 700; text-align: right; }
+.mana-pool .mana-step .cost { display: inline-flex; align-items: center; justify-content: center; line-height: 1; }
+.mana-pool .mana-count { width: 3ch; font-weight: 700; font-variant-numeric: tabular-nums; text-align: left; } /* (room for 999: the piece keeps its width, 2026-12-03 feedback) */
 body.playing .mana-pool .mana-empty { padding: 0.2rem 0.5rem; font-size: 0.75rem; }
+body.playing:is(.solo, .seats) .mana-pool.dragging { transition: none; } /* (held by the pointer it follows at once: the glide made dragging it lag, 2026-12-03 feedback) */
 @media (prefers-reduced-motion: reduce) { body.playing:is(.solo, .seats) .mana-pool { transition: none; } }
 body:not(.playing) .mana-pool { display: none; } /* (only during a game) */

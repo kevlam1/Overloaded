@@ -33,12 +33,14 @@ function make(tag, className, content) {
 // click on the card; the marks answer clicks only when the table gave an onMark (your own cards).
 const MARK_HELP = ' Click a counter or number to add 1, right-click to take 1 off, hold Shift for 10; the line or "/" between the numbers changes both.';
 function updateMarks(button, card, interactive, printed, onBattlefield) {
-  const chips = counterChips(card);
+  // a planeswalker on the battlefield shows its loyalty counters as a box at the bottom-right, like a creature's P/T (2026-12-03 feedback), not as a chip
+  const loyal = onBattlefield && !card.faceDown && (Number.isInteger(card.lo) || Boolean(card.ct?.l));
+  const chips = counterChips(card).filter((chip) => !(loyal && chip.kind === 'l'));
   const parts = changeParts(card);
   const stats = statsOf(card, printed);
   const showBox = Boolean(stats) && (Boolean(parts) || onBattlefield); // (other players' creatures too since 2026-12-03 feedback: "I can't see my opponents P/T"; shown like yours, by the Settings choice)
   let box = button.querySelector(':scope > .marks');
-  if (!chips.length && !parts && !showBox) { if (box) box.remove(); return; }
+  if (!chips.length && !parts && !showBox && !loyal) { if (box) box.remove(); return; }
   if (!box) {
     box = make('span', 'marks');
     box.setAttribute('aria-hidden', 'true'); // the card's aria-label says the same in words
@@ -79,9 +81,22 @@ function updateMarks(button, card, interactive, printed, onBattlefield) {
     change.append(piece('power', parts.power, 'power'), piece('both', '/', 'both'), piece('toughness', parts.toughness, 'toughness'));
     nodes.push(change);
   }
+  if (loyal) { const loyalty = make('span', 'ptbox loyalty'); loyalty.append(piece('pt', String(shortNumber(card.ct?.l ?? 0)), 'chip', 'l')); loyalty.title = 'Loyalty'; nodes.push(loyalty); }
   box.classList.toggle('live', interactive);
+  for (const node of nodes) lineSixNine(node);
   box.replaceChildren(...nodes);
   box.title = marksSentence(card, printed) + (interactive ? MARK_HELP : '');
+}
+
+// Every 6 and 9 of a card's numbers gets a short line under it (.d69 in style.css), so a number on a card turned toward another player is never misread (2026-12-03 feedback).
+function lineSixNine(root) {
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  const found = [];
+  for (let text = walker.nextNode(); text; text = walker.nextNode()) if (/[69]/.test(text.data)) found.push(text);
+  for (const text of found) {
+    const parts = text.data.split(/([69])/).filter(Boolean).map((part) => (part === '6' || part === '9' ? make('span', 'd69', part) : document.createTextNode(part)));
+    text.replaceWith(...parts);
+  }
 }
 
 // The two state badges at the top-left of a card: the lock icon ("doesn't untap": the untap step skips this card) and SICK (summoning sick, a
@@ -317,7 +332,7 @@ export function makeCardNodes({ onSelect = () => {}, isSelected = () => false, r
           button.style.setProperty('--pile-up', String(Math.max(0, Math.min(stack.size, STACK_VISIBLE) - 1 - stack.depth))); // (how many steps up this card sits in a (B) Vertical pile: the top card highest)
           if (stack.depth === 0) {
             const badge = count ?? make('span', 'stack-count');
-            badge.textContent = `${stack.size}x`;
+            badge.textContent = `${stack.size}x`; lineSixNine(badge);
             badge.setAttribute('aria-hidden', 'true');
             if (!count) button.append(badge);
             // (no room under the pile, at the bottom edge of the board: the count goes above it instead, or the edge hid it; Kevin, 2026-12-02)

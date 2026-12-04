@@ -354,7 +354,7 @@ try {
     check('D draws a card', (await count('#hand .card')) === handBefore + 1 && /^Drew /.test(await $text('status')), await $text('status'));
     // three cards on the battlefield, then Q taps the one under the pointer
     for (const [fx, fy] of [[0.15, 0.3], [0.3, 0.3], [0.45, 0.3]]) {
-      const firstPoint = () => ev("(() => { const c = document.querySelector('#hand > .card'); const r = c.getBoundingClientRect(); for (let x = Math.max(2, r.left + 2); x < r.right - 2; x += 3) { for (const f of [0.5, 0.4, 0.6]) { const y = r.top + r.height * f; if (y < innerHeight - 4 && document.elementFromPoint(x, y)?.closest('.card') === c) return { x, y }; } } return null; })()");
+      const firstPoint = () => ev("(() => { const c = document.querySelector('#hand > .card'); const r = c.getBoundingClientRect(); for (let x = Math.max(2, r.left + 2); x < r.right - 2; x += 3) { for (const f of [0.5, 0.4, 0.6, 0.3, 0.2, 0.12]) { const y = r.top + r.height * f; if (y < innerHeight - 4 && document.elementFromPoint(x, y)?.closest('.card') === c) return { x, y }; } } return null; })()");
       await move(await firstPoint()); await sleep(350); // (the hand rises: the card is where it is now)
       const card = await firstPoint();
       await drag(card, { x: field.left + field.right * 0 + (field.right - field.left) * fx, y: field.top + (field.bottom - field.top) * fy });
@@ -583,7 +583,7 @@ try {
   await setKind('m'); await clickMark('Add counters');
   check('a -1/-1 counter cancels the +1/+1 counter, as the rules do', (await count('#battlefield .card[data-kind="other"] .marks')) === 0, JSON.stringify(await chipsOnCard()));
   await setKind('l'); await setAmount('4'); await clickMark('Add counters');
-  check('loyalty counters show a chip but change nothing', JSON.stringify(await chipsOnCard()) === '["Loyalty 4"]' && (await changeOnCard()) === '');
+  check('loyalty counters show in the loyalty box, not as a chip, and change nothing', JSON.stringify(await chipsOnCard()) === '[]' && (await ev("document.querySelector('#battlefield .card[data-kind=\"other\"] .marks .ptbox.loyalty')?.textContent ?? null")) === '4' && (await changeOnCard()) === '', JSON.stringify(await chipsOnCard()));
   await clickMark('Remove counters'); 
   check('removing the same number takes them off', (await count('#battlefield .card[data-kind="other"] .marks')) === 0);
   const before = await ev(`document.querySelector('#battlefield .card[data-kind="other"]').getAttribute('aria-label')`);
@@ -864,10 +864,10 @@ try {
   await clickAction('Deselect');
   await clickCard('#battlefield .card[data-kind="land"]', 0);
   await setKind('l'); await setAmount('2'); await clickMark('Add counters');
-  const loyaltyChip = await ev(`Array.from(document.querySelectorAll('#battlefield .card[data-kind="land"] .marks .chip')).findIndex((c) => (c.title || c.textContent) === 'Loyalty 2') + 1`);
-  check('the land has a Loyalty chip to click', loyaltyChip > 0, String(loyaltyChip));
-  await mouse(`#battlefield .card[data-kind="land"] .marks .chip:nth-child(${loyaltyChip})`, { button: 'right' });
-  check('a right click on a counter takes one off and opens no menu', (await menuState()) === null && (await ev(`Array.from(document.querySelectorAll('#battlefield .card[data-kind="land"] .marks .chip')).map((c) => c.title || c.textContent).includes('Loyalty 1')`)), await ev(`Array.from(document.querySelectorAll('#battlefield .card[data-kind="land"] .marks .chip')).map((c) => c.title || c.textContent).join()`));
+  const loyaltyBox = '#battlefield .card[data-kind="land"] .marks .ptbox.loyalty'; // (2026-12-03 feedback: loyalty shows in its own box, as power and toughness do)
+  check('the land has a loyalty box to click, showing 2', (await ev(`document.querySelector('${loyaltyBox}')?.textContent ?? null`)) === '2', await ev(`document.querySelector('${loyaltyBox}')?.textContent ?? null`));
+  await mouse(`${loyaltyBox} > *`, { button: 'right' });
+  check('a right click on a counter takes one off and opens no menu', (await menuState()) === null && (await ev(`document.querySelector('${loyaltyBox}')?.textContent ?? null`)) === '1', await ev(`document.querySelector('${loyaltyBox}')?.textContent ?? null`));
   // the Modify button and the hidden panel
   await clickAction('Deselect');
   await clickCard('#battlefield .card[data-kind="land"]', 0);
@@ -1622,7 +1622,7 @@ try {
     const counts = async () => ({ hand: await count('#hand > .card'), field: await count('#battlefield > .card'), library: await zoneCount('library'), graveyard: await zoneCount('graveyard'), exile: await zoneCount('exile'), command: await count('#command .card') });
     const face = (zone) => centerOfSelector('#pile-' + zone + ' .stack-face');
     // (a point on the first card but low in the drop area: the area starts lower than it did, so a point high on a lowered card is no longer over the hand)
-    const handPoint = async () => { const p = await handCardPoint((await handNames())[0]); return { ...p, y: (await ev("document.getElementById('hand').getBoundingClientRect().bottom")) - 30 }; };
+    const handPoint = async () => { const p = await handCardPoint((await handNames())[0]); const bottom = await ev("document.getElementById('hand').getBoundingClientRect().bottom"); const card = await ev(`document.elementFromPoint(${p.x}, ${p.y})?.closest('.card')?.dataset.uid ?? null`); for (let y = bottom - 30; y > bottom - 200; y -= 5) { if ((await ev(`document.elementFromPoint(${p.x}, ${y})?.closest('.card')?.dataset.uid ?? null`)) === card) return { ...p, y }; } return { ...p, y: bottom - 30 }; }; // (from 30 px above the bottom of the hand upward, the first point on that card: the folded mana pool sits at the bottom left, 2026-12-03)
     const c0 = await counts();
     check('the table starts with a hand of 7, a library, a commander in the command zone and nothing on the field, in the graveyard or the exile', c0.hand === 7 && c0.field === 0 && c0.library > 40 && c0.graveyard === 0 && c0.exile === 0 && c0.command === 1, JSON.stringify(c0));
     // a plain click on the graveyard or the exile still opens its viewer (it is not a drag); the library does not (Kevin, 2026-11-15)
@@ -1804,7 +1804,7 @@ try {
       await mouseAt('mouseReleased', { x: p.x + dx, y: p.y + dy }, 0); await sleep(450); // (it glides to where it snaps)
     };
     const gripKey = async (name) => { const vk = { ArrowRight: 39, ArrowLeft: 37, ArrowDown: 40, Home: 36 }[name]; await browser.send('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: name, code: name, windowsVirtualKeyCode: vk }); await browser.send('Input.dispatchKeyEvent', { type: 'keyUp', key: name, code: name, windowsVirtualKeyCode: vk }); await sleep(450); };
-    await ev("localStorage.removeItem('overloaded.soloConsole'); localStorage.removeItem('overloaded.toolDocks')");
+    await ev("localStorage.removeItem('overloaded.soloConsole'); localStorage.removeItem('overloaded.toolDocks'); localStorage.setItem('overloaded.manaPlace', '{\"dock\":\"top\",\"fx\":0.3,\"fy\":0}')"); // (the mana pool out of the bottom left corner, where this block puts the bar)
     await open(MARKS_DECK);
     const b0 = await barBox();
     check('your console starts at the bottom of the rail (the redesign, 2026-11-25)', (await inRail()) && b0.left >= (await railLeft()) - 1 && b0.bottom >= 1000 - 2, JSON.stringify(b0));

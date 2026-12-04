@@ -1,6 +1,6 @@
 // The Players section of the rail (the redesign, Kevin 2026-11-24, direction B): one "seat card" per player in turn order from you.
-// A card shows the player's seat color, name, state (Away, Conceded), whether it is their turn or they are next, their life, their commander(s) with the tax,
-// how many cards they hold, their counters, and a readable summary of their battlefield (shared/board-summary.mjs).
+// A card shows the player's seat color, name, state (Away, Conceded), whether it is their turn or they are next, their life, their commanders (a line each),
+// how many cards they hold and their counters (no tax and no board summary since the 2026-12-03 feedback).
 // Sidebar view (the Focus Table): a click on a card shows that player's board large (onFocus); your own card appears only while someone else is shown large,
 // as the way back. Grid view: the cards are a compact turn-order list (the style sheet hides the summaries) and yours is in it.
 // It is a tool of the rail (src/tool-dock.js): its header is the grip that drags it out to float and back.
@@ -11,7 +11,6 @@ export const HOLD_LIFE_MS = 1000;
 import { mountFloatingBar } from './floating-bar.js';
 import { mountCounterChips } from './counter-chips.js';
 import { holdPress } from './hold-press.js';
-import { rowName, rowDetail } from '../../shared/board-summary.mjs';
 
 function make(tag, className, text) {
   const element = document.createElement(tag);
@@ -19,8 +18,6 @@ function make(tag, className, text) {
   if (text !== undefined) element.textContent = text;
   return element;
 }
-
-const MAX_ROWS = 4; // summary rows per card before "+N more" (lands are always one line)
 
 export function mountPlayersPanel({ root, store, key = 'overloaded.playersBar', room = null, docking = null, onHoldLife = null, onMenu = null, onFocus = () => {} }) {
   const head = make('div', 'players-head');
@@ -57,25 +54,6 @@ export function mountPlayersPanel({ root, store, key = 'overloaded.playersBar', 
     return row;
   }
 
-  function drawSummary(row, kinds) {
-    const lines = [];
-    let shown = 0;
-    let more = 0;
-    for (const kind of kinds ?? []) {
-      if (kind.id === 'lands') { lines.push([`Lands ${kind.total}`, kind.tapped ? `${kind.tapped} tapped` : '', 'pp-sum-lands']); continue; }
-      for (const entry of kind.rows) {
-        if (shown < MAX_ROWS) { lines.push([rowName(entry), rowDetail(entry), '']); shown += 1; } else more += entry.count;
-      }
-    }
-    if (more) lines.push([`+${more} more`, '', 'pp-sum-more']);
-    row.summary.replaceChildren(...lines.map(([words, detail, extra]) => {
-      const li = make('li', `pp-sum-row ${extra}`.trim());
-      li.append(make('span', 'pp-sum-name', words), make('span', 'pp-sum-detail', detail));
-      return li;
-    }));
-    row.summary.hidden = lines.length === 0;
-  }
-
   const floating = mountFloatingBar({ bar: root, grip: head, store, key, defaultPlace: { dock: 'right', fx: 1, fy: 0.5 }, flush: true, room, docking });
 
   return {
@@ -101,12 +79,13 @@ export function mountPlayersPanel({ root, store, key = 'overloaded.playersBar', 
         row.tag.hidden = !row.tag.textContent;
         if (Number.isFinite(player.life)) showLife(row.life, player.life); else row.life.textContent = '';
         row.life.setAttribute('aria-label', `Life ${player.life}`);
-        const commanders = (player.commanders ?? []).map((c) => (c.tax ? `${c.name} (tax +${c.tax})` : c.name)).join(' · ');
+        // each commander on a line of its own, with no tax (2026-12-03 feedback: the card shows the commanders and nothing else of the board)
+        const commanders = (player.commanders ?? []).map((c) => c.name).filter(Boolean);
         const counts = player.hand === undefined ? '' : `Hand ${player.hand} · Library ${player.library}`;
-        row.sub.replaceChildren(...[[commanders, 'pp-cmd'], [counts, 'pp-counts']].filter(([words]) => words).map(([words, kind]) => make('span', kind, words))); // (a line each)
-        row.sub.hidden = !commanders && !counts;
+        row.sub.replaceChildren(...[...commanders.map((name) => [name, 'pp-cmd']), [counts, 'pp-counts']].filter(([words]) => words).map(([words, kind]) => make('span', kind, words))); // (a line each)
+        row.sub.hidden = !commanders.length && !counts;
         row.chipsBox.hidden = !row.chips.update(player.chips ?? []);
-        drawSummary(row, player.summary);
+        row.summary.hidden = true; // (no board summary any more: 2026-12-03 feedback)
         if (list.children[index] !== item) list.insertBefore(item, list.children[index] ?? null);
       });
       const keep = new Set(players.map((player) => player.uid));

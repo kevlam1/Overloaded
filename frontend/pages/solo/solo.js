@@ -896,14 +896,15 @@ async function openTokens(returnFocus, kind = 'token') {
   if (!data) { say('Tokens didn’t load. Check your connection.', true); return; }
   say('');
   const deckNames = Object.values(game.zones).flat().filter((card) => !card.tok).map((card) => card.n);
-  openTokenPicker({ data, deckNames, kind, returnFocus, onCreate: ({ token, printing }) => {
+  openTokenPicker({ data, deckNames, kind, returnFocus, onCreate: ({ token, printing, count = 1 }) => {
     if (kind === 'emblem') { // an emblem goes in the command zone and stays
       if (!apply(() => createEmblem(game, { n: token.name, tt: token.type, i: printing.id }).game, `Made ${token.name}.`)) throw new Error(`Could not make ${token.name}.`);
       return `Made ${token.name}.`;
     }
     const spec = { n: token.name, tt: token.type, i: printing.id, ...(token.pt ? { pt: token.pt } : {}), ...(token.colors ? { cl: token.colors } : {}) };
-    if (!apply(() => createToken(game, spec).game, `Created a ${token.name} token.`)) throw new Error(`Could not make ${token.name}.`);
-    return `Made a ${token.name} token.`;
+    const words = count > 1 ? `Created ${count} ${token.name} tokens.` : `Created a ${token.name} token.`;
+    if (!apply(() => { let next = game; for (let made = 0; made < count; made += 1) next = createToken(next, spec).game; return next; }, words)) throw new Error(`Could not make ${token.name}.`);
+    return words.replace('Created', 'Made');
   } });
 }
 $('battlefield').addEventListener('contextmenu', (event) => {
@@ -1003,6 +1004,20 @@ document.addEventListener('keydown', (event) => {
     event.preventDefault();
     apply(() => moveCard(game, card.card.uid, 'command', {}), `${card.card.n} to the command zone.`);
     return;
+  }
+  // F on a card of the hand flips it there; V shows the details of your card under the pointer, or opens the pile under it (2026-12-03 feedback)
+  if (action === 'flip' || action === 'view') {
+    const under = pointerAt ? document.elementFromPoint(pointerAt.x, pointerAt.y) : null;
+    const handCard = under?.closest('#hand > .card');
+    if (action === 'flip' && handCard) { const card = game ? findCard(handCard.dataset.uid) : null; if (card) { event.preventDefault(); flipFaceDown(card); } return; }
+    if (action === 'view') {
+      const pile = under?.closest('#pile-library, #pile-graveyard, #pile-exile');
+      if (pile && game && !pile.disabled) { event.preventDefault(); pile.click(); return; }
+      const mine = under?.closest('#battlefield > .card, #hand > .card, #command-zone .card[data-uid]'); // (only your own: every player's cards are numbered from c1)
+      const card = mine && game ? findCard(mine.dataset.uid) : null;
+      if (card) { event.preventDefault(); openCardDetails({ card: card.card, info: lookup?.(card.card) ?? null, loader: rulesLoader, rulingsLoader }); }
+      return;
+    }
   }
   const hovered = cardUnderPointer();
   const found = hovered ? findCard(hovered.dataset.uid) : null;

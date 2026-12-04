@@ -3,6 +3,7 @@
 // A CSS transform does it, so a card's on-screen box (getBoundingClientRect) already includes the zoom and the drag code's pointer-to-cell math keeps working.
 // Alt and the wheel stay the size of the Alt picture (src/card-hover.js). Kept in this browser per table. Glides between places, except under reduced motion.
 import { makeSafeStore } from './safe-store.js';
+import { halfTurns } from './half-turn-setting.js';
 
 const MIN = 0.15; // (Fit needs about a quarter: the whole plane is 3,584 by 2,080 px)
 const MAX = 2.5;
@@ -145,7 +146,7 @@ export function mountPlaneCamera({ viewport, plane, controls, key, mine = () => 
   }
   document.addEventListener('keydown', (event) => {
     if (!active || !event.ctrlKey || event.altKey || event.metaKey || event.target.closest?.('input, textarea, select, [contenteditable]')) return;
-    const steps = event.code === 'KeyQ' ? -1 : event.code === 'KeyE' ? 1 : 0;
+    const steps = (event.code === 'KeyQ' ? -1 : event.code === 'KeyE' ? 1 : 0) * (halfTurns() ? 2 : 1); // (two quarter turns with the Settings switch, 2026-12-03 feedback)
     if (!steps) return;
     event.preventDefault(); event.stopImmediatePropagation();
     turnBy(steps);

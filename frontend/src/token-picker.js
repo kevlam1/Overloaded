@@ -37,7 +37,7 @@ function picture(id, name) {
 const COLOR_WORDS = { W: 'white', U: 'blue', B: 'black', R: 'red', G: 'green' };
 const describe = (token) => [token.pt, token.colors ? token.colors.split('').map((letter) => COLOR_WORDS[letter]).join(' and ') : (token.emblem ? '' : 'colorless')].filter(Boolean).join(', ');
 
-// data: { tokens, links } (shared/card-tokens.mjs readTokens). deckNames: the names of the cards of the deck. kind: 'token' or 'emblem'. onCreate({ token, printing }) makes it and returns a few words to say, or throws.
+// data: { tokens, links } (shared/card-tokens.mjs readTokens). deckNames: the names of the cards of the deck. kind: 'token' or 'emblem'. onCreate({ token, printing, count }) makes count of it and returns a few words to say, or throws.
 export function openTokenPicker({ root = document.body, data, deckNames = [], kind = 'token', onCreate, returnFocus = null }) {
   root.querySelector('.token-overlay')?.remove();
   const emblem = kind === 'emblem';
@@ -62,7 +62,13 @@ export function openTokenPicker({ root = document.body, data, deckNames = [], ki
   random.checked = store.get(RANDOM_KEY) === '1';
   random.addEventListener('change', () => store.set(RANDOM_KEY, random.checked ? '1' : '0'));
   randomLabel.append(random, ' Random art');
-  actions.append(randomLabel, back, close);
+  // how many of the token one click makes (2026-12-03 feedback), 1 to 99; not for an emblem (several of one are its count)
+  const countLabel = make('label', 'token-count');
+  const count = make('input');
+  count.type = 'number'; count.id = 'token-count'; count.min = '1'; count.max = '99'; count.value = '1'; count.inputMode = 'numeric';
+  countLabel.append('Count ', count);
+  countLabel.hidden = emblem;
+  actions.append(countLabel, randomLabel, back, close);
   head.append(title, actions);
   const filter = make('input', 'picker-filter');
   filter.type = 'search';
@@ -89,7 +95,8 @@ export function openTokenPicker({ root = document.body, data, deckNames = [], ki
   overlay.addEventListener('pointerdown', (event) => { if (event.target === overlay) closeIt(); });
 
   function create(token, printing) {
-    try { message.textContent = onCreate({ token, printing }) || `Made ${token.name}.`; message.dataset.error = ''; } catch (error) { message.textContent = error.message; message.dataset.error = '1'; }
+    const many = Math.max(1, Math.min(99, Math.trunc(Number(count.value)) || 1));
+    try { message.textContent = onCreate({ token, printing, count: emblem ? 1 : many }) || `Made ${token.name}.`; message.dataset.error = ''; } catch (error) { message.textContent = error.message; message.dataset.error = '1'; }
   }
 
   function tile(token) {
