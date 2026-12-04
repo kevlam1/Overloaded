@@ -29,7 +29,8 @@ same('...on the left of a left area and the right of a right one', [pilesOf('2',
 same('in a two-player game each player sees their piles on their own right (2026-12-03 feedback)', ['1', '2'].map((seat) => (pilesOf(seat, ['1', '2']).x > homeOf(seat, ['1', '2']).x) !== (facingOf(seat, ['1', '2']) === 2)), [true, true]);
 same('...and pilesNear says which side of the column is nearer the battlefield', ['1', '2'].map((seat) => pilesNear(seat, ['1', '2'])), ['left', 'left']);
 const three = ['1', '2', '4'];
-same('with three players the free corner (top right) is an empty home, apart from the three; none with two or four', [emptyHomes(three).length, emptyHomes(three).every((e) => inside(e) && three.every((seat) => apart(e, homeOf(seat, three)))), emptyHomes(three)[0]?.x > homeOf('4', three).x, emptyHomes(['1', '2']).length, emptyHomes(all).length], [1, true, true, 0, 0]);
+same('with seats 1, 2 and 4 the free corner is the one of seat 3 (top left), an empty home, apart from the three; none with two or four', [emptyHomes(three).length, emptyHomes(three).every((e) => inside(e) && three.every((seat) => apart(e, homeOf(seat, three)))), emptyHomes(three)[0]?.x < homeOf('4', three).x, emptyHomes(['1', '2']).length, emptyHomes(all).length], [1, true, true, 0, 0]);
+same('seats 1, 3 and 4 (seat 2 empty): seat 3 sits across from 1 and the empty corner is beside 1 (2026-12-03 feedback)', [[homeOf('3', ['1', '3', '4']).x, homeOf('3', ['1', '3', '4']).y] , [emptyHomes(['1', '3', '4'])[0].x, emptyHomes(['1', '3', '4'])[0].y]], [[homeOf('3', all).x, homeOf('3', all).y], [homeOf('2', all).x, homeOf('2', all).y]]);
 void MAX_Y;
 // (2026-12-02) tapping a card out of a pile in the Shared view: worked out at the plane cells, the stored cells kept
 setBoardSize({ cols: PLANE_COLS, rows: PLANE_ROWS, loose: true }); // (as the table page does in the Shared view)

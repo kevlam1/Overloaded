@@ -33,14 +33,17 @@ export function homeOf(seat, seats) {
   const order = [...new Set((seats ?? []).map(String))].sort();
   const index = order.indexOf(String(seat));
   if (index === -1) return null;
-  const [x, y] = order.length <= 2 ? [(PLANE_COLS - HOME_COLS) / 2, index === 0 ? BOTTOM : TOP] : CORNERS[index];
+  // (2026-12-03 feedback) with three or four players each seat has its own corner by its NUMBER, so an empty seat leaves its corner free: seats 1, 3 and 4
+  // put seat 3 across from 1, not beside it, as the lobby shows them.
+  const [x, y] = order.length <= 2 ? [(PLANE_COLS - HOME_COLS) / 2, index === 0 ? BOTTOM : TOP] : CORNERS[Number(seat) - 1];
   return { x, y, w: HOME_COLS, h: HOME_ROWS };
 }
 
 // The corners no seat takes, as homes ({ x, y, w, h }): with three players the fourth corner is drawn as an empty, grayed home (Kevin, 2026-11-28); none with two or four.
 export function emptyHomes(seats) {
   const count = [...new Set((seats ?? []).map(String))].length;
-  return count === 3 ? CORNERS.slice(count).map(([x, y]) => ({ x, y, w: HOME_COLS, h: HOME_ROWS })) : [];
+  const taken = new Set((seats ?? []).map(String));
+  return count === 3 ? CORNERS.filter((corner, i) => !taken.has(String(i + 1))).map(([x, y]) => ({ x, y, w: HOME_COLS, h: HOME_ROWS })) : [];
 }
 
 // A stored plane entry, read strictly for this match: { x, y, z } or null.
