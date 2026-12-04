@@ -80,6 +80,7 @@ const suites = [
   { name: "the players' colors: ten, seat defaults, no two alike", cmd: node, args: ['scripts/test-player-colors.mjs'] },
   { name: 'the phase of a turn and undo', cmd: node, args: ['scripts/test-phase-undo.mjs'] },
   { name: 'the notes beside the Alt picture: keywords, counters, state', cmd: node, args: ['scripts/test-card-notes.mjs'] },
+  { name: 'playing a card face down and flipping one in the hand', cmd: node, args: ['scripts/test-face-down.mjs'] },
   { name: 'the opening-hand numbers: lands, average mana value, colors', cmd: node, args: ['scripts/test-hand-stats.mjs'] },
   { name: "dice and coins: fair rolls, the sentence, other players' new rolls", cmd: node, args: ['scripts/test-dice.mjs'] },
   { name: 'attaching Auras and Equipment: the place behind a card, moving together', cmd: node, args: ['scripts/test-attach.mjs'] },

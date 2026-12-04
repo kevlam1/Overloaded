@@ -42,14 +42,14 @@ for (const zone of ['hand', 'battlefield', 'graveyard', 'exile', 'command', 'sid
 }
 same('View details comes before Move to on the battlefield and is the last line in the hand', [ids(menuItems({ n: 'A' }, 'battlefield', { details: true })).slice(-2), ids(menuItems({ n: 'A' }, 'hand', { details: true })).at(-1)], [['details', 'move'], 'details']);
 same('choosing it is the page job: menuAction has nothing to run', menuAction('details', { n: 'A' }), null);
-const HAND = ['move:battlefield', 'move:graveyard', 'move:exile', 'move:command', 'move:library-top', 'move:library-bottom']; // (the lines of a card in the hand: no Move to and no sideboard, Kevin 2026-11-15)
+const HAND = ['move:battlefield', 'playdown', 'flip', 'move:graveyard', 'move:exile', 'move:command', 'move:library-top', 'move:library-bottom']; // (the lines of a card in the hand: no Move to and no sideboard, Kevin 2026-11-15)
 same('on the battlefield: Modify, Tap, Flip, Rotate 90, the two marks (does not untap, summoning sick), the counter, Create copy, Move to', ids(menuItems({ tapped: false }, 'battlefield')), ['modify', 'tap', 'flip', 'rotate', 'nountap', 'sick', 'counter', 'counter', 'copies', 'move']);
 same('an untapped card offers Tap, a tapped one Untap', [menuItems({ tapped: false }, 'battlefield')[1].label, menuItems({ tapped: true }, 'battlefield')[1].label], ['Tap', 'Untap']);
 same('the counter has a plain line (one) and a line that asks for a number (X...), and each call gets its own copy of the ask', (() => { const items = menuItems({}, 'battlefield'); const one = items[6]; const many = items[7]; many.ask.max = 1; return [one.label, one.ask ?? null, many.label, menuItems({}, 'battlefield')[7].ask]; })(), ['+1/+1 counter', null, '+1/+1 counters X...', COUNTER_ASK]);
 for (const zone of ['command', 'sideboard', 'library']) same(`in ${zone} only Move to is offered`, ids(menuItems({}, zone)), ['move']);
 for (const zone of ['graveyard', 'exile']) same(`in ${zone}: Add tag, then Move to (Kevin, 2026-11-29)`, ids(menuItems({}, zone)), ['tag', 'move']);
 same('a tagged card offers Edit tag and Remove tag', menuItems({ nt: 'x' }, 'exile').filter((i) => i.id === 'tag' || i.id === 'untag').map((i) => i.label), ['Edit tag...', 'Remove tag']);
-same('in the hand: Play, Discard, Exile, Move to command zone, Move to top of library, Move to bottom of library (no Move to heading, no sideboard)', [ids(menuItems({}, 'hand')), menuItems({}, 'hand').map((i) => i.label)], [HAND, ['Play', 'Discard', 'Exile', 'Move to command zone', 'Move to top of library', 'Move to bottom of library']]);
+same('in the hand: Play, Play face down, Flip face down, Discard, Exile, Move to command zone, Move to top of library, Move to bottom of library (no Move to heading, no sideboard)', [ids(menuItems({}, 'hand')), menuItems({}, 'hand').map((i) => i.label)], [HAND, ['Play', 'Play face down', 'Flip face down', 'Discard', 'Exile', 'Move to command zone', 'Move to top of library', 'Move to bottom of library']]);
 same('moves from the battlefield: every zone but the battlefield, then the two library places', ids(menuItems({}, 'battlefield').at(-1).items), ['move:hand', 'move:graveyard', 'move:exile', 'move:command', 'move:sideboard', 'move:library-top', 'move:library-bottom']);
 same('moves from the graveyard: not to the graveyard', ids(menuItems({}, 'graveyard').at(-1).items), ['move:hand', 'move:battlefield', 'move:exile', 'move:command', 'move:sideboard', 'move:library-top', 'move:library-bottom']);
 same('from the library you can still put it on the top or bottom of it', ids(menuItems({}, 'library')[0].items).slice(-2), ['move:library-top', 'move:library-bottom']);
@@ -147,8 +147,8 @@ same('no card, no action', [menuAction('tap', null), menuAction('tap', undefined
   same('flipped again it goes face up and says so', [menuAction('flip', cardOf(down, delverUid)).message, 'faceDown' in cardOf(menuAction('flip', cardOf(down, delverUid)).run(down), delverUid)], [`Flipped ${delver.n} face up.`, false]);
   same('the flipped game is consistent, and the frozen game it came from is unchanged', [checkGame(down), 'faceDown' in cardOf(game, delverUid)], [[], false]);
   same('a card with no back face also offers Flip, and the label is plain', [ids(menuItems(plain.card, 'battlefield')).includes('flip'), menuItems(plain.card, 'battlefield').find((item) => item.id === 'flip').label], [true, 'Flip']);
-  same('Flip is offered only on the battlefield', ['hand', 'graveyard', 'exile', 'command', 'sideboard', 'library'].map((zone) => ids(menuItems(delver, zone)).includes('flip')), Array(6).fill(false));
-  refused('Flip on a card that is not on the battlefield is refused', () => menuAction('flip', { ...delver, uid: inHand.zones.hand[0].uid }).run(inHand), /battlefield|face-down/);
+  same('Flip is offered only on the battlefield and in the hand', ['graveyard', 'exile', 'command', 'sideboard', 'library'].map((zone) => ids(menuItems(delver, zone)).includes('flip')), Array(5).fill(false));
+  refused('Flip on a card that is in neither the hand nor the battlefield is refused', () => menuAction('flip', { ...delver, uid: inHand.zones.library[0].uid }).run(inHand), /battlefield|face-down/);
 }
 
 // ---- Create copy, and playing a modal card as its back face (list format 6, md) ----

@@ -116,6 +116,7 @@ export function faceName(card) {
 // Is this card a land? Judged by the face that shows, because some two-faced cards are a land only on their back (82 of them,
 // checked in docs/scryfall.md): the front face shows until the card is turned over. "Land Creature" and "Artifact Land" are lands.
 export function isLandCard(card) {
+  if (card?.faceDown === true) return false; // (a face-down card is a plain 2/2: its row never gives away a land)
   return /\bLand\b/.test(faceType(card).split(EM_DASH)[0]);
 }
 
@@ -162,7 +163,8 @@ function withCell(game, card, cell = null, { center = false } = {}) {
 
 // Moves one card to a zone. position: 'top' or 'bottom' of that pile (see DEFAULT_POSITION). cell: where on the battlefield grid its top-left corner goes if it is moved there ({ col, row }; cards may overlap). A card that leaves the
 // battlefield is untapped; one that arrives there remembers the turn it arrived.
-// faceDown: only for a move to exile ("exile face down": you can see the card, an opponent could not): the card gets xd, which any other move takes off again.
+// faceDown: for a move to exile ("exile face down": you can see the card, an opponent could not) the card gets xd, which any other move takes off again; for a move onto the battlefield
+// ("Play face down": morph, manifest, disguise, 2026-12-03 feedback) it arrives face down. A card flipped face down in the hand stays face down when it is played.
 export function moveCard(game, uid, to, { position, cell = null, faceDown = false } = {}) {
   if (!ZONES.includes(to)) throw new Error(`There is no zone called ${to}.`);
   const where = position ?? DEFAULT_POSITION[to];
@@ -177,8 +179,10 @@ export function moveCard(game, uid, to, { position, cell = null, faceDown = fals
   const moved = { ...card, tapped: to === 'battlefield' ? card.tapped : false, turnEntered: to === 'battlefield' ? (from === 'battlefield' ? card.turnEntered : game.turn) : null };
   if (leaving) for (const key of BATTLEFIELD_STATE) delete moved[key]; // counters, the modifier, the note, face-down, sick and noUntap stay behind
   delete moved.xd;
+  if (from === 'hand' && to !== 'hand' && to !== 'battlefield') delete moved.faceDown; // (flipped in the hand: it stays face down only onto the battlefield)
   if (from !== to) delete moved.nt; // a note or tag belongs to the place the card was in (Kevin, 2026-11-29)
   if (to === 'exile' && faceDown) moved.xd = true;
+  if (to === 'battlefield' && from !== 'battlefield' && faceDown) moved.faceDown = true;
   if (to === 'battlefield' && from !== 'battlefield' && entersSick(moved)) moved.sick = true; // a creature that comes in is summoning sick, unless it has printed haste
   if (to === 'battlefield' && from !== 'battlefield') { // it takes the cell it was dropped on, or the first empty cell (lands from the bottom-left, the rest from the top-left)
     if (cell && !validCell(cell.col, cell.row)) throw new Error('That is not a space on the battlefield.');
@@ -403,7 +407,14 @@ export function setNote(game, uid, text) {
   return { ...game, zones: { ...game.zones, [zone]: game.zones[zone].map((c, i) => (i === at ? next : c)) } };
 }
 
+// A card on the battlefield, or in the hand (2026-12-03 feedback: flip it in the hand, then play it face down; only you see a hand anyway).
 export function setFaceDown(game, uid, down) {
+  const inHand = game.zones.hand.findIndex((card) => card.uid === uid);
+  if (inHand >= 0) {
+    const card = game.zones.hand[inHand];
+    const next = with_(card, 'faceDown', true, !down);
+    return next === card ? game : { ...game, zones: { ...game.zones, hand: game.zones.hand.map((c, i) => (i === inHand ? next : c)) } };
+  }
   const { card, at } = onBattlefield(game, uid, 'a face-down state');
   return putBattlefield(game, at, with_(card, 'faceDown', true, !down));
 }
@@ -414,7 +425,7 @@ export function setFaceDown(game, uid, down) {
 // so haste from anywhere else is the player's to clear (one click). The mark ends by itself when the owner's next turn starts.
 export const isCreatureCard = (card) => /\bCreature\b/.test(faceType(card).split(EM_DASH)[0]);
 export const hasPrintedHaste = (card) => Array.isArray(card?.k) && card.k.includes('Haste');
-export const entersSick = (card) => isCreatureCard(card) && !hasPrintedHaste(card);
+export const entersSick = (card) => card?.faceDown === true || (isCreatureCard(card) && !hasPrintedHaste(card));
 
 export function setSick(game, uid, on) {
   const { card, at } = onBattlefield(game, uid, 'a summoning sickness mark');
@@ -732,7 +743,7 @@ export function checkGame(game) {
       if (zone === 'battlefield' && ('px' in card || 'py' in card) && !validCell(card.px, card.py)) problems.push(`battlefield card ${card.uid} has a cell that is not on the grid`);
       if ('xd' in card && !(card.xd === true && zone === 'exile')) problems.push(`card ${card.uid} has a damaged exiled-face-down mark`);
       if (zone !== 'battlefield') {
-        for (const key of [...BATTLEFIELD_STATE, 'tok', 'pt', 'cl']) if (key in card && !(key === 'nt' && NOTE_ZONES.includes(zone))) problems.push(`card ${card.uid} has ${key} outside the battlefield`);
+        for (const key of [...BATTLEFIELD_STATE, 'tok', 'pt', 'cl']) if (key in card && !(key === 'nt' && NOTE_ZONES.includes(zone)) && !(key === 'faceDown' && zone === 'hand')) problems.push(`card ${card.uid} has ${key} outside the battlefield`);
       }
       if ('ct' in card) {
         const counts = card.ct;

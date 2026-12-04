@@ -28,6 +28,7 @@ export const readHoverScale = (text) => (text === null || text === undefined || 
 export function largeAddress(button) {
   const picture = button?.querySelector?.('img');
   const src = picture?.getAttribute('src') ?? button?.dataset?.picture ?? ''; // (a line of the stack's text view has no picture of its own)
+  if (button?.dataset?.real) return button.dataset.real; // (your own face-down card: the real card, only for you)
   if (button?.classList?.contains('noimage')) return null;
   if (src.startsWith(NORMAL) || src.startsWith(LARGE)) return src; // a card of the hand already has the normal size, and the Shared view's table the large one (2026-12-01: Alt showed nothing there)
   if (!src.startsWith(SMALL)) return null;

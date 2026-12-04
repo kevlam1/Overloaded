@@ -225,7 +225,7 @@ try {
   check('selecting a card says what it is and where', new RegExp(`^${landName}: .*Land.*, in your hand\\.$`).test(await $text('selected-line')), await $text('selected-line'));
   check('the selected card is marked', (await count('#hand .card.selected')) === 1 && (await ev(`document.querySelector('#hand .card.selected').getAttribute('aria-pressed')`)) === 'true');
   const labels = await actionLabels();
-  check('the right-click menu of a hand card: Play, Discard, Exile, Move to command zone, Move to top of library, Move to bottom of library (no sideboard, no Move to heading), and no Tap', JSON.stringify(labels) === JSON.stringify(['Play', 'Discard', 'Exile', 'Move to command zone', 'Move to top of library', 'Move to bottom of library', 'Add to the stack', 'View details']), JSON.stringify({ labels }));
+  check('the right-click menu of a hand card: Play, Play face down, Flip face down, Discard, Exile, Move to command zone, Move to top of library, Move to bottom of library (no sideboard, no Move to heading), and no Tap', JSON.stringify(labels) === JSON.stringify(['Play', 'Play face down', 'Flip face down', 'Discard', 'Exile', 'Move to command zone', 'Move to top of library', 'Move to bottom of library', 'Add to the stack', 'View details']), JSON.stringify({ labels }));
   const handBefore = await count('#hand .card');
   await clickAction('To battlefield');
   check('moving a land to the battlefield puts it in the lands row', (await count('#battlefield .card[data-kind="land"]')) === 1 && (await count('#battlefield .card[data-kind="other"]')) === 0 && (await count('#hand .card')) === handBefore - 1 && (await $text('status')) === `Moved ${landName} to the battlefield.`, await $text('status'));
@@ -797,7 +797,7 @@ try {
   await raiseHand();
   await mouse('#hand .card', { button: 'right', dy: 64 });
   menu = await menuState();
-  check('a card in the hand offers Play, Discard, Exile, Move to command zone, Move to top of library and Move to bottom of library', menu && JSON.stringify(menu.items) === JSON.stringify(['Play', 'Discard', 'Exile', 'Move to command zone', 'Move to top of library', 'Move to bottom of library', 'Add to the stack', 'View details']), JSON.stringify(menu));
+  check('a card in the hand offers Play, Play face down, Flip face down, Discard, Exile, Move to command zone, Move to top of library and Move to bottom of library', menu && JSON.stringify(menu.items) === JSON.stringify(['Play', 'Play face down', 'Flip face down', 'Discard', 'Exile', 'Move to command zone', 'Move to top of library', 'Move to bottom of library', 'Add to the stack', 'View details']), JSON.stringify(menu));
   await clickMenuItem('Play');
   check('and Play puts it on the battlefield', (await count('#battlefield .card')) === 1 && (await menuState()) === null);
   // keyboard
@@ -940,7 +940,7 @@ try {
     const cardName = (await nameOf(cardSel)).split(',')[0];
     await ev(`(() => { const c = document.querySelector(${JSON.stringify(cardSel)}); const r = c.getBoundingClientRect(); c.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: r.x + r.width / 2, clientY: r.y + Math.min(r.height, innerHeight - r.y) / 2 })); })()`); await sleep(150); // (the fan overlaps the cards: a click in the middle can hit a neighbour)
     const cardMenu = await menuState();
-    check('a right-click on a card of the hand: Play, Discard, Exile, Move to command zone, Move to top of library, Move to bottom of library', cardMenu && cardMenu.title === cardName && JSON.stringify(cardMenu.items.slice(0, 6)) === JSON.stringify(['Play', 'Discard', 'Exile', 'Move to command zone', 'Move to top of library', 'Move to bottom of library']), JSON.stringify(cardMenu));
+    check('a right-click on a card of the hand: Play, Play face down, Flip face down, Discard, Exile, Move to command zone, Move to top of library, Move to bottom of library', cardMenu && cardMenu.title === cardName && JSON.stringify(cardMenu.items.slice(0, 8)) === JSON.stringify(['Play', 'Play face down', 'Flip face down', 'Discard', 'Exile', 'Move to command zone', 'Move to top of library', 'Move to bottom of library']), JSON.stringify(cardMenu));
     const gy2 = await gy(); const hand2 = await handSize();
     await pressMenuItem('Discard'); await sleep(300);
     check('Discard sends that card to the graveyard', (await handSize()) === hand2 - 1 && (await gy()) === gy2 + 1, JSON.stringify([await handSize(), await gy()]));
@@ -1238,7 +1238,7 @@ try {
   const offersPlay = {};
   for (const name of ['Sephiroth', 'Delver', 'Aclazotz', 'Fire', 'Sol Ring', 'Forest', 'Valakut Awakening']) {
     await clickCard('#hand .card', (await handNames()).findIndex((x) => x.startsWith(name)));
-    offersPlay[name] = (await actionLabels()).filter((l) => /^Play /.test(l));
+    offersPlay[name] = (await actionLabels()).filter((l) => /^Play /.test(l) && l !== 'Play face down');
     if (name === 'Valakut Awakening') await clickAction('Deselect'); else { await clickAction('To battlefield'); await clickAction('Deselect'); }
   }
   check('only the modal card (Valakut Awakening) is offered Play as its back face; the transform cards (Sephiroth, Delver, Aclazotz), Fire // Ice, Sol Ring and the Forest are not', JSON.stringify(offersPlay) === JSON.stringify({ Sephiroth: [], Delver: [], Aclazotz: [], Fire: [], 'Sol Ring': [], Forest: [], 'Valakut Awakening': ['Play Valakut Stoneforge'] }), JSON.stringify(offersPlay));

@@ -149,7 +149,7 @@ same('player counters and seats', [PLAYER_COUNTERS, COMMANDER_SEATS], [['poison'
   same('face down', cardOf(setFaceDown(game, a, true), a).faceDown, true);
   same('face up again takes the field away', 'faceDown' in cardOf(setFaceDown(setFaceDown(game, a, true), a, false), a), false);
   same('anything truthy turns it face down and anything else face up', [cardOf(setFaceDown(game, a, 1), a).faceDown, 'faceDown' in cardOf(setFaceDown(game, a, 0), a), 'faceDown' in cardOf(setFaceDown(game, a, undefined), a)], [true, false, false]);
-  refused('a card in the hand cannot be face down', () => setFaceDown(game, hand, true), /battlefield/);
+  same('a card in the hand can be face down (2026-12-03: flipped, then played face down)', cardOf(setFaceDown(game, hand, true), hand)?.faceDown, true);
   check('consistent games', problemsOf(setFaceDown(setNote(game, a, 'x'), b, true)).length === 0);
 }
 
@@ -305,7 +305,7 @@ same('player counters and seats', [PLAYER_COUNTERS, COMMANDER_SEATS], [['poison'
     check(`checkGame notices ${label}`, problemsOf(damaged).length > 0, JSON.stringify(patch));
   }
   check('checkGame notices damaged colors on a token', problemsOf(onCard({ cl: 'rg' }, good.zones.battlefield.at(-1).uid)).length > 0);
-  for (const key of ['ct', 'mp', 'mt', 'nt', 'faceDown', 'tok']) {
+  for (const key of ['ct', 'mp', 'mt', 'nt', 'tok']) { // (not faceDown: a hand card may be flipped face down, 2026-12-03)
     const value = { ct: { l: 1 }, mp: 1, mt: 1, nt: 'x', faceDown: true, tok: true }[key];
     check(`checkGame notices ${key} on a card in the hand`, problemsOf(onCard({ [key]: value }, hand, 'hand')).length > 0, key);
   }

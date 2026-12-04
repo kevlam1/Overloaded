@@ -276,6 +276,8 @@ export function makeCardNodes({ onSelect = () => {}, isSelected = () => false, r
     button.classList.toggle('selected', selected);
     if (!readOnly) button.setAttribute('aria-pressed', String(selected));
     showFace(button, card);
+    // your own face-down card: Alt shows you the real card (card-hover.js reads data-real); another player's never has it (2026-12-03 feedback)
+    if (!readOnly && card.faceDown === true) button.dataset.real = imageUrl(card.p ?? card.i, 'normal', card.turned === true ? 'back' : 'front') ?? ''; else delete button.dataset.real;
     const printed = printedStats(card);
     const marks = marksSentence(card, printed);
     button.setAttribute('aria-label', `${readOnly && card.faceDown ? 'A face-down card' : card.n}${card.faceDown ? ', face down' : ''}${card.foil ? ', foil' : ''}${card.xd ? ', exiled face down' : ''}${card.turned && !card.tok ? ', turned over' : ''}${card.tapped ? ', tapped' : ''}${card.noUntap ? ", doesn't untap" : ''}${card.sick ? ', summoning sick' : ''}${marks ? `. ${marks}` : ''}`);
