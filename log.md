@@ -8424,6 +8424,77 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
   - My first mirror rule for other players' boards lost on specificity, so Alice saw Bob's tapped pile overlap his other pile. A screenshot showed it, and I fixed it.
   - I never reproduced the counter search closing, so that fix is a guess.
 
+## 379. Feedback part 2: piles in the Shared view, keyword notes, commander damage and life, a mana pool, playing face down (2026-12-03)
+
+**What I asked for**
+- Push to main first.
+- Shared view:
+  - A bigger grace area for adding a card to a pile, like a land to a land pile.
+  - The command zones one dot further from the playmat, with library, graveyard and exile lined up beneath the command zone nearest the playmat.
+  - "GY" should say Graveyard.
+  - In 1v1, each player's zones should be on their right.
+  - Holding a player's life still doesn't let me change it.
+- Populate has no definition. Check for other keywords and abilities without one.
+- A Settings switch so that changing commander damage also changes that player's life. Taking damage away gives the life back, but you can't keep gaining life by right-clicking at 0.
+- A mana counter in the bottom left of the unused area, or a popup on the side for smaller views.
+- From the hand:
+  - Play a card face down (morph and the like). The history doesn't name it, its P/T can be changed while it is face down, and Alt shows the real card to its owner only.
+  - Flip a card in the hand and play it face down.
+  - Play a card as a morph.
+
+**What changed**
+- **Pushed `main`** b9fdd97..a65ef75.
+- **Piles in the Shared view** (`shared/plane.mjs`, `table.js`, `frontend/src/styles/game-shell.css`):
+  - A card dropped within 9 cells of a pile like it joins the pile (`PLANE_SNAP`; it was 6). This works for your own cards and for cards you move on another player's home.
+  - The pile column stands 2 cells from the battlefield. Library, graveyard and exile line up under the command slot nearest the battlefield (`pilesNear`, `data-near`).
+  - In a two-player game each player's column is on their own right, as they see the table.
+  - An empty graveyard says "Graveyard".
+- **Holding a life total** (`frontend/src/hold-press.js`, `players-panel.js`, `table.js`):
+  - One hold for the pill on the table and the Players panel. A circle fills while you hold.
+  - A wobble of up to 10 px no longer cancels it, and the press no longer reaches the table under the pill.
+- **Keyword notes** (`shared/keyword-glossary.mjs`):
+  - About 155 new keywords and actions have a note: Populate, Treasure, Food, Manifest, Cloak, Station, Exhaust, the bending words and more.
+  - Every kind of typecycling and landwalk has the note of its family.
+  - Words I wasn't sure of still show their name with no note, for example Assemble, Prepared, Heal, Blight, Sneak, Vivid, Jump, Conjure, Seek and Increment.
+- **Commander damage changes life** (`frontend/src/cd-life-setting.js`, `shared/player-counters.mjs`, `table.js`):
+  - "Commander damage changes life" is a switch in Settings, off at first.
+  - With it on, 1 more damage is 1 less life and 1 less damage gives the life back. Damage stays at 0 or more, so a right-click at 0 changes nothing.
+  - It works on your own damage and on another player's.
+- **Mana pool** (`frontend/src/mana-pool.js`, both tables):
+  - A floating piece with W, U, B, R, G and C. A click adds 1, a right-click takes 1, Shift makes it 5, and Empty clears it.
+  - It starts folded to a "Mana" tab at the left edge, a little below the middle. A click on the tab opens it, and it can be dragged anywhere.
+  - Only for you: nothing is saved or sent.
+- **Face down from the hand** (`shared/zones.mjs`, `shared/card-menu.mjs`, `shared/marks.mjs`, `frontend/src/card-nodes.js`, `card-hover.js`):
+  - A hand card's menu has "Play face down" and "Flip face down". A flipped card shows its back in your hand, says "Flip face up" and "Play face down", and stays face down when you play it any way. Moved anywhere else it is face up again.
+  - A face-down card on the battlefield is a 2/2: its P/T box can be changed like any other.
+  - It is summoning sick even with printed haste, and it goes where any creature goes, never to the lands, so its place gives nothing away.
+  - The history says "played a card". Other players see "A face-down card".
+  - Alt over your own face-down card shows you the real card. Another player's shows nothing.
+  - There is no separate "Play as morph". A face-down card is always a 2/2, so it would do the same thing.
+
+**What I checked**
+- Unit tests:
+  - `npm run test:quick` 108 suites.
+  - `test-face-down` is new, 10 checks: the menu lines, playing face down, the 2/2, the sickness, the row, the history, flipping in the hand, and that it ends face up in a graveyard.
+  - `test-card-notes` checks Populate and the families (Wind Walk, a card name, gets no note). `test-player-counters` 165, with damage and life together. `test-plane` 25, two new for the 1v1 column.
+- Solo table: `check-solo-ui` 474, `check-history-and-select-ui` 48.
+- Live, with two browsers in a Shared match (scratch scripts):
+  - A second Mountain dropped 8 cells off joined the pile, for Alice and for Bob.
+  - Holding life worked on the pill and in the Players panel, also with a 9 px wobble, and a quick click didn't open it. I saw the circle in a screenshot.
+  - Commander damage with the switch on, read from the database: Bob's life went 30, 29, 28, 29, 30, and didn't move at 0.
+  - The mana pool counted, emptied and folded.
+  - Alice flipped a Grizzly Bears in her hand and played it face down. Bob's page and history named no card, and only Alice's page had the real picture for Alt. Screenshots from both sides were looked at.
+- Live checks: `check-shared-live` 22 of 22, `check-seats-live` 59 of 59, `check-lobby-deck-live` 203 of 203.
+
+**Decisions**
+- The mana pool starts folded. Open at the bottom left, it covered the first card of the hand on the solo table; open below the middle, it still covers cards at the left of the battlefield.
+- Playing face down needs no rules change: the face-down mark was already stored. But the card's id and name are still stored on my public branch, so someone reading the database directly could see what it is. Hiding that needs the card kept in my private branch, which is a rules change.
+- Mistakes of mine:
+  - I couldn't make the life hold fail as it did for me, so the circle and the wobble allowance are a best guess.
+  - A heredoc ate the backslashes of my keyword patterns, and my first landwalk pattern matched the card Wind Walk. A test caught both.
+  - The mana pool's first place covered the hand and broke two browser checks before I moved it.
+  - Six old checks expected the old hand menu, or that a hand card can't be face down. I updated them.
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-03, entry 371) From entry 339 on, Claude added my own notes to the feedback page as Lists 6 to 20, as if they were feedback from playtesters. I never said they were.
 - (2026-11-24, entry 277) Claude told me the tool docks remembered their layout (entries 273 and 276) when the code stored "[object Object]"; the audit for the spec found it.
