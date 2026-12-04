@@ -8357,6 +8357,73 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
   - `check-lobby-deck-live` 196 of 202. The same six fail on the commit before this change, so they are older. Three expect menus without the newer lines (Add counter on a card; the empty battlefield's menu). Three are about commander tax: Bob sees +2 on a commander that should have no tax yet. That may be a real bug, and it is not looked into yet.
 - `npm run test:quick` 107 suites.
 
+## 378. A batch of table feedback: precon colors, R to rotate, Skip to end step, the Shared view from across the table (2026-12-03)
+
+**What I asked for**
+- Filter the precons by color: one mana symbol per color and one for colorless. Users may click as many as they want and the decks filter by that.
+- Add to the to-do list: cards snapping to the same X or Y as other cards while moving one, like the alignment guides in a document editor. Off by default, a switch in Settings.
+- R rotates a card.
+- Replace "Next turn" with "Skip to end step", which becomes the old "Next turn" button once clicked.
+- The Shared view should have player counters, like the other views.
+- Searching in Add counter closes the list just from typing in the search bar.
+- Shared view: tapped piles should appear on the right of the pile. For the other side of the table they appear off.
+- For an opponent across from me in the Shared view, the outline of their pile is off-centred.
+- The keyword notes beside the Alt picture should grow when I zoom the picture with the wheel. They stay at their smallest size.
+- Shared view: players on the other side of the table have trouble putting cards (lands) in piles, and with the tapped state.
+- I can't see my opponents' P/T on their cards.
+
+**What changed**
+- **Precon colors** (`shared/precons.mjs`, `frontend/src/precon-tiles.js`, `frontend/src/styles/pages.css`, `scripts/test-precons.mjs`):
+  - A row of six mana symbols (W, U, B, R, G and C) sits above the precons, on the lobby's Preconstructed tab and on the deck page's.
+  - A deck shows when its colors (its commanders' color identity) include every color picked.
+  - C shows the colorless decks. Picking C clears the colors, and picking a color clears C, since a deck cannot be both.
+- **R rotates** (`shared/keybinds.mjs`, `solo.js`, `table.js`): "Rotate 90°" is a key action with R by default. It works on the card under the pointer or on the picked cards, like E and F.
+- **Skip to end step** (`solo.js`, `table.js`):
+  - On your turn the button reads "Skip to end step". A click moves the step to End, and the button then reads "Next turn"; the next click passes.
+  - The Next turn KEY still passes at once. On another player's turn the button still reads "Skip Bob's turn".
+- **Counters in the Shared view** (`table.js`, `frontend/src/styles/game-shell.css`):
+  - Each player's pill on the table shows their counters (poison and the rest) between their life and the commander damage chips.
+  - A right-click on your own pill opens the same "Your counters" menu as the life piece in the other views, which the Shared view hides.
+- **The counter search** (`frontend/src/card-menu.js`): I could not make it close, on the solo table or on a live Shared table, with real key presses in either search box (the one in the Add counter list and the one in the More... window). One way it could close is the pointer passing over another line of the menu while you type, which closes an open list. A list whose search box has text now stays open until a click outside, Escape or another list. If that is not it, I need the exact steps.
+- **The Shared view from across the table** (`frontend/src/style.css`, `shared/plane.mjs`, `table.js`, `scripts/test-plane.mjs`). A player along the top sees the table turned half a turn, and each of their cards is turned about its own middle so it reads upright. Three things were not turned with it:
+  - The offsets of the copies in a pile, so the copies slid off the dashed outline.
+  - The corner a card sits in, so a tapped card stuck out to their left.
+  - The rule that a tapped card steps out to the pile's right, which was the table's right, so their left.
+  - Now the pile offsets are two variables (`--tx`, `--ty`) and one rule moves the card by them, mirrored on a board that faces the other way. `runOnPlane` works a tap out on the plane turned half a turn for that player.
+  - A card with no plane place yet shows in their home turned half a turn (`planeCell`, and `homeCell` the other way), so their lands start at the bottom left and new cards at the top left as they see it, as on their board in the other views.
+  - The other players see that board as an exact half turn of what its owner sees.
+- **Other players' P/T** (`frontend/src/card-nodes.js`, `style.css`):
+  - Another player's creature now shows its P/T box like yours, with the "Always show P/T" setting, which is on by default. Before, theirs showed only once a counter changed it.
+  - On a card that shows upside down to you, the P/T box, the counter chips, the marks such as SICK and the pile's count are turned back upright, where they would be on a card that faces you. This covers the Shared view and the Grid view's two "Turned" choices.
+- **Keyword notes and zoom** (`frontend/src/card-hover.js`, `frontend/src/styles/overlays.css`): the notes beside the Alt picture grow with every wheel step, by the same factor as the picture, and never get smaller than their normal size.
+- **To-do:** snapping to the X or Y of other cards while moving one is on `docs/todo.md`, off by default with a switch in Settings.
+
+**What I checked**
+- Unit tests:
+  - `npm run test:quick` 107 suites.
+  - `test-precons` has 7 new color checks.
+  - `test-plane` 23, three new. In a top home the first cell is the far corner. `homeCell` undoes `planeCell`. A tap turned for the player across steps out to the plane's left; without the turn the same tap steps right.
+- Solo table: `check-solo-ui` 474. It has the R key check, and a check that the first press reads "Skip to end step" and moves the step to End. `check-history-and-select-ui` 48.
+- Deck page in Chrome: the colors take 186 precons to 105 (W), 55 (W and U) and 1 (C). The screenshot was looked at.
+- Live, against the real project, with two browsers in a Shared match (scratch scripts, not kept as checks):
+  - Alice's button went "Skip to end step", then End and "Next turn", then passed to Bob.
+  - Bob added poison from his own pill, and Alice saw it on his pill.
+  - Bob, across the table, made a pile of Grizzly Bears and tapped two. Screenshots from both sides: his tapped pile is on his right, the copies sit inside the outline, and from Alice's side the P/T and SICK read upright and nothing overlaps.
+  - A real drag of a hand card by Bob landed under the pointer, and a second one joined it as a pile.
+- The Alt notes measured 260 to 520 px wide and 13 to 26 px text from 100% to 200%, and 260 px at 80%. The screenshot was looked at.
+- Live checks: `check-shared-live` 22 of 22, `check-seats-live` 59 of 59, `check-lobby-deck-live` 203 of 203.
+- The lobby-deck check had 8 old failures first; none came from a broken feature. Its menu lists were older than the dice, life and Add counter lines. Its tax numbers were older than the automatic commander tax, since the commander it casts earlier already counts one cast. Two of its turn checks were mine: they still expected "Next turn" at the start of a turn. I brought all eight up to date.
+- Its first run stopped early at "Alice's sideboard holds the Delver" and passed that step on the next run, so that step is flaky.
+
+**Decisions**
+- The Next turn key passes at once, without the End step, because a player who pressed a key to pass expects the turn to pass.
+- C (colorless) and the colors exclude each other in the filter.
+- Mistakes of mine:
+  - I put backticks inside a double-quoted shell string, which my own rules forbid. The shell ran them and left two lines of the color bar empty. I saw it and fixed them with the editor.
+  - A script that cut a block out of `style.css` did not find its end and wrote the whole file twice (4,527 lines). I restored it from git and applied the changes again.
+  - My first mirror rule for other players' boards lost on specificity, so Alice saw Bob's tapped pile overlap his other pile. A screenshot showed it, and I fixed it.
+  - I never reproduced the counter search closing, so that fix is a guess.
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-03, entry 371) From entry 339 on, Claude added my own notes to the feedback page as Lists 6 to 20, as if they were feedback from playtesters. I never said they were.
 - (2026-11-24, entry 277) Claude told me the tool docks remembered their layout (entries 273 and 276) when the code stored "[object Object]"; the audit for the spec found it.
