@@ -12,6 +12,7 @@ import { play, mountSoundSettings } from '../../src/sound.js';
 import { mountPileStyle } from '../../src/pile-style.js';
 import { mountPtSetting } from '../../src/pt-setting.js';
 import { mountAttachSetting, attachSide } from '../../src/attach-setting.js';
+import { mountManaPool } from '../../src/mana-pool.js';
 import { restHidden, mountHandRestSetting } from '../../src/hand-rest.js';
 import { mountHandSizeSetting } from '../../src/hand-size.js';
 import { mountPileViewer } from '../../src/pile-viewer.js';
@@ -876,6 +877,7 @@ const settings = mountSettingsMenu({ button: $('settings-button'), panel: $('set
 mountKeybindSettings($('keybind-settings'), { keybinds, page: 'solo' });
 // your console (your life and the action buttons) is in the rail; drag it out by its grip to float it, and back onto the rail (src/floating-bar.js, src/tool-dock.js)
 floatingBars.push(mountFloatingBar({ bar: document.querySelector('.actions-panel'), grip: $('bar-grip'), store, key: 'overloaded.soloConsole', defaultPlace: { dock: 'bottom', fx: 0, fy: 1 }, room: railRoom, docking: toolDocks.dockingFor('bar') }));
+floatingBars.push(mountManaPool({ parent: document.querySelector('main.table'), store, room: railRoom }).bar); // (the mana pool, 2026-12-03 feedback: src/mana-pool.js)
 $('pile-sideboard').addEventListener('click', () => settings.close()); // the viewer opens over the table; the Settings panel would only be in the way
 
 // A right click on empty battlefield offers to make a token (Kevin, 2026-11-19): the window of tokens is src/token-picker.js, the list of them /data/tokens.json (shared/card-tokens.mjs).

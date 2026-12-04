@@ -1,0 +1,69 @@
+// The mana pool (2026-12-03 feedback: "a mana counter in the bottom left of the unused area, or a popup on the side for smaller views"): six mana symbols, W U B R G and C,
+// each with the mana you have of it. A click adds 1, a right click takes 1 away, Shift makes it 5; Empty clears them all. Only for you: nothing is saved or sent.
+// It floats like the action bar (src/floating-bar.js, kept under overloaded.manaPlace, the left edge a little below the middle at first, as a column). Its title, "Mana", is the handle: drag it to move it, click it
+// to fold the pool to the title alone (kept under overloaded.manaFolded; it starts folded).
+import { mountFloatingBar } from './floating-bar.js';
+import { manaNode } from './mana-pips.js';
+
+export const POOL_COLORS = ['W', 'U', 'B', 'R', 'G', 'C'];
+const NAMES = { W: 'white', U: 'blue', B: 'black', R: 'red', G: 'green', C: 'colorless' };
+const MAX = 999;
+
+export function mountManaPool({ parent, store, room = null }) {
+  const pool = Object.fromEntries(POOL_COLORS.map((color) => [color, 0]));
+  const box = document.createElement('section');
+  box.className = 'mana-pool';
+  box.id = 'mana-pool';
+  box.setAttribute('aria-label', 'Mana pool');
+  const grip = document.createElement('button');
+  grip.type = 'button';
+  grip.className = 'mana-grip';
+  grip.textContent = 'Mana';
+  grip.title = 'Click to fold, drag to move';
+  const body = document.createElement('div');
+  body.className = 'mana-body';
+  const counts = new Map();
+  for (const color of POOL_COLORS) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'mana-step';
+    button.dataset.color = color;
+    button.title = `${NAMES[color][0].toUpperCase()}${NAMES[color].slice(1)} mana: click +1, right-click -1, Shift 5`;
+    const count = document.createElement('span');
+    count.className = 'mana-count num';
+    button.append(manaNode(`{${color}}`), count);
+    const change = (delta) => { pool[color] = Math.max(0, Math.min(MAX, pool[color] + delta)); draw(); };
+    button.addEventListener('click', (event) => change(event.shiftKey ? 5 : 1));
+    button.addEventListener('contextmenu', (event) => { event.preventDefault(); change(event.shiftKey ? -5 : -1); });
+    counts.set(color, { button, count });
+    body.append(button);
+  }
+  const empty = document.createElement('button');
+  empty.type = 'button';
+  empty.className = 'mana-empty secondary';
+  empty.textContent = 'Empty';
+  empty.addEventListener('click', () => { for (const color of POOL_COLORS) pool[color] = 0; draw(); });
+  body.append(empty);
+  box.append(grip, body);
+  parent.append(box);
+
+  function draw() {
+    let total = 0;
+    for (const color of POOL_COLORS) {
+      const { button, count } = counts.get(color);
+      count.textContent = String(pool[color]);
+      button.classList.toggle('has', pool[color] > 0);
+      button.setAttribute('aria-label', `${pool[color]} ${NAMES[color]} mana. Click to add 1, right-click to take 1 away.`);
+      total += pool[color];
+    }
+    empty.disabled = total === 0;
+    grip.dataset.total = total ? String(total) : '';
+  }
+  const folded = () => store?.get('overloaded.manaFolded') ?? '1'; // (folded at first: open, it covers cards at the left of the battlefield)
+  const fold = (on) => { body.hidden = on; box.classList.toggle('folded', on); grip.setAttribute('aria-expanded', String(!on)); };
+  fold(folded() === '1');
+  grip.addEventListener('click', () => { const on = !body.hidden; fold(on); store?.set('overloaded.manaFolded', on ? '1' : '0'); bar.relayout?.(); });
+  const bar = mountFloatingBar({ bar: box, grip, store, key: 'overloaded.manaPlace', defaultPlace: { dock: 'left', fx: 0, fy: 0.6 }, clickThrough: true, room }); // (fy 0.6, not the bottom: there it covered the left of the hand)
+  draw();
+  return { pool: () => ({ ...pool }), bar };
+}

@@ -9,7 +9,7 @@
 //
 // Nothing here is enforced: poison 10 and commander damage 21 are shown as lethal, like a friend saying so across the table. The game
 // goes on, because this is casual play and players manage their own cards and numbers.
-import { PLAYER_COUNTERS, PLAYER_FLAGS, COMMANDER_SEATS, MAX_COUNT, changePlayerCounter, changeCommanderDamage } from './zones.mjs';
+import { PLAYER_COUNTERS, PLAYER_FLAGS, COMMANDER_SEATS, MAX_COUNT, changePlayerCounter, changeCommanderDamage, adjustLife } from './zones.mjs';
 
 export const POISON_LETHAL = 10;
 export const COMMANDER_LETHAL = 21; // damage from ONE commander
@@ -72,9 +72,19 @@ export function counterAction(game, kind, delta) {
   const next = clamp((whole(game?.pc?.[kind])) + delta);
   return { run: (current) => changePlayerCounter(current, kind, delta), message: `${COUNTER_LABELS[kind] ?? kind} ${next}.` };
 }
-export function damageAction(game, seat, delta, name = '') {
+export function damageAction(game, seat, delta, name = '', { lifeToo = false } = {}) {
   const next = clamp(whole(game?.cd?.[seat]) + delta);
-  return { run: (current) => changeCommanderDamage(current, seat, delta), message: `Commander damage from ${name || `seat ${seat}`}: ${next}${next >= COMMANDER_LETHAL ? ' (lethal)' : ''}.` };
+  const change = next - whole(game?.cd?.[seat]);
+  const words = lifeToo && change ? ` Life ${change > 0 ? '-' : '+'}${Math.abs(change)}.` : '';
+  return { run: (current) => (lifeToo ? damageHitsLife(current, seat, delta) : changeCommanderDamage(current, seat, delta)), message: `Commander damage from ${name || `seat ${seat}`}: ${next}${next >= COMMANDER_LETHAL ? ' (lethal)' : ''}.${words}` };
+}
+// Commander damage that also changes life (Settings, 2026-12-03 feedback): the player loses as much life as the damage went up, and gets it back when it goes down (a
+// correction). Only the damage that really changed counts: a step down at 0, or up at the limit, changes nothing, so life cannot be gained by stepping down from 0.
+export const lifeForDamage = (before, after) => -(whole(after) - whole(before));
+export function damageHitsLife(game, seat, delta) {
+  const next = changeCommanderDamage(game, seat, delta);
+  const life = lifeForDamage(game.cd?.[seat], next.cd?.[seat]);
+  return life ? adjustLife(next, life) : next;
 }
 
 // ---- words ----
@@ -143,7 +153,7 @@ export function counterPanelRows(game, { live = false, seats = [], me = null } =
 }
 
 // What a choice in that menu does: { run(game) -> game, message } or null for an id that is not one. names maps a seat to the player's name (for the words).
-export function playerAction(id, game, { live = false, names = {} } = {}) {
+export function playerAction(id, game, { live = false, names = {}, lifeToo = false } = {}) {
   if (typeof id !== 'string') return null;
   const flag = /^flag:([a-z]+)$/.exec(id);
   if (flag) {
@@ -160,6 +170,6 @@ export function playerAction(id, game, { live = false, names = {} } = {}) {
     return counterAction(game, kind, delta);
   }
   const damage = /^damage:([1-4]):([+-])(\d+)$/.exec(id);
-  if (damage) return damageAction(game, damage[1], Number(damage[3]) * (damage[2] === '-' ? -1 : 1), names[damage[1]] ?? '');
+  if (damage) return damageAction(game, damage[1], Number(damage[3]) * (damage[2] === '-' ? -1 : 1), names[damage[1]] ?? '', { lifeToo });
   return null;
 }

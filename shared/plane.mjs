@@ -99,8 +99,20 @@ export function pilesOf(seat, seats) {
   if (!home) return null;
   const onLeft = home.x + HOME_COLS / 2 < PLANE_COLS / 2;
   const twoPlayers = [...new Set((seats ?? []).map(String))].length <= 2;
-  const x = onLeft && !twoPlayers ? home.x - EDGE : home.x + HOME_COLS + 2;
+  // (2026-12-03 feedback) with two players each column is on its player's own right: the plane's right for the player at the bottom, its left for the one across, who sees the table turned
+  const left = twoPlayers ? facingOf(seat, seats) === 2 : onLeft;
+  const x = left ? home.x - EDGE : home.x + HOME_COLS + 2;
   return { x, y: home.y, w: PILE_COLS, h: PILE_ROWS };
+}
+
+// The side of a seat's pile column that is toward its own area, as the column is drawn (turned half a turn for a home along the top): 'left' or 'right' (2026-12-03 feedback: the
+// command slot nearest the area, with exile, library and graveyard lined up under it). null for a seat that is not there.
+export function pilesNear(seat, seats) {
+  const home = homeOf(seat, seats);
+  const piles = pilesOf(seat, seats);
+  if (!home || !piles) return null;
+  const areaOnLeft = piles.x > home.x; // (on the plane)
+  return areaOnLeft !== (facingOf(seat, seats) === 2) ? 'left' : 'right';
 }
 
 

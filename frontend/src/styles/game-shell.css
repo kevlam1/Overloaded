@@ -508,6 +508,16 @@ body.playing.seats .plane-piles .command-slots { gap: calc(28px + var(--cell, 16
 body.playing.seats .plane-piles .opp-zones, body.playing.seats .plane-piles .opp-command-zone { --sw: 116px; }
 body.playing.seats .plane-piles .opp-pile.pile-stack { width: var(--sw); padding-left: 0; padding-right: 0; }
 body.playing.seats .plane-piles .opp-command { gap: calc(28px + var(--cell, 16px)); justify-content: center; }
+/* (2026-12-03 feedback) the column starts at its side toward the area (data-near, shared/plane.mjs pilesNear): the nearest command slot 2 cells from the area, and exile,
+   library and graveyard lined up under that slot (a pile is as wide as a slot); the other slot sits further out */
+body.playing.seats .plane-piles[data-near="left"] { justify-content: flex-start; }
+body.playing.seats .plane-piles[data-near="right"] { justify-content: flex-end; }
+body.playing.seats .plane-piles[data-near="left"] :is(.piles-section, .opp-zones) { justify-items: start; }
+body.playing.seats .plane-piles[data-near="right"] :is(.piles-section, .opp-zones) { justify-items: end; }
+body.playing.seats .plane-piles[data-near="left"] :is(.command-zone, .opp-command-zone) { align-items: flex-start; }
+body.playing.seats .plane-piles[data-near="right"] :is(.command-zone, .opp-command-zone) { align-items: flex-end; }
+/* the whole word in the Shared view's piles (2026-12-03 feedback: GY), smaller so it fits a pile */
+body.playing.seats .plane-piles .pile-stack[data-zone="graveyard"][data-empty="true"] .stack-layers::after { content: "Graveyard"; font-size: calc(var(--sw) * 0.15); }
 /* a counter chip's count in a bubble of its own, apart from its name (Kevin, 2026-12-02: "+1/+1 3" read as "+1/+13") */
 .card .marks .chip .chip-n { display: inline-block; min-width: 1.2em; margin-left: 1px; padding: 0 3px; border-radius: 0.6em; background: rgba(255, 255, 255, 0.88); color: #15151b; font-size: 0.9em; line-height: 1.25; text-align: center; }
 /* a pile at the bottom edge of the board shows its count above it, where the edge cannot hide it (Kevin, 2026-12-02; src/card-nodes.js) */
@@ -558,3 +568,20 @@ body.playing:is(.solo, .seats) .tool-dock[data-dock="rail"] > .stack-window.tool
 .plane-counters { display: inline-flex; align-items: center; gap: 4px; }
 .plane-counters[hidden] { display: none; }
 .plane-counters .counter-chip { font-size: 14px; }
+
+/* The mana pool (2026-12-03 feedback; src/mana-pool.js): a floating piece like the action bar, a row of the six mana symbols with their counts, or a column when it is
+   docked to a side; folded, only its title shows. A symbol with mana in it is lit. */
+body.playing:is(.solo, .seats) .mana-pool { position: absolute; z-index: 15; display: flex; align-items: center; gap: 0.3rem; padding: 0.25rem 0.4rem; border: 1px solid var(--line); border-radius: 0.8rem; background: var(--glass); backdrop-filter: blur(8px); box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3); transition: left 0.25s ease, top 0.25s ease; }
+body.playing:is(.solo, .seats) .mana-pool[data-vertical="true"] { flex-direction: column; align-items: stretch; }
+.mana-pool .mana-grip { padding: 0.2rem 0.45rem; border: 0; background: none; color: var(--muted); font-size: 0.75rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; cursor: grab; }
+.mana-pool .mana-grip[data-total]:not([data-total=""])::after { content: " " attr(data-total); color: var(--text); }
+.mana-pool .mana-body { display: flex; align-items: center; gap: 0.25rem; }
+.mana-pool[data-vertical="true"] .mana-body { flex-direction: column; align-items: stretch; }
+.mana-pool .mana-body[hidden] { display: none; }
+body.playing .mana-pool .mana-step { display: inline-flex; align-items: center; justify-content: space-between; gap: 0.3rem; min-width: 3.1rem; padding: 0.2rem 0.4rem; border: 1px solid var(--line); border-radius: 0.6rem; background: transparent; color: var(--muted); opacity: 0.75; }
+body.playing .mana-pool .mana-step.has { opacity: 1; color: var(--text); border-color: var(--line-strong); background: color-mix(in srgb, var(--accent) 14%, transparent); }
+.mana-pool .mana-step .cost { font-size: 1.05rem; }
+.mana-pool .mana-count { min-width: 1.2em; font-weight: 700; text-align: right; }
+body.playing .mana-pool .mana-empty { padding: 0.2rem 0.5rem; font-size: 0.75rem; }
+@media (prefers-reduced-motion: reduce) { body.playing:is(.solo, .seats) .mana-pool { transition: none; } }
+body:not(.playing) .mana-pool { display: none; } /* (only during a game) */

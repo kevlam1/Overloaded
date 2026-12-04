@@ -19,6 +19,8 @@ import { mountTurnClock } from '../../src/turn-clock.js';
 import { mountPileStyle } from '../../src/pile-style.js';
 import { mountPtSetting } from '../../src/pt-setting.js';
 import { mountAttachSetting, attachSide } from '../../src/attach-setting.js';
+import { mountCdLifeSetting, cdHitsLife } from '../../src/cd-life-setting.js';
+import { mountManaPool } from '../../src/mana-pool.js';
 import { mountPileViewer } from '../../src/pile-viewer.js';
 import { mountSettingsMenu } from '../../src/settings-menu.js';
 import { keybinds } from '../../src/keybinds.js';
@@ -54,7 +56,7 @@ import { mountStackWindow } from '../../src/stack-window.js';
 import { createToolDocks } from '../../src/tool-dock.js';
 import { summarizeBoard } from '../../../shared/board-summary.mjs';
 import { tableColors, colorValue, inkOn } from '../../../shared/player-colors.mjs';
-import { PLANE_COLS, PLANE_ROWS, HOME_COLS, HOME_ROWS, homeOf, facingOf, cornerOf, pilesOf, emptyHomes, readPlaneEntry, planeCell, homeCell, entryFor, runOnPlane, MAX_X, MAX_Y } from '../../../shared/plane.mjs';
+import { PLANE_COLS, PLANE_ROWS, HOME_COLS, HOME_ROWS, homeOf, facingOf, cornerOf, pilesOf, pilesNear, emptyHomes, readPlaneEntry, planeCell, homeCell, entryFor, runOnPlane, MAX_X, MAX_Y } from '../../../shared/plane.mjs';
 import { mountPlaneCamera } from '../../src/plane-camera.js';
 import { mountPlaneDrag } from '../../src/plane-drag.js';
 import { emptyUndo, remember, canUndo, takeBack, undoWords } from '../../../shared/undo.mjs';
@@ -66,6 +68,7 @@ import { showFirstReveal } from '../../src/first-reveal.js';
 import { askNumber } from '../../src/number-box.js';
 import { openCardAdder } from '../../src/card-adder.js';
 import { mountPlayersPanel } from '../../src/players-panel.js';
+import { holdPress } from '../../src/hold-press.js';
 import { packStack, readStack } from '../../../shared/stack-sync.mjs';
 import { describeMove, makeEntry, slotFor as logSlotFor, lastK, mergeHistory } from '../../../shared/live-history.mjs';
 import { drawPause } from '../../../shared/draw-pace.mjs';
@@ -90,7 +93,7 @@ import { flyAway, flyDraw, shuffleAnimation, gatherIntoPile, reducedMotion } fro
 import { menuItems, menuAction, turnLabel, turnMessage, playBackLabel, PLAY_BACK_ZONES, noUntapLabel, sickLabel, untapMessage } from '../../../shared/card-menu.mjs';
 import { marksSentence, markClick, printedOf } from '../../../shared/marks.mjs';
 import { nextSeatAfter, currentTurn, passAction, takeBackAction, canTakeBack, turnToStart, whoseWords, turnWords } from '../../../shared/turn-order.mjs';
-import { chipEntries, playerMenuItems, playerAction, commanderDamageSeatsFor, counterPanelRows } from '../../../shared/player-counters.mjs';
+import { chipEntries, playerMenuItems, playerAction, commanderDamageSeatsFor, counterPanelRows, damageHitsLife, lifeForDamage } from '../../../shared/player-counters.mjs';
 import { presenceStatus, presenceText, ownConnectionText, hostIsGone } from '../../../shared/presence.mjs';
 import { tableCodeFromPath } from '../../../shared/lobby-link.mjs';
 import { seatDeckText, defaultDeckFor, hasConceded } from '../../../shared/lobby-deck.mjs';
@@ -113,7 +116,8 @@ import { MAX_LIFE, rotateCard, reorderZone, canDelete, deleteCard, setNote, chan
 import { gameWrites, joinGame, readPublic, SERVER_TIME, taxToStore } from '../../../shared/game-sync.mjs';
 import { placeAll, stepFrom, setBoardSize, CARD_COLS, CARD_ROWS } from '../../../shared/board-grid.mjs';
 import { openCounterPicker } from '../../src/counter-picker.js';
-import { wholePiles } from '../../../shared/stacks.mjs';
+import { wholePiles, snapToStack } from '../../../shared/stacks.mjs';
+const PLANE_SNAP = 9; // (2026-12-03 feedback) how near, in cells, a card let go on the Shared view's table must be to a pile it could join: more than elsewhere (6), the table is shown small
 
 const $ = (id) => document.getElementById(id);
 const store = makeSafeStore();
@@ -238,14 +242,14 @@ function openCountersMenu(event) {
   event.preventDefault();
   const box = event.currentTarget.getBoundingClientRect();
   const fromKeyboard = event.clientX === 0 && event.clientY === 0;
-  openCardMenu({ title: 'Your counters', items: playerMenuItems(game, { live: true, seats: damageSeats() }), x: fromKeyboard ? box.left + box.width / 2 : event.clientX, y: fromKeyboard ? box.top + box.height / 2 : event.clientY, returnFocus: event.currentTarget, onPick: (id) => { if (!game) return; const action = playerAction(id, game, { live: true, names: seatNames() }); if (action) apply(() => action.run(game), action.message); } });
+  openCardMenu({ title: 'Your counters', items: playerMenuItems(game, { live: true, seats: damageSeats() }), x: fromKeyboard ? box.left + box.width / 2 : event.clientX, y: fromKeyboard ? box.top + box.height / 2 : event.clientY, returnFocus: event.currentTarget, onPick: (id) => { if (!game) return; const action = playerAction(id, game, { live: true, names: seatNames(), lifeToo: cdHitsLife() }); if (action) apply(() => action.run(game), action.message); } });
 }
 
 // The arrow under the life total opens the counters panel (src/counter-panel.js): commander damage from each seat's commander, then poison and the other counters, each with a minus and a plus.
 const counterPanel = createCounterPanel({
   anchor: $('life-counters'),
   groups: () => (game ? counterPanelRows(game, { live: true, seats: damageSeats(), me: myUid }) : []),
-  onStep: (id, delta) => { if (!game) return; const action = playerAction(`${id}:${delta < 0 ? '-' : '+'}${Math.abs(delta)}`, game, { live: true, names: seatNames() }); if (action) apply(() => action.run(game), action.message); },
+  onStep: (id, delta) => { if (!game) return; const action = playerAction(`${id}:${delta < 0 ? '-' : '+'}${Math.abs(delta)}`, game, { live: true, names: seatNames(), lifeToo: cdHitsLife() }); if (action) apply(() => action.run(game), action.message); },
 });
 for (const [id, sign] of [['life-minus', -1], ['life-plus', 1]]) $(id).addEventListener('click', (event) => { if (game) apply(() => adjustLife(game, sign * (event.shiftKey ? 5 : 1)), ''); });
 
@@ -1280,6 +1284,11 @@ function dropOnPlane({ uid, col, row, whole, group, name }) {
   else if (whole) uids = game.zones.battlefield.filter((card) => { const at = cells.get(card.uid); return at && at.col === start.col && at.row === start.row; }).map((card) => card.uid);
   const seat = mySeatNow();
   const list = planeList(); // (what is attached to a moved card goes with it, behind it: moved first, the farthest first)
+  if (!group && !whole) { // one card let go near a pile it could join joins it (2026-12-03 feedback), worked out on the plane; the pile it left does not pull it back
+    const card = list.find((each) => each.uid === uid);
+    const to = card ? snapToStack(list, card, { col, row }, PLANE_SNAP, start) : { col, row };
+    col = to.col; row = to.row;
+  }
   const moving = [];
   for (const each of uids) {
     for (const rider of [...attachmentsOf(list, each, attachable, PLANE_MAX)].reverse()) if (!uids.includes(rider.uid) && !moving.includes(rider.uid)) moving.push(rider.uid);
@@ -1390,6 +1399,7 @@ function placePlanePiles(key, element, seat, seats) {
   entry.wrap.style.gridColumn = `${box.x + 1} / span ${box.w}`;
   entry.wrap.style.gridRow = `${box.y + 1} / span ${box.h}`;
   entry.wrap.dataset.facing = String(facingOf(seat, seats));
+  entry.wrap.dataset.near = pilesNear(seat, seats) ?? 'left'; // (the side toward its area: the command slot there, and the piles lined up under it)
 }
 function returnPlanePiles() {
   for (const [, entry] of planePileWraps) { const next = entry.next && entry.next.parentElement === entry.parent ? entry.next : null; entry.parent.insertBefore(entry.element, next); entry.wrap.remove(); }
@@ -1408,20 +1418,22 @@ function askLife(uid, event) {
   askNumber({ title: `${uid === myUid ? 'Your' : `${members[uid]?.name ?? 'Their'}'s`} life`, x: event.clientX, y: event.clientY, min: -MAX_LIFE, max: MAX_LIFE, start: Number.isSafeInteger(life) ? life : '', parse: (text) => { const value = parseLife(text); return value === null ? { ok: false, message: 'Type a whole number.' } : { ok: true, value }; } })
     .then((value) => { if (Number.isSafeInteger(value)) changeLife(uid, value); });
 }
-function holdToType(element, ask, ms = HOLD_TO_TYPE_MS) {
-  let timer = null;
-  element.addEventListener('pointerdown', (event) => { if (event.button !== 0) return; clearTimeout(timer); timer = setTimeout(() => { timer = null; element.dataset.held = '1'; ask(event); }, ms); });
-  for (const type of ['pointerup', 'pointerleave', 'pointercancel']) element.addEventListener(type, () => { clearTimeout(timer); timer = null; });
-}
+function holdToType(element, ask, ms = HOLD_TO_TYPE_MS) { holdPress(element, ask, ms); } // (src/hold-press.js: a filling circle, and a little wobble is allowed)
 // a change of a life total or of the commander damage a player took from a seat: yours changes your game, another player's writes theirs (the rules allow it in the Shared view)
 function changeLife(uid, toValue) {
   if (uid === myUid) { if (game) apply(() => adjustLife(game, toValue - game.life), ''); return; }
   writeShared(tableCode, { [`public/${uid}/life`]: toValue }).catch((error) => say(`Not changed (${friendlyMessage(error)}).`, true));
 }
+// (Settings, "Commander damage changes life", 2026-12-03 feedback: the life changes by the damage that really changed, the other way; none at 0, shared/player-counters.mjs)
 function changeDamage(uid, seat, toValue) {
   const value = Math.max(0, Math.min(999, toValue));
-  if (uid === myUid) { if (game) apply(() => changeCommanderDamage(game, seat, value - (Number(game.cd?.[seat]) || 0)), ''); return; }
-  writeShared(tableCode, { [`public/${uid}/cd/${seat}`]: value > 0 ? value : null }).catch((error) => say(`Not changed (${friendlyMessage(error)}).`, true));
+  const lifeToo = cdHitsLife();
+  if (uid === myUid) { if (game) apply(() => (lifeToo ? damageHitsLife : changeCommanderDamage)(game, seat, value - (Number(game.cd?.[seat]) || 0)), ''); return; }
+  const writes = { [`public/${uid}/cd/${seat}`]: value > 0 ? value : null };
+  const life = lifeOf(uid);
+  const lifeChange = lifeToo && Number.isSafeInteger(life) ? lifeForDamage(damageOf(uid, seat), value) : 0;
+  if (lifeChange) writes[`public/${uid}/life`] = Math.min(MAX_LIFE, Math.max(-MAX_LIFE, life + lifeChange));
+  writeShared(tableCode, writes).catch((error) => say(`Not changed (${friendlyMessage(error)}).`, true));
 }
 const lifeOf = (uid) => (uid === myUid ? game?.life : opponents.get(uid)?.view?.life);
 // ---- asking to see another player's library or hand (shared/peek.mjs, Kevin 2026-12-02): they are asked, and only if they allow it are the cards written where only I can read them ----
@@ -1975,6 +1987,7 @@ turnClock.mountSetting($('turn-clock-settings'));
 mountPileStyle($('pile-style-settings'));
 mountPtSetting($('pile-style-settings'));
 mountAttachSetting($('pile-style-settings'));
+mountCdLifeSetting($('pile-style-settings'));
 mountAutoTaxSetting($('pile-style-settings'));
 let viewingOther = null; // { uid, zone }: another player's graveyard or exile is open in the pile window (read-only)
 const viewer = mountPileViewer({ root: $('viewer'), nodeFor: (card) => (viewingOther ? opponents.get(viewingOther.uid)?.nodes.nodeFor(card, false) ?? cardNodes.nodeFor(card, false) : (viewing === 'hand' ? handViewNodes : cardNodes).nodeFor(card, false)), onClose: () => { viewing = null; viewingOther = null; viewTop = null; viewBottom = false; viewReveal = false; if (game) render(); } });
@@ -2366,9 +2379,13 @@ function dropOnBoard({ uid, from, col, row, whole = false, group = null }) {
     }
     if (from === 'battlefield') { dropOnPlane({ uid, col, row, whole, group, name: found.card.n }); return; }
     const home = myHomeNow();
+    if (!group) { // (2026-12-03 feedback) let go near a pile it could join (a land onto its lands), it joins it: worked out where the cards SHOW on the plane, and it is placed there
+      let card = null;
+      try { card = moveCard(game, uid, 'battlefield', { cell: homeCell({ col, row }, home) }).zones.battlefield.find((each) => each.uid === uid) ?? null; } catch { /* (it cannot come into play: the move below says why) */ }
+      if (card) ({ col, row } = snapToStack(planeList(), card, { col, row }, PLANE_SNAP));
+    }
     const rel = homeCell({ col, row }, home); // (a home along the top is turned half a turn inside: shared/plane.mjs)
-    const inside = col >= home.x && col <= home.x + HOME_COLS - CARD_COLS && row >= home.y && row <= home.y + HOME_ROWS - CARD_ROWS;
-    if (!group && !inside) movePlane(mySeatNow(), uid, { col, row }, { draw: false });
+    if (!group) movePlane(mySeatNow(), uid, { col, row }, { draw: false });
     col = rel.col; row = rel.row;
   }
   try {
@@ -2591,6 +2608,7 @@ mountBoardDrag({ board: () => $('battlefield'), followersOf: (uid) => (game ? at
 // (Mulligan is in the hand's menu, the arrow next to the hand count: the bar has Draw, Untap all and Next turn only, Kevin 2026-11-20)
 // The action bar floats like the solo table's (src/floating-bar.js); it starts as a row in the bottom left corner, in the strip under the battlefield left of the hand (docked to a side it is a column of icons).
 floatingBars.push(mountFloatingBar({ bar: document.querySelector('.actions-panel'), grip: $('bar-grip'), store, key: 'overloaded.seatsConsole', defaultPlace: { dock: 'bottom', fx: 0, fy: 1 }, byBody: true, room: columnRoom, docking: toolDocks.dockingFor('bar') }));
+floatingBars.push(mountManaPool({ parent: document.querySelector('main.table'), store, room: columnRoom }).bar); // (the mana pool, 2026-12-03 feedback: src/mana-pool.js)
 // the life total is the number itself: click, right-click, Shift for 5, hold to set (src/life-control.js)
 mountLifeControl({ button: $('life'), say, onDelta: (delta) => { if (game) apply(() => adjustLife(game, delta), ''); }, onSet: (value) => { if (game) apply(() => adjustLife(game, value - game.life), `Life is ${value}.`); } });
 // (Kevin's friends, 2026-11-26: a mouse click on your library does not open it at a live table, where looking through it by accident is not fair; its menu's Search,

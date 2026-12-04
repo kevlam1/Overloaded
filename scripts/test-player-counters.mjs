@@ -4,7 +4,7 @@
 import {
   POISON_LETHAL, COMMANDER_LETHAL, COUNTER_LABELS, COUNTER_STEPS, DAMAGE_STEPS,
   counterEntry, playerCounterEntries, commanderDamageEntry, commanderDamageSeats, commanderDamageEntries, commanderDamageSeatsFor, counterAction, damageAction, countersSentence,
-  PUBLISHED_COUNTERS, offeredCounters, chipEntries, playerMenuItems, playerAction, playerAddItems, counterPanelRows,
+  PUBLISHED_COUNTERS, offeredCounters, chipEntries, playerMenuItems, playerAction, playerAddItems, counterPanelRows, damageHitsLife, lifeForDamage,
 } from '../shared/player-counters.mjs';
 import { makeGame, seededRandom, checkGame, PLAYER_COUNTERS, COMMANDER_SEATS, MAX_COUNT } from '../shared/zones.mjs';
 
@@ -211,4 +211,22 @@ check('names are kept as text exactly (they are put in the page as text, never m
   const real = makeGame({ cards: [], commander: [] }, () => ({ t: 'Land', m: '', k: [] }), { random: seededRandom(1) });
   const hit = playerAction(`${groups[0].rows[0].id}:+1`, real, { live: true }).run(real);
   same('a plus on a line is the same action as the menu (damage +1, then poison -1 from 1)', [hit.cd['2'], counterPanelRows(hit, { seats: [{ uid: 'u2', seat: '2', name: 'Bob', commander: 'X' }] })[0].rows[0].count, playerAction('counter:poison:-1', playerAction('counter:poison:+1', real).run(real)).run(real).pc?.poison ?? 0], [1, 1, 0]); }
+// Commander damage that also changes life (the Settings switch, 2026-12-03 feedback)
+{
+  const start = fresh();
+  const hit = damageHitsLife(start, '2', 3);
+  same('3 commander damage also takes 3 life', [hit.cd['2'], hit.life], [3, start.life - 3]);
+  const back = damageHitsLife(hit, '2', -1);
+  same('taking 1 back gives 1 life back', [back.cd['2'], back.life], [2, start.life - 2]);
+  const atZero = damageHitsLife(start, '2', -1);
+  same('a step down at 0 changes neither damage nor life', [atZero.cd?.['2'] ?? 0, atZero.life], [0, start.life]);
+  const many = [1, 2, 3, 4, 5].reduce((game) => damageHitsLife(game, '2', -1), damageHitsLife(start, '2', 2));
+  same('stepping down past 0 gives back only the 2 that were dealt', many.life, start.life);
+  same('lifeForDamage is minus the real change', [lifeForDamage(0, 5), lifeForDamage(5, 2), lifeForDamage(undefined, undefined)], [-5, 3, -0]);
+  const off = playerAction('damage:2:+4', start, { live: true }).run(start);
+  const on = playerAction('damage:2:+4', start, { live: true, lifeToo: true });
+  same('the menu changes life only with the switch on, and says so', [off.life, on.run(start).life, /Life -4./.test(on.message)], [start.life, start.life - 4, true]);
+  same('a game with damage and life changed is still whole', checkGame(on.run(start)), []);
+}
+
 console.log(`All ${checks} player counter checks passed.`);

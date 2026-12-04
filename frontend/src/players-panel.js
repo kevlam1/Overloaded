@@ -10,6 +10,7 @@ import { showLife } from '../../shared/life-moves.mjs';
 export const HOLD_LIFE_MS = 1000;
 import { mountFloatingBar } from './floating-bar.js';
 import { mountCounterChips } from './counter-chips.js';
+import { holdPress } from './hold-press.js';
 import { rowName, rowDetail } from '../../shared/board-summary.mjs';
 
 function make(tag, className, text) {
@@ -47,11 +48,7 @@ export function mountPlayersPanel({ root, store, key = 'overloaded.playersBar', 
     const summary = make('ul', 'pp-summary');
     item.append(top, sub, chipsBox, summary);
     // holding a life total for 1 second asks for a new one (Kevin, 2026-12-02); the click that ends the hold does not also focus the player
-    if (onHoldLife) {
-      let timer = null;
-      life.addEventListener('pointerdown', (event) => { if (event.button !== 0) return; clearTimeout(timer); timer = setTimeout(() => { timer = null; life.dataset.held = '1'; onHoldLife(uid, event); }, HOLD_LIFE_MS); });
-      for (const type of ['pointerup', 'pointerleave', 'pointercancel']) life.addEventListener(type, () => { clearTimeout(timer); timer = null; });
-    }
+    if (onHoldLife) holdPress(life, (event) => onHoldLife(uid, event), HOLD_LIFE_MS); // (src/hold-press.js: a filling circle while held, 2026-12-03 feedback)
     if (onMenu) item.addEventListener('contextmenu', (event) => onMenu(uid, event)); // (the table page: ask to see their library or hand)
     item.addEventListener('click', () => { if (life.dataset.held) { delete life.dataset.held; return; } if (item.dataset.clickable === 'true') onFocus(item.dataset.focused === 'true' ? null : uid); });
     item.addEventListener('keydown', (event) => { if ((event.key === 'Enter' || event.key === ' ') && item.dataset.clickable === 'true') { event.preventDefault(); item.click(); } });
