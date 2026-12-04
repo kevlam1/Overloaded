@@ -8574,6 +8574,68 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
   - I first lifted the mana tab above the control bar. It then covered the first lands and the name of the first hand card, so I put it back in the corner.
   - The test browser runs with reduced motion, so my first lean check saw nothing.
 
+## 381. Tiny changes: the mana total, player counters like the mana pool, tokens at the pointer, one-sided counters, keyword notes (2026-12-04)
+
+**What I asked for**
+- These are my own notes after playing, so they go here and not on the feedback page.
+- The folded mana tracker was wider than the open one. Under "MANA" it should count all the mana I have, starting at 0.
+- The pile grace area one thinner.
+- Adding and removing player counters should work like the mana tracker's buttons, from the right-click and from the pills on the table.
+- A token or copy should appear where the pointer was, or at least above it.
+- +1/+0, +0/+1, -1/-0 and -0/-1 counters.
+- When there is no room on the right, the keyword hints went too far left of the card. Keep them close.
+- Angel of the Ruins has only Flying and Plainscycling, but it showed five notes. Plainscycling should mention Plains.
+- I asked whether there is a file with only the keywords, so I could fill some in myself.
+- The bounce-back problem from entry 380 is fixed.
+
+**What changed**
+- **Mana** (`frontend/src/mana-pool.js`, `styles/game-shell.css`): the folded tab is "MANA" with the total under it, from 0. It is 69 px wide folded and 77 px open.
+- **Grace area** (`table.js`): `PLANE_SNAP` is 6.
+- **Player counters** (`frontend/src/counter-panel.js`, `counter-chips.js`, `players-panel.js`, `shared/player-counters.mjs`):
+  - The right-click on the life and the Counters arrow open ONE panel, on both tables. Each line is one button: a click adds 1, a right-click takes 1 away, Shift makes it 5, and holding it asks for a number. The marks (monarch, initiative, city's blessing) show On or Off.
+  - My own chips by the life, in the Players card and on my pill in the Shared view work the same way. Other players' chips stay read-only.
+  - `stepAction` turns a chip's id and a step into the change. The old menus are gone from the pages.
+- **Tokens and copies** (`shared/zones.mjs`, `card-menu.mjs`, `solo.js`, `table.js`):
+  - A token made from the battlefield menu goes where I right-clicked, or onto a matching pile next to it.
+  - A copy goes one card above the card it copies.
+  - In the Shared view the place is set on the plane (`movePlane`).
+- **One-sided counters** (`shared/counter-catalog.mjs`, `zones.mjs`, `card-notes.mjs`): +1/+0, +0/+1, -1/-0 and -0/-1 change power or toughness only. They come after Loyalty in Add counter. The published rules already accept them, so no paste is needed.
+- **Keyword hints** (`frontend/src/card-hover.js`): with no room on the right, the picture moves toward the card and the notes sit right beside it.
+- **Keyword notes** (`shared/keyword-glossary.mjs`):
+  - A typecycling names its type ("search your library for a Plains card"), and a landwalk names its land.
+  - Cycling, Landcycling and Typecycling are hidden when a card has a specific one, and Landwalk when it has a specific walk. Angel of the Ruins now shows Flying and Plainscycling.
+  - The rules say "a Plains card", not "a basic Plains", so the note says that.
+- **The keyword file:** every note is in `shared/keyword-glossary.mjs`, one line per keyword (`name: K('text', 'icon')`). The card list has 915 keyword names and 569 have no note. 561 of those are on one card each, and 8 are one name on two unrelated cards.
+
+**What I checked**
+- `npm run test:quick`: 110 suites. `test-token-place` is new (6 checks), `test-player-counters` 168, `test-counter-catalog` 36.
+- `npm test`: two browser checks failed, and both were stale:
+  - Add counter now has 27 items.
+  - `check-token-ui` right-clicked where its token had just landed, so it got the token's menu. It now clicks beside it (23 of 23).
+- Browser checks:
+  - `check-solo-ui` 468 of 468. Its counters block is rewritten for the panel: a click, Shift, a right-click, a mark, and the chips.
+  - `check-history-and-select-ui` 48 of 48.
+- Screenshots looked at:
+  - The counters panel.
+  - The folded and open mana tab.
+  - Angel of the Ruins at the right edge with its notes beside it.
+  - A Treasure made where I right-clicked, and a copy one card above the Angel.
+- Live, against the real project:
+  - `check-seats-live` 59 of 59, where a click on Bob's line adds the damage.
+  - `check-lobby-deck-live` 203 of 203. Poison and commander damage now go through the panel: 3 poison and 7 damage are saved, 21 is marked lethal for both players, and Shift with a right-click takes 5 off. Its empty-battlefield spot now skips cards, for the same reason as the token check.
+  - `check-shared-live --seats=4` 23 of 23.
+- Not checked:
+  - Clicking my chips in the Shared view and in the Players card: they use the same code as the solo chips.
+  - The hold-to-type on a chip in a browser.
+
+**Decisions**
+- The marks are in the panel too, since the right-click menu had them.
+- Mistakes of mine:
+  - I put backticks inside a double-quoted shell string, which my own rules forbid. It emptied one line of a test file, and I fixed it with the editor.
+  - I ran `git checkout` on `check-seats-live.mjs` without looking first. It undid my own two-line edit (the file had nothing else changed), and I made it again.
+  - A `sed -i` turned a test file's line endings into LF. I put CRLF back.
+  - My first screenshot script used Alt as a toggle, but it is held by default.
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-03, entry 371) From entry 339 on, Claude added my own notes to the feedback page as Lists 6 to 20, as if they were feedback from playtesters. I never said they were.
 - (2026-11-24, entry 277) Claude told me the tool docks remembered their layout (entries 273 and 276) when the code stored "[object Object]"; the audit for the spec found it.
