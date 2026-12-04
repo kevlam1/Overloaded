@@ -347,10 +347,21 @@ export const GLOSSARY = {
 // The shorter one is left out when the longer is there.
 const SHADOWED = { jump: 'jump-start', seek: 'seek out', heal: 'regenerate' };
 // Names that are one keyword under many names (2026-12-03): every kind of typecycling (Swampcycling, Basic landcycling, Wizardcycling, ...) and of landwalk (Islandwalk, Nonbasic landwalk, ...).
+// Each note names its own kind (2026-12-04 feedback: Plainscycling should say Plains). Landcycling and Typecycling alone, which Scryfall adds beside the kind, keep a general note.
+const article = (words) => (/^[aeiou]/i.test(words) ? 'an ' : 'a ') + words;
+const kindOf = (name, ending) => name.trim().slice(0, -ending.length).trim();
+const cardOfKind = (kind) => (/^affinity$/i.test(kind) ? 'a card with affinity' : /^basic land$/i.test(kind) ? 'a basic land card' : article(kind.charAt(0).toUpperCase() + kind.slice(1)) + ' card');
+const landOfKind = (kind) => (/^(nonbasic|legendary) land$/i.test(kind) ? article(kind.toLowerCase()) : article(kind.charAt(0).toUpperCase() + kind.slice(1)));
 const FAMILIES = [
-  [/^.*[a-z]cycling$/, K('Pay the cost and discard it to search your library for a card of that kind, reveal it and put it into your hand.')],
-  [/^([a-z]+walk|.+ landwalk)$/, GLOSSARY.landwalk],
+  [/^(landcycling|typecycling)$/, () => K('Pay the cost and discard it to search your library for a card of the kind it names, reveal it and put it into your hand.')],
+  [/^.*[a-z]cycling$/, (name) => K(`Pay the cost and discard it to search your library for ${cardOfKind(kindOf(name, 'cycling'))}, reveal it, put it into your hand, then shuffle.`)],
+  [/^landwalk$/, () => GLOSSARY.landwalk],
+  [/^([a-z]+walk|.+ landwalk)$/, (name) => K(`Can't be blocked while the defending player controls ${landOfKind(kindOf(name, 'walk'))}.`, GLOSSARY.landwalk.icon)],
 ];
+// Generic names Scryfall lists beside a specific kind (Angel of the Ruins: Plainscycling, Landcycling, Typecycling, Cycling): left out when a specific kind is there.
+const GENERIC_CYCLING = new Set(['cycling', 'landcycling', 'typecycling']);
+const isSpecificCycling = (key) => /[a-z]cycling$/.test(key) && !GENERIC_CYCLING.has(key);
+const isSpecificWalk = (key) => key !== 'landwalk' && /^([a-z]+walk|.+ landwalk)$/.test(key);
 
 // The note for one keyword as Scryfall names it ("Flying", "Double strike", "Toxic"), or null when we have none.
 export function keywordNote(name) {
@@ -358,7 +369,7 @@ export function keywordNote(name) {
   const key = name.trim().toLowerCase();
   if (Object.hasOwn(GLOSSARY, key)) return { name: name.trim(), ...GLOSSARY[key] };
   const family = FAMILIES.find(([pattern]) => pattern.test(key));
-  return family ? { name: name.trim(), ...family[1] } : null;
+  return family ? { name: name.trim(), ...family[1](name) } : null;
 }
 
 // The notes for a card's keywords, in the card's order, known ones first; unknown keywords are kept with no text (the name alone still helps).
@@ -370,6 +381,8 @@ export function keywordNotes(keywords) {
   for (const name of list) {
     const key = name.trim().toLowerCase();
     if (seen.has(key) || keys.has(SHADOWED[key])) continue;
+    if (GENERIC_CYCLING.has(key) && [...keys].some(isSpecificCycling)) continue;
+    if (key === 'landwalk' && [...keys].some(isSpecificWalk)) continue;
     seen.add(key);
     out.push(keywordNote(name) ?? { name: name.trim(), text: null, icon: null });
   }

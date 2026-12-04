@@ -135,7 +135,13 @@ export function mountCardHover(doc = document, { notesFor = null } = {}) {
     const sideways = turns % 2 !== 0; // a card on its side takes a box as wide as the card is tall
     const boxWidth = sideways ? height : width;
     const boxHeight = sideways ? width : height;
-    const spot = placeBox(rect, { width: boxWidth, height: boxHeight, windowWidth: doc.defaultView.innerWidth, windowHeight: doc.defaultView.innerHeight });
+    const spot = { ...placeBox(rect, { width: boxWidth, height: boxHeight, windowWidth: doc.defaultView.innerWidth, windowHeight: doc.defaultView.innerHeight }) };
+    if (hasNotes) { // (2026-12-04 feedback: with no room for the notes beyond the picture, the picture slides toward the card so the notes stay beside it, not across the card)
+      const room = doc.defaultView.innerWidth;
+      const notesWidth = NOTES_WIDTH * Math.max(1, scale) + 8;
+      if (spot.left >= rect.left && spot.left + boxWidth + notesWidth > room - 4) spot.left = Math.max(4, room - 4 - notesWidth - boxWidth);
+      else if (spot.left < rect.left && spot.left - notesWidth < 4) spot.left = Math.min(room - boxWidth - 4, 4 + notesWidth);
+    }
     box.style.width = `${boxWidth}px`;
     box.style.height = `${boxHeight}px`;
     box.style.left = `${spot.left}px`;
