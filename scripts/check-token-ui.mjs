@@ -103,7 +103,7 @@ try {
   check('Escape closes the window', (await ev("Boolean(document.querySelector('.token-picker'))")) === false);
   // ---- emblems: the same window, and the emblem sits beside the command zone
   const rightClick = async (px, py) => { await browser.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: px, y: py }); await browser.send('Input.dispatchMouseEvent', { type: 'mousePressed', x: px, y: py, button: 'right', clickCount: 1 }); await browser.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: px, y: py, button: 'right', clickCount: 1 }); await sleep(300); };
-  await rightClick(x, y);
+  await rightClick(x - 160, y + 60); // (not where the token was made: since 2026-12-04 a token lands where the menu was opened)
   check('the battlefield menu also offers Create emblem', JSON.stringify((await ev("[...document.querySelectorAll('.card-menu [role=menuitem]')].map((x) => x.textContent)")).slice(0, 2)) === '["Create token...","Create emblem..."]');
   await ev("[...document.querySelectorAll('.card-menu [role=menuitem]')][1].click()");
   await waitFor(async () => (await ev("document.querySelectorAll('.token-tile').length")) > 0 || null, 8000, 50);
@@ -123,7 +123,7 @@ try {
   const emblemFace = await ev("(() => { const c = document.querySelector('#command-zone .emblem-row .card').getBoundingClientRect(), f = document.querySelector('#command-zone .emblem-row .card .face').getBoundingClientRect(); return [Math.round(c.left - f.left), Math.round(c.top - f.top), Math.round(c.width - f.width), Math.round(c.height - f.height)]; })()");
   check('the emblem is just its card: the picture fills the button with no frame round it', JSON.stringify(emblemFace) === '[0,0,0,0]', JSON.stringify(emblemFace));
   // a second emblem of the same name is a count on the same card
-  await rightClick(x, y);
+  await rightClick(x - 160, y + 60);
   await ev("[...document.querySelectorAll('.card-menu [role=menuitem]')][1].click()");
   await waitFor(async () => (await ev("document.querySelectorAll('.token-tile').length")) > 0 || null, 8000, 50);
   await ev("(() => { const f = document.querySelector('.token-picker input[type=search]'); f.value = 'sun'; f.dispatchEvent(new Event('input', { bubbles: true })); })()");
@@ -148,7 +148,7 @@ try {
   check('Remove emblem takes it away and the row hides (the commander stays)', (await emblemBox()) === null && (await ev("document.querySelector('#command-zone .emblem-row').hidden")) === true && (await ev("document.getElementById('command-zone').hidden")) === false);
   // Add a card (2026-11-26 feedback): any card from the card list onto the battlefield, a real card
   await browser.send('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 }); await browser.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 }); await sleep(150);
-  await rightClick(x, y);
+  await rightClick(x - 160, y + 60);
   await ev("[...document.querySelectorAll('.card-menu [role=menuitem]')].find((b) => b.textContent === 'Add a card...').click()");
   await waitFor(async () => (await ev("document.getElementById('card-adder-search') !== null")) || null, 5000, 50);
   await ev("(() => { const f = document.getElementById('card-adder-search'); f.value = 'sol ring'; f.dispatchEvent(new Event('input', { bubbles: true })); })()");

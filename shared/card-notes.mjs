@@ -2,6 +2,7 @@
 // on the table (summoning sick, doesn't untap). A face-down card shows nothing: its face is hidden. Plain data, no browser code.
 import { keywordNotes, keywordNote } from './keyword-glossary.mjs';
 import { COUNTER_WORDS } from './zones.mjs';
+import { PT_COUNTERS, counterLabel } from './counter-catalog.mjs';
 
 const COUNTER_ICONS = { l: 'counter-loyalty', c: 'counter-charge', t: 'counter-time' };
 
@@ -13,9 +14,11 @@ export function cardNotes(card) {
   if (card.nu === true || card.noUntap === true) notes.push({ name: "Doesn't untap", text: 'Stays tapped when you untap all.', icon: 'untap', state: true });
   for (const [kind, count] of Object.entries(card.ct && typeof card.ct === 'object' ? card.ct : {})) {
     if (!Number.isInteger(count) || count <= 0) continue;
-    const words = Object.hasOwn(COUNTER_WORDS, kind) ? COUNTER_WORDS[kind] : kind;
+    const words = Object.hasOwn(COUNTER_WORDS, kind) ? COUNTER_WORDS[kind] : counterLabel(kind);
     const keyword = keywordNote(kind); // a keyword counter (flying, trample...) gives the card that keyword
-    const text = kind === 'p' ? `+${count}/+${count} in all.` : kind === 'm' ? `-${count}/-${count} in all.` : keyword ? `Gives it ${keyword.name.toLowerCase()}: ${keyword.text.charAt(0).toLowerCase()}${keyword.text.slice(1)}` : null;
+    const one = PT_COUNTERS[kind]; // (+1/+0 and the like, 2026-12-04)
+    const side = (d) => (d > 0 ? `+${count}` : d < 0 ? `-${count}` : d === 0 && one && one.some((v) => v < 0) ? '-0' : '+0');
+    const text = one ? `${side(one[0])}/${side(one[1])} in all.` : kind === 'p' ? `+${count}/+${count} in all.` : kind === 'm' ? `-${count}/-${count} in all.` : keyword ? `Gives it ${keyword.name.toLowerCase()}: ${keyword.text.charAt(0).toLowerCase()}${keyword.text.slice(1)}` : null;
     notes.push({ name: `${words.charAt(0).toUpperCase()}${words.slice(1)} counter${count === 1 ? '' : 's'} ×${count}`, text, icon: keyword?.icon ? `ability-${keyword.icon}` : COUNTER_ICONS[kind] ?? (kind.length > 1 ? `counter-${kind}` : null), counter: true });
   }
   for (const note of keywordNotes(card.k)) notes.push({ ...note, icon: note.icon ? `ability-${note.icon}` : null });

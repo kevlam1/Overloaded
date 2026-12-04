@@ -22,7 +22,7 @@
 // pc (poison, energy, experience) and cd (commander damage by seat). docs/tokens-counters.md explains them.
 
 import { scrubText } from './player-name.mjs';
-import { isCounterKey } from './counter-catalog.mjs';
+import { isCounterKey, PT_COUNTERS } from './counter-catalog.mjs';
 import { validCell, cellOf, cellOrder, firstEmptyCell, centerCell, placeAll, arrangeAll, overlaps, nearbyFreeBlock, CARD_COLS, CARD_ROWS, TAP_GAP, BOARD_COLS, MAX_COL, MAX_ROW } from './board-grid.mjs';
 import { stackKey, stackCellFor, snapToStack } from './stacks.mjs';
 
@@ -390,7 +390,10 @@ export function resetModifier(game, uid) {
 export function netChange(card) {
   const counters = card?.ct ?? {};
   const plusMinus = (counters.p ?? 0) - (counters.m ?? 0);
-  return { power: (card?.mp ?? 0) + plusMinus, toughness: (card?.mt ?? 0) + plusMinus };
+  let power = plusMinus;
+  let toughness = plusMinus;
+  for (const [key, [dp, dt]] of Object.entries(PT_COUNTERS)) { const n = Number.isInteger(counters[key]) ? counters[key] : 0; power += dp * n; toughness += dt * n; } // (+1/+0 and the like, 2026-12-04)
+  return { power: (card?.mp ?? 0) + power, toughness: (card?.mt ?? 0) + toughness };
 }
 
 // A short note on a card ('' takes it off). Invisible characters are removed, like in names.
@@ -462,7 +465,7 @@ export function rotateCard(game, uid) {
 
 // Makes a token on the battlefield. spec: { n: name, i: the Scryfall id of the token (its picture), tt: its type line, pt: 'P/T'
 // (optional), cl: colors such as 'RG' (optional) }. Returns { game, uid }. A token is a card with tok: true; its type line is its t.
-export function createToken(game, spec) {
+export function createToken(game, spec, { near = null } = {}) { // near: the cell to put it at, where the menu was opened (2026-12-04 feedback), else the usual place
   const text = (value, what) => {
     const clean = scrubText(String(value ?? ''));
     if (clean.length === 0 || clean.length > MAX_TOKEN_TEXT) throw new Error(`A token's ${what} is 1 to ${MAX_TOKEN_TEXT} characters.`);
@@ -476,7 +479,7 @@ export function createToken(game, spec) {
   if (game.zones.battlefield.length >= MAX_ZONE_CARDS) throw new Error(`The battlefield holds at most ${MAX_ZONE_CARDS} cards.`);
   const uid = `c${game.nextUid}`;
   const token = { uid, i: spec.i, n, t, m: '', k: [], tok: true, ...(spec.pt ? { pt: spec.pt } : {}), ...(spec.cl ? { cl: spec.cl } : {}), ...(entersSick({ t, k: [] }) ? { sick: true } : {}), tapped: false, turnEntered: game.turn };
-  return { game: { ...game, zones: { ...game.zones, battlefield: [...game.zones.battlefield, withCell(game, token, null, { center: true })] }, nextUid: game.nextUid + 1 }, uid };
+  return { game: { ...game, zones: { ...game.zones, battlefield: [...game.zones.battlefield, withCell(game, token, (near ? snapToStack(game.zones.battlefield, token, near) : null), { center: true })] }, nextUid: game.nextUid + 1 }, uid };
 }
 
 // A card added from the card list onto the battlefield (2026-11-26 feedback, "Add a card"): a REAL card, not a token (it is stored, moved and seen like any card of the deck, and does not vanish
@@ -535,7 +538,7 @@ export function removeEmblem(game, uid, { all = false } = {}) {
 // characters a stored token may have for 93 cards), and a copy of a turned-over card shows the back picture. printed: the card's printed
 // power and toughness as text ("3/2"), which the page knows from the card list; a token keeps its own, and values that cannot be
 // stored on a token (3.5/3.5, */*) are left out, so the copy simply shows no numbers.
-export function copyAsToken(game, uid, { printed = null } = {}) {
+export function copyAsToken(game, uid, { printed = null, near = null } = {}) {
   const { card } = onBattlefield(game, uid, 'a copy');
   if (game.zones.battlefield.length >= MAX_ZONE_CARDS) throw new Error(`The battlefield holds at most ${MAX_ZONE_CARDS} cards.`);
   // A token carries its own type line (it is not in the card list). A card whose type is unknown (the list did not load, or does not have it)
@@ -546,12 +549,12 @@ export function copyAsToken(game, uid, { printed = null } = {}) {
   const back = card.turned === true && !card.tok; // a token copy of a turned card; a token that already is one keeps its own mark below
   const copy = { uid: copyUid, i: card.i, ...(card.p ? { p: card.p } : {}), n: faceName(card), t: faceType(card), m: back ? '' : card.m, k: card.k, tok: true, ...(stats ? { pt: stats } : {}), ...(card.cl ? { cl: card.cl } : {}), ...(card.turned === true ? { turned: true } : {}), tapped: false, turnEntered: game.turn };
   if (entersSick(copy)) copy.sick = true; // a copy is a new permanent: a creature without printed haste comes in sick
-  return { game: { ...game, zones: { ...game.zones, battlefield: [...game.zones.battlefield, withCell(game, copy, null, { center: true })] }, nextUid: game.nextUid + 1 }, uid: copyUid };
+  return { game: { ...game, zones: { ...game.zones, battlefield: [...game.zones.battlefield, withCell(game, copy, (near ? snapToStack(game.zones.battlefield, copy, near) : null), { center: true })] }, nextUid: game.nextUid + 1 }, uid: copyUid };
 }
 
 // An exact copy (Kevin, 2026-12-02, "Create copy > Exact copy"): a token with EVERYTHING the card has (counters, the modifier, a note, tapped,
 // face down, turned over, rotated, foil), placed in the next free cell. Its type line and name must fit a stored token, so a longer one uses the face that shows.
-export function exactCopy(game, uid, { printed = null } = {}) {
+export function exactCopy(game, uid, { printed = null, near = null } = {}) {
   const { card } = onBattlefield(game, uid, 'a copy');
   if (game.zones.battlefield.length >= MAX_ZONE_CARDS) throw new Error(`The battlefield holds at most ${MAX_ZONE_CARDS} cards.`);
   const t = card.t.length <= MAX_TOKEN_TEXT ? card.t : faceType(card);
@@ -561,7 +564,7 @@ export function exactCopy(game, uid, { printed = null } = {}) {
   const { px, py, pt, ...rest } = card;
   const copyUid = `c${game.nextUid}`;
   const copy = { ...rest, uid: copyUid, n, t, tok: true, ...(stats ? { pt: stats } : {}), ...(card.ct ? { ct: { ...card.ct } } : {}) };
-  return { game: { ...game, zones: { ...game.zones, battlefield: [...game.zones.battlefield, withCell(game, copy, null, { center: true })] }, nextUid: game.nextUid + 1 }, uid: copyUid };
+  return { game: { ...game, zones: { ...game.zones, battlefield: [...game.zones.battlefield, withCell(game, copy, (near ? snapToStack(game.zones.battlefield, copy, near) : null), { center: true })] }, nextUid: game.nextUid + 1 }, uid: copyUid };
 }
 
 // Delete (Kevin, 2026-12-02): tokens, copies, emblems and cards added from the card list can be deleted; the cards of your own deck cannot.

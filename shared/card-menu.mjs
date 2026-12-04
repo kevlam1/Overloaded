@@ -97,15 +97,15 @@ const MOVES = Object.fromEntries([
 // What a choice does to a card: { run(game) -> game, message, toast? }, or null for an id the page handles itself ("modify") or
 // that is not a choice at all. run throws what the game logic throws (a card that is not there, a card not on the battlefield).
 // printed (optional): the printed power and toughness of the face that shows, as text, for "Create copy" (the page knows it from the card list).
-export function menuAction(id, card, amount = 1, { printed = null, deckEnd = null } = {}) {
+export function menuAction(id, card, amount = 1, { printed = null, deckEnd = null, near = null } = {}) {
   if (typeof id !== 'string' || !card) return null;
   const name = card.n;
   if (id === 'emblem-remove') return { run: (game) => removeEmblem(game, card.uid), message: emblemCount(card) > 1 ? `Removed one ${name} (${emblemCount(card) - 1} left).` : `Removed ${name}.` };
   if (id === 'emblem-remove-all') return { run: (game) => removeEmblem(game, card.uid, { all: true }), message: `Removed all ${emblemCount(card)} of ${name}.` };
   if (id === 'untag') return { run: (game) => setNote(game, card.uid, ''), message: `Took the tag off ${name}.` };
-  if (id === 'copy-exact') return { run: (game) => exactCopy(game, card.uid, { printed }).game, message: `Made an exact copy of ${name}.` };
+  if (id === 'copy-exact') return { run: (game) => exactCopy(game, card.uid, { printed, near }).game, message: `Made an exact copy of ${name}.` };
   if (id === 'delete') return { run: (game) => deleteCard(game, card.uid, deckEnd), message: `Deleted ${name}.` };
-  if (id === 'copy') return { run: (game) => copyAsToken(game, card.uid, { printed }).game, message: `Made a token copy of ${faceName(card)}.` };
+  if (id === 'copy') return { run: (game) => copyAsToken(game, card.uid, { printed, near }).game, message: `Made a token copy of ${faceName(card)}.` };
   if (id === 'playback') {
     return {
       run: (game) => {

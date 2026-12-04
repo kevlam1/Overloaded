@@ -34,7 +34,9 @@ export const COUNTER_ICONS = {
   menace: 'ability-menace', reach: 'ability-reach', trample: 'ability-trample', vigilance: 'ability-vigilance',
 };
 
-const WORDS = { 'first-strike': 'First strike', 'double-strike': 'Double strike' };
+// Counters that change power and toughness by one side only (2026-12-04 feedback): [power, toughness] each. Stored as slugs, so the published rules already take them.
+export const PT_COUNTERS = { p10: [1, 0], p01: [0, 1], m10: [-1, 0], m01: [0, -1] };
+const WORDS = { 'first-strike': 'First strike', 'double-strike': 'Double strike', p10: '+1/+0', p01: '+0/+1', m10: '-1/-0', m01: '-0/-1' };
 // How a counter is written: "First strike", "Lore", "Plus-one". A key that is not in the lists (a typed name) is written from its slug.
 export function counterLabel(key) {
   if (Object.hasOwn(FIXED, key)) return FIXED[key];
@@ -59,7 +61,7 @@ export function slugOf(text) {
 // counter by its name. { id: 'counteradd:<key>', label, group: 'most' | 'rest' }.
 // +1/+1 and -1/-1 have an icon in the menu only: on a card their chip keeps its words, which read faster (2026-11-29)
 const MENU_ONLY_ICONS = { p: 'counter-plus', m: 'counter-minus' };
-export const MOST_USED = ['p', 'm', 'l', 'shield', 'stun', 'c', 'lore', 'oil', 't', 'flying', 'first-strike', 'double-strike', 'deathtouch', 'haste', 'hexproof', 'indestructible', 'lifelink', 'menace', 'reach', 'trample', 'vigilance']; // (haste, hexproof, menace and reach since 2026-12-03, Kevin)
+export const MOST_USED = ['p', 'm', 'l', 'p10', 'p01', 'm10', 'm01', 'shield', 'stun', 'c', 'lore', 'oil', 't', 'flying', 'first-strike', 'double-strike', 'deathtouch', 'haste', 'hexproof', 'indestructible', 'lifelink', 'menace', 'reach', 'trample', 'vigilance']; // (haste, hexproof, menace and reach since 2026-12-03, Kevin)
 // The headings of the groups in the menu (Custom... has none: it stays first, above them).
 export const COUNTER_GROUPS = { most: 'Most used', rest: 'All counters' };
 // The Add counter menu (Kevin, 2026-12-03): Custom..., the most used, and More... at the bottom, which opens a window of every counter (src/counter-picker.js).
@@ -76,5 +78,5 @@ export function allCounterItems() {
   for (const key of rest.sort((a, b) => counterLabel(a).localeCompare(counterLabel(b)))) items.push(line(key, 'rest'));
   return items;
 }
-export const COUNTER_CATALOG_SIZE = 2 + KEYWORD_COUNTERS.length + 3 + COMMON.length + RARE.length;
-export const ALL_COUNTER_KEYS = [...KEYWORD_COUNTERS, ...Object.keys(FIXED), ...COMMON, ...RARE];
+export const COUNTER_CATALOG_SIZE = 2 + Object.keys(PT_COUNTERS).length + KEYWORD_COUNTERS.length + 3 + COMMON.length + RARE.length;
+export const ALL_COUNTER_KEYS = [...KEYWORD_COUNTERS, ...Object.keys(FIXED), ...Object.keys(PT_COUNTERS), ...COMMON, ...RARE];

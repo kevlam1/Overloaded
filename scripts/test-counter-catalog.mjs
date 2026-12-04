@@ -14,12 +14,12 @@ const refused = (label, run, pattern) => { checks++; let message = null; try { r
 // the catalog
 const items = allCounterItems(); // (every line: the More... window; the menu itself is below)
 const keys = items.map((i) => i.id.slice('counteradd:'.length));
-same('the menu starts with Custom..., then the most used (Kevin, 2026-11-29), +1/+1 and -1/-1 first', items.slice(0, 22).map((i) => i.label), ['Custom...', '+1/+1', '-1/-1', 'Loyalty', 'Shield', 'Stun', 'Charge', 'Lore', 'Oil', 'Time', 'Flying', 'First strike', 'Double strike', 'Deathtouch', 'Haste', 'Hexproof', 'Indestructible', 'Lifelink', 'Menace', 'Reach', 'Trample', 'Vigilance']);
-same('...then every other counter A to Z, in its own group', (() => { const rest = items.filter((i) => i.group === 'rest').map((i) => i.label); return [rest.length > 100, rest.every((label, n) => n === 0 || rest[n - 1].localeCompare(label) <= 0), items.slice(1, 22).every((i) => i.group === 'most')]; })(), [true, true, true]);
+same('the menu starts with Custom..., then the most used (Kevin, 2026-11-29), +1/+1, -1/-1 and Loyalty first, then +1/+0 and the like (2026-12-04)', items.slice(0, 26).map((i) => i.label), ['Custom...', '+1/+1', '-1/-1', 'Loyalty', '+1/+0', '+0/+1', '-1/-0', '-0/-1', 'Shield', 'Stun', 'Charge', 'Lore', 'Oil', 'Time', 'Flying', 'First strike', 'Double strike', 'Deathtouch', 'Haste', 'Hexproof', 'Indestructible', 'Lifelink', 'Menace', 'Reach', 'Trample', 'Vigilance']);
+same('...then every other counter A to Z, in its own group', (() => { const rest = items.filter((i) => i.group === 'rest').map((i) => i.label); return [rest.length > 100, rest.every((label, n) => n === 0 || rest[n - 1].localeCompare(label) <= 0), items.slice(1, 26).every((i) => i.group === 'most')]; })(), [true, true, true]);
 same('every counter is still offered, each once', (() => { const ids = items.map((i) => i.id); return [new Set(ids).size === ids.length, ids.length - 1]; })(), [true, COUNTER_CATALOG_SIZE]);
 { // (Kevin, 2026-12-03) the menu shows Custom..., the most used and More..., which opens every counter in a window
   const menu = counterMenuItems();
-  same('the Add counter menu is Custom..., the 21 most used and More... last', [menu[0].id, menu.length, menu.at(-1), menu.slice(1, -1).every((i) => i.group === 'most')], ['counteradd:custom', 23, { id: 'counteradd:more', label: 'More...', group: 'more' }, true]);
+  same('the Add counter menu is Custom..., the 25 most used and More... last', [menu[0].id, menu.length, menu.at(-1), menu.slice(1, -1).every((i) => i.group === 'most')], ['counteradd:custom', 27, { id: 'counteradd:more', label: 'More...', group: 'more' }, true]);
 }
 same('Custom... is the first line', items[0], { id: 'counteradd:custom', label: 'Custom...', group: 'custom' });
 same('the size is the lines without Custom', [items.length - 1, COUNTER_CATALOG_SIZE], [COUNTER_CATALOG_SIZE, COUNTER_CATALOG_SIZE]);
