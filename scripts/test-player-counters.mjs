@@ -4,7 +4,7 @@
 import {
   POISON_LETHAL, COMMANDER_LETHAL, COUNTER_LABELS, COUNTER_STEPS, DAMAGE_STEPS,
   counterEntry, playerCounterEntries, commanderDamageEntry, commanderDamageSeats, commanderDamageEntries, commanderDamageSeatsFor, counterAction, damageAction, countersSentence,
-  PUBLISHED_COUNTERS, offeredCounters, chipEntries, playerMenuItems, playerAction, playerAddItems, counterPanelRows, damageHitsLife, lifeForDamage,
+  PUBLISHED_COUNTERS, offeredCounters, chipEntries, playerMenuItems, playerAction, playerAddItems, counterPanelRows, damageHitsLife, lifeForDamage, stepAction,
 } from '../shared/player-counters.mjs';
 import { makeGame, seededRandom, checkGame, PLAYER_COUNTERS, COMMANDER_SEATS, MAX_COUNT } from '../shared/zones.mjs';
 
@@ -227,6 +227,16 @@ check('names are kept as text exactly (they are put in the page as text, never m
   const on = playerAction('damage:2:+4', start, { live: true, lifeToo: true });
   same('the menu changes life only with the switch on, and says so', [off.life, on.run(start).life, /Life -4./.test(on.message)], [start.life, start.life - 4, true]);
   same('a game with damage and life changed is still whole', checkGame(on.run(start)), []);
+}
+
+// One step by a chip's or panel row's id, like the mana tracker's buttons (2026-12-04 feedback).
+{
+  const game = fresh();
+  const poisoned = stepAction('counter:poison', 5, game).run(game);
+  same('a step adds to a counter by its chip id, and a negative one takes away', [poisoned.pc.poison, stepAction('counter:poison', -2, poisoned).run(poisoned).pc.poison], [5, 3]);
+  const crowned = stepAction('counter:monarch', 1, game).run(game);
+  same('a mark turns on with a positive step and off with a negative one, and a step that changes nothing is null', [crowned.pc.monarch, stepAction('counter:monarch', -1, crowned).run(crowned).pc?.monarch ?? 0, stepAction('counter:monarch', 1, crowned), stepAction('counter:poison', 0, game)], [1, 0, null, null]);
+  same('the panel lists the marks only when asked', [counterPanelRows(game).some((g) => g.title === 'Marks'), counterPanelRows(game, { flags: true }).find((g) => g.title === 'Marks').rows.map((r) => r.id)], [false, ['counter:monarch', 'counter:initiative', 'counter:blessing']]);
 }
 
 console.log(`All ${checks} player counter checks passed.`);

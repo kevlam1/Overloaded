@@ -92,11 +92,10 @@ try {
   const labels = () => ev(`[...document.querySelectorAll('.card-menu [role="menuitem"]')].map((x) => x.textContent.replace(/[^ -~]/g, '').trim())`);
   const pick = async (text) => { const p = await ev(`(() => { const b = [...document.querySelectorAll('.card-menu [role="menuitem"]')].find((x) => x.textContent.replace(/[^ -~]/g, '').trim().startsWith(${JSON.stringify(text)})); if (!b) return null; const r = b.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; })()`); if (!p) return false; await mouse('mouseMoved', p.x, p.y); await mouse('mousePressed', p.x, p.y, 1); await mouse('mouseReleased', p.x, p.y); await sleep(150); return true; };
   await click('#life-counters');
-  const counterLines = await labels();
-  check('the wide Counters button opens a list of every counter and mark with its amount', counterLines.includes('Poison: 0') && counterLines.includes('Monarch: off') && counterLines.length === 10, JSON.stringify(counterLines));
-  await pick('Poison');
-  await click('#life-counters');
-  check('choosing Poison adds 1: the list now says Poison: 1 and a chip with the amount shows', (await labels()).includes('Poison: 1') && /1/.test(await ev("document.querySelector('#life-chips .counter-chip')?.textContent ?? ''")), JSON.stringify(await labels()));
+  const counterLines = await ev(`[...document.querySelectorAll('.counter-panel .cp-row')].map((r) => r.querySelector('.cp-label').textContent + ': ' + r.querySelector('.cp-count').textContent)`);
+  check('the Counters button opens the panel of every counter and mark with its amount', counterLines.includes('Poison: 0') && counterLines.includes('Monarch: Off') && counterLines.length === 10, JSON.stringify(counterLines));
+  await click('.counter-panel .cp-row[data-id="counter:poison"] .cp-count');
+  check('a click on Poison adds 1: the panel says 1 and a chip with the amount shows', (await ev(`document.querySelector('.counter-panel .cp-row[data-id="counter:poison"] .cp-count').textContent`)) === '1' && /1/.test(await ev("document.querySelector('#life-chips .counter-chip')?.textContent ?? ''")));
   if (process.argv.includes('--screenshot')) await browser.screenshot('scratch-counters.png');
   await mouse('mouseMoved', 5, 5); await ev("document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))"); await sleep(100);
   // foil comes from the deck (24 Forest *F*): the Forests are foil in the game, the other cards are not, and a card's menu has no foil line

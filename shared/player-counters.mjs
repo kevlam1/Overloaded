@@ -140,7 +140,7 @@ export function playerAddItems(game, { live = false } = {}) {
 // The lines of the counters panel under the life total of the table page (Kevin, 2026-11-20): first the commander damage you have taken from each seat that has a commander (the player and their commander, so
 // partners show as "A & B"), then your counters, each with its count and a minus and a plus. seats: from commanderDamageSeatsFor; me: your own uid (your own commander is listed too, marked as yours).
 // Returns [{ title, rows: [{ id, label, detail, count, lethal }] }], groups with no rows left out. A step is playerAction(`${id}:+1`) or `${id}:-1` (flags are left out: they are not counters).
-export function counterPanelRows(game, { live = false, seats = [], me = null } = {}) {
+export function counterPanelRows(game, { live = false, seats = [], me = null, flags = false } = {}) {
   const groups = [];
   const damage = seats.filter(({ uid }) => uid !== me || me === null).map(({ uid, seat, name, commander }) => { // (not your own commander: Kevin, 2026-11-21)
     const entry = commanderDamageEntry(game?.cd, seat, name);
@@ -149,7 +149,22 @@ export function counterPanelRows(game, { live = false, seats = [], me = null } =
   if (damage.length) groups.push({ title: 'Commander damage', rows: damage });
   const counters = offeredCounters({ live }).filter((kind) => !PLAYER_FLAGS.includes(kind)).map((kind) => { const entry = counterEntry(kind, game?.pc); return { id: entry.id, label: entry.label, detail: '', count: entry.count, lethal: entry.lethal }; });
   if (counters.length) groups.push({ title: 'Counters', rows: counters });
+  // (flags: the marks too, the monarch and the rest, each on or off: the panel replaces the right-click menu, 2026-12-04 feedback)
+  const marks = flags ? offeredCounters({ live }).filter((kind) => PLAYER_FLAGS.includes(kind)).map((kind) => { const entry = counterEntry(kind, game?.pc); return { id: entry.id, label: entry.label, detail: '', count: entry.count, lethal: false, flag: true }; }) : [];
+  if (marks.length) groups.push({ title: 'Marks', rows: marks });
   return groups;
+}
+
+// One step on a counter, a mark or a commander damage, by the id of its chip or panel row (counter:poison, counter:monarch, damage:2), the way the mana tracker's buttons work
+// (2026-12-04 feedback): a positive delta adds, a negative one takes away; a mark turns on for a positive delta and off for a negative one. Returns playerAction's { run, message } or null.
+export function stepAction(id, delta, game, options = {}) {
+  if (typeof id !== 'string' || !Number.isInteger(delta) || delta === 0) return null;
+  const mark = /^counter:([a-z]+)$/.exec(id);
+  if (mark && PLAYER_FLAGS.includes(mark[1])) {
+    if ((delta > 0) === (whole(game?.pc?.[mark[1]]) > 0)) return null; // (already on, or already off)
+    return playerAction(`flag:${mark[1]}`, game, options);
+  }
+  return playerAction(`${id}:${delta < 0 ? '-' : '+'}${Math.abs(delta)}`, game, options);
 }
 
 // What a choice in that menu does: { run(game) -> game, message } or null for an id that is not one. names maps a seat to the player's name (for the words).

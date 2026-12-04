@@ -318,10 +318,10 @@ try {
       await sleep(300);
       const panel = await alice.eval(`(() => { const p = document.querySelector('.counter-panel'); return p ? { titles: [...p.querySelectorAll('.cp-title')].map((t) => t.textContent), rows: [...p.querySelectorAll('.cp-row')].map((r) => r.querySelector('.cp-label').textContent + '|' + (r.querySelector('.cp-detail')?.textContent ?? '') + '|' + r.querySelector('.cp-count').textContent) } : null; })()`);
       record('the arrow under her life opens the counters: commander damage from Bob\'s Ezuri only (not her own Krenko), then poison, energy and experience', Boolean(panel) && panel.titles.join() === 'Commander damage,Counters' && !panel.rows.some((r) => r.startsWith('Alice')) && panel.rows.some((r) => r.startsWith('Bob|Ezuri, Renegade Leader|0')) && panel.rows.some((r) => r.startsWith('Poison')), JSON.stringify(panel));
-      await alice.eval(`[...document.querySelectorAll('.counter-panel .cp-row')].find((r) => r.querySelector('.cp-label').textContent === 'Bob').querySelector('[data-step="1"]').click()`);
+      await alice.eval(`[...document.querySelectorAll('.counter-panel .cp-row')].find((r) => r.querySelector('.cp-label').textContent === 'Bob').querySelector('.cp-count').click()`);
       await sleep(300);
       const after = await alice.eval(`[...document.querySelectorAll('.counter-panel .cp-row')].find((r) => r.querySelector('.cp-label').textContent === 'Bob').querySelector('.cp-count').textContent`);
-      record('...and its plus on Bob\'s line records 1 commander damage from Ezuri, the panel staying open', after === '1' && (await alice.eval(`Boolean(document.querySelector('.counter-panel'))`)), after);
+      record('...and a click on Bob\'s line records 1 commander damage from Ezuri, the panel staying open', after === '1' && (await alice.eval(`Boolean(document.querySelector('.counter-panel'))`)), after);
       await alice.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
       await alice.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
       await sleep(200);

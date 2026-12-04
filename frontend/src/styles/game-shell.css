@@ -573,8 +573,8 @@ body.playing:is(.solo, .seats) .tool-dock[data-dock="rail"] > .stack-window.tool
 body.playing:is(.solo, .seats) .mana-pool { position: absolute; z-index: 15; display: flex; align-items: center; gap: 0.3rem; padding: 0.25rem 0.4rem; border: 1px solid var(--line); border-radius: 0.8rem; background: var(--glass); backdrop-filter: blur(8px); box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3); transition: left 0.25s ease, top 0.25s ease; }
 body.playing:is(.solo, .seats) .mana-pool[data-vertical="true"] { flex-direction: column; align-items: stretch; }
 .mana-pool .mana-grip { padding: 0.2rem 0.45rem; border: 0; background: none; color: var(--muted); font-size: 0.75rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; cursor: grab; }
-.mana-pool.folded .mana-grip[data-total]:not([data-total=""])::after { content: " " attr(data-total); color: var(--text); } /* (the total only while folded, where the counts are hidden) */
-.mana-pool.folded .mana-grip { min-width: 5.2rem; font-variant-numeric: tabular-nums; text-align: left; } /* (room for "Mana 999": the piece keeps its width as the total grows) */
+.mana-pool .mana-grip { display: inline-flex; flex-direction: column; align-items: center; line-height: 1.15; }
+.mana-pool .mana-total { min-width: 3ch; color: var(--text); font-size: 0.95rem; font-variant-numeric: tabular-nums; text-align: center; } /* (the total under "Mana", from 0; its fixed width keeps the piece as wide folded as open, 2026-12-04 feedback) */
 .mana-pool .mana-body { display: flex; align-items: center; gap: 0.25rem; }
 .mana-pool[data-vertical="true"] .mana-body { flex-direction: column; align-items: center; }
 .mana-pool .mana-body[hidden] { display: none; }

@@ -49,7 +49,7 @@ import { mountAltModeSetting, mountCardHover } from '../../src/card-hover.js';
 import { cardNotes } from '../../../shared/card-notes.mjs';
 import { mountBoardDrag } from '../../src/board-drag.js';
 import { mountHand } from '../../src/hand-view.js';
-import { stepFrom, setBoardSize, CARD_COLS, CARD_ROWS } from '../../../shared/board-grid.mjs';
+import { stepFrom, setBoardSize, anchorAtPoint, BOARD_ROWS, CARD_COLS, CARD_ROWS } from '../../../shared/board-grid.mjs';
 import { openCounterPicker } from '../../src/counter-picker.js';
 import { wholePiles } from '../../../shared/stacks.mjs';
 import { createDealer, SHUFFLE_PAUSE_MS } from '../../../shared/deal-sequence.mjs';
@@ -72,7 +72,8 @@ import { mountAttachUi } from '../../src/attach-ui.js';
 import { flyAway, flyDraw, shuffleAnimation, gatherIntoPile, reducedMotion } from '../../src/card-fly.js';
 import { menuItems, menuAction, turnLabel, turnMessage, playBackLabel, PLAY_BACK_ZONES, noUntapLabel, sickLabel, untapMessage } from '../../../shared/card-menu.mjs';
 import { marksSentence, markClick, printedOf } from '../../../shared/marks.mjs';
-import { chipEntries, playerMenuItems, playerAction, playerAddItems } from '../../../shared/player-counters.mjs';
+import { chipEntries, counterPanelRows, stepAction } from '../../../shared/player-counters.mjs';
+import { createCounterPanel } from '../../src/counter-panel.js';
 import { showLife, lifeMenuItems, lifeChanges, lifeWords } from '../../../shared/life-moves.mjs';
 import { rotateCard, reorderZone, canDelete, deleteCard, setNote, addCard, createToken, createEmblem, changeCounter, setFaceDown, makeGame, draw, moveCard, shuffleLibrary, setTapped, turnOver, untapAll, heldTapped, adjustLife, nextTurn, boardCells, placeCard, placeStack, placeGroup, zoneCounts, reorderHand } from '../../../shared/zones.mjs';
 import { createToolDocks } from '../../src/tool-dock.js';
@@ -125,25 +126,21 @@ function make(tag, className, content) {
 // ---- cards on the page ----
 // The buttons and pictures are in src/card-nodes.js (the live table draws cards the same way).
 // What a player has on them (src/counter-chips.js, shared/player-counters.mjs): chips next to the life total, and a right-click on the life area adds or removes any of them. Commander damage needs opponents, so it is on the live table only.
-const lifeChips = mountCounterChips($('life-chips'));
+// Both open ONE panel of buttons that work like the mana tracker's, and the chips themselves can be clicked the same way (2026-12-04 feedback; src/counter-panel.js).
+const stepCounter = (id, delta) => { if (!game) return; const action = stepAction(id, delta, game); if (action) apply(() => action.run(game), action.message); };
+const lifeChips = mountCounterChips($('life-chips'), { onStep: stepCounter });
+const counterPanel = createCounterPanel({
+  anchor: $('life-counters'),
+  groups: () => (game ? counterPanelRows(game, { flags: true }) : []),
+  onStep: stepCounter,
+});
 $('life-area').addEventListener('contextmenu', (event) => {
-  if (!game) return;
+  if (!game || event.target.closest('#life-counters, .counter-chip')) return;
   event.preventDefault();
   const box = event.currentTarget.getBoundingClientRect();
   const fromKeyboard = event.clientX === 0 && event.clientY === 0;
-  openCardMenu({ title: 'Your counters', items: playerMenuItems(game), x: fromKeyboard ? box.left + box.width / 2 : event.clientX, y: fromKeyboard ? box.top + box.height / 2 : event.clientY, returnFocus: event.currentTarget, onPick: (id) => { const action = playerAction(id, game); if (action) apply(() => action.run(game), action.message); } });
+  counterPanel.openAt(fromKeyboard ? box.left + box.width / 2 : event.clientX, fromKeyboard ? box.top + box.height / 2 : event.clientY, event.currentTarget);
 });
-
-// The wide "Counters" button under the life (Kevin, 2026-11-18): a dropdown of every counter with what you have, one click adds 1; the chips below show them with their amounts.
-{
-  const button = $('life-counters');
-  button.addEventListener('click', () => {
-    if (!game) return;
-    const box = button.getBoundingClientRect();
-    button.setAttribute('aria-expanded', 'true');
-    openCardMenu({ title: 'Add a counter', items: playerAddItems(game), x: box.left, y: box.bottom + 4, returnFocus: button, toggleOn: button, onClose: () => button.setAttribute('aria-expanded', 'false'), onPick: (id) => { const action = playerAction(id, game); if (action) apply(() => action.run(game), action.message); } });
-  });
-}
 
 // A copy of a card (a token whose picture is a real card of the list) shows a COPY mark (Kevin, 2026-12-02).
 const isCopyCard = (card) => card?.tok === true && Boolean(lookup?.({ i: card.i, n: card.n }));
@@ -246,6 +243,7 @@ function render() {
   { const words = phaseStep < LAST_PHASE ? 'Skip to end step' : 'Next turn'; const label = $('next-turn').querySelector('.act-label'); if (label) label.textContent = words; $('next-turn').title = words; }
   showLife($('life'), game.life);
   lifeChips.update(chipEntries(game.pc));
+  if (counterPanel.isOpen()) counterPanel.update();
   place($('battlefield'), game.zones.battlefield, { battlefield: true, cells: boardCells(game), sharp: true });
   place($('hand'), shownHand());
   handView.arrange();
@@ -366,12 +364,22 @@ function select(uid, event = null) {
   render();
 }
 
+// Where a token or copy made from a right-click menu goes (2026-12-04 feedback): at the point the menu was opened, a copy one card higher so it does not hide the card
+// it copies. null: the usual place.
+let menuPoint = null;
+function menuCell(above) {
+  const point = menuPoint;
+  if (!point) return null;
+  const rect = $('battlefield').getBoundingClientRect();
+  return (above ? anchorAtPoint(rect, point.x, point.y - (rect.height * CARD_ROWS) / BOARD_ROWS) : null) ?? anchorAtPoint(rect, point.x, point.y);
+}
 // The right-click menu of one of your cards (src/card-menu.js, shared/card-menu.mjs). It selects the card too, so the buttons above show it.
 function openMenuFor(uid, where) {
   const found = findCard(uid);
   if (!found) return;
   if (found.zone === 'hand' && multi.size > 1 && multi.has(uid)) { openGroupMenu(where); return; } // (several cards of the hand picked: the menu is for all of them)
   select(uid);
+  menuPoint = Number.isFinite(where?.x) && Number.isFinite(where?.y) ? { x: where.x, y: where.y } : null;
   openCardMenu({ title: found.card.n, items: menuItems(found.card, found.zone, { deletable: canDelete(found.card, deckEnd), peek: true, details: true, counters: true, stack: true }), x: where.x, y: where.y, returnFocus: where.element, onPick: (id, amount) => pickFromMenu(uid, id, amount) });
 }
 
@@ -447,7 +455,9 @@ function pickFromMenu(uid, id, amount) {
     return;
   }
   try {
-    const action = menuAction(id, found.card, amount, { printed: printedOf(found.card, lookup), deckEnd });
+    const near = /^copy/.test(id) ? menuCell(true) : null;
+    menuPoint = null; // (used once)
+    const action = menuAction(id, found.card, amount, { printed: printedOf(found.card, lookup), deckEnd, near });
     if (!action) return;
     const made = apply(() => action.run(game), action.message);
     if (made && id === 'tap') play('tap');
@@ -895,6 +905,8 @@ async function openTokens(returnFocus, kind = 'token') {
   const data = await loadTokens();
   if (!data) { say('Tokens didn’t load. Check your connection.', true); return; }
   say('');
+  const near = menuCell(false); // (where the battlefield menu was opened, 2026-12-04 feedback)
+  menuPoint = null;
   const deckNames = Object.values(game.zones).flat().filter((card) => !card.tok).map((card) => card.n);
   openTokenPicker({ data, deckNames, kind, returnFocus, onCreate: ({ token, printing, count = 1 }) => {
     if (kind === 'emblem') { // an emblem goes in the command zone and stays
@@ -903,13 +915,14 @@ async function openTokens(returnFocus, kind = 'token') {
     }
     const spec = { n: token.name, tt: token.type, i: printing.id, ...(token.pt ? { pt: token.pt } : {}), ...(token.colors ? { cl: token.colors } : {}) };
     const words = count > 1 ? `Created ${count} ${token.name} tokens.` : `Created a ${token.name} token.`;
-    if (!apply(() => { let next = game; for (let made = 0; made < count; made += 1) next = createToken(next, spec).game; return next; }, words)) throw new Error(`Could not make ${token.name}.`);
+    if (!apply(() => { let next = game; for (let made = 0; made < count; made += 1) next = createToken(next, spec, { near }).game; return next; }, words)) throw new Error(`Could not make ${token.name}.`);
     return words.replace('Created', 'Made');
   } });
 }
 $('battlefield').addEventListener('contextmenu', (event) => {
   if (event.defaultPrevented || event.target.closest('.card, [data-mark], [data-badge]') || !game) return;
   event.preventDefault();
+  menuPoint = { x: event.clientX, y: event.clientY };
   openCardMenu({ title: 'Battlefield', items: [{ id: 'token', label: 'Create token...' }, { id: 'emblem', label: 'Create emblem...' }, { id: 'card', label: 'Add a card...' }, { id: 'dice', label: 'Roll dice / Flip coin...' }, ...lifeMenuItems()], x: event.clientX, y: event.clientY, returnFocus: $('battlefield'), onPick: (id, x) => { if (id === 'token' || id === 'emblem') openTokens($('battlefield'), id); else if (id === 'card') openAdder(); else if (id === 'dice') rollOnTable(); else if (id.startsWith('life:')) lifeMove(id, x); } });
 });
 // A right click on the command zone (not on a card) offers an emblem too.

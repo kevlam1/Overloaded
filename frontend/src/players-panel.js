@@ -19,7 +19,7 @@ function make(tag, className, text) {
   return element;
 }
 
-export function mountPlayersPanel({ root, store, key = 'overloaded.playersBar', room = null, docking = null, onHoldLife = null, onMenu = null, onFocus = () => {} }) {
+export function mountPlayersPanel({ root, store, key = 'overloaded.playersBar', room = null, docking = null, onHoldLife = null, onMenu = null, onFocus = () => {}, chipStep = () => null }) {
   const head = make('div', 'players-head');
   head.setAttribute('role', 'button');
   head.tabIndex = 0;
@@ -49,7 +49,7 @@ export function mountPlayersPanel({ root, store, key = 'overloaded.playersBar', 
     if (onMenu) item.addEventListener('contextmenu', (event) => onMenu(uid, event)); // (the table page: ask to see their library or hand)
     item.addEventListener('click', () => { if (life.dataset.held) { delete life.dataset.held; return; } if (item.dataset.clickable === 'true') onFocus(item.dataset.focused === 'true' ? null : uid); });
     item.addEventListener('keydown', (event) => { if ((event.key === 'Enter' || event.key === ' ') && item.dataset.clickable === 'true') { event.preventDefault(); item.click(); } });
-    row = { item, name, status, tag, life, sub, chipsBox, summary, chips: mountCounterChips(chipsBox) };
+    row = { item, name, status, tag, life, sub, chipsBox, summary, chips: mountCounterChips(chipsBox, { onStep: chipStep(uid) }) }; // (your own chips can be changed: chipStep gives their onStep, 2026-12-04 feedback)
     rows.set(uid, row);
     return row;
   }

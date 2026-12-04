@@ -23,7 +23,12 @@ export function mountManaPool({ parent, store, room = null }) {
   const grip = document.createElement('button');
   grip.type = 'button';
   grip.className = 'mana-grip';
-  grip.textContent = 'Mana';
+  const label = document.createElement('span');
+  label.textContent = 'Mana';
+  const sum = document.createElement('span');
+  sum.className = 'mana-total';
+  sum.textContent = '0';
+  grip.append(label, sum); // (the total under the word, from 0, open or folded: 2026-12-04 feedback)
   grip.title = 'Click to fold, drag to move';
   const body = document.createElement('div');
   body.className = 'mana-body';
@@ -66,7 +71,7 @@ export function mountManaPool({ parent, store, room = null }) {
       total += pool[color];
     }
     empty.disabled = total === 0;
-    grip.dataset.total = total ? String(total) : '';
+    sum.textContent = String(total);
   }
   const folded = () => store?.get('overloaded.manaFolded') ?? '1'; // (folded at first: open, it covers cards at the left of the battlefield)
   const fold = (on) => { body.hidden = on; box.classList.toggle('folded', on); grip.setAttribute('aria-expanded', String(!on)); };

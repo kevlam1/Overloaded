@@ -94,7 +94,7 @@ import { flyAway, flyDraw, shuffleAnimation, gatherIntoPile, reducedMotion } fro
 import { menuItems, menuAction, turnLabel, turnMessage, playBackLabel, PLAY_BACK_ZONES, noUntapLabel, sickLabel, untapMessage } from '../../../shared/card-menu.mjs';
 import { marksSentence, markClick, printedOf } from '../../../shared/marks.mjs';
 import { nextSeatAfter, currentTurn, passAction, takeBackAction, canTakeBack, turnToStart, whoseWords, turnWords } from '../../../shared/turn-order.mjs';
-import { chipEntries, playerMenuItems, playerAction, commanderDamageSeatsFor, counterPanelRows, damageHitsLife, lifeForDamage } from '../../../shared/player-counters.mjs';
+import { chipEntries, stepAction, commanderDamageSeatsFor, counterPanelRows, damageHitsLife, lifeForDamage } from '../../../shared/player-counters.mjs';
 import { presenceStatus, presenceText, ownConnectionText, hostIsGone } from '../../../shared/presence.mjs';
 import { tableCodeFromPath } from '../../../shared/lobby-link.mjs';
 import { seatDeckText, defaultDeckFor, hasConceded } from '../../../shared/lobby-deck.mjs';
@@ -115,10 +115,10 @@ import { showPeek } from '../../src/peek-window.js';
 import { parseLife } from '../../../shared/life-input.mjs';
 import { MAX_LIFE, rotateCard, reorderZone, canDelete, deleteCard, setNote, changeCounter, addCard, changeCommanderDamage, setFaceDown, makeGame, draw, moveCard, shuffleLibrary, setTapped, turnOver, untapAll, beginTurn, adjustLife, boardCells, settleBoard, isLandCard, placeCard, placeStack, placeGroup, arrangeBoard, zoneCounts, reorderHand, createToken, createEmblem } from '../../../shared/zones.mjs';
 import { gameWrites, joinGame, readPublic, SERVER_TIME, taxToStore } from '../../../shared/game-sync.mjs';
-import { placeAll, stepFrom, setBoardSize, CARD_COLS, CARD_ROWS } from '../../../shared/board-grid.mjs';
+import { placeAll, stepFrom, setBoardSize, anchorAtPoint, BOARD_ROWS, CARD_COLS, CARD_ROWS } from '../../../shared/board-grid.mjs';
 import { openCounterPicker } from '../../src/counter-picker.js';
 import { wholePiles, snapToStack } from '../../../shared/stacks.mjs';
-const PLANE_SNAP = 7; // (2026-12-03 feedback) how near, in cells, a card let go on the Shared view's table must be to a pile it could join: more than elsewhere (6), the table is shown small
+const PLANE_SNAP = 6; // (2026-12-03 feedback) how near, in cells, a card let go on the Shared view's table must be to a pile it could join (9, then 7, then 6 on 2026-12-04: the same as elsewhere)
 
 const $ = (id) => document.getElementById(id);
 const store = makeSafeStore();
@@ -233,25 +233,26 @@ const peeking = new Set(); // uids of two-sided cards in the hand shown on their
 let topRevealed = false; // "Play with top revealed": the top card of your library is shown face up on YOUR pile (only for you: the others see a library, not its top card)
 const commandSlots = new Map(); // uid -> 1 or 2: the command slot a commander was dragged into (not saved)
 // What a player has on them (src/counter-chips.js, shared/player-counters.mjs): chips next to the life total, and a right-click on the life area adds or removes any counter the database accepts, and commander damage from each seat that has a commander.
-const lifeChips = mountCounterChips($('life-chips'));
+// Your counters: the arrow under the life total and a right-click on it open ONE panel (src/counter-panel.js) of buttons that work like the mana tracker's: commander damage from each
+// seat's commander, then poison and the rest, then the marks; your own chips can be clicked the same way (2026-12-04 feedback).
 const damageSeats = () => commanderDamageSeatsFor(members, game?.cd, meta?.format);
 const seatNames = () => Object.fromEntries(damageSeats().map(({ seat, name }) => [seat, name]));
+const stepCounter = (id, delta) => { if (!game) return; const action = stepAction(id, delta, game, { live: true, names: seatNames(), lifeToo: cdHitsLife() }); if (action) apply(() => action.run(game), action.message); };
+const lifeChips = mountCounterChips($('life-chips'), { onStep: stepCounter });
+const counterPanel = createCounterPanel({
+  anchor: $('life-counters'),
+  groups: () => (game ? counterPanelRows(game, { live: true, seats: damageSeats(), me: myUid, flags: true }) : []),
+  onStep: stepCounter,
+});
 $('life-area').addEventListener('contextmenu', (event) => openCountersMenu(event));
 // (also from your own pill in the Shared view, where the life piece is hidden: 2026-12-03 feedback)
 function openCountersMenu(event) {
-  if (!game) return;
+  if (!game || event.target.closest('#life-counters, .counter-chip.live, .plane-cd')) return;
   event.preventDefault();
   const box = event.currentTarget.getBoundingClientRect();
   const fromKeyboard = event.clientX === 0 && event.clientY === 0;
-  openCardMenu({ title: 'Your counters', items: playerMenuItems(game, { live: true, seats: damageSeats() }), x: fromKeyboard ? box.left + box.width / 2 : event.clientX, y: fromKeyboard ? box.top + box.height / 2 : event.clientY, returnFocus: event.currentTarget, onPick: (id) => { if (!game) return; const action = playerAction(id, game, { live: true, names: seatNames(), lifeToo: cdHitsLife() }); if (action) apply(() => action.run(game), action.message); } });
+  counterPanel.openAt(fromKeyboard ? box.left + box.width / 2 : event.clientX, fromKeyboard ? box.top + box.height / 2 : event.clientY, event.currentTarget);
 }
-
-// The arrow under the life total opens the counters panel (src/counter-panel.js): commander damage from each seat's commander, then poison and the other counters, each with a minus and a plus.
-const counterPanel = createCounterPanel({
-  anchor: $('life-counters'),
-  groups: () => (game ? counterPanelRows(game, { live: true, seats: damageSeats(), me: myUid }) : []),
-  onStep: (id, delta) => { if (!game) return; const action = playerAction(`${id}:${delta < 0 ? '-' : '+'}${Math.abs(delta)}`, game, { live: true, names: seatNames(), lifeToo: cdHitsLife() }); if (action) apply(() => action.run(game), action.message); },
-});
 for (const [id, sign] of [['life-minus', -1], ['life-plus', 1]]) $(id).addEventListener('click', (event) => { if (game) apply(() => adjustLife(game, sign * (event.shiftKey ? 5 : 1)), ''); });
 
 // A copy of a card (a token whose picture is a real card of the list) shows a COPY mark (Kevin, 2026-12-02).
@@ -631,6 +632,7 @@ function openMenuFor(uid, where) {
   if (!found) return;
   if (found.zone === 'hand' && multi.size > 1 && multi.has(uid)) { openGroupMenu(where); return; } // (several cards of the hand picked: the menu is for all of them)
   select(uid);
+  menuPoint = Number.isFinite(where?.x) && Number.isFinite(where?.y) ? { x: where.x, y: where.y } : null;
   openCardMenu({ title: found.card.n, items: menuItems(found.card, found.zone, { deletable: canDelete(found.card, deckEnd), live: true, details: true, peek: true, stack: true, counters: NAMED_COUNTERS_LIVE }), x: where.x, y: where.y, returnFocus: where.element, onPick: (id, amount) => pickFromMenu(uid, id, amount) });
 }
 
@@ -709,9 +711,13 @@ function pickFromMenu(uid, id, amount) {
     return;
   }
   try {
-    const action = menuAction(id, found.card, amount, { printed: printedOf(found.card, lookup), deckEnd });
+    const near = /^copy/.test(id) ? menuCell(true) : null;
+    menuPoint = null; // (used once)
+    const before = game;
+    const action = menuAction(id, found.card, amount, { printed: printedOf(found.card, lookup), deckEnd, near: sharedOn ? null : near });
     if (!action) return;
     const made = apply(() => (id === 'tap' ? onPlane(action.run) : action.run(game)), action.message);
+    if (made && near) placeMade(before, near);
     if (made && id === 'tap') play('tap');
     if (made && action.toast) cardNodes.flash(uid, action.toast);
   } catch (error) {
@@ -1240,6 +1246,22 @@ function myPlaneCells() {
 const nextPlaneZ = () => 1 + Math.max(0, ...Object.values(planeRaw ?? {}).flatMap((cards) => Object.values(cards ?? {}).map((entry) => (Number.isInteger(entry?.z) ? entry.z : 0))));
 let planeRefusedSaid = false;
 // Moves one card on the plane: shown at once, stored as its plane entry (any member may write it while the match is on).
+// Where a token or copy made from a right-click menu goes (2026-12-04 feedback): at the point the menu was opened, a copy one card higher so it does not hide the card
+// it copies. In the Shared view that is a place on the table, set with movePlane once the card is made (placeMade); elsewhere a cell of my battlefield. null: the usual place.
+let menuPoint = null;
+function menuCell(above) {
+  const point = menuPoint;
+  if (!point) return null;
+  const rect = planeFlatRect() ?? $('battlefield').getBoundingClientRect();
+  const at = (y) => { const flat = planeFlatten(point.x, y); return anchorAtPoint(rect, flat.x, flat.y); };
+  return (above ? at(point.y - (rect.height * CARD_ROWS) / BOARD_ROWS) : null) ?? at(point.y);
+}
+// The cards a change added to my battlefield, put on the Shared view's table at that cell.
+function placeMade(before, cell) {
+  if (!sharedOn || !cell || !game || !before) return;
+  const known = new Set(before.zones.battlefield.map((card) => card.uid));
+  for (const card of game.zones.battlefield) if (!known.has(card.uid)) movePlane(mySeatNow(), card.uid, cell);
+}
 function movePlane(seat, uid, cell, { draw = true } = {}) {
   const entry = entryFor(cell, nextPlaneZ(), myUid, meta?.match);
   if (!entry) return;
@@ -1522,7 +1544,7 @@ function planePill(uid, member, home, seats) {
     const counterBox = make('span', 'plane-counters'); // (poison, energy, the monarch and the rest: 2026-12-03 feedback, the Shared view had none)
     if (uid === myUid) pill.addEventListener('contextmenu', (event) => openCountersMenu(event));
     pill.append(make('span', 'plate-dot'), lifeBox, counterBox, chipBox);
-    entry = { pill, number, chipBox, counterChips: mountCounterChips(counterBox), counterBox, chips: new Map() };
+    entry = { pill, number, chipBox, counterChips: mountCounterChips(counterBox, uid === myUid ? { onStep: stepCounter } : {}), counterBox, chips: new Map() };
     planePills.set(uid, entry);
   }
   const { pill, number, chipBox } = entry;
@@ -2111,7 +2133,7 @@ const toolDocks = createToolDocks({
   onFloat: () => { for (const bar of floatingBars) bar.relayout(); },
   store,
 });
-playersPanel = mountPlayersPanel({ root: $('players-panel'), store, onHoldLife: askLife, onMenu: askMenu, room: columnRoom, docking: toolDocks.dockingFor('players'), onFocus: (uid) => { if (sharedOn) showHomeOf(uid ?? myUid); else focusSeat(uid ?? myUid); } });
+playersPanel = mountPlayersPanel({ root: $('players-panel'), store, onHoldLife: askLife, onMenu: askMenu, chipStep: (uid) => (uid === myUid ? stepCounter : null), room: columnRoom, docking: toolDocks.dockingFor('players'), onFocus: (uid) => { if (sharedOn) showHomeOf(uid ?? myUid); else focusSeat(uid ?? myUid); } });
 floatingBars.push(playersPanel);
 // The Players section of the rail (the redesign, Kevin 2026-11-24): a seat card per player in turn order from you, with their life, commanders and tax, cards held,
 // counters and a summary of their battlefield. Sidebar view: a click on a card shows that board large; your own card is always there (Kevin, 2026-11-26), marked while your board is large.
@@ -2354,6 +2376,8 @@ async function openTokens(returnFocus, kind = 'token') {
   const data = await loadTokens();
   if (!data) { say('Tokens didn’t load. Check your connection.', true); return; }
   say('');
+  const near = menuCell(false); // (where the battlefield menu was opened, 2026-12-04 feedback)
+  menuPoint = null;
   const deckNames = Object.values(game.zones).flat().filter((card) => !card.tok).map((card) => card.n);
   openTokenPicker({ data, deckNames, kind, returnFocus, onCreate: ({ token, printing, count = 1 }) => {
     if (kind === 'emblem') { // an emblem goes in the command zone and stays (several of one are a count)
@@ -2362,13 +2386,16 @@ async function openTokens(returnFocus, kind = 'token') {
     }
     const spec = { n: token.name, tt: token.type, i: printing.id, ...(token.pt ? { pt: token.pt } : {}), ...(token.colors ? { cl: token.colors } : {}) };
     const words = count > 1 ? `Created ${count} ${token.name} tokens.` : `Created a ${token.name} token.`;
-    if (!apply(() => { let next = game; for (let made = 0; made < count; made += 1) next = createToken(next, spec).game; return next; }, words)) throw new Error(`Could not make ${token.name}.`);
+    const before = game;
+    if (!apply(() => { let next = game; for (let made = 0; made < count; made += 1) next = createToken(next, spec, { near: sharedOn ? null : near }).game; return next; }, words)) throw new Error(`Could not make ${token.name}.`);
+    placeMade(before, near);
     return words.replace('Created', 'Made');
   } });
 }
 $('battlefield').addEventListener('contextmenu', (event) => {
   if (event.defaultPrevented || event.target.closest('.card, [data-mark], [data-badge]') || !game) return;
   event.preventDefault();
+  menuPoint = { x: event.clientX, y: event.clientY };
   openCardMenu({ title: 'Battlefield', items: [{ id: 'token', label: 'Create token...' }, { id: 'emblem', label: 'Create emblem...' }, { id: 'card', label: 'Add a card...' }, { id: 'dice', label: 'Roll dice / Flip coin...' }, ...lifeMenuItems({ live: true, players: [...opponents.keys()].filter((uid) => Number.isSafeInteger(lifeOf(uid))).map((uid) => ({ uid, name: members[uid]?.name ?? 'A player' })) })], x: event.clientX, y: event.clientY, returnFocus: $('battlefield'), onPick: (id, x) => { if (id === 'token' || id === 'emblem') openTokens($('battlefield'), id); else if (id === 'card') openAdder(); else if (id === 'dice') rollOnTable(); else if (id.startsWith('life:')) lifeMove(id, x); } });
 });
 // A right click on the command zone (not on a card) offers an emblem too.
