@@ -51,12 +51,22 @@ export function readPlaneEntry(raw, match) {
 }
 
 // Where a card shows on the plane, as { col, row }: its entry, else its cell in its owner's home (kept inside the home), else the home's top left.
+// A home along the top faces the other way, so its cells are turned half a turn inside it (2026-12-03 feedback): its player, whose view is turned, sees their lands at the bottom left
+// and new cards from the top left, as on their own board in the other views.
 export function planeCell(cell, entry, home) {
   if (entry) return { col: entry.x, row: entry.y };
   if (!home) return null;
   const col = Number.isInteger(cell?.col) ? Math.min(Math.max(cell.col, 0), HOME_COLS - CARD_COLS) : 0;
   const row = Number.isInteger(cell?.row) ? Math.min(Math.max(cell.row, 0), HOME_ROWS - CARD_ROWS) : 0;
+  if (home.y === TOP) return { col: home.x + HOME_COLS - CARD_COLS - col, row: home.y + HOME_ROWS - CARD_ROWS - row };
   return { col: home.x + col, row: home.y + row };
+}
+
+// The other way: the cell in a home (kept inside it) that a plane cell is, so that planeCell(homeCell(c, home), null, home) is c for a cell inside the home.
+export function homeCell(cell, home) {
+  const col = Math.min(Math.max(cell.col - home.x, 0), HOME_COLS - CARD_COLS);
+  const row = Math.min(Math.max(cell.row - home.y, 0), HOME_ROWS - CARD_ROWS);
+  return home.y === TOP ? { col: HOME_COLS - CARD_COLS - col, row: HOME_ROWS - CARD_ROWS - row } : { col, row };
 }
 
 // The entry to store for a card moved to `cell` on the plane (kept on the plane), or null for a cell that is no cell.
@@ -96,8 +106,15 @@ export function pilesOf(seat, seats) {
 
 // Runs a change of a player's battlefield (a tap, an untap, Untap all) in plane cells instead of stored cells (2026-12-02): in the Shared view a card shows at its plane cell, so a
 // tapped card stepping out of its pile (shared/zones.mjs) must be worked out there. cells maps uid -> the plane cell it shows at. Gives the changed game, with every stored
-// cell as it was, and the plane moves to write ({ uid, cell }), or null when nothing changed.
-export function runOnPlane(game, cells, run) {
+// cell as it was, and the plane moves to write ({ uid, cell }), or null when nothing changed. turned: the owner's home faces the other way (facingOf 2): the change is worked out on the
+// plane turned half a turn, so "steps out to the right" is the owner's right as they see the table (2026-12-03 feedback).
+const halfTurn = (cell) => ({ col: MAX_X - cell.col, row: MAX_Y - cell.row });
+export function runOnPlane(game, cells, run, { turned = false } = {}) {
+  if (turned) {
+    const flipped = new Map([...cells].map(([uid, cell]) => [uid, halfTurn(cell)]));
+    const done = runOnPlane(game, flipped, run);
+    return done && { ...done, moves: done.moves.map(({ uid, cell }) => ({ uid, cell: halfTurn(cell) })) };
+  }
   const stored = new Map(game.zones.battlefield.map((card) => [card.uid, card]));
   const onIt = game.zones.battlefield.map((card) => { const at = cells.get(card.uid); return at ? { ...card, px: at.col, py: at.row } : card; });
   const start = { ...game, zones: { ...game.zones, battlefield: onIt } };

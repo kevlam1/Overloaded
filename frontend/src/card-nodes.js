@@ -25,9 +25,9 @@ function make(tag, className, content) {
 // What a card shows about its counters and its power and toughness, drawn over the bottom of the card:
 // - the counters as a small column of chips at the bottom-left;
 // - at the bottom-right a box with the power and toughness the card has NOW (printed numbers plus counters plus the hand-set
-//   change), when the printed ones are two whole numbers. A number above the printed one is green, below it red. For your own
-//   creature on the battlefield the box is also there with the printed numbers while nothing is changed, but only when the pointer
-//   is on the card or the card is selected (so it does not cover the printed numbers the rest of the time);
+//   change), when the printed ones are two whole numbers. A number above the printed one is green, below it red. For any
+//   creature on the battlefield (another player's too, since 2026-12-03) the box is also there with the printed numbers while nothing is changed,
+//   always with the "Always show P/T" setting (on by default), else only while the pointer is on the card or it is selected;
 // - when the printed numbers are not known (a non-creature with counters, a star), the change alone as "+5/+3" in a pill.
 // Each chip and each piece of the box (power, the line between, toughness) carries data-mark so a click on it can be told from a
 // click on the card; the marks answer clicks only when the table gave an onMark (your own cards).
@@ -36,7 +36,7 @@ function updateMarks(button, card, interactive, printed, onBattlefield) {
   const chips = counterChips(card);
   const parts = changeParts(card);
   const stats = statsOf(card, printed);
-  const showBox = Boolean(stats) && (Boolean(parts) || (interactive && onBattlefield));
+  const showBox = Boolean(stats) && (Boolean(parts) || onBattlefield); // (other players' creatures too since 2026-12-03 feedback: "I can't see my opponents P/T"; shown like yours, by the Settings choice)
   let box = button.querySelector(':scope > .marks');
   if (!chips.length && !parts && !showBox) { if (box) box.remove(); return; }
   if (!box) {

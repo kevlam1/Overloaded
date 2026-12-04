@@ -1,7 +1,7 @@
 // The Shared view's plane (shared/plane.mjs). One check per behavior.
 import { setTapped } from '../shared/zones.mjs';
 import { setBoardSize } from '../shared/board-grid.mjs';
-import { homeOf, facingOf, cornerOf, pilesOf, emptyHomes, readPlaneEntry, planeCell, entryFor, runOnPlane, PLANE_COLS, PLANE_ROWS, COMMONS, MAX_X, MAX_Y } from '../shared/plane.mjs';
+import { homeOf, facingOf, cornerOf, pilesOf, emptyHomes, readPlaneEntry, planeCell, homeCell, entryFor, runOnPlane, PLANE_COLS, PLANE_ROWS, COMMONS, MAX_X, MAX_Y } from '../shared/plane.mjs';
 
 let checks = 0;
 const same = (label, got, want) => { checks += 1; if (JSON.stringify(got) !== JSON.stringify(want)) { console.log('FAILED CHECK:', label, JSON.stringify(got), 'expected', JSON.stringify(want)); process.exit(1); } };
@@ -39,4 +39,10 @@ same('a land tapped out of a pile on the plane steps to the side there (one plan
 same('...and every stored cell stays as it was', tapped.game.zones.battlefield.map((c) => [c.px, c.py, Boolean(c.tapped)]), [[2, 30, false], [2, 30, false], [2, 30, true]]);
 same('a change that changes nothing gives no moves', runOnPlane(pile, onPlane, (g) => g), null);
 
+// (2026-12-03 feedback) a home along the top faces the other way: its cells are turned half a turn inside it, homeCell undoes planeCell, and a tap is worked out turned
+const top = homeOf('2', ['1', '2']);
+same('in a home along the top the first cell is the far corner, and the lands row is at the top of it', [planeCell({ col: 0, row: 0 }, null, top), planeCell({ col: 0, row: 40 }, null, top)], [{ col: top.x + 105, row: top.y + 40 }, { col: top.x + 105, row: top.y }]);
+same('homeCell undoes planeCell, in a home along the top and the bottom', [homeCell(planeCell({ col: 12, row: 7 }, null, top), top), homeCell(planeCell({ col: 12, row: 7 }, null, homeOf('1', ['1', '2'])), homeOf('1', ['1', '2']))], [{ col: 12, row: 7 }, { col: 12, row: 7 }]);
+const turnedTap = runOnPlane(pile, onPlane, (g) => setTapped(g, 'c', true), { turned: true });
+same('a card tapped out of a pile of a home along the top steps to the LEFT on the plane (the right of its player, as they see the table)', [turnedTap.moves.length, turnedTap.moves[0]?.cell.row, (turnedTap.moves[0]?.cell.col ?? 150) <= 150 - 7], [1, 60, true]);
 console.log(`All ${checks} plane checks passed.`);

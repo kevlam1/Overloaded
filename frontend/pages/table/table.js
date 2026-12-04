@@ -54,7 +54,7 @@ import { mountStackWindow } from '../../src/stack-window.js';
 import { createToolDocks } from '../../src/tool-dock.js';
 import { summarizeBoard } from '../../../shared/board-summary.mjs';
 import { tableColors, colorValue, inkOn } from '../../../shared/player-colors.mjs';
-import { PLANE_COLS, PLANE_ROWS, HOME_COLS, HOME_ROWS, homeOf, facingOf, cornerOf, pilesOf, emptyHomes, readPlaneEntry, planeCell, entryFor, runOnPlane, MAX_X, MAX_Y } from '../../../shared/plane.mjs';
+import { PLANE_COLS, PLANE_ROWS, HOME_COLS, HOME_ROWS, homeOf, facingOf, cornerOf, pilesOf, emptyHomes, readPlaneEntry, planeCell, homeCell, entryFor, runOnPlane, MAX_X, MAX_Y } from '../../../shared/plane.mjs';
 import { mountPlaneCamera } from '../../src/plane-camera.js';
 import { mountPlaneDrag } from '../../src/plane-drag.js';
 import { emptyUndo, remember, canUndo, takeBack, undoWords } from '../../../shared/undo.mjs';
@@ -1246,7 +1246,7 @@ function movePlane(seat, uid, cell, { draw = true } = {}) {
 // out on the plane: the game is given its plane cells, the tap runs, and every card it moved is moved on the plane. The stored cells stay as they were. Elsewhere it just runs.
 function onPlane(run) {
   if (!sharedOn || !game) return run(game);
-  const done = runOnPlane(game, myPlaneCells(), run);
+  const done = runOnPlane(game, myPlaneCells(), run, { turned: facingOf(mySeatNow(), seatList()) === 2 });
   if (!done) return game;
   const seat = mySeatNow();
   for (const { uid, cell } of done.moves) movePlane(seat, uid, cell, { draw: false });
@@ -1364,7 +1364,7 @@ function stepOutOnPlane(owner, uid, want) {
   const base = placeAll(view.zones.battlefield, isLandCard);
   const cells = new Map(view.zones.battlefield.map((card) => [card.uid, planeCell(base.get(card.uid), planeEntry(seat, card.uid), home)]));
   try {
-    const done = runOnPlane(view, cells, (start) => setTapped(start, uid, want));
+    const done = runOnPlane(view, cells, (start) => setTapped(start, uid, want), { turned: facingOf(seat, seatList()) === 2 });
     for (const { uid: each, cell } of done?.moves ?? []) movePlane(seat, each, cell, { draw: false });
   } catch { /* (not on their battlefield as I see it: only the tap is written) */ }
 }
@@ -2366,8 +2366,9 @@ function dropOnBoard({ uid, from, col, row, whole = false, group = null }) {
     }
     if (from === 'battlefield') { dropOnPlane({ uid, col, row, whole, group, name: found.card.n }); return; }
     const home = myHomeNow();
-    const rel = { col: Math.min(Math.max(col - home.x, 0), HOME_COLS - CARD_COLS), row: Math.min(Math.max(row - home.y, 0), HOME_ROWS - CARD_ROWS) };
-    if (!group && (rel.col !== col - home.x || rel.row !== row - home.y)) movePlane(mySeatNow(), uid, { col, row }, { draw: false });
+    const rel = homeCell({ col, row }, home); // (a home along the top is turned half a turn inside: shared/plane.mjs)
+    const inside = col >= home.x && col <= home.x + HOME_COLS - CARD_COLS && row >= home.y && row <= home.y + HOME_ROWS - CARD_ROWS;
+    if (!group && !inside) movePlane(mySeatNow(), uid, { col, row }, { draw: false });
     col = rel.col; row = rel.row;
   }
   try {

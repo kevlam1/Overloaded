@@ -673,19 +673,23 @@ body.playing .battlefield > .card.tapped .face { width: var(--card-w); height: v
 body.playing .battlefield > .card.tapped .badges { top: 0.2rem; }
 /* piles (shared/stacks.mjs): up to 3 copies, each one lower and to the right of the one above it (the top card is on its cell), the rest hidden; the top card carries the count */
 .battlefield { --step: round(nearest, calc(var(--card-w) * 0.11), 1px); } /* (whole pixels: a copy moved by a fraction of a pixel is drawn blurred, Kevin 2026-11-23) */ /* how far each copy under the top one is shifted: a tenth of a card */
-.battlefield > .card[data-stack-depth="1"] { translate: calc(var(--step) * -1) calc(var(--step) * -1); }
-.battlefield > .card[data-stack-depth="2"] { translate: calc(var(--step) * -2) calc(var(--step) * -2); }
+.battlefield > .card[data-stack-depth="1"] { --tx: calc(var(--step) * -1); --ty: calc(var(--step) * -1); }
+.battlefield > .card[data-stack-depth="2"] { --tx: calc(var(--step) * -2); --ty: calc(var(--step) * -2); }
 .battlefield > .card[data-stack-hidden] { display: none; }
+/* the offsets above are --tx and --ty, and this one rule moves the card by them (2026-12-03 feedback). On the Shared plane a board that faces the other way (the player across the table) has every card turned
+   about its own middle; its offsets and the corner a card sits in are mirrored too, so its owner (whose camera is turned the other way) sees the piles exactly as a player in a near seat does */
+.battlefield > .card { translate: var(--tx, 0px) var(--ty, 0px); }
+body.plane-on #battlefield[data-facing="2"] > .card, body.plane-on .plane-layer[data-facing="2"] > .card { translate: calc(var(--tx, 0px) * -1) calc(var(--ty, 0px) * -1); justify-self: end; align-self: start; }
 /* horizontal piles (the "Piles" choice): the copies under the top card go straight to the left, the bottom-most on the far left */
 .battlefield { --step-h: round(nearest, calc(var(--card-w) * 0.17), 1px); --step-v: round(nearest, calc(var(--card-w) * 0.15), 1px); }
-body[data-pile-style="horizontal"] .battlefield > .card[data-stack-depth="1"] { translate: calc(var(--step-h) * -1) 0; }
-body[data-pile-style="horizontal"] .battlefield > .card[data-stack-depth="2"] { translate: calc(var(--step-h) * -2) 0; }
+body[data-pile-style="horizontal"] .battlefield > .card[data-stack-depth="1"] { --tx: calc(var(--step-h) * -1); --ty: 0px; }
+body[data-pile-style="horizontal"] .battlefield > .card[data-stack-depth="2"] { --tx: calc(var(--step-h) * -2); --ty: 0px; }
 /* vertical piles: the copies under the top card go straight up */
-body[data-pile-style="vertical"] .battlefield > .card[data-stack-depth="1"] { translate: 0 calc(var(--step-v) * -1); }
-body[data-pile-style="vertical"] .battlefield > .card[data-stack-depth="2"] { translate: 0 calc(var(--step-v) * -2); }
+body[data-pile-style="vertical"] .battlefield > .card[data-stack-depth="1"] { --tx: 0px; --ty: calc(var(--step-v) * -1); }
+body[data-pile-style="vertical"] .battlefield > .card[data-stack-depth="2"] { --tx: 0px; --ty: calc(var(--step-v) * -2); }
 /* (B) vertical piles (2026-11-26 feedback): the copies show their bottoms under the top card. The pile grows UP from its cell (the top card highest, --pile-up steps, set by
    src/card-nodes.js), because lands start on the bottom row and copies below it would be cut off by the edge of the board */
-body[data-pile-style="vertical-bottom"] .battlefield > .card[data-stack-depth]:not(.tapped) { translate: 0 calc(var(--step-v) * var(--pile-up, 0) * -1); }
+body[data-pile-style="vertical-bottom"] .battlefield > .card[data-stack-depth]:not(.tapped) { --tx: 0px; --ty: calc(var(--step-v) * var(--pile-up, 0) * -1); }
 
 .card .stack-count { position: absolute; top: 0.15rem; right: 0.15rem; padding: 0 0.3rem; border: 1px solid rgba(255, 255, 255, 0.4); border-radius: 0.6rem; background: rgba(20, 20, 26, 0.92); color: #fff; font-size: 0.75rem; font-weight: 700; line-height: 1.1rem; pointer-events: none; }
 body.playing .card .stack-count { font-size: 0.9rem; line-height: 1.3rem; padding: 0 0.45rem; border-radius: 1rem; }
@@ -706,20 +710,20 @@ body.dragging-card .battlefield > .card, body.dragging-card #hand > .card { curs
 /* a pile of TAPPED cards has a style of its own (Settings, "Piles of tapped cards"): diagonal (the copies under the top one go up and to the left, the first way) or horizontal (straight to the left) */
 /* (Kevin, 2026-11-12) a pile of tapped cards is moved to the right so it clears what is to its left: one cell (--cell, an eighth of a card) in the diagonal style, two cells in the horizontal style, none in the vertical style */
 .battlefield { --cell: round(nearest, calc(var(--card-w) / 7), 1px); }
-body[data-tapped-pile-style="diagonal"] .battlefield > .card.tapped[data-stack-ext] { translate: var(--cell) 0; }
-body[data-tapped-pile-style="diagonal"] .battlefield > .card.tapped[data-stack-depth="1"] { translate: calc(var(--cell) - var(--step)) calc(var(--step) * -1); }
-body[data-tapped-pile-style="diagonal"] .battlefield > .card.tapped[data-stack-depth="2"] { translate: calc(var(--cell) - var(--step) * 2) calc(var(--step) * -2); }
-body[data-tapped-pile-style="horizontal"] .battlefield > .card.tapped[data-stack-ext] { translate: calc(var(--cell) * 2) 0; }
-body[data-tapped-pile-style="horizontal"] .battlefield > .card.tapped[data-stack-depth="1"] { translate: calc(var(--cell) * 2 - var(--step-h)) 0; }
-body[data-tapped-pile-style="horizontal"] .battlefield > .card.tapped[data-stack-depth="2"] { translate: calc(var(--cell) * 2 - var(--step-h) * 2) 0; }
-body[data-tapped-pile-style="vertical"] .battlefield > .card.tapped[data-stack-ext] { translate: none; }
+body[data-tapped-pile-style="diagonal"] .battlefield > .card.tapped[data-stack-ext] { --tx: var(--cell); --ty: 0px; }
+body[data-tapped-pile-style="diagonal"] .battlefield > .card.tapped[data-stack-depth="1"] { --tx: calc(var(--cell) - var(--step)); --ty: calc(var(--step) * -1); }
+body[data-tapped-pile-style="diagonal"] .battlefield > .card.tapped[data-stack-depth="2"] { --tx: calc(var(--cell) - var(--step) * 2); --ty: calc(var(--step) * -2); }
+body[data-tapped-pile-style="horizontal"] .battlefield > .card.tapped[data-stack-ext] { --tx: calc(var(--cell) * 2); --ty: 0px; }
+body[data-tapped-pile-style="horizontal"] .battlefield > .card.tapped[data-stack-depth="1"] { --tx: calc(var(--cell) * 2 - var(--step-h)); --ty: 0px; }
+body[data-tapped-pile-style="horizontal"] .battlefield > .card.tapped[data-stack-depth="2"] { --tx: calc(var(--cell) * 2 - var(--step-h) * 2); --ty: 0px; }
+body[data-tapped-pile-style="vertical"] .battlefield > .card.tapped[data-stack-ext] { --tx: 0px; --ty: 0px; }
 /* (T) Horizontal: the copies under the top one go to the RIGHT, so the top of each card (a tapped card lies with its top to the right) shows; the pile needs no move to the right */
-body[data-tapped-pile-style="horizontal-top"] .battlefield > .card.tapped[data-stack-depth="1"] { translate: var(--step-h) 0; }
-body[data-tapped-pile-style="horizontal-top"] .battlefield > .card.tapped[data-stack-depth="2"] { translate: calc(var(--step-h) * 2) 0; }
+body[data-tapped-pile-style="horizontal-top"] .battlefield > .card.tapped[data-stack-depth="1"] { --tx: var(--step-h); --ty: 0px; }
+body[data-tapped-pile-style="horizontal-top"] .battlefield > .card.tapped[data-stack-depth="2"] { --tx: calc(var(--step-h) * 2); --ty: 0px; }
 body[data-tapped-pile-style="horizontal-top"] .battlefield > .card.tapped[data-stack-ext="1"]::before { top: -3px; left: -3px; right: calc(var(--step-h) * -1 - 3px); }
 body[data-tapped-pile-style="horizontal-top"] .battlefield > .card.tapped[data-stack-ext="2"]::before { top: -3px; left: -3px; right: calc(var(--step-h) * -2 - 3px); }
-body[data-tapped-pile-style="vertical"] .battlefield > .card.tapped[data-stack-depth="1"] { translate: 0 calc(var(--step-v) * -1); }
-body[data-tapped-pile-style="vertical"] .battlefield > .card.tapped[data-stack-depth="2"] { translate: 0 calc(var(--step-v) * -2); }
+body[data-tapped-pile-style="vertical"] .battlefield > .card.tapped[data-stack-depth="1"] { --tx: 0px; --ty: calc(var(--step-v) * -1); }
+body[data-tapped-pile-style="vertical"] .battlefield > .card.tapped[data-stack-depth="2"] { --tx: 0px; --ty: calc(var(--step-v) * -2); }
 /* the outline of a tapped card being dragged is a landscape card: 11 cells wide and 8 tall, on the bottom line of its block */
 .battlefield > .cell-highlight[data-tapped] { grid-column-end: span 10; grid-row-end: span 7; }
 /* the hand while a card from the battlefield is held over it */
@@ -2249,3 +2253,9 @@ body.playing:is(.solo, .seats) .stack-window[data-pinned="true"]:not(.tool-docke
 /* (Kevin, 2026-12-02) the ping box on the table grows with what it holds, so its buttons are never cut off (as a "size" container its height did not follow its content) */
 body.playing.seats #spotlight { container-type: normal; height: auto; max-height: calc(100vh - 4rem); overflow: auto; flex: none; }
 body.playing.seats #spotlight .spot-picture { width: 100%; height: auto; max-height: none; }
+
+/* (2026-12-03 feedback) a card that shows upside down to you (another player's card turned toward them, or yours seen from across) has its power and toughness, counters, marks
+   and pile number turned back upright: each strip moves to the card's other edge and turns half a turn, so you read them where they are on a card that faces you */
+:is(body.plane-on #battlefield:not([data-facing="2"]) > .plane-layer[data-facing="2"], body.plane-on #battlefield[data-facing="2"] > .plane-layer:not([data-facing="2"]), body[data-facing="turned"].playing.seats:not([data-view="sidebar"]):not([data-view="shared"]) .opponent:not([data-corner^="b"]) .opp-field > .battlefield, body[data-facing="turned-all"].playing.seats:not([data-view="sidebar"]):not([data-view="shared"]) .opponent.seat-area:not([data-corner^="b"]) .battlefield) > .card > .marks { top: 0.2rem; bottom: auto; rotate: 180deg; }
+:is(body.plane-on #battlefield:not([data-facing="2"]) > .plane-layer[data-facing="2"], body.plane-on #battlefield[data-facing="2"] > .plane-layer:not([data-facing="2"]), body[data-facing="turned"].playing.seats:not([data-view="sidebar"]):not([data-view="shared"]) .opponent:not([data-corner^="b"]) .opp-field > .battlefield, body[data-facing="turned-all"].playing.seats:not([data-view="sidebar"]):not([data-view="shared"]) .opponent.seat-area:not([data-corner^="b"]) .battlefield) > .card > .badges { top: auto; left: auto; bottom: 0.25rem; right: 0.25rem; flex-direction: column-reverse; align-items: flex-end; rotate: 180deg; } /* (SICK and the other marks: at your top left) */
+:is(body.plane-on #battlefield:not([data-facing="2"]) > .plane-layer[data-facing="2"], body.plane-on #battlefield[data-facing="2"] > .plane-layer:not([data-facing="2"]), body[data-facing="turned"].playing.seats:not([data-view="sidebar"]):not([data-view="shared"]) .opponent:not([data-corner^="b"]) .opp-field > .battlefield, body[data-facing="turned-all"].playing.seats:not([data-view="sidebar"]):not([data-view="shared"]) .opponent.seat-area:not([data-corner^="b"]) .battlefield) > .card .stack-count { top: auto; bottom: calc(100% + 2px); rotate: 180deg; } /* (the number of a pile: under it as you see it) */
