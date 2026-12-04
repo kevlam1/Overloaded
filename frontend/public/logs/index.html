@@ -13,8 +13,8 @@
 <header class="top">
   <div class="wrap">
     <p class="crumb"><a href="/">Overloaded</a> / build log</p>
-    <h1>Build log <span class="version">Version 0.381</span></h1>
-    <p class="lede">381 entries, Oct 25 to Dec 4, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
+    <h1>Build log <span class="version">Version 0.382</span></h1>
+    <p class="lede">382 entries, Oct 25 to Dec 4, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
   </div>
 </header>
 
@@ -26,7 +26,7 @@
 <a class="week-link" href="#week-1" data-target="week-1"><span class="wl-name">Week 1</span><span class="wl-range">Nov 9 to Nov 15</span><span class="wl-count">103</span></a>
 <a class="week-link" href="#week-2" data-target="week-2"><span class="wl-name">Week 2</span><span class="wl-range">Nov 16 to Nov 22</span><span class="wl-count">56</span></a>
 <a class="week-link" href="#week-3" data-target="week-3"><span class="wl-name">Week 3</span><span class="wl-range">Nov 23 to Nov 29</span><span class="wl-count">60</span></a>
-<a class="week-link" href="#week-4" data-target="week-4"><span class="wl-name">Week 4</span><span class="wl-range">Nov 30 to Dec 6</span><span class="wl-count">52</span></a>
+<a class="week-link" href="#week-4" data-target="week-4"><span class="wl-name">Week 4</span><span class="wl-range">Nov 30 to Dec 6</span><span class="wl-count">53</span></a>
 <a class="week-link" href="#reflection" data-target="reflection"><span class="wl-name">Reflection</span><span class="wl-range">misreads and decisions</span></a>
 <a class="week-link" href="#feedback" data-target="feedback"><span class="wl-name">Feedback</span><span class="wl-range">117 things friends asked for</span></a>
 <a class="week-link" href="#todo" data-target="todo"><span class="wl-name">To-do list</span><span class="wl-range">30 open, 85 done</span></a>
@@ -5592,7 +5592,7 @@
 </div>
 </section>
 <section class="week collapsed" id="week-4" aria-labelledby="week-4-title">
-<h2 class="week-head" id="week-4-title"><button type="button" aria-expanded="false" aria-controls="week-4-days"><span class="wname">Week 4</span><span class="range">Nov 30 to Dec 6</span><span class="week-count">52 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
+<h2 class="week-head" id="week-4-title"><button type="button" aria-expanded="false" aria-controls="week-4-days"><span class="wname">Week 4</span><span class="range">Nov 30 to Dec 6</span><span class="week-count">53 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
 <div class="days" id="week-4-days">
 <div class="day">
 <h3 class="day-title">Tuesday 1 December <span class="day-count">10</span></h3>
@@ -6473,7 +6473,7 @@
 </div>
 </div>
 <div class="day">
-<h3 class="day-title">Friday 4 December <span class="day-count">1</span></h3>
+<h3 class="day-title">Friday 4 December <span class="day-count">2</span></h3>
 <div class="entries">
 <article class="entry" id="entry-381" data-n="381">
   <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-381-body">
@@ -6490,6 +6490,23 @@
 <ul><li><code>npm run test:quick</code>: 110 suites. <code>test-token-place</code> is new (6 checks), <code>test-player-counters</code> 168, <code>test-counter-catalog</code> 36.</li><li><code>npm test</code>: two browser checks failed, and both were stale:<ul><li>Add counter now has 27 items.</li><li><code>check-token-ui</code> right-clicked where its token had just landed, so it got the token's menu. It now clicks beside it (23 of 23).</li></ul></li><li>Browser checks:<ul><li><code>check-solo-ui</code> 468 of 468. Its counters block is rewritten for the panel: a click, Shift, a right-click, a mark, and the chips.</li><li><code>check-history-and-select-ui</code> 48 of 48.</li></ul></li><li>Screenshots looked at:<ul><li>The counters panel.</li><li>The folded and open mana tab.</li><li>Angel of the Ruins at the right edge with its notes beside it.</li><li>A Treasure made where I right-clicked, and a copy one card above the Angel.</li></ul></li><li>Live, against the real project:<ul><li><code>check-seats-live</code> 59 of 59, where a click on Bob's line adds the damage.</li><li><code>check-lobby-deck-live</code> 203 of 203. Poison and commander damage now go through the panel: 3 poison and 7 damage are saved, 21 is marked lethal for both players, and Shift with a right-click takes 5 off. Its empty-battlefield spot now skips cards, for the same reason as the token check.</li><li><code>check-shared-live --seats=4</code> 23 of 23.</li></ul></li><li>Not checked:<ul><li>Clicking my chips in the Shared view and in the Players card: they use the same code as the solo chips.</li><li>The hold-to-type on a chip in a browser.</li></ul></li></ul>
 <p class="sub"><strong>Decisions</strong></p>
 <ul><li>The marks are in the panel too, since the right-click menu had them.</li><li>Mistakes of mine:<ul><li>I put backticks inside a double-quoted shell string, which my own rules forbid. It emptied one line of a test file, and I fixed it with the editor.</li><li>I ran <code>git checkout</code> on <code>check-seats-live.mjs</code> without looking first. It undid my own two-line edit (the file had nothing else changed), and I made it again.</li><li>A <code>sed -i</code> turned a test file's line endings into LF. I put CRLF back.</li><li>My first screenshot script used Alt as a toggle, but it is held by default.</li></ul></li></ul>
+  </div></div></div>
+</article>
+<article class="entry" id="entry-382" data-n="382">
+  <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-382-body">
+    <span class="num">382</span>
+    <span class="head-text"><span class="title">My own keyword definitions</span><span class="sum">I went through the keyword file myself and wrote a revised version of the definitions.</span></span>
+    <span class="caret" aria-hidden="true"></span>
+  </button></h4>
+  <div class="body" id="entry-382-body"><div class="body-in"><div class="body-pad">
+<p class="sub"><strong>What I asked for</strong></p>
+<ul><li>I went through the keyword file myself and wrote a revised version of the definitions. Use them, and push to main.</li></ul>
+<p class="sub"><strong>What changed</strong></p>
+<ul><li><strong>Keyword notes</strong> (<code>shared/keyword-glossary.mjs</code>): 50 of the 328 notes now use my wording, among them Haste, Menace, Trample, Ward, Cascade, Discover, Suspend, Explore, Scry, Surveil, Daybound and Nightbound. The keywords and their icons are unchanged.</li><li>Five lines of my file had an apostrophe inside single quotes, which JavaScript can't read (Ninjutsu, Read ahead, Reconfigure, Explore, Commander ninjutsu). So the texts were copied into the existing file instead of pasting my file over it. The curly apostrophe in Convoke became a straight one, like the rest.</li><li>The typecycling and landwalk notes from entry 381 are built separately, so they are unchanged. The general Landwalk note is mine now.</li></ul>
+<p class="sub"><strong>What I checked</strong></p>
+<ul><li>A script compared my file with the glossary afterwards: the same 328 keywords, every note and icon the same.</li><li><code>npm run test:quick</code>: 110 suites.</li><li>A screenshot of Bloodbraid Elf's notes: the longer Cascade note wraps beside the card and fits.</li></ul>
+<p class="sub"><strong>Decisions</strong></p>
+<ul><li><code>main</code> is fast-forwarded to <code>development</code>, so everything since entry 378 goes live.</li><li>Mistake of mine: the first comparison script was too greedy and swallowed the icon names, and a heredoc then ate the backslashes of the second one. Nothing was written until a third script, made with the editor, compared correctly.</li></ul>
   </div></div></div>
 </article>
 </div>

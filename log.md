@@ -8636,6 +8636,25 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
   - A `sed -i` turned a test file's line endings into LF. I put CRLF back.
   - My first screenshot script used Alt as a toggle, but it is held by default.
 
+## 382. My own keyword definitions (2026-12-04)
+
+**What I asked for**
+- I went through the keyword file myself and wrote a revised version of the definitions. Use them, and push to main.
+
+**What changed**
+- **Keyword notes** (`shared/keyword-glossary.mjs`): 50 of the 328 notes now use my wording, among them Haste, Menace, Trample, Ward, Cascade, Discover, Suspend, Explore, Scry, Surveil, Daybound and Nightbound. The keywords and their icons are unchanged.
+- Five lines of my file had an apostrophe inside single quotes, which JavaScript can't read (Ninjutsu, Read ahead, Reconfigure, Explore, Commander ninjutsu). So the texts were copied into the existing file instead of pasting my file over it. The curly apostrophe in Convoke became a straight one, like the rest.
+- The typecycling and landwalk notes from entry 381 are built separately, so they are unchanged. The general Landwalk note is mine now.
+
+**What I checked**
+- A script compared my file with the glossary afterwards: the same 328 keywords, every note and icon the same.
+- `npm run test:quick`: 110 suites.
+- A screenshot of Bloodbraid Elf's notes: the longer Cascade note wraps beside the card and fits.
+
+**Decisions**
+- `main` is fast-forwarded to `development`, so everything since entry 378 goes live.
+- Mistake of mine: the first comparison script was too greedy and swallowed the icon names, and a heredoc then ate the backslashes of the second one. Nothing was written until a third script, made with the editor, compared correctly.
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-03, entry 371) From entry 339 on, Claude added my own notes to the feedback page as Lists 6 to 20, as if they were feedback from playtesters. I never said they were.
 - (2026-11-24, entry 277) Claude told me the tool docks remembered their layout (entries 273 and 276) when the code stored "[object Object]"; the audit for the spec found it.
