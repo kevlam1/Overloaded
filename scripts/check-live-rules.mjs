@@ -176,6 +176,8 @@ try {
   await expect('a card with an id that is not a Scryfall id is refused', call(member, 'PUT', `${prv}/hand`, [{ ...card, i: 'x' }]), 'refused');
   await expect('a card with named counters (flying, stun) is allowed (2026-11-29)', call(member, 'PUT', `${pub}/battlefield`, [{ ...card, ct: { flying: 1, stun: 2 } }]), 'allowed');
   await expect('a counter name with capitals and a space is refused', call(member, 'PUT', `${pub}/battlefield`, [{ ...card, ct: { 'Big One': 1 } }]), 'refused');
+  await expect('a face-down card played as a Morph (fk) is allowed (2026-12-04)', call(member, 'PUT', `${pub}/battlefield`, [{ ...card, f: 1, fk: 'morph' }]), 'allowed');
+  await expect('a Morph kind on a card that is not face down is refused', call(member, 'PUT', `${pub}/battlefield`, [{ ...card, fk: 'morph' }]), 'refused');
   await expect('a tag on a graveyard card is allowed', call(member, 'PUT', `${pub}/graveyard`, [{ ...card, nt: 'Exiled by Banisher Priest' }]), 'allowed');
   await expect('a card with an unknown field is refused', call(member, 'PUT', `${pub}/battlefield/0`, { ...card, zz: 1 }), 'refused');
   await expect('a 251st card position is refused', call(member, 'PUT', `${pub}/battlefield/250`, card), 'refused');
