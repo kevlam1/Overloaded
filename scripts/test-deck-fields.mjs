@@ -1,7 +1,7 @@
 // Tests for shared/deck-fields.mjs: the three things a table learns about a deck, checked before they are written.
 // With the card list built (frontend/public/data/cards.json) it also checks the limit against every real card name.
 import { existsSync, readFileSync } from 'node:fs';
-import { COMMANDER_MAX, COMMANDER_JOINER, BRACKETS, commanderText, cleanDeckFields, deckFieldsChanged } from '../shared/deck-fields.mjs';
+import { COMMANDER_MAX, COMMANDER_JOINER, BRACKETS, commanderText, cleanDeckFields, deckFieldsChanged, deckArtChanged } from '../shared/deck-fields.mjs';
 
 let checks = 0;
 const fail = (label, detail) => { console.log(`FAILED CHECK: ${label}: ${detail}`); process.exit(1); };
@@ -31,17 +31,17 @@ refused('not a list', () => commanderText('Sol Ring'), /list of card names/);
 refused('null', () => commanderText(null), /list of card names/);
 
 // cleanDeckFields: what setDeck writes
-same('nothing given: nothing stored', cleanDeckFields(), { commander: null, bracket: null, bracketGuess: null });
-same('an empty object', cleanDeckFields({}), { commander: null, bracket: null, bracketGuess: null });
-same('a commander only', cleanDeckFields({ commander: 'Sol Ring' }), { commander: 'Sol Ring', bracket: null, bracketGuess: null });
+same('nothing given: nothing stored', cleanDeckFields(), { commander: null, bracket: null, bracketGuess: null, art: null });
+same('an empty object', cleanDeckFields({}), { commander: null, bracket: null, bracketGuess: null, art: null });
+same('a commander only', cleanDeckFields({ commander: 'Sol Ring' }), { commander: 'Sol Ring', bracket: null, bracketGuess: null, art: null });
 same('an empty commander text is stored as nothing', cleanDeckFields({ commander: '' }).commander, null);
 same('a commander of only spaces is stored as nothing', cleanDeckFields({ commander: '   ' }).commander, null);
 same('a commander of only invisible characters is stored as nothing', cleanDeckFields({ commander: String.fromCodePoint(0x200B, 0x202E) }).commander, null);
 same('the commander is tidied', cleanDeckFields({ commander: '  Sol   Ring ' }).commander, 'Sol Ring');
 for (const level of BRACKETS) same(`bracket ${level}`, cleanDeckFields({ bracket: level }).bracket, level);
-same('a picked bracket is not a guess: the guess flag is null, not false', cleanDeckFields({ bracket: 3, bracketGuess: false }), { commander: null, bracket: 3, bracketGuess: null });
-same('a guessed bracket keeps the flag as true', cleanDeckFields({ bracket: 3, bracketGuess: true }), { commander: null, bracket: 3, bracketGuess: true });
-same('all three', cleanDeckFields({ commander: 'Sol Ring', bracket: 5, bracketGuess: true }), { commander: 'Sol Ring', bracket: 5, bracketGuess: true });
+same('a picked bracket is not a guess: the guess flag is null, not false', cleanDeckFields({ bracket: 3, bracketGuess: false }), { commander: null, bracket: 3, bracketGuess: null, art: null });
+same('a guessed bracket keeps the flag as true', cleanDeckFields({ bracket: 3, bracketGuess: true }), { commander: null, bracket: 3, bracketGuess: true, art: null });
+same('all three', cleanDeckFields({ commander: 'Sol Ring', bracket: 5, bracketGuess: true }), { commander: 'Sol Ring', bracket: 5, bracketGuess: true, art: null });
 same('a bracket of undefined is no bracket', cleanDeckFields({ bracket: undefined }).bracket, null);
 same('exactly 220 units is allowed', cleanDeckFields({ commander: 'x'.repeat(220) }).commander.length, 220);
 same('110 emoji are 220 units and allowed', cleanDeckFields({ commander: SNAKE.repeat(110) }).commander.length, 220);
@@ -60,7 +60,7 @@ refused('a guess with no bracket', () => cleanDeckFields({ bracketGuess: true })
 refused('a guess with a bracket of null', () => cleanDeckFields({ bracket: null, bracketGuess: true }), /needs a bracket/);
 
 // deckFieldsChanged: stored fields that are missing count as null
-const none = { commander: null, bracket: null, bracketGuess: null };
+const none = { commander: null, bracket: null, bracketGuess: null, art: null };
 same('a member with no deck and an empty deck: no change', deckFieldsChanged({ name: 'Bo', seat: '2' }, none), false);
 same('no member entry at all and an empty deck: no change', deckFieldsChanged(null, none), false);
 same('a first commander is a change', deckFieldsChanged({ name: 'Bo', seat: '2' }, { ...none, commander: 'Sol Ring' }), true);
@@ -103,5 +103,11 @@ if (existsSync(cardsFile)) {
 } else {
   console.log('(card list not built: the real-name checks were skipped. Build it with: node scripts/build-card-list.mjs --from-files --site)');
 }
+
+// the commander's printing, so other players see the art the player chose (Kevin, 2026-12-04)
+same('a commander keeps its printing', cleanDeckFields({ commander: 'Trostani', art: '2cc8a1e2-4b2a-4b1e-9c11-0123456789ab' }).art, '2cc8a1e2-4b2a-4b1e-9c11-0123456789ab');
+same('with no commander there is no art', cleanDeckFields({ art: '2cc8a1e2-4b2a-4b1e-9c11-0123456789ab' }).art, null);
+refused('an art that is not a printing id', () => cleanDeckFields({ commander: 'Trostani', art: 'https://example.com/x.jpg' }), /printing id/);
+same('a new printing is an art change but not a deck change', [deckArtChanged({ commander: 'Trostani' }, { ...none, commander: 'Trostani', art: '2cc8a1e2-4b2a-4b1e-9c11-0123456789ab' }), deckFieldsChanged({ commander: 'Trostani' }, { ...none, commander: 'Trostani', art: '2cc8a1e2-4b2a-4b1e-9c11-0123456789ab' })], [true, false]);
 
 console.log(`All ${checks} deck field checks passed.`);

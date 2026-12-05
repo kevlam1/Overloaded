@@ -72,5 +72,13 @@ await ok('so is a plain face-down card', set(ref(alice, 'tables/FACE01/public/al
 await denied('a kind needs the card face down', set(ref(alice, 'tables/FACE01/public/alice/battlefield'), [faceCard({ fk: 'morph' })]));
 await denied('a kind is one of the five', set(ref(alice, 'tables/FACE01/public/alice/battlefield'), [faceCard({ f: 1, fk: 'hidden' })]));
 
+console.log("a member's commander art (art, Kevin 2026-12-04)");
+await seed('ART001');
+await env.withSecurityRulesDisabled(async (ctx) => { await set(ref(ctx.database(), 'tables/ART001/members/bob/commander'), 'Trostani Discordant'); });
+await ok('Bob stores the printing of his commander', set(ref(bob, 'tables/ART001/members/bob/art'), ID));
+await denied('an art is a printing id', set(ref(bob, 'tables/ART001/members/bob/art'), 'https://example.com/x.jpg'));
+await denied('Alice has no commander, so no art', set(ref(alice, 'tables/ART001/members/alice/art'), ID));
+await denied("Alice cannot set Bob's art", set(ref(alice, 'tables/ART001/members/bob/art'), ID));
+
 await env.cleanup();
 console.log(`All ${checks} batch-3 rule checks passed.`);

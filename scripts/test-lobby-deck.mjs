@@ -1,6 +1,6 @@
 // Tests for shared/lobby-deck.mjs: what the lobby sends for a saved deck, which deck it offers, and what a seat shows.
 import { emptyLibrary, addDeck } from '../shared/deck-library.mjs';
-import { deckFieldsOf, defaultDeckFor, deckChoiceLabel, isReady, hasConceded, seatDeckText, seatCommander, seatBracket, bracketLimitOf, overBracketLimit, BRACKET_LIMITS } from '../shared/lobby-deck.mjs';
+import { deckFieldsOf, defaultDeckFor, deckChoiceLabel, isReady, hasConceded, seatDeckText, seatCommander, seatArtId, seatBracket, bracketLimitOf, overBracketLimit, BRACKET_LIMITS } from '../shared/lobby-deck.mjs';
 
 let checks = 0;
 const fail = (label, detail) => { console.log(`FAILED CHECK: ${label}: ${detail}`); process.exit(1); };
@@ -24,17 +24,17 @@ const entry = (name, format, commanders, bracket) => {
 // a bracket the deck page guessed is sent as a guess
 const guessed = (bracketGuess, bracket = 3) => { const r = addDeck(emptyLibrary(), deckOf('G', ['Krenko, Mob Boss']), { format: 'commander', bracket, bracketGuess, newId }); if (!r.ok) fail('building a guessed entry', r.error); return r.library.decks[0]; };
 same('the deck picker says when a bracket is a guess', [deckChoiceLabel(guessed(true)), deckChoiceLabel(guessed(false))], ['G (Krenko, Mob Boss, bracket 3 (guess))', 'G (Krenko, Mob Boss, bracket 3)']);
-same('a guessed bracket is sent with bracketGuess true', deckFieldsOf(guessed(true)), { commander: 'Krenko, Mob Boss', bracket: 3, bracketGuess: true });
+same('a guessed bracket is sent with bracketGuess true', deckFieldsOf(guessed(true)), { commander: 'Krenko, Mob Boss', bracket: 3, bracketGuess: true, art: null });
 same('...and a chosen one with false', deckFieldsOf(guessed(false)).bracketGuess, false);
-same('a guess with no bracket is never sent as one', deckFieldsOf({ ...entry('H', 'commander', ['Krenko, Mob Boss']), bracketGuess: true }), { commander: 'Krenko, Mob Boss', bracket: null, bracketGuess: false });
-same('a Standard deck never sends a guess', deckFieldsOf({ ...entry('S', 'standard', []), bracket: 3, bracketGuess: true }), { commander: '', bracket: null, bracketGuess: false });
+same('a guess with no bracket is never sent as one', deckFieldsOf({ ...entry('H', 'commander', ['Krenko, Mob Boss']), bracketGuess: true }), { commander: 'Krenko, Mob Boss', bracket: null, bracketGuess: false, art: null });
+same('a Standard deck never sends a guess', deckFieldsOf({ ...entry('S', 'standard', []), bracket: 3, bracketGuess: true }), { commander: '', bracket: null, bracketGuess: false, art: null });
 
 // ---- deckFieldsOf ----
-same('a Commander deck sends its commander and a bracket the player chose, not as a guess', deckFieldsOf(entry('A', 'commander', ['Krenko, Mob Boss'], 3)), { commander: 'Krenko, Mob Boss', bracket: 3, bracketGuess: false });
+same('a Commander deck sends its commander and a bracket the player chose, not as a guess', deckFieldsOf(entry('A', 'commander', ['Krenko, Mob Boss'], 3)), { commander: 'Krenko, Mob Boss', bracket: 3, bracketGuess: false, art: null });
 same('two commanders are joined with " & "', deckFieldsOf(entry('B', 'commander', ['Tymna the Weaver', 'Thrasios, Triton Hero'])).commander, 'Tymna the Weaver & Thrasios, Triton Hero');
 same('a Commander deck with no bracket sends none', deckFieldsOf(entry('C', 'commander', ['Krenko, Mob Boss'])).bracket, null);
-same('a Standard deck sends nothing about a commander or bracket', deckFieldsOf(entry('D', 'standard', [])), { commander: '', bracket: null, bracketGuess: false });
-same('even a Standard deck that still lists a commander card sends none', deckFieldsOf(entry('E', 'standard', ['Krenko, Mob Boss'], 4)), { commander: '', bracket: null, bracketGuess: false });
+same('a Standard deck sends nothing about a commander or bracket', deckFieldsOf(entry('D', 'standard', [])), { commander: '', bracket: null, bracketGuess: false, art: null });
+same('even a Standard deck that still lists a commander card sends none', deckFieldsOf(entry('E', 'standard', ['Krenko, Mob Boss'], 4)), { commander: '', bracket: null, bracketGuess: false, art: null });
 same('a Commander deck with no commander card sends an empty commander', deckFieldsOf(entry('F', 'commander', [])).commander, '');
 same('every bracket 1 to 5 is passed on', [1, 2, 3, 4, 5].map((n) => deckFieldsOf(entry(`G${n}`, 'commander', ['K'], n)).bracket), [1, 2, 3, 4, 5]);
 {
@@ -98,5 +98,11 @@ same('the limits are 1 to 5, and anything else is Any (null)', [BRACKET_LIMITS, 
 const table = { format: 'commander', bracketLimit: 3 };
 same('a deck above the limit is over it; at or below it is not', [overBracketLimit({ bracket: 4 }, table), overBracketLimit({ bracket: 5 }, table), overBracketLimit({ bracket: 3 }, table), overBracketLimit({ bracket: 1 }, table)], [true, true, false, false]);
 same('with no limit (Any), with no bracket told, or on a Standard table, nobody is over', [overBracketLimit({ bracket: 5 }, { format: 'commander' }), overBracketLimit({}, table), overBracketLimit({ bracket: 5 }, { format: 'standard', bracketLimit: 2 }), overBracketLimit(null, table), overBracketLimit({ bracket: 5 }, null)], [false, false, false, false, false]);
+
+// the commander's printing goes with the deck (Kevin, 2026-12-04: another player's Trostani showed the default art)
+const trostani = (p) => ({ id: 'x', format: 'commander', deck: { cards: [{ i: 'id0', n: 'Trostani, Selesnya\'s Voice', qty: 1, section: 'commander', ...(p ? { p } : {}) }] } });
+same('a commander with a printing sends that printing as its art', deckFieldsOf(trostani('2cc8a1e2-4b2a-4b1e-9c11-0123456789ab')).art, '2cc8a1e2-4b2a-4b1e-9c11-0123456789ab');
+same('a commander with no printing sends no art', deckFieldsOf(trostani(null)).art, null);
+same('a seat shows the art its player sent, and nothing that is not a printing id or has no commander', [seatArtId({ commander: 'Trostani', art: '2cc8a1e2-4b2a-4b1e-9c11-0123456789ab' }), seatArtId({ commander: 'Trostani', art: 'javascript:alert(1)' }), seatArtId({ art: '2cc8a1e2-4b2a-4b1e-9c11-0123456789ab' })], ['2cc8a1e2-4b2a-4b1e-9c11-0123456789ab', null, null]);
 
 console.log(`All ${checks} lobby deck checks passed.`);

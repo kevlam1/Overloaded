@@ -26,7 +26,7 @@ import { friendlyMessage } from '../../../shared/friendly-error.mjs';
 import { codeFromPath, linkForCode, tablePathForCode } from '../../../shared/lobby-link.mjs';
 import { readFormat, formatTitle, FORMATS } from '../../../shared/formats.mjs';
 import { LIBRARY_KEY, LEGACY_KEY, readLibrary, decksOfFormat, removeDeck, serializeLibrary } from '../../../shared/deck-library.mjs';
-import { deckFieldsOf, defaultDeckFor, deckChoiceLabel, isReady, seatDeckText, seatBracket, seatCommander, bracketLimitOf, overBracketLimit } from '../../../shared/lobby-deck.mjs';
+import { deckFieldsOf, defaultDeckFor, deckChoiceLabel, isReady, seatDeckText, seatBracket, seatCommander, seatArtId, bracketLimitOf, overBracketLimit } from '../../../shared/lobby-deck.mjs';
 
 const $ = (id) => document.getElementById(id);
 const nameInput = $('name');
@@ -287,8 +287,8 @@ function ensureCards() {
   loadCardList().then((cards) => { cardsByName = new Map(cards.map((card) => [card.n, card])); renderPlayers(); drawTiles(); if ($('deck-dialog').open) drawDialogTiles(); }).catch(() => { loadingCards = false; /* seats stay without art; the next table or refresh tries again */ });
 }
 // The art of the first commander a player named: the whole text first (one name may hold an ampersand), then each name split at " & ". Only our own card list ever gives the picture id.
-// Your OWN seat uses the printing your saved deck names for its commander (Kevin, 2026-11-26), from this browser's deck library; other players' decks are
-// not shared, so their seats show the commander's default art.
+// Your OWN seat uses the printing your saved deck names for its commander (Kevin, 2026-11-26), from this browser's deck library; other players' seats use the printing
+// their deck sent as members/{uid}/art (Kevin, 2026-12-04), else the commander's default art.
 function myCommanderArt() {
   const entry = chosenDeckId ? decksHere().find((candidate) => candidate.id === chosenDeckId) : null;
   const commander = entry?.deck.cards.find((card) => card.section === 'commander');
@@ -297,6 +297,8 @@ function myCommanderArt() {
 function seatArt(member, uid = null) {
   const text = seatCommander(member);
   if (text && uid !== null && uid === myUid) { const mine = myCommanderArt(); if (mine) return mine; }
+  const chosen = seatArtId(member); // (the printing the player's deck names, Kevin 2026-12-04: other players saw the default art)
+  if (chosen) return imageUrl(chosen, 'art_crop');
   if (!text || !cardsByName) return null;
   for (const name of [text, ...text.split(' & ')]) { const card = cardsByName.get(name); if (card) return imageUrl(card.i, 'art_crop'); }
   return null;

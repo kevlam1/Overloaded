@@ -18,7 +18,7 @@ import { isPermissionDenied } from './permission-error.mjs';
 import { limitsAt } from './table-limits.mjs';
 import { makeTabId, summarize, hostIsGone } from './presence.mjs';
 import { readFormat, DEFAULT_FORMAT } from './formats.mjs';
-import { cleanDeckFields, deckFieldsChanged } from './deck-fields.mjs';
+import { cleanDeckFields, deckFieldsChanged, deckArtChanged } from './deck-fields.mjs';
 
 export const LOBBY_IDLE_MS = 30 * 60 * 1000; // must equal the lobby idle limit in the rules
 export const PLAYING_IDLE_MS = 60 * 60 * 1000; // must equal the playing idle limit in the rules
@@ -350,15 +350,21 @@ export function createTableOps({ sdk, db, getUid, makeCode = makeTableCode }) {
     const { uid, meta, mine } = await look(code);
     if (!meta || !mine) refuse('You are not at that table.');
     if (meta.status !== 'lobby') refuse('The match has started, so your deck can no longer change.');
-    if (!deckFieldsChanged(mine, next)) return { changed: false };
     const member = `tables/${code}/members/${uid}`;
-    await update(ref(db), {
-      [`${member}/commander`]: next.commander,
-      [`${member}/bracket`]: next.bracket,
-      [`${member}/bracketGuess`]: next.bracketGuess,
-      [`${member}/ready`]: null,
-    });
-    return { changed: true };
+    const changed = deckFieldsChanged(mine, next);
+    if (changed) {
+      await update(ref(db), {
+        [`${member}/commander`]: next.commander,
+        [`${member}/bracket`]: next.bracket,
+        [`${member}/bracketGuess`]: next.bracketGuess,
+        [`${member}/ready`]: null,
+      });
+    }
+    // The commander's art (Kevin, 2026-12-04) is its OWN write, so rules that do not know it yet refuse only the art: the seat then shows the default art.
+    if (deckArtChanged(mine, next)) {
+      try { await update(ref(db), { [`${member}/art`]: next.art }); } catch (error) { if (!isPermissionDenied(error)) throw error; }
+    }
+    return { changed };
   }
 
   // The host starts the match: at least two players, and everyone ready for this match.

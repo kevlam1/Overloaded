@@ -2,17 +2,19 @@
 // learns only the commander(s), the bracket and whether you are ready, and nobody sees inside another player's deck.
 // Plain functions with no browser or network code, so Node tests can load them. The page (frontend/pages/lobby/) draws
 // what these return, as text, never as markup: everything from other players is untrusted.
-import { commanderText, BRACKETS } from './deck-fields.mjs';
+import { commanderText, BRACKETS, ART_ID } from './deck-fields.mjs';
 import { decksOfFormat, selectedEntry } from './deck-library.mjs';
 
 // The fields setDeck sends for a saved deck entry ({ id, format, bracket?, deck }): the commander names of a Commander deck
 // (a Standard deck has none, and no bracket: brackets are a Commander idea). A bracket the player did not choose but the deck
 // page guessed from the Game Changers is marked as a guess, so the table can say so.
 export function deckFieldsOf(entry) {
-  if (entry.format !== 'commander') return { commander: '', bracket: null, bracketGuess: false };
-  const names = entry.deck.cards.filter((card) => card.section === 'commander').map((card) => card.n);
+  if (entry.format !== 'commander') return { commander: '', bracket: null, bracketGuess: false, art: null };
+  const commanders = entry.deck.cards.filter((card) => card.section === 'commander');
+  const names = commanders.map((card) => card.n);
   const bracket = entry.bracket ?? null;
-  return { commander: commanderText(names), bracket, bracketGuess: bracket !== null && entry.bracketGuess === true };
+  const art = typeof commanders[0]?.p === 'string' && ART_ID.test(commanders[0].p) ? commanders[0].p : null; // (the printing the deck names; none means the default art)
+  return { commander: commanderText(names), bracket, bracketGuess: bracket !== null && entry.bracketGuess === true, art };
 }
 
 // The deck the lobby offers first: the one selected in the library if it is for this table's format, otherwise the first
@@ -49,6 +51,8 @@ export function seatDeckText(member) {
 
 // The commander(s) a seat shows ('' when the player has told the table nothing), and its bracket as { number, guess } or null (Kevin, 2026-11-19: the bracket is a pill of its own on the seat, so the two are given apart).
 export const seatCommander = (member) => commanderOf(member);
+// The printing a player chose for their first commander, or null (another browser wrote it: only an id of the right shape is used).
+export const seatArtId = (member) => (commanderOf(member) && typeof member?.art === 'string' && ART_ID.test(member.art) ? member.art : null);
 export function seatBracket(member) {
   const number = bracketOf(member);
   return number ? { number, guess: member.bracketGuess === true } : null;

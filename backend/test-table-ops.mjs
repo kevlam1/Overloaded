@@ -595,6 +595,14 @@ console.log('setDeck: what the table learns about your deck (2026-10-30)');
   check('a deck with no commander and no bracket removes all three fields (nothing empty is stored) and un-readies', entry.ready === undefined && entry.commander === undefined && entry.bracket === undefined && entry.bracketGuess === undefined, JSON.stringify(entry));
   check('and sending that same empty deck again changes nothing', JSON.stringify(await guest.ops.setDeck(table.code, {})) === '{"changed":false}');
 
+  // the commander's printing (Kevin, 2026-12-04): stored for the other seats, and a new printing of the same commander keeps you ready
+  const ART = '2cc8a1e2-4b2a-4b1e-9c11-0123456789ab';
+  await guest.ops.setDeck(table.code, { commander: 'Trostani Discordant', bracket: 2, bracketGuess: false });
+  await guest.ops.setReady(table.code);
+  check('a new printing of the same commander is stored as art and keeps the ready mark', JSON.stringify(await guest.ops.setDeck(table.code, { commander: 'Trostani Discordant', bracket: 2, bracketGuess: false, art: ART })) === '{"changed":false}' && (await guestEntry()).art === ART && (await guestEntry()).ready === 1);
+  await guest.ops.setDeck(table.code, {});
+  check('a deck with no commander takes the art away', (await guestEntry()).art === undefined);
+
   // refused in words, before any request, and the entry stays as it was
   await guest.ops.setDeck(table.code, { commander: 'Sol Ring', bracket: 2, bracketGuess: false });
   await guest.ops.setReady(table.code);
