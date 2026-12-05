@@ -130,6 +130,23 @@ try {
   const onAlice = await waitFor(async () => (await alice.eval(`(() => { const c = document.querySelector('#battlefield > .card[data-uid="${aliceCard}"]'); return c && Number(c.dataset.row) >= 50 && Number(c.dataset.row) < 80 ? { col: Number(c.dataset.col), row: Number(c.dataset.row) } : null; })()`)) || null, 15000, 250).catch(() => null);
   record("Bob drags Alice's card into the commons, and Alice's page shows it there", Boolean(onAlice), JSON.stringify(onAlice ?? await alice.eval(`(() => { const c = document.querySelector('#battlefield > .card'); return c ? [c.dataset.col, c.dataset.row] : null; })()`)));
   if (process.argv.includes('--screenshot')) await alice.screenshot('scratch-shared-alice.png');
+  // (List 9, 2026-12-04) Bob drags Alice's card onto her pile column: it used to go under the piles, where nobody could pick it up. It now goes back where it was.
+  await bob.eval(`document.querySelector('.plane-button[aria-label="See the whole table"]').click()`); await sleep(500);
+  const again = await cardCentre(bob, `#battlefield .plane-layer > .card[data-uid="${aliceCard}"]`);
+  const herPiles = await cardCentre(bob, '#battlefield .plane-piles:not(.mine)');
+  const getGold = await bob.eval(`(() => { const o = document.createElement('div'); o.className = 'plane-target'; document.getElementById('battlefield').append(o); const c = getComputedStyle(o).borderTopColor; o.remove(); return c; })()`); // (the usual outline's color)
+  if (again && herPiles) {
+    await mouse(bob, 'mouseMoved', again.x, again.y); await sleep(60); await mouse(bob, 'mousePressed', again.x, again.y, 1);
+    for (let n = 1; n <= 14; n++) { await mouse(bob, 'mouseMoved', again.x + ((herPiles.x - again.x) * n) / 14, again.y + ((herPiles.y - again.y) * n) / 14, 1); await sleep(16); }
+    await sleep(300);
+    if (process.argv.includes('--screenshot')) await bob.screenshot('scratch-shared-refused.png'); // (the outline over the piles is red)
+    const outline = await bob.eval(`(() => { const o = document.querySelector('#battlefield > .plane-target:not(.remote)'); return o ? { refused: o.classList.contains('refused'), border: getComputedStyle(o).borderTopColor } : null; })()`);
+    record('while it is over her piles the landing outline is marked refused, in the danger color', Boolean(outline?.refused) && outline.border !== getGold, JSON.stringify(outline));
+    await mouse(bob, 'mouseReleased', herPiles.x, herPiles.y);
+  }
+  await sleep(1500);
+  const stayed = await alice.eval(`(() => { const c = document.querySelector('#battlefield > .card[data-uid="${aliceCard}"]'); return c ? { col: Number(c.dataset.col), row: Number(c.dataset.row) } : null; })()`);
+  record("Bob drags Alice's card onto her piles: it stays where it was, and Bob is told only she can do that", Boolean(herPiles) && JSON.stringify(stayed) === JSON.stringify(onAlice) && /Only its owner can put it in a pile/.test(await bob.eval(`document.getElementById('status').textContent`)), JSON.stringify({ stayed, onAlice, bob: await bob.eval(`document.getElementById('status').textContent`) }));
 
   // Alice fits the table, zooms in on the card (the wheel, at the card), and drags it 25 rows down, back into her home: it lands on the cell under the pointer
   await alice.eval(`document.querySelector('.plane-button[aria-label="See the whole table"]').click()`); await sleep(400);

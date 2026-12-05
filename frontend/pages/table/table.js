@@ -57,7 +57,7 @@ import { mountStackWindow } from '../../src/stack-window.js';
 import { createToolDocks } from '../../src/tool-dock.js';
 import { summarizeBoard } from '../../../shared/board-summary.mjs';
 import { tableColors, colorValue, inkOn } from '../../../shared/player-colors.mjs';
-import { PLANE_COLS, PLANE_ROWS, HOME_COLS, HOME_ROWS, homeOf, facingOf, cornerOf, pilesOf, pilesNear, emptyHomes, readPlaneEntry, planeCell, homeCell, entryFor, runOnPlane, MAX_X, MAX_Y } from '../../../shared/plane.mjs';
+import { PLANE_COLS, PLANE_ROWS, HOME_COLS, HOME_ROWS, homeOf, facingOf, cornerOf, pilesOf, pilesNear, underPiles, emptyHomes, readPlaneEntry, planeCell, homeCell, entryFor, runOnPlane, MAX_X, MAX_Y } from '../../../shared/plane.mjs';
 import { mountPlaneCamera } from '../../src/plane-camera.js';
 import { mountPlaneDrag } from '../../src/plane-drag.js';
 import { emptyUndo, remember, canUndo, takeBack, undoWords } from '../../../shared/undo.mjs';
@@ -2652,7 +2652,7 @@ document.addEventListener('pointerdown', (event) => { // (before the drags: a ca
   event.preventDefault(); event.stopImmediatePropagation();
   say(`${members[carrier]?.name ?? 'Someone'} is moving that card.`);
 }, true);
-mountPlaneDrag({ plane: () => $('battlefield'), isActive: () => sharedOn && Boolean(game), flatten: planeFlatten, flatRect: planeFlatRect, onCarry: (info) => { if (!info) { sendCarry(null, null, null); return; } const member = members[info.owner]; if (member) sendCarry(member.seat, info.uid, info.cell); }, onMove: ({ owner, uid, cell }) => { const member = members[owner]; if (!member) return; movePlane(String(member.seat), uid, cell); say(`Moved ${member.name}'s card.`); } });
+mountPlaneDrag({ plane: () => $('battlefield'), isActive: () => sharedOn && Boolean(game), flatten: planeFlatten, flatRect: planeFlatRect, canDrop: (cell) => !underPiles(cell, seatList()), onRefused: () => say('Only its owner can put it in a pile.'), onCarry: (info) => { if (!info) { sendCarry(null, null, null); return; } const member = members[info.owner]; if (member) sendCarry(member.seat, info.uid, info.cell); }, onMove: ({ owner, uid, cell }) => { const member = members[owner]; if (!member) return; movePlane(String(member.seat), uid, cell); say(`Moved ${member.name}'s card.`); } });
 mountViewerReorder({ root: $('viewer'), isEnabled: () => Boolean(game) && !viewingOther, onMove: (uid, target, after) => { // (Kevin, 2026-12-02) a card dragged within a pile window changes its place in the pile
   const found = findCard(uid); const other = findCard(target);
   if (!found || !other || found.zone !== other.zone || found.zone === 'hand') return;

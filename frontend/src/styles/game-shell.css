@@ -215,6 +215,7 @@ body.playing.seats .plane-layer.battlefield { position: static; min-height: 0; w
 .plane-commons { display: grid; place-items: center; border-top: 1px dashed var(--line-strong); border-bottom: 1px dashed var(--line-strong); color: var(--muted); font-size: 42px; font-weight: 800; letter-spacing: 0.4em; text-transform: uppercase; opacity: 0.35; }
 .plane-target { grid-column-end: span 7; grid-row-end: span 10; border: 2px dashed var(--gold); border-radius: 6px; background: color-mix(in srgb, var(--gold) 10%, transparent); pointer-events: none; }
 .plane-target[hidden] { display: none; }
+.plane-target.refused { border-color: var(--danger); background: color-mix(in srgb, var(--danger) 12%, transparent); } /* (another player's card over a pile column: letting go puts it back) */
 .plane-ghost { box-shadow: 0 24px 48px rgba(0, 0, 0, 0.55); border-radius: 4.8% / 3.4%; }
 /* the camera: a pill at the top left of the table */
 .plane-controls { position: absolute; z-index: 13; top: calc(var(--bar-h, 44px) + 10px); left: 12px; display: flex; align-items: center; gap: 2px; padding: 3px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface-glass); box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3); }

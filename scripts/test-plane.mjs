@@ -1,7 +1,7 @@
 // The Shared view's plane (shared/plane.mjs). One check per behavior.
 import { setTapped } from '../shared/zones.mjs';
 import { setBoardSize } from '../shared/board-grid.mjs';
-import { homeOf, facingOf, cornerOf, pilesOf, pilesNear, emptyHomes, readPlaneEntry, planeCell, homeCell, entryFor, runOnPlane, PLANE_COLS, PLANE_ROWS, COMMONS, MAX_X, MAX_Y } from '../shared/plane.mjs';
+import { homeOf, facingOf, cornerOf, pilesOf, pilesNear, underPiles, emptyHomes, readPlaneEntry, planeCell, homeCell, entryFor, runOnPlane, PLANE_COLS, PLANE_ROWS, COMMONS, MAX_X, MAX_Y } from '../shared/plane.mjs';
 
 let checks = 0;
 const same = (label, got, want) => { checks += 1; if (JSON.stringify(got) !== JSON.stringify(want)) { console.log('FAILED CHECK:', label, JSON.stringify(got), 'expected', JSON.stringify(want)); process.exit(1); } };
@@ -48,4 +48,15 @@ same('in a home along the top the first cell is the far corner, and the lands ro
 same('homeCell undoes planeCell, in a home along the top and the bottom', [homeCell(planeCell({ col: 12, row: 7 }, null, top), top), homeCell(planeCell({ col: 12, row: 7 }, null, homeOf('1', ['1', '2'])), homeOf('1', ['1', '2']))], [{ col: 12, row: 7 }, { col: 12, row: 7 }]);
 const turnedTap = runOnPlane(pile, onPlane, (g) => setTapped(g, 'c', true), { turned: true });
 same('a card tapped out of a pile of a home along the top steps to the LEFT on the plane (the right of its player, as they see the table)', [turnedTap.moves.length, turnedTap.moves[0]?.cell.row, (turnedTap.moves[0]?.cell.col ?? 150) <= 150 - 7], [1, 60, true]);
+// A card dropped on another player's pile column must not go under it (List 9, 2026-12-04).
+{
+  const seats3 = ['1', '2', '3'];
+  const box = pilesOf('1', seats3);
+  same('a card right on a pile column is under the piles', underPiles({ col: box.x + 2, row: box.y + 5 }, seats3), true);
+  same('a card overlapping a pile column by one cell is under the piles', underPiles({ col: box.x - 7 + 1, row: box.y }, seats3), true);
+  same('a card just beside a pile column is not', underPiles({ col: box.x + box.w, row: box.y }, seats3) || underPiles({ col: box.x - 7, row: box.y }, seats3), false);
+  same('a card in the middle of a home is not', underPiles({ col: homeOf('2', seats3).x + 50, row: homeOf('2', seats3).y + 20 }, seats3), false);
+  same('the column of every seat counts', underPiles({ col: pilesOf('3', seats3).x, row: pilesOf('3', seats3).y }, seats3), true);
+  same('no cell is not under the piles', underPiles(null, seats3), false);
+}
 console.log(`All ${checks} plane checks passed.`);

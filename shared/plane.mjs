@@ -108,6 +108,16 @@ export function pilesOf(seat, seats) {
   return { x, y: home.y, w: PILE_COLS, h: PILE_ROWS };
 }
 
+// Whether a card put at `cell` on the plane would lie partly under any seat's pile column (List 9, 2026-12-04: another player's card dropped on a
+// graveyard went under it, and nobody could pick it up again, since the piles are drawn on top). seats: the seats at the table.
+export function underPiles(cell, seats) {
+  if (!Number.isInteger(cell?.col) || !Number.isInteger(cell?.row)) return false;
+  return [...new Set((seats ?? []).map(String))].some((seat) => {
+    const box = pilesOf(seat, seats);
+    return Boolean(box) && cell.col < box.x + box.w && cell.col + CARD_COLS > box.x && cell.row < box.y + box.h && cell.row + CARD_ROWS > box.y;
+  });
+}
+
 // The side of a seat's pile column that is toward its own area, as the column is drawn (turned half a turn for a home along the top): 'left' or 'right' (2026-12-03 feedback: the
 // command slot nearest the area, with exile, library and graveyard lined up under it). null for a seat that is not there.
 export function pilesNear(seat, seats) {

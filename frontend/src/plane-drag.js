@@ -2,12 +2,13 @@
 // only takes cards that are direct children of your battlefield; another player's cards are in their own layer (.plane-layer[data-owner]) and are moved here.
 // A press and a move of more than 6 px picks the card up; a copy of it follows the pointer at its size on screen (so the zoom is respected), the place it would land is
 // outlined, and letting go on the plane calls onMove({ owner, uid, cell }) with the cell of the card's top left. Escape, or letting go off the plane, puts it back.
-// Only the card's place changes: tapping, counters and moving it to a pile stay with its owner.
+// Only the card's place changes: tapping, counters and moving it to a pile stay with its owner. canDrop(cell) false (a cell under a pile column, List 9): the outline
+// shows it is refused and letting go puts the card back, calling onRefused().
 import { cellAtPoint, shiftedAnchor } from '../../shared/board-grid.mjs';
 
 const DRAG_PX = 6;
 
-export function mountPlaneDrag({ plane, isActive, onMove, onCarry = () => {}, flatten = (x, y) => ({ x, y }), flatRect = null }) { // flatten, flatRect: the camera's, for a turned table // onCarry({ owner, uid, cell } | null): where the card is being carried, for the other players
+export function mountPlaneDrag({ plane, isActive, onMove, canDrop = () => true, onRefused = () => {}, onCarry = () => {}, flatten = (x, y) => ({ x, y }), flatRect = null }) { // flatten, flatRect: the camera's, for a turned table // onCarry({ owner, uid, cell } | null): where the card is being carried, for the other players
   let press = null;
   let drag = null;
 
@@ -44,6 +45,7 @@ export function mountPlaneDrag({ plane, isActive, onMove, onCarry = () => {}, fl
     drag.cell = cell;
     drag.outline.hidden = !cell;
     if (cell) { drag.outline.style.gridColumnStart = String(cell.col + 1); drag.outline.style.gridRowStart = String(cell.row + 1); }
+    drag.outline.classList.toggle('refused', Boolean(cell) && !canDrop(cell));
     onCarry({ owner: drag.button.closest('.plane-layer').dataset.owner, uid: drag.button.dataset.uid, cell });
   }
   function end(commit) {
@@ -54,6 +56,7 @@ export function mountPlaneDrag({ plane, isActive, onMove, onCarry = () => {}, fl
     document.body.classList.remove('dragging-card');
     drag = null; press = null;
     onCarry(null);
+    if (commit && cell && !canDrop(cell)) { onRefused(); return; }
     if (commit && cell) onMove({ owner: button.closest('.plane-layer').dataset.owner, uid: button.dataset.uid, cell });
   }
 
