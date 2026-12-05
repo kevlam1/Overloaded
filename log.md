@@ -8769,6 +8769,30 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 **Decisions**
 - Thirty points will not all fit before the show and tell on Dec 7. Claude proposed doing the bugs that could break the demo first, especially rejoining a table, since the demo has a friend join by link.
 
+## 389. A seat left held after a match (2026-12-04)
+
+**What I asked for**
+- I agreed with Claude's push-back on four List 9 points and told it to start Batch A, the bugs that could break the demo, with rejoining a table.
+
+**What changed**
+- The bug: after a three-player match in which one player left, the lobby showed "Empty seat" but nobody could join it. End match makes two writes: the table goes back to the lobby, then the seats of players who left are freed (the rules only allow that in the lobby). The host's table page went to the lobby as soon as it saw the first write, so the second was never sent, and the seat stayed held for the player who left.
+- The host's page now waits for End match to finish before it goes to the lobby (`table.js`).
+- The host's lobby frees any seat held by someone who is not at the table, whenever the players or the table change (`freeEmptySeats` in `shared/table-ops.mjs`, `tidySeats` in `lobby.js`). The rules already refuse that for a seat whose player is there, so it cannot take a seat from someone joining. It also repairs a table that is already stuck. No rules change.
+- A new live check, `scripts/check-rejoin-live.mjs`, part of `npm run test:live`.
+
+**What I checked**
+- `backend/test-table-ops.mjs`: 6 new checks (293 in all), and a broken copy that frees nothing was caught.
+- `check-rejoin-live.mjs` with three real browsers and a fourth for a newcomer: 13 of 13. Run against the old pages it showed the bug: the seat stayed held and the newcomer was refused.
+- The game-flow test (3,349 steps), `check-lobby-ui` (66), `npm run test:quick`.
+- The other report, a player who left and could not rejoin by the link, was not reproduced: in the check the player who left came back by the link with the old pages and the new. It may have been the same held seat.
+
+**Decisions**
+- Only commanders in the command zone means the cards the deck names as commanders, so partners and a Background fit, with a short reason when a card is refused.
+- No automatic death at 0 life, since some cards keep a player alive there. "Mark as dead" on the life pill skips their turns and can be undone.
+- Copying cards makes token copies, as in the game.
+- `negative.wav` was free, so Poke uses it like the other sounds.
+- Claude's mistake: it first blamed the table page's Leave for the rejoin report (the browser did not forget the table) and changed it. The run with the old pages showed the start page already forgets it, so Claude took the change out. Its first version of the live check also had the player who left take the free seat back, which passes even with the bug, because the seat was held for him; a newcomer now takes it.
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-03, entry 371) From entry 339 on, Claude added my own notes to the feedback page as Lists 6 to 20, as if they were feedback from playtesters. I never said they were.
 - (2026-11-24, entry 277) Claude told me the tool docks remembered their layout (entries 273 and 276) when the code stored "[object Object]"; the audit for the spec found it.

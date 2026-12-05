@@ -176,21 +176,21 @@ Friends played live tables with three players and sent thirty points. I gave the
 - **My Alt picture went away when another player played a card** from their hand. Open (a bug).
 - **Modify from a right click acted on one card,** not on all the picked cards. Open (a bug).
 - **A ring counter.** Open: the solo table has one, the live table does not.
-- **A player at 0 life is dead and gets no turns,** and for other ways to lose, any player can mark a player dead from the life pill's right-click menu or the Players section. Open.
+- **A player at 0 life is dead and gets no turns,** and for other ways to lose, any player can mark a player dead from the life pill's right-click menu or the Players section. Open. Decided (entry 389): no automatic death at 0, since some cards keep a player alive there; "Mark as dead" on the life pill skips their turns and can be undone.
 - **Add and remove player counters from the Players section.** Open.
-- **Copy several picked cards.** Open.
+- **Copy several picked cards.** Open. Decided (entry 389): a copy is a token copy, as in the game.
 - **G gathers the picked cards in one spot,** not necessarily as a pile. Open.
 - **Ctrl+C and Ctrl+V copy and paste the picked cards.** Open.
 - **Moving picked cards to the graveyard, exile or library should move them all,** as it does for the hand. Open.
-- **Only commanders may go in the command zone;** a land could be put there. Open.
+- **Only commanders may go in the command zone;** a land could be put there. Open. Decided (entry 389): only the cards the deck names as commanders, so partners and a Background fit, with a short reason when a card is refused.
 - **Pick several of other players' cards.** Open.
 - **Only one card in each command zone slot.** Open.
 - **Pick several cards with a rectangle or Ctrl+click,** then drag them or use "Move to" from a right click. Open.
 - **A card dragged from my command zone, exile, library, graveyard or hand onto another player's board snapped back to mine;** it should go to theirs. Open (a bug).
 - **A sideboard pile next to the graveyard** with the player's sideboard cards. Open.
 - **When the third player left, the table became a 1v1 as it should, but the leaver's zones stayed on the table** in the Shared view. Open (a bug).
-- **A player who left could not rejoin by the link ("Can't join this table"),** though I could leave and rejoin. Open (a bug).
-- **Back in the lobby after a three-player game, the seat shown as Empty Seat could not be joined** ("Can't join this table"). Open (a bug).
+- **A player who left could not rejoin by the link ("Can't join this table"),** though I could leave and rejoin. Not reproduced (entry 389): leaving mid-match and opening the link brought the player back in a three-browser check. It may have been the same held seat as the next point.
+- **Back in the lobby after a three-player game, the seat shown as Empty Seat could not be joined** ("Can't join this table"). Fixed (entry 389): the host's page left before the leaver's seat was freed.
 - **Choose Target from a right click:** an arrow follows the cursor, life pills glow and cards can be targets too; also Block Target, arrows in the player's color, and a way to clear your arrows (or the next turn clears them). Open.
-- **Poke a player** who is not paying attention, with the `negative.wav` sound, probably from a right click on their name in the Players dock. Open.
+- **Poke a player** who is not paying attention, with the `negative.wav` sound, probably from a right click on their name in the Players dock. Open. Decided (entry 389): `negative.wav` was free, so it is used like the other sounds.
 - **Reorganize the Create token and emblem window;** its layout and wording are confusing. Open.
