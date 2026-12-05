@@ -13,8 +13,8 @@
 <header class="top">
   <div class="wrap">
     <p class="crumb"><a href="/">Overloaded</a> / build log</p>
-    <h1>Build log <span class="version">Version 0.393</span></h1>
-    <p class="lede">393 entries, Oct 25 to Dec 5, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
+    <h1>Build log <span class="version">Version 0.394</span></h1>
+    <p class="lede">394 entries, Oct 25 to Dec 5, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
   </div>
 </header>
 
@@ -26,7 +26,7 @@
 <a class="week-link" href="#week-1" data-target="week-1"><span class="wl-name">Week 1</span><span class="wl-range">Nov 9 to Nov 15</span><span class="wl-count">103</span></a>
 <a class="week-link" href="#week-2" data-target="week-2"><span class="wl-name">Week 2</span><span class="wl-range">Nov 16 to Nov 22</span><span class="wl-count">56</span></a>
 <a class="week-link" href="#week-3" data-target="week-3"><span class="wl-name">Week 3</span><span class="wl-range">Nov 23 to Nov 29</span><span class="wl-count">60</span></a>
-<a class="week-link" href="#week-4" data-target="week-4"><span class="wl-name">Week 4</span><span class="wl-range">Nov 30 to Dec 6</span><span class="wl-count">64</span></a>
+<a class="week-link" href="#week-4" data-target="week-4"><span class="wl-name">Week 4</span><span class="wl-range">Nov 30 to Dec 6</span><span class="wl-count">65</span></a>
 <a class="week-link" href="#reflection" data-target="reflection"><span class="wl-name">Reflection</span><span class="wl-range">misreads and decisions</span></a>
 <a class="week-link" href="#feedback" data-target="feedback"><span class="wl-name">Feedback</span><span class="wl-range">149 things friends asked for</span></a>
 <a class="week-link" href="#todo" data-target="todo"><span class="wl-name">To-do list</span><span class="wl-range">32 open, 86 done</span></a>
@@ -5592,7 +5592,7 @@
 </div>
 </section>
 <section class="week collapsed" id="week-4" aria-labelledby="week-4-title">
-<h2 class="week-head" id="week-4-title"><button type="button" aria-expanded="false" aria-controls="week-4-days"><span class="wname">Week 4</span><span class="range">Nov 30 to Dec 6</span><span class="week-count">64 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
+<h2 class="week-head" id="week-4-title"><button type="button" aria-expanded="false" aria-controls="week-4-days"><span class="wname">Week 4</span><span class="range">Nov 30 to Dec 6</span><span class="week-count">65 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
 <div class="days" id="week-4-days">
 <div class="day">
 <h3 class="day-title">Tuesday 1 December <span class="day-count">10</span></h3>
@@ -6631,7 +6631,7 @@
 </div>
 </div>
 <div class="day">
-<h3 class="day-title">Saturday 5 December <span class="day-count">4</span></h3>
+<h3 class="day-title">Saturday 5 December <span class="day-count">5</span></h3>
 <div class="entries">
 <article class="entry" id="entry-390" data-n="390">
   <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-390-body">
@@ -6699,6 +6699,23 @@
 <ul><li>A new browser check, <code>scripts/check-scroll-close-ui.mjs</code> (9, in <code>npm test</code>): with a menu open and with the Alt picture up, the history scrolling leaves them, and the page scrolling closes them. Against the old code it failed the two history checks.</li><li><code>check-solo-ui</code> asserted the old rule (a scroll in the side panel closes the menu). Claude changed that check to the new rule: a side-panel scroll leaves the menu open, a scroll of the card's own box closes it. 469 of 469. Also <code>check-history-and-select-ui</code> and <code>npm run test:quick</code>.</li><li>Not checked: the bug as it happened, from another player on a live table. The checks make the history scroll themselves on the solo page.</li></ul>
 <p class="sub"><strong>Decisions</strong></p>
 <ul><li>The old rule (any scroll closes a menu) is replaced, since it is what caused this.</li><li>Claude's mistake: its first version of the new check aimed at a hand card's middle, which sits below the window, and then at the sort button; it uses the commander for the Alt picture now.</li></ul>
+  </div></div></div>
+</article>
+<article class="entry" id="entry-394" data-n="394">
+  <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-394-body">
+    <span class="num">394</span>
+    <span class="head-text"><span class="title">The menu fix checked with a real second player</span><span class="sum">I asked what item 4's feedback originally was, and whether Claude had tested the fix the way my friends hit the bug.</span></span>
+    <span class="caret" aria-hidden="true"></span>
+  </button></h4>
+  <div class="body" id="entry-394-body"><div class="body-in"><div class="body-pad">
+<p class="sub"><strong>What I asked for</strong></p>
+<ul><li>I asked what item 4's feedback originally was, and whether Claude had tested the fix the way my friends hit the bug. It had not: entry 393 was checked on the solo page only, with a scroll the check made itself. Claude also pointed out that its fix only helps when the Game history is open.</li></ul>
+<p class="sub"><strong>What changed</strong></p>
+<ul><li><code>scripts/check-shared-live.mjs</code> has two new steps with two real browsers: Alice opens a menu on her card, Bob plays a card, and her menu must stay open; then Alice holds Alt over her card, Bob plays another, and her picture must stay up. The normal run keeps the history closed. <code>--history-open</code> makes Alice's history open and long (14 draws), a diagnostic only.</li></ul>
+<p class="sub"><strong>What I checked</strong></p>
+<ul><li>With the code before entry 393 and a long open history, Bob playing a card closed Alice's menu and her Alt picture: my friends' bug, reproduced live. With the new code the same steps pass.</li><li>With the history closed, nothing closed, even with the old code. A short history does not scroll, so it did not trigger the bug either.</li><li>The normal run: 26 of 26. In the <code>--history-open</code> run the later Bonesplitter step fails, because the extra draws change Alice's hand.</li><li>Not checked: another player adding counters (my friends' exact words); the check uses playing a card, which adds a history line the same way.</li></ul>
+<p class="sub"><strong>Decisions</strong></p>
+<ul><li>Claude's mistake: in entry 393 it called item 4 fixed before testing it the way it happened. It said so when I asked.</li></ul>
   </div></div></div>
 </article>
 </div>

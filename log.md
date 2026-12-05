@@ -8862,6 +8862,23 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - The old rule (any scroll closes a menu) is replaced, since it is what caused this.
 - Claude's mistake: its first version of the new check aimed at a hand card's middle, which sits below the window, and then at the sort button; it uses the commander for the Alt picture now.
 
+## 394. The menu fix checked with a real second player (2026-12-05)
+
+**What I asked for**
+- I asked what item 4's feedback originally was, and whether Claude had tested the fix the way my friends hit the bug. It had not: entry 393 was checked on the solo page only, with a scroll the check made itself. Claude also pointed out that its fix only helps when the Game history is open.
+
+**What changed**
+- `scripts/check-shared-live.mjs` has two new steps with two real browsers: Alice opens a menu on her card, Bob plays a card, and her menu must stay open; then Alice holds Alt over her card, Bob plays another, and her picture must stay up. The normal run keeps the history closed. `--history-open` makes Alice's history open and long (14 draws), a diagnostic only.
+
+**What I checked**
+- With the code before entry 393 and a long open history, Bob playing a card closed Alice's menu and her Alt picture: my friends' bug, reproduced live. With the new code the same steps pass.
+- With the history closed, nothing closed, even with the old code. A short history does not scroll, so it did not trigger the bug either.
+- The normal run: 26 of 26. In the `--history-open` run the later Bonesplitter step fails, because the extra draws change Alice's hand.
+- Not checked: another player adding counters (my friends' exact words); the check uses playing a card, which adds a history line the same way.
+
+**Decisions**
+- Claude's mistake: in entry 393 it called item 4 fixed before testing it the way it happened. It said so when I asked.
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-03, entry 371) From entry 339 on, Claude added my own notes to the feedback page as Lists 6 to 20, as if they were feedback from playtesters. I never said they were.
 - (2026-11-24, entry 277) Claude told me the tool docks remembered their layout (entries 273 and 276) when the code stored "[object Object]"; the audit for the spec found it.
