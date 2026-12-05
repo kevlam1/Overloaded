@@ -140,6 +140,7 @@ These were decided with me but not yet designed. When the lobby or table pages a
 - UI text must be a few words (labels, hints, status, errors), and tests must be small: one check per player action (Kevin, 2026-11-18).
 - For text or one-line changes: edit, run only the unit tests and the one page check that covers it, no live checks, and a short log entry.
 - New feature notes go in the matching `docs/features-*.md`, not in this file.
+- **Friends' feedback is built from their words, never from a summary (Kevin, 2026-12-05, after two items were built wrong from one-line summaries).** Record each point in `docs/feedback.md` word for word, with any summary beside it. Before building one: quote the original, list every part it asks for, say how you read it, and ask about anything unclear (in an unattended loop, skip and list it instead of guessing). After: go through every part with what was checked; a part not built stays Open, never dropped. Keep separate requests separate (the stack window's arrows are not "Choose Target").
 
 ## The log protocol
 - Add to `log.md` directly, in my first-person voice, matching the existing entries, and say what you added so I can review the diff. Never rewrite past entries without asking. List your own mistakes. Do not claim you tested something you did not.
