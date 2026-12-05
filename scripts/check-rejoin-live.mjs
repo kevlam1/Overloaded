@@ -87,6 +87,8 @@ try {
   record('Cy leaves: his browser goes to the start page', Boolean(await pathIs(cy, '/')), await statusOf(cy));
   record('his member entry is gone', (await rest('GET', `tables/${code}/members/${people.cy.uid}`, people.ann.token)).json === null);
   record('his seat is kept for him while the match is on', (await seats())[3] === people.cy.uid);
+  const otherPiles = (page) => page.eval(`document.querySelectorAll('#battlefield .plane-piles:not(.mine)').length`);
+  record("Ann's Shared view shows only Bo's piles now, not Cy's (List 9)", Boolean(await waitFor(async () => (await otherPiles(ann)) === 1 ? true : null, 15000, 250)), String(await otherPiles(ann)));
   await cy.goto(`${ORIGIN}/lobby/${code}`);
   record('Cy opens the table link again and is taken back to the table page, not told it closed', Boolean(await pathIs(cy, `/table/${code}`)), await cy.eval(`document.querySelector('.closed-table')?.textContent ?? ''`));
   record('...and he is a member again, in seat 3', (await rest('GET', `tables/${code}/members/${people.cy.uid}/seat`, people.ann.token)).json === '3');

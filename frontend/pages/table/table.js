@@ -1650,6 +1650,7 @@ function renderPlane() {
     for (const button of entry.layer.children) { button.disabled = false; button.tabIndex = -1; button.title = `${member.name}'s. Drag to move it, double-click to tap it.`; } // (another player's card: it can be moved and tapped, nothing else)
   }
   for (const [uid, entry] of planeLayers) if (!opponents.has(uid)) { entry.layer.remove(); planeLayers.delete(uid); }
+  for (const [key, entry] of planePileWraps) if (key !== 'me' && !opponents.has(key)) { entry.wrap.remove(); planePileWraps.delete(key); } // (a player who left: their piles go too, List 9, 2026-12-05)
   // the entries of your cards that left the battlefield are cleared (only by you, the owner)
   const mine = planeRaw?.[mySeatNow()] ?? {};
   const gone = Object.keys(mine).filter((uid) => !game?.zones.battlefield.some((card) => card.uid === uid));
