@@ -9250,6 +9250,44 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 **Decisions**
 - Exactly over each other, my choice; Claude recommended a small offset so every name shows. Only the top card can be seen until the cards are moved apart again.
 
+## 416. The folded right column as a thin, tidy strip (2026-12-05)
+
+**What I asked for**
+- My friends asked to "collapse the right dock column entirely, shows a simplified version of player health, and control bar; player names and health would be smaller and such." Entry 409 folded it to a 108-pixel strip, and I said not only the life totals need to be better organized, the control buttons too. Claude asked whether "entirely" meant a thin strip or the column gone with pieces floating over the table; I chose the thin strip.
+
+**What changed**
+- Folded, the column is 64 pixels wide instead of 108.
+- Each player is a small row: their colour stripe, the name small above a smaller life total. A name longer than about five letters ends in "..." and shows whole when you point at it.
+- My own life is + above the number and - below, with the counters arrow under it, set off by a line.
+- The controls are one column in the order of a turn: Draw, Untap all, Next step, Next turn, Undo, and New game set apart at the end. They used to be a 2 by 3 grid where Next step and Next turn had almost the same double arrow; Next step now has its own step-forward icon. Each button's name shows when you point at it.
+
+**What I checked**
+- The folded-column check on the solo page, 7 of 7, now expecting 70 pixels or less; with the old styles both width steps fail.
+- The Seats live check, 62 of 62, with a new step at 2, 3 and 4 seats: every life total, every control button and every name of five letters fits inside the strip. Screenshots of the solo strip and of a four-player table folded.
+- The Shared view two-browser check, 44 of 44, with a screenshot of the folded Players rows.
+
+**Decisions**
+- A thin strip, my choice; Claude recommended it because floating pieces would cover cards.
+- Claude's first try cut "Alice" to "Al..." and the bots to "B..."; it measured the row (21 pixels for the name, "Alice" needs 24), trimmed the padding, and made the check fail on a cut name of five letters or fewer.
+- Not changed: in the Shared view the control bar floats over the table instead of sitting in the column, so folding does not touch it.
+
+## 417. Ctrl and a click picks specific cards (2026-12-05)
+
+**What I asked for**
+- My friends wrote: "Be able to highlight multiple cards or holding ctrl to selecting multiple specific cards and drag them out or right click to "move to"." The parts: pick with a rectangle (built before), hold Ctrl to pick specific cards (not built), drag the picked cards out, and right-click them to move them.
+
+**What changed**
+- Holding Ctrl and clicking a card on the battlefield or in the hand picks it, and Ctrl and a click on a picked card takes it out again. On a Mac it is Command and a click, because Control and a click is a right-click there. Shift and a click in the hand still works too.
+- The picked cards drag out together and a right-click on one acts on all of them, as with the rectangle. The menu has no line called "Move to" for cards of the hand: it lists where they can go (Play, Discard, Exile, the library); on the battlefield it is Move to.
+
+**What I checked**
+- A new page check, 11 of 11, done like my friends would: three cards played, Ctrl and a click on each picks all three, again on one takes it out, the two left dragged onto the exile go together; two cards of the hand picked and discarded together with the right-click menu; two cards of the battlefield picked and moved to the bottom of the library with Move to; a plain click afterwards picks just one card. With the old code 7 of its steps fail.
+- Unit checks of the Ctrl and Command rule, 3. Not checked at a live table: the table page uses the same code.
+
+**Decisions**
+- Command on a Mac instead of Control, since Control and a click opens the right-click menu there.
+- Claude's mistakes: it wrote the new import with one folder too few, so the solo and table pages failed to load while the full test run was going, and it changed those files during that run, so the run says nothing. Its first checks also forgot that the card just played is already selected and joins the picked cards (the normal way), and clicked the middle of a hand card that was still below the screen.
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-03, entry 371) From entry 339 on, Claude added my own notes to the feedback page as Lists 6 to 20, as if they were feedback from playtesters. I never said they were.
 - (2026-11-24, entry 277) Claude told me the tool docks remembered their layout (entries 273 and 276) when the code stored "[object Object]"; the audit for the spec found it.
