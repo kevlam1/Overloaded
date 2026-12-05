@@ -83,6 +83,12 @@ try {
 
   // Cy leaves mid-match and comes back by the table's link.
   await matchReady(cy);
+  // Cy draws a card first, so a game dealt again would show (8 cards in hand instead of the 7 of a new deal)
+  const cyPublic = async () => { const p = (await rest('GET', `tables/${code}/public/${people.cy.uid}`, people.ann.token)).json; return p ? { hand: p.counts?.hand, library: p.counts?.library, battlefield: (p.battlefield ?? []).length } : null; };
+  await waitFor(async () => (await cyPublic())?.hand === 7 ? true : null, 20000, 250);
+  await click(cy, 'draw');
+  const before = await waitFor(async () => { const p = await cyPublic(); return p?.hand === 8 ? p : null; }, 15000, 250);
+  record('Cy draws: 8 cards in his hand before he leaves', Boolean(before), JSON.stringify(await cyPublic()));
   await click(cy, 'leave'); // (the page asks first; the test browser says yes)
   record('Cy leaves: his browser goes to the start page', Boolean(await pathIs(cy, '/')), await statusOf(cy));
   record('his member entry is gone', (await rest('GET', `tables/${code}/members/${people.cy.uid}`, people.ann.token)).json === null);
@@ -92,6 +98,10 @@ try {
   await cy.goto(`${ORIGIN}/lobby/${code}`);
   record('Cy opens the table link again and is taken back to the table page, not told it closed', Boolean(await pathIs(cy, `/table/${code}`)), await cy.eval(`document.querySelector('.closed-table')?.textContent ?? ''`));
   record('...and he is a member again, in seat 3', (await rest('GET', `tables/${code}/members/${people.cy.uid}/seat`, people.ann.token)).json === '3');
+  await matchReady(cy);
+  const handOnPage = await waitFor(async () => { const n = await cy.eval(`document.querySelectorAll('#hand .card').length`); return n > 0 ? n : null; }, 20000, 250);
+  record('his game is as he left it: the same 8 cards in hand on his page, the same library and battlefield', handOnPage === 8 && JSON.stringify(await cyPublic()) === JSON.stringify(before), JSON.stringify({ handOnPage, now: await cyPublic(), before }));
+  record("Ann's table shows Cy's piles again", Boolean(await waitFor(async () => (await otherPiles(ann)) === 2 ? true : null, 15000, 250)), String(await otherPiles(ann)));
 
   // Cy leaves again, and Ann ends the match.
   await matchReady(cy);
