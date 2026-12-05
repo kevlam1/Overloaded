@@ -3,10 +3,10 @@
 // the link and is joined with no click at all; a link to a table that does not exist opens the closed-table window; the start page of someone at a table
 // offers a link back to it; the deck page's "Back to the lobby" returns to the table, not the start page; Leave frees the seat.
 // Run: node --env-file=.env scripts/check-room-live.mjs
-// Exit 0 all passed, 1 a check failed. Makes one throwaway table, deletes it, its accounts and the browser profile folders.
+// Exit 0 all passed, 1 a check failed. Makes one throwaway table and deletes it; kept accounts (scratch-profiles, reused every run; --fresh makes new ones and deletes them).
 import { LIVE_PORT } from './lib/live-port.mjs';
 import { createServer } from 'vite';
-import { openBrowser, closeAllBrowsers, waitFor, authOf, sleep, text, tableShown, setValue, click, players } from './lib/browser.mjs';
+import { openBrowser, openLiveBrowser, FRESH_ACCOUNTS, accountsLine, closeAllBrowsers, waitFor, authOf, sleep, text, tableShown, setValue, click, players } from './lib/browser.mjs';
 
 const DB = (process.env.FIREBASE_DATABASE_URL ?? '').replace(/\/$/, '');
 const API_KEY = process.env.FIREBASE_API_KEY ?? '';
@@ -32,10 +32,10 @@ const cleanup = { alice: null, bob: null, carol: null, dave: null, code: null, c
 try {
   server = await createServer({ configFile: 'vite.config.js', logLevel: 'error', server: { port: PORT, strictPort: true, host: '127.0.0.1' } });
   await server.listen();
-  const alice = await openBrowser('room-alice');
-  const bob = await openBrowser('room-bob');
-  const carol = await openBrowser('room-carol');
-  const dave = await openBrowser('room-dave');
+  const alice = await openLiveBrowser('room-alice');
+  const bob = await openLiveBrowser('room-bob');
+  const carol = await openLiveBrowser('room-carol');
+  const dave = await openLiveBrowser('room-dave');
 
   await alice.goto(START);
   await setValue(alice, 'name', 'Alice');
@@ -276,11 +276,12 @@ try {
     }
   } catch {}
   if (cleanup.alice?.token && cleanup.code2) { await rest('DELETE', `tables/${cleanup.code2}`, cleanup.alice.token); await rest('DELETE', `hosts/${cleanup.alice.uid}`, cleanup.alice.token); }
-  for (const account of [cleanup.dave, cleanup.carol, cleanup.bob, cleanup.alice]) if (account?.token) await deleteAccount(account.token);
+  if (FRESH_ACCOUNTS) for (const account of [cleanup.dave, cleanup.carol, cleanup.bob, cleanup.alice]) if (account?.token) await deleteAccount(account.token);
   await closeAllBrowsers();
   if (server) await server.close();
 }
 const failed = results.filter((r) => !r.pass);
 console.log(`\n${results.length - failed.length} of ${results.length} checks passed.`);
+console.log(accountsLine());
 if (failed.length) { console.log('FAILED:', failed.map((r) => r.name).join('; ')); exitCode = 1; }
 process.exit(exitCode);

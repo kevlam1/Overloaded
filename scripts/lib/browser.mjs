@@ -5,6 +5,7 @@ import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { LIVE_PORT } from './live-port.mjs';
 
 export const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 export const median = (numbers) => [...numbers].sort((a, b) => a - b)[Math.floor(numbers.length / 2)];
@@ -109,6 +110,22 @@ export async function openBrowser(label, { width = 1280, height = 800, acceptCon
 }
 
 // Closes every browser opened here and deletes their profile folders. Call it in a `finally`.
+// The live checks' browsers (2026-12-05, log entry 400): a kept profile per player (scratch-profiles/<label>), so every run signs in as the same
+// Firebase accounts (new accounts are limited to 100 an hour for each address, log entry 325), with the site's saved settings wiped so each page still starts
+// as a newcomer would. --fresh on the command line makes new accounts instead, which the check then deletes (FRESH_ACCOUNTS). The test bots are reused too:
+// their sign-ins are kept in the host's profile.
+export const FRESH_ACCOUNTS = process.argv.includes('--fresh');
+const liveBrowsers = [];
+export async function openLiveBrowser(label, options = {}) {
+  const browser = await openBrowser(label, { ...options, keep: FRESH_ACCOUNTS ? null : label });
+  if (browser.kept) await browser.clearSite(`http://127.0.0.1:${LIVE_PORT}`);
+  liveBrowsers.push(browser);
+  return browser;
+}
+// How many new Firebase accounts the live browsers asked for (one sign-up request each, the bots' included); 0 once their kept profiles exist.
+export const newAccountsMade = () => liveBrowsers.reduce((n, browser) => n + browser.events.filter((e) => e.method === 'Network.requestWillBeSent' && /accounts:signUp/.test(e.params?.request?.url ?? '')).length, 0);
+export const accountsLine = () => `New Firebase accounts made this run: ${newAccountsMade()}${FRESH_ACCOUNTS ? ' (--fresh: deleted afterwards)' : ' (kept profiles: 0 once they exist)'}`;
+
 export async function closeAllBrowsers() {
   for (const browser of browsers) browser.close();
   await sleep(1500);

@@ -5,13 +5,13 @@ const mySeat = (page) => waitFor(async () => (await page.eval(`document.querySel
 //
 // It starts the page (Vite, in this process), opens headless Chrome windows with separate profile folders
 // (Alice makes a table, Bob joins it, Carol is a fresh visitor), and checks what the database rules and the page
-// promise. Everything it writes goes to a throwaway table that it deletes at the end, and the anonymous accounts it
-// creates are deleted too. Tokens are used for requests but never printed.
+// promise. Everything it writes goes to a throwaway table that it deletes at the end, its three players are kept accounts
+// (scratch-profiles, reused every run; --fresh makes new ones and deletes them); the strangers it makes for the denied reads are deleted. Tokens are used for requests but never printed.
 //
 // Exit codes: 0 all checks passed, 1 a check failed, 2 the rules are not published yet (nothing else could run).
 import { LIVE_PORT } from './lib/live-port.mjs';
 import { createServer } from 'vite';
-import { openBrowser, closeAllBrowsers, waitFor, authOf, sleep, median, text, tableShown, setValue, click, players } from './lib/browser.mjs';
+import { openBrowser, openLiveBrowser, FRESH_ACCOUNTS, accountsLine, closeAllBrowsers, waitFor, authOf, sleep, median, text, tableShown, setValue, click, players } from './lib/browser.mjs';
 
 const PORT = LIVE_PORT; // (scripts/lib/live-port.mjs: the local port the web API key allows for these checks)
 const PAGE = `http://127.0.0.1:${PORT}/pages/lobby/index.html`;
@@ -57,9 +57,9 @@ try {
   server = await createServer({ configFile: 'vite.config.js', logLevel: 'error', server: { port: PORT, strictPort: true, host: '127.0.0.1' } });
   await server.listen();
 
-  const alice = await openBrowser('spike-alice', { width: 1280, height: 800 });
-  const bob = await openBrowser('spike-bob', { width: 1280, height: 800 });
-  const carol = await openBrowser('spike-carol', { width: 1280, height: 800 });
+  const alice = await openLiveBrowser('spike-alice', { width: 1280, height: 800 });
+  const bob = await openLiveBrowser('spike-bob', { width: 1280, height: 800 });
+  const carol = await openLiveBrowser('spike-carol', { width: 1280, height: 800 });
 
   // 0. A fresh visitor asks "who am I?" three times at once. It must end up as ONE anonymous account.
   await carol.goto(PAGE);
@@ -192,13 +192,14 @@ try {
     }
   } catch {}
   for (const stranger of strangers) await deleteAccount(stranger.token);
-  for (const token of [cleanup.bobToken, cleanup.aliceToken, cleanup.carolToken]) if (token) await deleteAccount(token);
+  if (FRESH_ACCOUNTS) for (const token of [cleanup.bobToken, cleanup.aliceToken, cleanup.carolToken]) if (token) await deleteAccount(token);
   await closeAllBrowsers();
   if (server) await server.close();
 }
 
 const failed = results.filter((r) => !r.pass);
 console.log(`\n${results.length - failed.length} of ${results.length} checks passed.`);
+console.log(accountsLine());
 if (exitCode === 2) console.log('RESULT: the rules are not published to the project yet, so the live checks did not run.');
 else if (failed.length) { console.log('RESULT: FAILED:', failed.map((r) => r.name).join('; ')); exitCode = 1; }
 else console.log('RESULT: all live checks passed.');

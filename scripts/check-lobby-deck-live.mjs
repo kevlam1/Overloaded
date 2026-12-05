@@ -5,10 +5,10 @@
 // commander and bracket but never a deck list.
 // Run: node --env-file=.env scripts/check-lobby-deck-live.mjs
 // Needs the deck fields rules to be published (they were on 2026-10-30). Exit 0 all passed, 1 a check failed. Makes one throwaway
-// table, deletes it and its accounts, and the browser profile folders.
+// table and deletes it; kept accounts (scratch-profiles, reused every run; --fresh makes new ones and deletes them).
 import { LIVE_PORT } from './lib/live-port.mjs';
 import { createServer } from 'vite';
-import { openBrowser, closeAllBrowsers, waitFor, authOf, sleep, text, tableShown, setValue, click, players } from './lib/browser.mjs';
+import { openBrowser, openLiveBrowser, FRESH_ACCOUNTS, accountsLine, closeAllBrowsers, waitFor, authOf, sleep, text, tableShown, setValue, click, players } from './lib/browser.mjs';
 import { emptyLibrary, addDeck, serializeLibrary, LIBRARY_KEY } from '../shared/deck-library.mjs';
 
 const DB = (process.env.FIREBASE_DATABASE_URL ?? '').replace(/\/$/, '');
@@ -65,8 +65,8 @@ try {
   await server.listen();
   const sizeArg = process.argv.find((arg) => arg.startsWith('--size='))?.slice(7).split('x').map(Number); // optional: --size=1366x650 to look at another window size
   const windowSize = { width: sizeArg?.[0] ?? 1280, height: sizeArg?.[1] ?? 800 };
-  const alice = await openBrowser('lobbydeck-alice', windowSize);
-  const bob = await openBrowser('lobbydeck-bob', windowSize);
+  const alice = await openLiveBrowser('lobbydeck-alice', windowSize);
+  const bob = await openLiveBrowser('lobbydeck-bob', windowSize);
   // The hand is dealt one card at a time unless the browser asks for reduced motion; most checks below count the hand at once, so both pages ask for it. One block turns it off for Alice.
   const motion = (page, value) => page.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value }] });
   await motion(alice, 'reduce');
@@ -954,11 +954,12 @@ try {
       console.log(`cleanup: throwaway table removed: ${check.status === 401 || check.json === null}`);
     }
   } catch {}
-  for (const account of [cleanup.bob, cleanup.alice]) if (account?.token) await deleteAccount(account.token);
+  if (FRESH_ACCOUNTS) for (const account of [cleanup.bob, cleanup.alice]) if (account?.token) await deleteAccount(account.token);
   await closeAllBrowsers();
   if (server) await server.close();
 }
 const failed = results.filter((r) => !r.pass);
 console.log(`\n${results.length - failed.length} of ${results.length} checks passed.`);
+console.log(accountsLine());
 if (failed.length) { console.log('FAILED:', failed.map((r) => r.name).join('; ')); exitCode = 1; }
 process.exit(exitCode);

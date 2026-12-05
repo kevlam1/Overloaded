@@ -4,13 +4,13 @@
 // the host in the database (meta host and his host slot), with "(host)" next to his name.
 // Run: node --env-file=.env scripts/check-takeover-live.mjs
 // Needs the takeover rule to be published (paste backend/database.rules.json into the console). Exit 0 all passed, 1 a
-// check failed. Makes one throwaway table, deletes it and its accounts and the browser profile folders. A screenshot of
+// check failed. Makes one throwaway table and deletes it; kept accounts (scratch-profiles, reused every run; --fresh makes new ones and deletes them). A screenshot of
 // Bob's page is saved in the temp folder (the path is printed); delete it when you are done.
 import { LIVE_PORT } from './lib/live-port.mjs';
 import { createServer } from 'vite';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { openBrowser, closeAllBrowsers, waitFor, authOf, sleep, text, tableShown, setValue, click, players } from './lib/browser.mjs';
+import { openBrowser, openLiveBrowser, FRESH_ACCOUNTS, accountsLine, closeAllBrowsers, waitFor, authOf, sleep, text, tableShown, setValue, click, players } from './lib/browser.mjs';
 
 const DB = (process.env.FIREBASE_DATABASE_URL ?? '').replace(/\/$/, '');
 const API_KEY = process.env.FIREBASE_API_KEY ?? '';
@@ -32,8 +32,8 @@ const cleanup = { alice: null, bob: null, code: null };
 try {
   server = await createServer({ configFile: 'vite.config.js', logLevel: 'error', server: { port: PORT, strictPort: true, host: '127.0.0.1' } });
   await server.listen();
-  const alice = await openBrowser('takeover-alice');
-  const bob = await openBrowser('takeover-bob');
+  const alice = await openLiveBrowser('takeover-alice');
+  const bob = await openLiveBrowser('takeover-bob');
 
   await alice.goto(PAGE);
   await setValue(alice, 'name', 'Alice');
@@ -49,7 +49,7 @@ try {
   await waitFor(async () => (await tableShown(bob)) || null, 20000);
   cleanup.bob = await authOf(bob);
   record('Alice makes a table and Bob joins it', /^[A-HJ-NP-Z2-9]{6}$/.test(code) && await tableShown(bob));
-  const marked = await waitFor(async () => (await players(bob)).some((l) => l.includes('Alice') && l.includes('(host)')) || null, 20000);
+  const marked = await waitFor(async () => (await players(bob)).some((l) => l.includes('Alice') && /^Seat [0-9]+: Host/.test(l)) || null, 20000); // (the lobby's "Host" badge before the name, since 2026-11-19; it was "(host)" after it)
   record('Bob\'s page marks Alice as the host', Boolean(marked), JSON.stringify(await players(bob)));
   await sleep(2000);
   record('while Alice has the table open, Bob is not offered the takeover', (await buttonShown(bob)) === false);
@@ -73,7 +73,7 @@ try {
   console.log(`   screenshot: ${shot}`);
 
   await click(bob, 'take-over');
-  const nowHost = await waitFor(async () => (await players(bob)).some((l) => l.includes('Bob') && l.includes('(host)')) || null, 20000);
+  const nowHost = await waitFor(async () => (await players(bob)).some((l) => l.includes('Bob') && /^Seat [0-9]+: Host/.test(l)) || null, 20000);
   record('after the click Bob is marked as the host', Boolean(nowHost), JSON.stringify(await players(bob)));
   record('and the takeover button is gone', (await buttonShown(bob)) === false);
   const meta = await rest('GET', `tables/${code}/meta/host`, cleanup.bob.token);
@@ -96,11 +96,12 @@ try {
       console.log(`cleanup: throwaway table removed: ${check.status === 401 || check.json === null}`);
     }
   } catch {}
-  for (const account of [cleanup.bob, cleanup.alice]) if (account?.token) await deleteAccount(account.token);
+  if (FRESH_ACCOUNTS) for (const account of [cleanup.bob, cleanup.alice]) if (account?.token) await deleteAccount(account.token);
   await closeAllBrowsers();
   if (server) await server.close();
 }
 const failed = results.filter((r) => !r.pass);
 console.log(`\n${results.length - failed.length} of ${results.length} checks passed.`);
+console.log(accountsLine());
 if (failed.length) { console.log('FAILED:', failed.map((r) => r.name).join('; ')); exitCode = 1; }
 process.exit(exitCode);

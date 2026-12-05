@@ -5,10 +5,10 @@
 // Ann (host) makes a three-seat table, Bo and Cy join, the match starts. Cy leaves and comes back by the link, leaves again,
 // Ann ends the match: the seat must be free in the database, and Di, a newcomer, must get it from the lobby.
 // Run: node --env-file=.env scripts/check-rejoin-live.mjs
-// Makes one throwaway table and four accounts, deletes them and the browser profile folders. Exit 0 all passed, 1 a check failed.
+// Makes one throwaway table and deletes it; four kept accounts (scratch-profiles, reused every run; --fresh makes new ones and deletes them). Exit 0 all passed, 1 a check failed.
 import { LIVE_PORT } from './lib/live-port.mjs';
 import { createServer } from 'vite';
-import { openBrowser, closeAllBrowsers, waitFor, authOf, sleep, text, tableShown, setValue, click } from './lib/browser.mjs';
+import { openBrowser, openLiveBrowser, FRESH_ACCOUNTS, accountsLine, closeAllBrowsers, waitFor, authOf, sleep, text, tableShown, setValue, click } from './lib/browser.mjs';
 import { emptyLibrary, addDeck, serializeLibrary, LIBRARY_KEY } from '../shared/deck-library.mjs';
 
 const DB = (process.env.FIREBASE_DATABASE_URL ?? '').replace(/\/$/, '');
@@ -51,7 +51,7 @@ const people = {}; let code = null;
 try {
   server = await createServer({ configFile: 'vite.config.js', logLevel: 'error', server: { port: LIVE_PORT, strictPort: true, host: '127.0.0.1' } });
   await server.listen();
-  const [ann, bo, cy] = [await openBrowser('rejoin-ann'), await openBrowser('rejoin-bo'), await openBrowser('rejoin-cy')];
+  const [ann, bo, cy] = [await openLiveBrowser('rejoin-ann'), await openLiveBrowser('rejoin-bo'), await openLiveBrowser('rejoin-cy')];
   for (const [page, commander] of [[ann, 'Krenko, Mob Boss'], [bo, 'Ezuri, Renegade Leader'], [cy, 'Talrand, Sky Summoner']]) {
     await page.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
     await page.fakeImages('https://cards.scryfall.io/*');
@@ -113,7 +113,7 @@ try {
   const freed = await waitFor(async () => ((await seats())[3] ?? null) === null ? true : null, 15000, 250);
   record('the seat Cy left is free in the database', Boolean(freed), JSON.stringify(await seats()));
   record("Ann's lobby shows seat 3 as an empty seat", Boolean(await waitFor(async () => (await ann.eval(`Boolean(document.querySelector('#players .empty-seat[data-seat="3"]'))`)) || null, 15000, 250)));
-  const di = await openBrowser('rejoin-di');
+  const di = await openLiveBrowser('rejoin-di');
   await di.goto(PAGE);
   await setValue(di, 'name', 'Di');
   await setValue(di, 'join-code', code);
@@ -135,11 +135,12 @@ try {
       console.log(`cleanup: throwaway table removed: ${left.status === 401 || left.json === null}`);
     }
   } catch {}
-  for (const account of Object.values(people)) if (account?.token) await deleteAccount(account.token);
+  if (FRESH_ACCOUNTS) for (const account of Object.values(people)) if (account?.token) await deleteAccount(account.token);
   await closeAllBrowsers();
   if (server) await server.close();
 }
 const failed = results.filter((r) => !r.pass);
 console.log(`\n${results.length - failed.length} of ${results.length} checks passed.`);
+console.log(accountsLine());
 if (failed.length) { console.log('FAILED:', failed.map((r) => r.name).join('; ')); exitCode = 1; }
 process.exit(exitCode);

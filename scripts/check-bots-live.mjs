@@ -1,10 +1,10 @@
 // The host's test bots (Add bot in the lobby), with a real browser against the REAL project (about 1 minute).
 // Alice makes a four-seat table and adds a bot to seats 2, 3 and 4 with the buttons on the empty seats: each bot is its own account, takes the seat it was added to, and is ready; the Start button says
-// who is not ready; a bot is taken away again with Remove bot and its seat is empty; after a refresh the page knows its bots again. Makes one throwaway table, deletes it and every account it made.
+// who is not ready; a bot is taken away again with Remove bot and its seat is empty; after a refresh the page knows its bots again. Makes one throwaway table and deletes it; the player and the bots are kept accounts (scratch-profiles, reused every run; --fresh makes new ones and deletes them).
 // Run: node --env-file=.env scripts/check-bots-live.mjs     Exit 0 all passed, 1 a check failed.
 import { LIVE_PORT } from './lib/live-port.mjs';
 import { createServer } from 'vite';
-import { openBrowser, closeAllBrowsers, waitFor, sleep, text, tableShown, setValue, click } from './lib/browser.mjs';
+import { openBrowser, openLiveBrowser, FRESH_ACCOUNTS, accountsLine, closeAllBrowsers, waitFor, sleep, text, tableShown, setValue, click } from './lib/browser.mjs';
 
 const DB = (process.env.FIREBASE_DATABASE_URL ?? '').replace(/\/$/, '');
 const API_KEY = process.env.FIREBASE_API_KEY ?? '';
@@ -41,7 +41,7 @@ let code = null; let alice = null;
 try {
   server = await createServer({ configFile: 'vite.config.js', logLevel: 'error', server: { port: PORT, strictPort: true, host: '127.0.0.1' } });
   await server.listen();
-  const browser = await openBrowser('bots-alice');
+  const browser = await openLiveBrowser('bots-alice');
   await browser.goto(`${ORIGIN}/pages/lobby/index.html`);
   await setValue(browser, 'name', 'Alice');
   await click(browser, 'create');
@@ -92,11 +92,12 @@ try {
       console.log(`cleanup: throwaway table removed: ${check.status === 401 || check.json === null}`);
     }
   } catch {}
-  for (const account of accounts) if (account?.token) await deleteAccount(account.token);
+  if (FRESH_ACCOUNTS) for (const account of accounts) if (account?.token) await deleteAccount(account.token);
   await closeAllBrowsers();
   if (server) await server.close();
 }
 const failed = results.filter((r) => !r.pass);
 console.log(`\n${results.length - failed.length} of ${results.length} checks passed.`);
+console.log(accountsLine());
 if (failed.length) { console.log('FAILED:', failed.map((r) => r.name).join('; ')); exitCode = 1; }
 process.exit(exitCode);

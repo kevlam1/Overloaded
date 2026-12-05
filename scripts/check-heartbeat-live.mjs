@@ -5,12 +5,12 @@
 //   3. more taps straight after: no second heartbeat (the page holds to one a minute);
 //   4. the warning banner stays hidden (nothing to warn about), and the page has no errors.
 // lastActive is read over HTTPS with the host's own token, so this needs the published rules to let a member read it
-// (the activity read rule of 2026-10-28). Everything made here is deleted at the end.
+// (the activity read rule of 2026-10-28). The table is deleted at the end; the account is kept (scratch-profiles, reused every run; --fresh makes a new one and deletes it).
 // Run from the repo root:  node --env-file=.env scripts/check-heartbeat-live.mjs
 // Exit codes: 0 all passed, 1 a check failed, 2 the rules are not published yet (lastActive could not be read).
 import { LIVE_PORT } from './lib/live-port.mjs';
 import { createServer } from 'vite';
-import { openBrowser, closeAllBrowsers, waitFor, sleep, text, setValue, click, tableShown, authOf } from './lib/browser.mjs';
+import { openBrowser, openLiveBrowser, FRESH_ACCOUNTS, accountsLine, closeAllBrowsers, waitFor, sleep, text, setValue, click, tableShown, authOf } from './lib/browser.mjs';
 
 const DB = (process.env.FIREBASE_DATABASE_URL ?? '').replace(/\/$/, '');
 const API_KEY = process.env.FIREBASE_API_KEY ?? '';
@@ -30,7 +30,7 @@ let exitCode = 0;
 try {
   server = await createServer({ configFile: 'vite.config.js', logLevel: 'error', server: { port: PORT, strictPort: true, host: '127.0.0.1' } });
   await server.listen();
-  const browser = await openBrowser('heartbeat');
+  const browser = await openLiveBrowser('heartbeat');
   await browser.goto(`${ORIGIN}/pages/lobby/index.html`);
   await setValue(browser, 'name', 'Heartbeat check');
   await click(browser, 'create');
@@ -71,12 +71,13 @@ try {
   if (auth && code) {
     try { await fetch(`${DB}/tables/${code}.json?auth=${encodeURIComponent(auth.token)}`, { method: 'DELETE' }); } catch {}
     try { await fetch(`${DB}/hosts/${auth.uid}.json?auth=${encodeURIComponent(auth.token)}`, { method: 'DELETE' }); } catch {}
-    try { await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:delete?key=${API_KEY}`, { method: 'POST', headers: { 'content-type': 'application/json', Referer: 'https://overloaded-spell.vercel.app/' }, body: JSON.stringify({ idToken: auth.token }) }); } catch {}
+    if (FRESH_ACCOUNTS) try { await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:delete?key=${API_KEY}`, { method: 'POST', headers: { 'content-type': 'application/json', Referer: 'https://overloaded-spell.vercel.app/' }, body: JSON.stringify({ idToken: auth.token }) }); } catch {}
   }
   await closeAllBrowsers();
   if (server) await server.close();
 }
 
 if (exitCode === 2) { console.log('RESULT: the rules are not published yet.'); process.exit(2); }
+console.log(accountsLine());
 if (failures.length) { console.log(`\n${checks - failures.length} of ${checks} heartbeat checks passed. FAILED: ${failures.join('; ')}`); process.exit(1); }
 console.log(`All ${checks} live heartbeat checks passed.`);
