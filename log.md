@@ -9020,6 +9020,25 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - The menus still offer "Move to command zone" on every card and refuse it with the reason, rather than hiding it, since the menus are on the must-preserve list.
 - Claude's mistakes: an edit script passed a function where only text works and wrote code text into `shared/zones.mjs`; the module would not load, so Claude restored the file from git and did the edit again. One check it wrote first could never fail; it rewrote it to test a real mismatch.
 
+## 403. Ctrl+C and Ctrl+V, and copies of several picked cards (2026-12-05)
+
+**What I asked for**
+- Friends asked for Ctrl+C and Ctrl+V on the picked cards, and for copying several picked cards at once. I had decided (entry 389) that a copy is a token copy, as in the game.
+
+**What changed**
+- Ctrl+C remembers the cards I picked on my battlefield (or the selected card, or the one under the pointer when nothing is picked), and they flash "Copied". Ctrl+V makes a token copy of each one still on the battlefield, in the next free places, and picks the copies so I can drag them together. One Undo takes the whole paste back.
+- "Create copy" (Token copy or Exact copy) on one of several picked cards copies all of them, the same way. Before, it copied only the card I clicked.
+- It works on both tables. Ctrl only, not Command, since Command+Q quits the browser on a Mac. Ctrl+C does nothing while I am typing in a box or have words on the page selected, so copying text still works.
+
+**What I checked**
+- A new browser check on the solo table (11 checks): four picked cards, Ctrl+C, Ctrl+V gives eight cards with the four copies picked; Delete then takes only the four copies away (only tokens can be deleted, so they are tokens); Undo takes a paste back; Ctrl+C with nothing picked copies the card under the pointer; Create copy with four picked makes four. With the old page 8 of the 11 fail (the menu copied only one card).
+- A new step in the Shared live check: Alice points at her Grizzly Bears, presses Ctrl+C and Ctrl+V, and Bob sees one card more on the table (37 of 37). I did not run that live step against the old code; the solo check covers that.
+- `npm run test:quick` and a desktop screenshot after a paste.
+
+**Decisions**
+- The copies go to the next free places in the middle of my board, not under the pointer or next to the originals: a copy dropped on its original would stack onto it.
+- Ctrl+C and Ctrl+V are fixed keys, not in Settings > Keybinds, which only takes keys pressed alone.
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-03, entry 371) From entry 339 on, Claude added my own notes to the feedback page as Lists 6 to 20, as if they were feedback from playtesters. I never said they were.
 - (2026-11-24, entry 277) Claude told me the tool docks remembered their layout (entries 273 and 276) when the code stored "[object Object]"; the audit for the spec found it.
