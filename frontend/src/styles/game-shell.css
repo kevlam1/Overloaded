@@ -606,3 +606,10 @@ body.playing:is(.solo, .seats).rail-slim .tool-dock > .actions-panel.tool-docked
 body.playing:is(.solo, .seats).rail-slim .tool-dock > .actions-panel.tool-docked .act-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 body.playing:is(.solo, .seats).rail-slim .tool-dock > .actions-panel.tool-docked .actions { justify-content: center; gap: 6px; }
 body.playing:is(.solo, .seats).rail-slim .tool-dock > .actions-panel.tool-docked .actions button { flex: none; display: grid; place-items: center; width: 2.3rem; height: 2.3rem; min-height: 0; padding: 0; }
+
+/* The Sideboard button beside the graveyard (List 9, Kevin 2026-12-05, log entry 410): only in the Shared view, in your own pile column on the table. It hangs just past
+   the graveyard, so it takes no room from the column; Settings still opens the sideboard in every view. */
+.plane-side { display: none; }
+body.playing.seats .plane-piles.mine .pile-slot:has(#pile-graveyard) { position: relative; }
+body.playing.seats .plane-piles.mine .plane-side { display: inline-flex; align-items: center; gap: 0.4em; position: absolute; top: calc(100% + 6px); left: 50%; translate: -50% 0; padding: 0.2em 0.6em; font-size: calc(var(--sw) * 0.12); line-height: 1.2; white-space: nowrap; border-radius: 999px; }
+body.playing.seats .plane-piles.mine .plane-side-count { font-weight: 700; font-variant-numeric: tabular-nums; }

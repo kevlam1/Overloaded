@@ -187,7 +187,7 @@ Friends played live tables with three players and sent thirty points. I gave the
 - **Only one card in each command zone slot.** Done (entry 402): with only commanders allowed in, each has a slot of its own.
 - **Pick several cards with a rectangle or Ctrl+click,** then drag them or use "Move to" from a right click. Open.
 - **A card dragged from my command zone, exile, library, graveyard or hand onto another player's board snapped back to mine;** it should go to theirs. Fixed (entry 395): the card's place on the table was set before it was in play, and cleared at once.
-- **A sideboard pile next to the graveyard** with the player's sideboard cards. Open.
+- **A sideboard pile next to the graveyard** with the player's sideboard cards. Done (entry 410), as Kevin decided on 2026-12-05: a Sideboard button with its count beside your graveyard on the table, in the Shared view only. Settings still opens the sideboard in every view.
 - **When the third player left, the table became a 1v1 as it should, but the leaver's zones stayed on the table** in the Shared view. Fixed (entry 391).
 - **A player who left could not rejoin by the link ("Can't join this table"),** though I could leave and rejoin. Not reproduced (entry 389): leaving mid-match and opening the link brought the player back in a three-browser check. It may have been the same held seat as the next point.
 - **Back in the lobby after a three-player game, the seat shown as Empty Seat could not be joined** ("Can't join this table"). Fixed (entry 389): the host's page left before the leaver's seat was freed.

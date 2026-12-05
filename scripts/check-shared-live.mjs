@@ -23,7 +23,7 @@ const accountsOf = (browser) => browser.eval(`new Promise((resolve) => { const o
 const results = [];
 const record = (name, pass, detail = '') => { results.push({ name, pass }); console.log(`${pass ? 'PASS' : 'FAIL'}  ${name}${detail ? '  (' + detail + ')' : ''}`); };
 const uuid = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
-const savedDeck = (name, commander) => ({ version: 1, name, savedAt: new Date().toISOString(), skipped: 0, text: '', commander: [uuid(100)], cards: [{ i: uuid(100), n: commander, qty: 1, section: 'commander' }, { i: uuid(1), n: 'Grizzly Bears', qty: 15, section: 'main' }, { i: uuid(2), n: 'Bonesplitter', qty: 15, section: 'main' }] });
+const savedDeck = (name, commander) => ({ version: 1, name, savedAt: new Date().toISOString(), skipped: 0, text: '', commander: [uuid(100)], cards: [{ i: uuid(100), n: commander, qty: 1, section: 'commander' }, { i: uuid(1), n: 'Grizzly Bears', qty: 15, section: 'main' }, { i: uuid(2), n: 'Bonesplitter', qty: 15, section: 'main' }, { i: uuid(3), n: 'Llanowar Elves', qty: 2, section: 'sideboard' }] }); // (2 in the sideboard, for the Sideboard button)
 let idNumber = 0;
 const library = (name, commander) => addDeck(emptyLibrary(), savedDeck(name, commander), { format: 'commander', bracket: 2, newId: () => `d${String(++idNumber).padStart(10, '0')}` }).library;
 
@@ -398,6 +398,14 @@ try {
   if (process.argv.includes('--screenshot')) await alice.screenshot('scratch-shared-folded.png');
   await alice.eval("document.querySelector('.rail-toggle').click()"); await sleep(400);
   record("Alice folds the right column: it is narrow, and each player's row shows only the name and life", folded.rail <= 120 && folded.rows.length === SEATS && folded.rows.every((row) => row.name && /^[0-9]+$/.test(row.life) && JSON.stringify(row.shown) === '["pp-name","pp-life"]'), JSON.stringify(folded));
+  // The Sideboard button beside the graveyard (List 9, entry 410): in the Shared view it is in Alice's pile column on the table, shows her 2 sideboard cards, and opens them
+  await alice.eval(`document.querySelector('.plane-button[aria-label="Go to your area"]')?.click()`); await sleep(500);
+  const sideButton = await alice.eval(`(() => { const b = document.getElementById('plane-sideboard'); const g = document.getElementById('pile-graveyard'); if (!b) return null; const r = b.getBoundingClientRect(), gr = g.getBoundingClientRect(); return { mine: Boolean(b.closest('.plane-piles.mine')), shown: r.width > 0 && getComputedStyle(b).display !== 'none', count: b.querySelector('.plane-side-count').textContent, gap: Math.round(Math.max(r.top - gr.bottom, gr.top - r.bottom, r.left - gr.right, gr.left - r.right)), onBob: Boolean(document.querySelector('.plane-piles:not(.mine) .plane-side')) }; })()`);
+  if (process.argv.includes('--screenshot')) { const box = await alice.eval("(() => { const r = document.getElementById('pile-graveyard').closest('.pile-slot').getBoundingClientRect(); return { x: Math.max(0, r.x - 60), y: Math.max(0, r.y - 60), width: r.width + 120, height: r.height + 120 }; })()"); await alice.screenshot('scratch-shared-sideboard.png', { clip: { ...box, scale: 4 } }); }
+  await alice.eval("document.getElementById('plane-sideboard')?.click()"); await sleep(600);
+  const sideViewer = await alice.eval("({ open: !document.getElementById('viewer').hidden, cards: document.querySelectorAll('#viewer-list .card').length, title: document.getElementById('viewer-title').textContent })");
+  await alice.eval("document.getElementById('viewer-close')?.click()"); await sleep(300);
+  record('In the Shared view a Sideboard button beside my graveyard shows 2 and opens my sideboard', Boolean(sideButton?.mine && sideButton.shown && sideButton.count === '2' && sideButton.gap <= 12 && !sideButton.onBob) && sideViewer.open && sideViewer.cards === 2 && /sideboard/i.test(sideViewer.title), JSON.stringify({ sideButton, sideViewer }));
   // Cascade on the plane (Kevin, 2026-12-02): drawn ON the table, in Alice's pile column, the card found above the library and the others in a pile to its right
   await alice.eval(`document.querySelector('.plane-button[aria-label="Go to your area"]')?.click()`); await sleep(500);
   await alice.eval(`(() => { const p = document.getElementById('pile-library'); const r = p.getBoundingClientRect(); p.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: r.x + r.width / 2, clientY: r.y + r.height / 2 })); })()`); await sleep(300);
