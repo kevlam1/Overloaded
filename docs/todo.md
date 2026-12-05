@@ -23,6 +23,8 @@ This is how I am planning Overloaded. The open work comes first, then what I dro
 ## Friends' List 9 (2026-12-04, log entry 388)
 - [ ] **Thirty points from a three-player live game,** listed one by one with their state in `docs/feedback.md` (List 9). Order proposed in log entry 388: the bugs that could break the demo first (rejoining, the stuck card, menus and the Alt picture closing, the leaver's zones), then small changes, then the bigger features (targets, notepad, sideboard pile, dead players, copy and paste) after Dec 7.
 
+- [ ] **A flaky step in the Shared live check (found 2026-12-05, log entry 404):** "Alice drops a Bonesplitter on her Grizzly Bears" failed in 2 of 4 runs and passed in the others, with no change to that code. The Bears landed far from the cell the drag aimed at (column 187 instead of about 60), or the two cards came out the other way round. A guess, not checked: the drag starts while the camera is still gliding after "See the whole table" (the check waits 400 ms). Look at it before trusting a failure of that step.
+
 ## Next, before the Dec 7 show and tell (proposed, not agreed)
 - [x] **Stack window, step 2: arrows.** Shift and drag from a stack card to another stack card or to a card on the battlefield, or use "Point an arrow at..." in the card's menu. The arrows follow the cards, go with the card they belong to, and are covered by Undo (log entry 227).
 - [x] **Stack window, step 3: game history.** A thin "Game history" bar that floats like the action bar, latches to an edge, and opens downward to list the moves (log entry 228).

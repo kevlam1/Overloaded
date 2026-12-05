@@ -9039,6 +9039,22 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - The copies go to the next free places in the middle of my board, not under the pointer or next to the originals: a copy dropped on its original would stack onto it.
 - Ctrl+C and Ctrl+V are fixed keys, not in Settings > Keybinds, which only takes keys pressed alone.
 
+## 404. Keys for the Fit and Mine zooms (2026-12-05)
+
+**What I asked for**
+- Keybinds for the Fit and Mine buttons of the Shared view, with no key at first.
+
+**What changed**
+- Settings > Keybinds lists "Fit: see the whole table" and "Mine: go to your area" under Table, with no key until a player gives them one. On the table page, in the Shared view, the key does exactly what the button does. In the other views, and on the solo table, they do nothing (the solo table does not list them).
+
+**What I checked**
+- A new step in the Shared live check, done the way a player would: Alice opens Settings > Keybinds, sees both with no key, puts Fit on J and Mine on K, closes Settings, and J and K zoom to the same zooms as the buttons (15% and 29% there). 38 of 38 passed.
+- Two new keybind unit checks; with the old keybinds file they fail.
+- A desktop screenshot of the Keybinds list with the two new rows.
+
+**Decisions**
+- Claude found a flaky step in the Shared live check while doing this: "Alice drops a Bonesplitter on her Grizzly Bears" failed in 2 of 4 runs with no change to that code, and passed in the others. It is in `docs/todo.md` with what the runs showed; the cause is not known yet.
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-03, entry 371) From entry 339 on, Claude added my own notes to the feedback page as Lists 6 to 20, as if they were feedback from playtesters. I never said they were.
 - (2026-11-24, entry 277) Claude told me the tool docks remembered their layout (entries 273 and 276) when the code stored "[object Object]"; the audit for the spec found it.
