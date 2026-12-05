@@ -8672,6 +8672,24 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 **Decisions**
 - Pushed to `development` only.
 
+## 384. A shorter CLAUDE.md (2026-12-04)
+
+**What I asked for**
+- Trim `CLAUDE.md`. It is supposed to stay under 200 lines and was only 250, but the lines were so long that the file was 168 KB, and it is loaded on every step. Keep only what a session needs every time, move the build history and per-feature notes to `docs/`, and lose nothing.
+
+**What changed**
+- `CLAUDE.md` is 171 lines and 33 KB. The `## Files` section (135 KB of dated notes) is gone. In its place is "Where the details are", with one pointer line per docs file, and a short "Traps" list under "Run and check" with the gotchas that bite on any step.
+- New files, each line moved word for word and grouped by area: `docs/features-cards.md`, `docs/features-decks.md`, `docs/features-table.md`, `docs/features-live.md`, `docs/tooling.md` (stack details, test runs, repo files, and the original wording of every line I shortened) and `docs/course.md` (the course page and the week dates).
+- New rule under "How to work with me": for text or one-line changes, edit, run only the unit tests and the one page check that covers it, no live checks, and a short log entry. New feature notes go in the matching `docs/features-*.md`.
+
+**What I checked**
+- A throwaway script compared every line of the committed `CLAUDE.md` with the new `CLAUDE.md` and the docs files: all 251 lines are there word for word except the bare `## Files` heading.
+- `npm run test:quick` and the logs page check. No code changed, so no page or live checks.
+
+**Decisions**
+- Moved, not rewritten: the feature notes keep their dates and "supersedes" remarks, so old notes still say which newer note replaces them.
+- Pushed to `development` only.
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-03, entry 371) From entry 339 on, Claude added my own notes to the feedback page as Lists 6 to 20, as if they were feedback from playtesters. I never said they were.
 - (2026-11-24, entry 277) Claude told me the tool docks remembered their layout (entries 273 and 276) when the code stored "[object Object]"; the audit for the spec found it.
