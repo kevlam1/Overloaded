@@ -331,7 +331,7 @@ Every card in a game is a plain object. Fields:
 - **Cancel:** Escape, window blur, pointer cancel or any right-click; the following click is swallowed.
 - **Drop on the battlefield:** a battlefield card moves by the pointer's travel in cells; a card from elsewhere lands centred on the pointer. Snaps onto a same-key pile within 6 cells (§5.8). Never swaps, never refused, cards may overlap. Message "Moved X." / "Played X."
 - **Drop on the hand:** the dashed rectangle round the whole hand shows while a card from outside is over it, and the hand opens a gap; the card goes back to the hand at that gap (in a sorted hand, not reordered). A token dropped there vanishes (message wrongly says "back to your hand").
-- **Drop on a pile** (library, graveyard, exile, either command slot): the target is ringed; the card goes on **top** of that pile (or into the command zone, remembering the slot; command-to-command switches slot); a copy of the picture flies into the pile.
+- **Drop on a pile** (library, graveyard, exile, either command slot): the target is ringed; the card goes on **top** of that pile (or into the command zone, remembering the slot; command-to-command switches slot; since entry 402 only the deck's commanders, any other card goes back); a copy of the picture flies into the pile.
 - **Whole pile:** Shift at the press, or **hold the pile still for 250 ms** (a ring fills), carries the whole pile (`placeStack`). Moving before the ring fills takes one card off the top. **Defect [V]:** a whole battlefield pile dropped onto a library, graveyard or exile pile moves **only the top card** (`board-drag.js:334` passes the group's uids only for hand groups).
 - **Groups:** a rectangle-picked battlefield group moves together keeping relative positions (`placeGroup`, clamped to the board), cannot be dropped on a pile, and goes into the hand if dropped there. A Shift-picked hand group dragged to the board lands with each card offset 2 columns and 1 row; dropped on a pile it goes in hand order (no order window).
 - **Keyboard nudge:** **Alt+Arrow** moves the selected battlefield card one cell (may snap onto a nearby pile); "That is the edge of the battlefield." at the edge. Risk [I]: Alt+Left with nothing selected is not intercepted and may trigger the browser's Back, losing an unsaved solo game.
@@ -457,7 +457,7 @@ See §5.3 to §5.8 and §7.1.
 - **Commander tax:** counted **by hand** (nothing counts a cast automatically). Solo: a number above each slot. Live table (2026-11-23): a gold bubble at the top right of the slot. Click adds a cast (+2 tax), right-click takes one back. Message "Atraxa: cast 2 times, tax +4." Other players see a gold `+N` bubble on your command zone (hidden at 0).
 - Emblems sit in a row beside the slots with "2x" counts.
 - The zone is hidden when there is no commander, no other card and no emblem (a Standard deck).
-- **Which cards are commanders:** on solo, the command-zone cards at the deal (`game.cmd`). On the live table `cmd` is not stored; after a refresh it is rebuilt from the cards now in the command zone plus any card with a stored tax. Defect [I]: an emblem or any other card in the command zone then counts as a commander, and a commander out of the zone with no tax drops out (NEEDS INVESTIGATION).
+- **Which cards are commanders:** on solo, the command-zone cards at the deal (`game.cmd`). On the live table `cmd` is not stored; after a refresh it is rebuilt from the cards now in the command zone plus any card with a stored tax. Defect [I]: an emblem or any other card in the command zone then counts as a commander, and a commander out of the zone with no tax drops out (NEEDS INVESTIGATION). Update 2026-12-05 (entry 402): after a refresh the live table now takes its commanders from the deck dealt again (`withDeckCommanders`), when the deck still matches; only commanders can enter the zone now.
 
 ### 6.7 Sideboard
 
@@ -1153,6 +1153,8 @@ Brought up to date from the "What changed" notes of each entry and the `docs/fea
 | Other players' commander art in the lobby | PI | Member `art` (a printing id next to a commander) [386] | `lobby-deck.mjs`, `lobby.js` |
 | Rejoin | MP | Rejoining by link gives the same game back [392] | `table.js` |
 | Feedback page | MP (process) | Only what someone outside the project said after playing [371] | `docs/feedback.md` |
+| Command slots at the live table | OR | Card-sized like every other player's, the gold frame a ring outside the box [401] | `style.css` |
+| Only commanders in the command zone | MP | Only the deck's commanders go in (emblems are made there); a refused card goes back with "Not a commander" on it and the reason in Messages; so a slot holds one card; after a refresh the live table rebuilds its commanders from the deck [402] | `zones.mjs` moveCard, `solo.js` and `table.js` dropOnPile |
 
 ---
 
@@ -1221,7 +1223,7 @@ Ordered by likely impact. Each was found in this audit; "confirmed" means re-che
 | 28 | **Stack arrows to another player's card in the Shared view** probably point at MY card with the same number (`targetOf` reads only `.opponent`). Found 2026-12-05, not reported, not yet reproduced. | [I] | `table.js` stack window |
 | 29 | **Moving another player's card into their zones** is impossible; only the owner can put it in a pile. Planned as an inbox their page applies (design B, entry 392). Needs a rules change. | [V] | `plane-drag.js`, `docs/todo.md` |
 | 30 | **Player counters beyond poison, energy and experience** (ring, rad, ticket, speed and the flags) exist on solo but are refused live. Needs a rules change. | [V rules file] | `backend/database.rules.json`, `player-counters.mjs` |
-| 31 | **Any card can go into the command zone** (a land, for one), and a command slot can hold more than one card. Friends' List 9; decided (entry 389) to accept only the deck's commanders. | [D] | `zones.mjs`, `command-zone.js` |
+| 31 | **Any card can go into the command zone** (a land, for one), and a command slot can hold more than one card. Friends' List 9; decided (entry 389) to accept only the deck's commanders. **Fixed (entry 402).** | [V check-command-zone-ui] | `zones.mjs`, `command-zone.js` |
 | 32 | **No way to mark a player dead**; 0 life does nothing (decided in entry 389 to stay that way, with a "Mark as dead" option to add). | [D] | `table.js` |
 | 33 | **Friends' List 9 open points**: listed in `docs/feedback.md` with their status; the bugs of Batch A are fixed (entries 389 to 398). | [D] | `docs/feedback.md` |
 

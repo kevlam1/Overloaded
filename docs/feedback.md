@@ -182,9 +182,9 @@ Friends played live tables with three players and sent thirty points. I gave the
 - **G gathers the picked cards in one spot,** not necessarily as a pile. Open.
 - **Ctrl+C and Ctrl+V copy and paste the picked cards.** Open.
 - **Moving picked cards to the graveyard, exile or library should move them all,** as it does for the hand. Fixed (entry 398): picked cards of the battlefield could not be dropped on a pile at all; now all of them go.
-- **Only commanders may go in the command zone;** a land could be put there. Open. Decided (entry 389): only the cards the deck names as commanders, so partners and a Background fit, with a short reason when a card is refused.
+- **Only commanders may go in the command zone;** a land could be put there. Decided (entry 389): only the cards the deck names as commanders, so partners and a Background fit, with a short reason when a card is refused. Done (entry 402): any other card goes back with "Not a commander" on it.
 - **Pick several of other players' cards.** Open.
-- **Only one card in each command zone slot.** Open.
+- **Only one card in each command zone slot.** Done (entry 402): with only commanders allowed in, each has a slot of its own.
 - **Pick several cards with a rectangle or Ctrl+click,** then drag them or use "Move to" from a right click. Open.
 - **A card dragged from my command zone, exile, library, graveyard or hand onto another player's board snapped back to mine;** it should go to theirs. Fixed (entry 395): the card's place on the table was set before it was in play, and cleared at once.
 - **A sideboard pile next to the graveyard** with the player's sideboard cards. Open.

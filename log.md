@@ -8999,6 +8999,27 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 **Decisions**
 - I only changed the live table, where the zones sit next to each other. The other players' zones were not made bigger instead, since the plane's columns are laid out for a card's width.
 
+## 402. Only commanders in the command zone, one to a slot (2026-12-05)
+
+**What I asked for**
+- Friends could put any card in the command zone (a land, for one), and a slot could hold more than one card. I had decided (entry 389) that only the cards the deck names as commanders go there, with a short reason when a card is refused.
+
+**What changed**
+- Any other card is refused now, on both tables: dragged onto a command slot it goes back to where it was, with "Not a commander" on it for a second, and the full reason ("Only your commanders go in the command zone.") is in the Messages tab. The menu's "Move to command zone" says the same. Emblems are still made there. Since only commanders go in and each has its own slot, a slot never holds two cards.
+- A token dragged to the command zone used to vanish (it had left the battlefield); now it is refused like any other card that is not a commander.
+- Claude found a problem first: the live table does not store which cards are my commanders. After a refresh it guessed them from the command zone and the tax, so a commander that was out with no cast counted (the automatic tax off) was forgotten, and with this change it could never have gone back. Now the page deals my saved deck again when I come back and takes the commanders from it (only when they are still the same cards).
+- The note on the card wraps inside it, since a land sits at the left edge of the board and a wider note went off the window.
+
+**What I checked**
+- A new browser check on the solo table (10 checks): a land dragged onto the empty slot goes back with the note and the reason, the hand menu's Move to command zone is refused the same way, and the commander still goes out to the battlefield and back into the other slot, alone in it. With the old code 5 of its checks fail, and it shows two Plains stacked in one slot, the reported bug.
+- Two new steps in the rejoin live check: Cy plays his commander with the automatic tax off, leaves, comes back, and sends it back to the command zone. Without the rebuild from the deck that step fails with "Only your commanders go in the command zone."; with it, 19 of 19 pass.
+- The zones tests check the rule from every zone, a game with no commander, and the rebuild (285 checks). Eleven older suites moved ordinary cards into the command zone as a place to test something else; they now make that card a commander first, or skip the move, or expect the refusal.
+- The Shared live check (36 of 36), `npm run test:quick`, and desktop screenshots of the refusal.
+
+**Decisions**
+- The menus still offer "Move to command zone" on every card and refuse it with the reason, rather than hiding it, since the menus are on the must-preserve list.
+- Claude's mistakes: an edit script passed a function where only text works and wrote code text into `shared/zones.mjs`; the module would not load, so Claude restored the file from git and did the edit again. One check it wrote first could never fail; it rewrote it to test a real mismatch.
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-03, entry 371) From entry 339 on, Claude added my own notes to the feedback page as Lists 6 to 20, as if they were feedback from playtesters. I never said they were.
 - (2026-11-24, entry 277) Claude told me the tool docks remembered their layout (entries 273 and 276) when the code stored "[object Object]"; the audit for the spec found it.
