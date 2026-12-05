@@ -168,7 +168,7 @@ Friends played live tables with three players and sent thirty points. I gave the
 - **Empty keybinds for the Fit and Mine zooms** of the Shared view. Open.
 - **Alt showed my commander's Trample note on opponents' cards** that have other keywords. Open (a bug).
 - **"Amount" in the Modify menu is unclear;** maybe "Number of counters". Open.
-- **A card another player dragged to my graveyard got stuck under the graveyard,** and neither of us could drag it out; I freed it by dragging other cards. Open (a bug).
+- **A card another player dragged to my graveyard got stuck under the graveyard,** and neither of us could drag it out; I freed it by dragging other cards. Fixed (entry 390): another player's card can no longer be dropped on a pile column; the outline turns red and the card goes back. Putting it in its owner's pile for them is on the to-do list.
 - **Commander zones should all be the same size;** some are a dot wider because the commander started there. Open (a bug).
 - **Create Notepad,** like Create token or emblem: a note on the battlefield with any text, for everyone to see. Open.
 - **With Alt switched on, E and Q turned the enlarged picture** instead of tapping my cards. Open (a bug).

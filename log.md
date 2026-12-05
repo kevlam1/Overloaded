@@ -8793,6 +8793,25 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - `negative.wav` was free, so Poke uses it like the other sounds.
 - Claude's mistake: it first blamed the table page's Leave for the rejoin report (the browser did not forget the table) and changed it. The run with the old pages showed the start page already forgets it, so Claude took the change out. Its first version of the live check also had the player who left take the free seat back, which passes even with the bug, because the seat was held for him; a newcomer now takes it.
 
+## 390. Another player's card stuck under a pile (2026-12-05)
+
+**What I asked for**
+- Batch A, item 2: a friend dragged my card to my graveyard in the Shared view, and it got stuck beneath the graveyard. Neither of us could drag it out.
+
+**What changed**
+- On the Shared view another player's drag only moves a card's place on the table; only its owner can put it in a pile. So the card landed on the table under my pile column, which is drawn on top of the table, and every click hit the piles.
+- Another player's card can no longer be dropped on any pile column: the landing outline turns red over it, and letting go puts the card back, with "Only its owner can put it in a pile." (`underPiles` in `shared/plane.mjs`, `canDrop` and `onRefused` in `frontend/src/plane-drag.js`, one style in `game-shell.css`.)
+- Putting another player's card into their pile for them is on the to-do list for after Dec 7. It needs a request their page carries out and a rules change.
+
+**What I checked**
+- `scripts/test-plane.mjs`: 6 new checks, and a broken copy that never refuses was caught.
+- `scripts/check-shared-live.mjs` with two real browsers: two new steps. Bob drags Alice's card onto her piles: the outline is marked refused in the danger color while he holds it, and when he lets go the card stays where it was and he is told why. 24 of 24.
+- `npm run test:quick`.
+- Claude took a screenshot of the drag, but at 23% zoom with the test's plain red card pictures the red outline could not be told apart from the card, so it checked the outline's color on the page instead. Not checked: a run of the live check against the old code.
+
+**Decisions**
+- Refuse the drop now rather than build moving into another player's pile before the demo, since that needs a rules paste.
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-03, entry 371) From entry 339 on, Claude added my own notes to the feedback page as Lists 6 to 20, as if they were feedback from playtesters. I never said they were.
 - (2026-11-24, entry 277) Claude told me the tool docks remembered their layout (entries 273 and 276) when the code stored "[object Object]"; the audit for the spec found it.
