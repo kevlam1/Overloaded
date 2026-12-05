@@ -9180,6 +9180,25 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - "Create note" and not "Create notepad" in the menu, since each one is one note.
 - A note faces its owner like their cards, so Bob read Alice's note upside down, and a long note is cut off on its card-sized slip. Both are questions in `docs/todo.md`, not built.
 
+## 412. G on the shared table, and dragging Modify (2026-12-05)
+
+**What I asked for**
+- I could not drag the Modify popup, though other popups drag; find what else cannot be dragged when it should. Pressing G did nothing, and I could not find it in the keybinds.
+
+**What changed**
+- Claude found that only the number box (the X counters and life totals) could be dragged by its title. Its drag became a small shared piece, and Modify and the text box (Create note, tags, a counter's name) use it now. A dragged Modify stays where I put it while I use its buttons, and opens beside its card again the next time. The text box's title already showed a grab cursor but did not move.
+- G had two problems. In the Shared view it changed the cards' stored places, but that view draws each card at its own place on the shared table, so nothing moved even though the status said "Put 2 cards side by side." It now works on the shared table, keeps its rows inside my own area, and Bob sees the result too. And with fewer than 2 cards picked it did nothing and said nothing; now it says "Pick 2 or more cards on the battlefield first."
+- G is in Settings > Keybinds under Cards as "Picked cards side by side", which never says G or gather. I have not decided on a new name yet.
+- Still not draggable: the counter list, dice, Scry, Peek, the order window, card details and the reveal window. They are in `docs/todo.md`.
+
+**What I checked**
+- A new page check drags Modify and the text box by their titles, and Modify stays put while its Add button is used. With the old code both drags fail.
+- A new step in the Shared live check with two browsers: Alice drags her second card away from the first, picks both, and presses G; both pages show them side by side. With the old page the step fails the way I saw it (the status says done, nothing moves). 44 of 44 with the fix.
+- Unit checks for G's limits on the shared table.
+
+**Decisions**
+- Claude's mistakes: it built G in entry 407 and checked it only on the solo table, though the Shared view keeps its own places for cards. It also wrote a unit check that compared a result with itself, which could never fail; it caught that before running the suite and wrote real numbers. Its first drag checks also sent mouse moves Chrome ignores, so they failed for the wrong reason until it found that, and it guessed the wrong number of Undos once in the live check.
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-03, entry 371) From entry 339 on, Claude added my own notes to the feedback page as Lists 6 to 20, as if they were feedback from playtesters. I never said they were.
 - (2026-11-24, entry 277) Claude told me the tool docks remembered their layout (entries 273 and 276) when the code stored "[object Object]"; the audit for the spec found it.
