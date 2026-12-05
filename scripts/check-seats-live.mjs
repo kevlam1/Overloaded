@@ -44,7 +44,8 @@ const accounts = [];
 try {
   server = await createServer({ configFile: 'vite.config.js', logLevel: 'error', server: { port: PORT, strictPort: true, host: '127.0.0.1' } });
   await server.listen();
-  for (const seats of [2, 3, 4]) {
+  const SHARED3 = process.argv.includes('--shared3'); // (--shared3, log entry 421: only a three-player table in the Shared view, for List 9's "Commander zones should always be the same size")
+  for (const seats of SHARED3 ? [3] : [2, 3, 4]) {
     const sizeArg = process.argv.find((a) => a.startsWith('--size=')); // (--size=WxH for Alice's window)
     const alice = await openBrowser(`seats-alice-${seats}`, Object.assign(sizeArg ? { width: Number(sizeArg.slice(7).split('x')[0]), height: Number(sizeArg.slice(7).split('x')[1]) } : { width: 1366, height: 768 }, KEEP ? { keep: `seats-alice-${seats}` } : {}));
     const bob = await openBrowser(`seats-bob-${seats}`, { width: 1366, height: 768, opening: seats === 2, keep: KEEP && `seats-bob-${seats}` });
@@ -90,7 +91,7 @@ try {
       const bobCannot = await bob.eval(`document.querySelector('#view-switch button[data-view="grid"]').disabled`);
       record('4 seats: the host picks Sidebar view in the lobby; Bob sees it and cannot change it', Boolean(seen) && bobCannot, JSON.stringify({ seen, bobCannot }));
     }
-    if (!sidebar) await alice.eval(`document.querySelector('#view-switch button[data-view="grid"]').click()`).then(() => sleep(400)); // (a new table is Shared since 2026-12-03; this check is about the Grid layout)
+    if (!sidebar && !SHARED3) await alice.eval(`document.querySelector('#view-switch button[data-view="grid"]').click()`).then(() => sleep(400)); // (a new table is Shared since 2026-12-03; this check is about the Grid layout)
     if (seats === 2) { // the kind of mulligan (Kevin, 2026-12-01): the host picks it in the lobby; needs the rules with meta/mulligan pasted
       await alice.eval(`document.querySelector('#mulligan-switch button[data-mulligan="drawthree"]').click()`);
       const seen = await waitFor(async () => (await bob.eval(`document.querySelector('#mulligan-switch button[data-mulligan="drawthree"]').getAttribute('aria-pressed')`)) === 'true' || null, 15000, 250).catch(() => false);
@@ -101,6 +102,14 @@ try {
     await click(alice, 'start');
     await waitFor(async () => ((await alice.eval(`document.querySelectorAll('#hand .card').length`)) === 7) || null, 40000, 300);
     await waitFor(async () => ((await bob.eval(`document.querySelectorAll('#hand .card').length`)) === 7) || null, 40000, 300);
+    if (SHARED3) { // every command slot on Alice's screen, hers and the two others', is the size of a card (a player seated sideways has width and height swapped, so the two sides are compared in order)
+      await alice.eval("document.querySelector('.plane-button[aria-label=\"See the whole table\"]')?.click()"); await sleep(1500);
+      const sizes = await alice.eval("(() => { const size = (e) => { const r = e.getBoundingClientRect(); return [Math.round(r.width * 10) / 10, Math.round(r.height * 10) / 10].sort((a, b) => a - b); }; return { mine: [...document.querySelectorAll('.plane-piles.mine .cmd-slot .slot-cards')].map(size), theirs: [...document.querySelectorAll('.plane-piles:not(.mine) .opp-command > :is(.card, .opp-cmd-ghost)')].map(size) }; })()");
+      const every = [...sizes.mine, ...sizes.theirs];
+      record('3 seats in the Shared view: every command slot on the table is the same size, mine and the two others\', full or empty', sizes.mine.length === 2 && sizes.theirs.length === 4 && every.every(([a, b]) => Math.abs(a - every[0][0]) <= 0.5 && Math.abs(b - every[0][1]) <= 0.5), JSON.stringify(sizes));
+      if (process.argv.includes('--screenshot')) await alice.screenshot('scratch-shared3.png');
+      continue;
+    }
     if (seats === 2) { // Bob's opening-hand screen (only his browser shows it in this run)
       const screen = await waitFor(async () => (await bob.eval(`!document.querySelector('.opening').hidden && document.querySelector('.opening-title').textContent + ' | ' + document.querySelector('.opening-sub').textContent`)) || null, 15000, 200).catch(() => '');
       record("Bob's match opens on his opening hand, titled Mulligan? with the table's mulligan", screen === 'Mulligan? | Houston mulligan', String(screen));

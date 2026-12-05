@@ -200,6 +200,32 @@ try {
     const gAlice = await pair(alice, '#battlefield > .card.selected');
     const gBob = await waitFor(async () => { const got = await pair(bob, bobSelector); return side(got) ? got : null; }, 15000, 250).catch(() => null);
     record("Alice presses G with her two cards picked: they go on one spot on her page and on Bob's", !side(gBefore) && side(gAlice) && side(gBob), JSON.stringify({ gBefore, gAlice, gBob: gBob ?? await pair(bob, bobSelector), status: await alice.eval("document.getElementById('status').textContent") }));
+    // (List 9, item 20: "Moving multiple highlighted cards into graveyard, exile, or library should also bring them all into that zone"; only the graveyard was checked at a live
+    // table) the same for her exile and her library: both picked with a rectangle, one dragged onto the pile, both go, Bob sees both, then Undo brings them back
+    const bobSeesPile = (word) => bob.eval(`(() => { const p = [...document.querySelectorAll('#battlefield .plane-piles:not(.mine) .opp-pile')].find((b) => new RegExp('${word}', 'i').test(b.textContent)); return p ? Number(p.dataset.count) : null; })()`);
+    const pickMine = async () => {
+      const cards = await alice.eval(`[...document.querySelectorAll('#battlefield > .card')].map((c) => { const r = c.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom }; })`);
+      const area = { l: Math.min(...cards.map((c) => c.l)) - 12, t: Math.min(...cards.map((c) => c.t)) - 12, r: Math.max(...cards.map((c) => c.r)) + 12, b: Math.max(...cards.map((c) => c.b)) + 12 };
+      await mouse(alice, 'mouseMoved', area.r, area.b); await sleep(60); await mouse(alice, 'mousePressed', area.r, area.b, 1);
+      for (let n = 1; n <= 10; n++) { await mouse(alice, 'mouseMoved', area.r + ((area.l - area.r) * n) / 10, area.b + ((area.t - area.b) * n) / 10, 1); await sleep(16); }
+      await mouse(alice, 'mouseReleased', area.l, area.t); await sleep(300);
+      return alice.eval(`document.querySelectorAll('#battlefield > .card.selected').length`);
+    };
+    for (const zone of ['exile', 'library']) {
+      const picked = await pickMine();
+      const before = { alice: Number(await alice.eval(`document.getElementById('pile-${zone}').dataset.count`)), bob: await bobSeesPile(zone) };
+      const grip = await alice.eval(`(() => { for (const c of document.querySelectorAll('#battlefield > .card.selected')) { const r = c.getBoundingClientRect(); for (const fy of [0.5, 0.3, 0.7]) for (const fx of [0.5, 0.3, 0.7]) { const x = r.x + r.width * fx, y = r.y + r.height * fy; const e = document.elementFromPoint(x, y); if (e?.closest('.card') === c && !e.closest('.marks')) return { x, y }; } } return null; })()`);
+      const pile = await cardCentre(alice, `#pile-${zone}`);
+      if (grip && pile) { await mouse(alice, 'mouseMoved', grip.x, grip.y); await sleep(80); await mouse(alice, 'mousePressed', grip.x, grip.y, 1); for (let n = 1; n <= 16; n++) { await mouse(alice, 'mouseMoved', grip.x + ((pile.x - grip.x) * n) / 16, grip.y + ((pile.y - grip.y) * n) / 16, 1); await sleep(20); } await sleep(200); await mouse(alice, 'mouseReleased', pile.x, pile.y); await sleep(1000); }
+      const after = Number(await alice.eval(`document.getElementById('pile-${zone}').dataset.count`));
+      const left = await alice.eval(`document.querySelectorAll('#battlefield > .card').length`);
+      const bobNow = await waitFor(async () => { const n = await bobSeesPile(zone); return n === before.bob + 2 ? n : null; }, 15000, 250).catch(() => null);
+      record(`she picks both and drags one onto her ${zone}: both go there, and Bob's page shows both in it`, picked === 2 && after - before.alice === 2 && left === 0 && bobNow === before.bob + 2, JSON.stringify({ picked, grip, pile, before, after, left, bobNow, status: await alice.eval(`document.getElementById('status').textContent`) }));
+      await alice.eval(`document.getElementById('undo').click()`);
+      await waitFor(async () => ((await alice.eval(`document.querySelectorAll('#battlefield > .card').length`)) === 2 ? true : null), 10000, 250).catch(() => null);
+      await sleep(500);
+    }
+    await pickMine(); // (picked again for the graveyard step below)
     const bobSeesGrave = () => bob.eval(`(() => { const p = [...document.querySelectorAll('#battlefield .plane-piles:not(.mine) .opp-pile')].find((b) => /graveyard/i.test(b.textContent)); return p ? Number(p.dataset.count) : null; })()`);
     const graveBefore = { alice: Number(await alice.eval(`document.getElementById('pile-graveyard').dataset.count`)), bob: await bobSeesGrave() };
     const held = await alice.eval(`(() => { for (const c of document.querySelectorAll('#battlefield > .card.selected')) { const r = c.getBoundingClientRect(); for (const fy of [0.5, 0.3, 0.7]) for (const fx of [0.5, 0.3, 0.7]) { const x = r.x + r.width * fx, y = r.y + r.height * fy; const e = document.elementFromPoint(x, y); if (e?.closest('.card') === c && !e.closest('.marks')) return { x, y }; } } return null; })()`);
