@@ -8812,6 +8812,21 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 **Decisions**
 - Refuse the drop now rather than build moving into another player's pile before the demo, since that needs a rules paste.
 
+## 391. A player who left kept their piles on the table (2026-12-05)
+
+**What I asked for**
+- Batch A, item 3: when the third player left, the table became a 1v1 as it should, but their zones stayed on the Shared view.
+
+**What changed**
+- The leaver's cards and life pill were removed, but not their pile column. In the Shared view the piles are moved out of the player's panel into their own place on the table, and only the panel was removed. Now the piles of anyone who is no longer at the table go too (`table.js`).
+
+**What I checked**
+- `scripts/check-rejoin-live.mjs` has a new step: after Cy leaves, Ann's table shows only Bo's piles. 14 of 14, and the old page failed it (two pile columns).
+- Not checked: a screenshot; the check counts the pile columns on the page.
+
+**Decisions**
+- None.
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-03, entry 371) From entry 339 on, Claude added my own notes to the feedback page as Lists 6 to 20, as if they were feedback from playtesters. I never said they were.
 - (2026-11-24, entry 277) Claude told me the tool docks remembered their layout (entries 273 and 276) when the code stored "[object Object]"; the audit for the spec found it.

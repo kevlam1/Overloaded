@@ -188,7 +188,7 @@ Friends played live tables with three players and sent thirty points. I gave the
 - **Pick several cards with a rectangle or Ctrl+click,** then drag them or use "Move to" from a right click. Open.
 - **A card dragged from my command zone, exile, library, graveyard or hand onto another player's board snapped back to mine;** it should go to theirs. Open (a bug).
 - **A sideboard pile next to the graveyard** with the player's sideboard cards. Open.
-- **When the third player left, the table became a 1v1 as it should, but the leaver's zones stayed on the table** in the Shared view. Open (a bug).
+- **When the third player left, the table became a 1v1 as it should, but the leaver's zones stayed on the table** in the Shared view. Fixed (entry 391).
 - **A player who left could not rejoin by the link ("Can't join this table"),** though I could leave and rejoin. Not reproduced (entry 389): leaving mid-match and opening the link brought the player back in a three-browser check. It may have been the same held seat as the next point.
 - **Back in the lobby after a three-player game, the seat shown as Empty Seat could not be joined** ("Can't join this table"). Fixed (entry 389): the host's page left before the leaver's seat was freed.
 - **Choose Target from a right click:** an arrow follows the cursor, life pills glow and cards can be targets too; also Block Target, arrows in the player's color, and a way to clear your arrows (or the next turn clears them). Open.
