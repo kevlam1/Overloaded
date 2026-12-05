@@ -3,7 +3,7 @@
 // real list entries printed on 2026-11-06 (Sephiroth and Delver are transform cards, Valakut Awakening is a modal card, Fire // Ice
 // is a split card with no back).
 import {
-  makeGame, moveCard, setTapped, nextTurn, seededRandom, checkGame, ZONES, faceType, faceName, isLandCard, battlefieldRows, turnOver, setFaceDown,
+  mayEnterCommand, makeGame, moveCard, setTapped, nextTurn, seededRandom, checkGame, ZONES, faceType, faceName, isLandCard, battlefieldRows, turnOver, setFaceDown,
   changeCounter, changeModifier, setNote, createToken, copyAsToken,
 } from '../shared/zones.mjs';
 import { packCard, unpackCard, readCards, splitGame, joinGame } from '../shared/game-sync.mjs';
@@ -99,7 +99,7 @@ function table() {
   refused('a card in the library cannot be turned over', () => turnOver(withBackInLibrary, libraryBack.uid), /battlefield/);
   const handGame = moveCard(withBackInLibrary, libraryBack.uid, 'hand');
   refused('a card in the hand cannot be turned over', () => turnOver(handGame, libraryBack.uid), /battlefield/);
-  for (const zone of ['graveyard', 'exile', 'command', 'sideboard']) refused(`a card in ${zone} cannot be turned over`, () => turnOver(moveCard(withBackInLibrary, libraryBack.uid, zone), libraryBack.uid), /battlefield/);
+  for (const zone of ['graveyard', 'exile', 'command', 'sideboard']) refused(`a card in ${zone} cannot be turned over`, () => turnOver(moveCard(zone === 'command' ? { ...withBackInLibrary, cmd: [libraryBack.uid] } : withBackInLibrary, libraryBack.uid, zone), libraryBack.uid), /battlefield/);
   refused('a card that is not in the game', () => turnOver(game, 'c999'), /not in the game/);
   same('a game with a turned card is consistent', checkGame(turned), []);
   same('and with several', checkGame(turnOver(turnOver(turned, uids.valakut), uids.delver)), []);
@@ -142,7 +142,7 @@ function table() {
   const { game, uids } = table();
   const turned = turnOver(turnOver(game, uids.sephiroth), uids.valakut);
   for (const zone of ['hand', 'graveyard', 'exile', 'command', 'sideboard', 'library']) {
-    const left = moveCard(turned, uids.sephiroth, zone);
+    const left = moveCard(zone === 'command' ? { ...turned, cmd: [uids.sephiroth] } : turned, uids.sephiroth, zone); // (a commander: only commanders go in the command zone)
     check(`a turned card that goes to ${zone} is not turned any more`, !('turned' in cardOf(left, uids.sephiroth)));
     check(`but still has its back face (b) in ${zone}`, cardOf(left, uids.sephiroth).b === 1);
     check(`and the game is consistent after it goes to ${zone}`, checkGame(left).length === 0, checkGame(left).join('; '));
@@ -271,7 +271,7 @@ function table() {
       const battlefield = game.zones.battlefield;
       const roll = random();
       if (roll < 0.35 && battlefield.length) { try { game = turnOver(game, pick(battlefield).uid); } catch (error) { if (!/no back face/.test(error.message)) throw error; } }
-      else if (roll < 0.7) game = moveCard(game, pick(cards).uid, pick(ZONES));
+      else if (roll < 0.7) { const card = pick(cards); const to = pick(ZONES); if (to !== 'command' || mayEnterCommand(game, card)) game = moveCard(game, card.uid, to); } // (only commanders go in the command zone, entry 402)
       else if (roll < 0.8 && battlefield.length) game = setTapped(game, pick(battlefield).uid, random() < 0.5);
       else if (roll < 0.9) game = nextTurn(game).game;
       else { const wire = joinGame(splitGame(game).public, splitGame(game).private, lookup); same(`round ${round} step ${step}: a saved game reads back the same`, unstored(wire), unstored(game)); }

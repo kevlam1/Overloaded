@@ -2,7 +2,7 @@
 // (docs/tokens-counters.md): what each does, what it refuses, that the old game is never changed, and that long random games
 // stay consistent.
 import {
-  makeGame, moveCard, draw, setTapped, untapAll, adjustLife, nextTurn, shuffleLibrary, mulligan, seededRandom, checkGame, ZONES,
+  NOT_A_COMMANDER, mayEnterCommand, makeGame, moveCard, draw, setTapped, untapAll, adjustLife, nextTurn, shuffleLibrary, mulligan, seededRandom, checkGame, ZONES,
   COUNTER_KINDS, COUNTER_WORDS, MAX_COUNT, MAX_MODIFIER, MAX_NOTE, MAX_TOKEN_TEXT, MAX_ZONE_CARDS, PLAYER_COUNTERS, COMMANDER_SEATS,
   changeCounter, changeModifier, resetModifier, netChange, setNote, setFaceDown, createToken, copyAsToken, changePlayerCounter, changeCommanderDamage,
 } from '../shared/zones.mjs';
@@ -224,7 +224,7 @@ same('player counters and seats', [PLAYER_COUNTERS, COMMANDER_SEATS], [['poison'
   const [a, b, c] = ids;
   const loaded = changeCounter(changeModifier(setNote(setFaceDown(game, a, true), a, 'x'), a, 'toughness', 3), a, 'p', 2);
   for (const zone of ['hand', 'graveyard', 'exile', 'library', 'command', 'sideboard']) {
-    const left = moveCard(loaded, a, zone);
+    const left = moveCard(zone === 'command' ? { ...loaded, cmd: [a] } : loaded, a, zone); // (a commander: only commanders go in the command zone)
     check(`a card that goes to ${zone} loses its counters, modifier, note and face-down state`, !['ct', 'mp', 'mt', 'nt', 'faceDown'].some((key) => key in cardOf(left, a)), JSON.stringify(cardOf(left, a)));
     check(`...and the game is consistent (${zone})`, problemsOf(left).length === 0, problemsOf(left).join('; '));
   }
@@ -237,7 +237,8 @@ same('player counters and seats', [PLAYER_COUNTERS, COMMANDER_SEATS], [['poison'
   // tokens
   const made = createToken(loaded, TOKEN);
   const total = (g) => ZONES.reduce((sum, zone) => sum + g.zones[zone].length, 0);
-  for (const zone of ['hand', 'graveyard', 'exile', 'library', 'command', 'sideboard']) {
+  { let refusal = null; try { moveCard(made.game, made.uid, 'command'); } catch (error) { refusal = error.message; } check('a token is refused from the command zone (only commanders go there, entry 402)', refusal === NOT_A_COMMANDER, refusal); }
+  for (const zone of ['hand', 'graveyard', 'exile', 'library', 'sideboard']) {
     const gone = moveCard(made.game, made.uid, zone);
     check(`a token that goes to ${zone} stops existing`, total(gone) === total(made.game) - 1 && !ZONES.some((z) => gone.zones[z].some((card) => card.uid === made.uid)));
   }
@@ -327,7 +328,7 @@ for (const seed of [1, 2, 3, 4, 5]) {
     const all = ZONES.flatMap((zone) => game.zones[zone]);
     const op = pick(['move', 'move', 'draw', 'counter', 'counter', 'modifier', 'reset', 'note', 'facedown', 'token', 'copy', 'player', 'commander', 'turn', 'tap', 'life', 'untap']);
     try {
-      if (op === 'move' && all.length) game = moveCard(game, pick(all).uid, pick(ZONES), { position: pick(['top', 'bottom']) });
+      if (op === 'move' && all.length) { const card = pick(all); const to = pick(ZONES); const position = pick(['top', 'bottom']); if (to !== 'command' || mayEnterCommand(game, card)) game = moveCard(game, card.uid, to, { position }); } // (only commanders go in the command zone, entry 402)
       else if (op === 'draw') game = draw(game, 1 + Math.floor(random() * 2)).game;
       else if (op === 'counter' && battlefield.length) game = changeCounter(game, pick(battlefield).uid, pick(COUNTER_KINDS), (random() < 0.5 ? -1 : 1) * (1 + Math.floor(random() * 4)));
       else if (op === 'modifier' && battlefield.length) game = changeModifier(game, pick(battlefield).uid, pick(['power', 'toughness']), (random() < 0.5 ? -1 : 1) * (1 + Math.floor(random() * 30)));

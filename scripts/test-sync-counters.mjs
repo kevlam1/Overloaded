@@ -146,14 +146,14 @@ for (const seed of [1, 2, 3, 4, 5]) {
     const bf = current.zones.battlefield;
     const all = ZONES.flatMap((zone) => current.zones[zone]);
     const op = pick(['move', 'move', 'draw', 'counter', 'modifier', 'note', 'facedown', 'token', 'copy', 'player', 'commander', 'turn', 'tap', 'untap', 'life']);
-    if (op === 'move' && all.length) { try { current = moveCard(current, pick(all).uid, pick(ZONES), { position: pick(['top', 'bottom']) }); } catch (error) { if (!/battlefield is full/.test(error.message)) throw error; } } // the grid holds 48 cards
+    if (op === 'move' && all.length) { try { current = moveCard(current, pick(all).uid, pick(ZONES), { position: pick(['top', 'bottom']) }); } catch (error) { if (!/battlefield is full|commanders go in the command zone/.test(error.message)) throw error; } } // the grid holds 48 cards
     else if (op === 'draw') current = draw(current, 1).game;
     else if (op === 'counter' && bf.length) current = changeCounter(current, pick(bf).uid, pick(COUNTER_KINDS), (random() < 0.5 ? -1 : 1) * (1 + Math.floor(random() * 3)));
     else if (op === 'modifier' && bf.length) current = changeModifier(current, pick(bf).uid, pick(['power', 'toughness']), (random() < 0.5 ? -1 : 1) * (1 + Math.floor(random() * 20)));
     else if (op === 'note' && bf.length) current = setNote(current, pick(bf).uid, random() < 0.3 ? '' : `n${Math.floor(random() * 99)}`);
     else if (op === 'facedown' && bf.length) current = setFaceDown(current, pick(bf).uid, random() < 0.5);
     else if (op === 'token' && bf.length < 40) current = createToken(current, TOKEN).game; // the grid holds 48 cards
-    else if (op === 'copy' && bf.length && bf.length < 40) current = copyAsToken(current, pick(bf).uid).game;
+    else if (op === 'copy' && bf.length && bf.length < 40) { try { current = copyAsToken(current, pick(bf).uid).game; } catch (error) { if (!/type is not known/.test(error.message)) throw error; } } // (the commander, which this test's card list does not know, can reach the battlefield since entry 402 changed the random path)
     else if (op === 'player') current = changePlayerCounter(current, pick(PLAYER_COUNTERS), (random() < 0.5 ? -1 : 1) * (1 + Math.floor(random() * 4)));
     else if (op === 'commander') current = changeCommanderDamage(current, pick(COMMANDER_SEATS), (random() < 0.5 ? -1 : 1) * (1 + Math.floor(random() * 4)));
     else if (op === 'turn') current = nextTurn(current).game;

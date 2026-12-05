@@ -1,7 +1,7 @@
 // Tests for shared/zones.mjs: the zones of one player's game and every move between them. The important properties:
 // no card is ever lost or copied, nothing is changed in place (the games are deep-frozen), the shuffle is fair, and each
 // move leaves the cards where the rules of a paper table say. No browser, no network. Run: node scripts/test-zones.mjs
-import { ZONES, HAND_SIZE, DEFAULT_LIFE, COMMANDER_LIFE, MAX_DRAW, MAX_LIFE_STEP, MAX_LIFE, secureRandom, seededRandom, shuffled, isLandCard, makeGame, moveCard, draw, shuffleLibrary, mulligan, setTapped, untapAll, adjustLife, nextTurn, battlefieldRows, zoneCounts, checkGame, createEmblem, removeEmblem, isEmblem, emblemCount } from '../shared/zones.mjs';
+import { ZONES, HAND_SIZE, DEFAULT_LIFE, COMMANDER_LIFE, MAX_DRAW, MAX_LIFE_STEP, MAX_LIFE, secureRandom, seededRandom, shuffled, isLandCard, makeGame, moveCard, draw, shuffleLibrary, mulligan, setTapped, untapAll, adjustLife, nextTurn, battlefieldRows, zoneCounts, checkGame, createEmblem, removeEmblem, isEmblem, emblemCount, mayEnterCommand, NOT_A_COMMANDER, withDeckCommanders, commanderUids } from '../shared/zones.mjs';
 
 let checks = 0;
 function check(label, condition, detail = '') {
@@ -153,6 +153,11 @@ check('a word that only contains Land does not count',!isLandCard({ t: 'Creature
   const one = Object.fromEntries(ZONES.map((zone) => [zone, game.zones[zone][0].uid]));
   for (const from of ZONES) {
     for (const to of ZONES) {
+      if (to === 'command' && from !== 'command' && !mayEnterCommand(game, { uid: one[from] })) { // only the deck's commanders go in the command zone (entry 402)
+        let refusal = null; try { moveCard(game, one[from], to); } catch (error) { refusal = error.message; }
+        same(`${from} to command: refused, it is not a commander`, refusal, NOT_A_COMMANDER);
+        continue;
+      }
       const result = moveCard(game, one[from], to);
       const inTo = result.zones[to].some((c) => c.uid === one[from]);
       const inOthers = ZONES.filter((z) => z !== to).some((z) => result.zones[z].some((c) => c.uid === one[from]));
@@ -164,7 +169,7 @@ check('a word that only contains Land does not count',!isLandCard({ t: 'Creature
   check('to the library goes on top by default', moveCard(game, a, 'library').zones.library[0].uid === a);
   check('to the graveyard goes on top by default (the newest first)', moveCard(moveCard(game, a, 'graveyard'), b, 'graveyard').zones.graveyard[0].uid === b);
   check('to the hand goes at the end by default', moveCard(game, game.zones.exile[0].uid, 'hand').zones.hand.at(-1).uid === game.zones.exile[0].uid);
-  check('to the battlefield, exile, command and sideboard go at the end by default', ['battlefield', 'exile', 'command', 'sideboard'].every((zone) => moveCard(game, a, zone).zones[zone].at(-1).uid === a));
+  check('to the battlefield, exile, command and sideboard go at the end by default', ['battlefield', 'exile', 'command', 'sideboard'].every((zone) => moveCard(zone === 'command' ? { ...game, cmd: [...commanderUids(game), a] } : game, a, zone).zones[zone].at(-1).uid === a));
   check('the bottom of the library on request', moveCard(game, a, 'library', { position: 'bottom' }).zones.library.at(-1).uid === a);
   check('the top of the hand on request', moveCard(game, game.zones.exile[0].uid, 'hand', { position: 'top' }).zones.hand[0].uid === game.zones.exile[0].uid);
   check('a card can go from the top of the library to the bottom', moveCard(game, game.zones.library[0].uid, 'library', { position: 'bottom' }).zones.library.at(-1).uid === game.zones.library[0].uid && moveCard(game, game.zones.library[0].uid, 'library', { position: 'bottom' }).zones.library.length === game.zones.library.length);
@@ -326,7 +331,7 @@ check('a word that only contains Land does not count',!isLandCard({ t: 'Creature
         else game = nextTurn(game).game;
         moves++;
       } catch (error) {
-        if (!/battlefield/.test(error.message)) throw error; // the only refusal here: tapping a card that is not on the battlefield
+        if (!/battlefield|commanders go in the command zone/.test(error.message)) throw error; // the refusals here: tapping a card that is not on the battlefield, and a card that is not a commander to the command zone
       }
       deepFreeze(game);
       const problems = checkGame(game);
@@ -358,7 +363,7 @@ check('a word that only contains Land does not count',!isLandCard({ t: 'Creature
     const all = cardsOf(g);
     const card = all[step * 7 % all.length];
     const to = ZONES[(step * 3) % ZONES.length];
-    g = moveCard(g, card.uid, to, { position: step % 2 ? 'bottom' : 'top' });
+    if (to !== 'command' || mayEnterCommand(g, card)) g = moveCard(g, card.uid, to, { position: step % 2 ? 'bottom' : 'top' }); // (only commanders go in the command zone, entry 402)
     if (step % 5 === 0) g = shuffleLibrary(g, seededRandom(step));
     if (step % 11 === 0) g = nextTurn(g).game;
     if (step % 13 === 0) g = untapAll(g);
@@ -399,6 +404,33 @@ check('a word that only contains Land does not count',!isLandCard({ t: 'Creature
   check('remove all takes every one at once', removeEmblem(three.game, made.uid, { all: true }).zones.command.length === 0);
   throws('at most 99 of one emblem', () => { let g = made.game; for (let n = 0; n < 99; n++) g = createEmblem(g, spec).game; }, /at most 99/);
   check('a real card in the command zone is not an emblem', isEmblem(makeGame({ cards: [saved('Forest', 2, 20), saved('Éowyn', 3, 1, 'commander')] }, lookup, { random: seededRandom(5) }).zones.command[0]) === false && makeGame({ cards: [saved('Forest', 2, 20), saved('Éowyn', 3, 1, 'commander')] }, lookup, { random: seededRandom(5) }).zones.command.length === 1);
+}
+
+// ---- only the deck's commanders go in the command zone (List 9, entry 402) ----
+{
+  const game = deepFreeze(fresh(3));
+  const commander = game.zones.command[0];
+  const land = game.zones.hand.find((card) => isLandCard(card)) ?? game.zones.hand[0];
+  const refused = (run) => { try { run(); return 'moved'; } catch (error) { return error.message; } };
+  check('the dealt game knows its commander', commanderUids(game).includes(commander.uid) && mayEnterCommand(game, commander) && !mayEnterCommand(game, land));
+  same('a card of the hand is refused, with the reason', refused(() => moveCard(game, land.uid, 'command')), NOT_A_COMMANDER);
+  const onField = moveCard(moveCard(game, land.uid, 'battlefield'), commander.uid, 'battlefield');
+  same('a card of the battlefield that is not a commander is refused', refused(() => moveCard(onField, land.uid, 'command')), NOT_A_COMMANDER);
+  const back = moveCard(onField, commander.uid, 'command');
+  check('the commander goes back from the battlefield', back.zones.command.some((card) => card.uid === commander.uid) && checkGame(back).length === 0);
+  const graveyard = moveCard(onField, commander.uid, 'graveyard');
+  check('...and from the graveyard', moveCard(graveyard, commander.uid, 'command').zones.command.some((card) => card.uid === commander.uid));
+  // (an emblem moved to the command zone stays: the emblem checks further down)
+  const noCommander = deepFreeze(makeGame({ cards: game.zones.library.slice(0, 1).map((card) => ({ i: card.i, n: card.n, qty: 10, section: 'main' })) }, lookup, { random: seededRandom(1) }));
+  same('a game with no commander refuses every card', refused(() => moveCard(noCommander, noCommander.zones.library[0].uid, 'command')), NOT_A_COMMANDER);
+  // a live game read back after a refresh (shared/game-sync.mjs joinGame) knows only the cards in the command zone: the commander out on the battlefield was forgotten
+  const forgotten = { ...onField, cmd: [] };
+  const restored = withDeckCommanders(forgotten, fresh(9));
+  same('the deck dealt again gives the commanders back (the same card numbers)', restored.cmd, game.cmd);
+  check('...so the commander can go back after a refresh', moveCard(restored, commander.uid, 'command').zones.command.some((card) => card.uid === commander.uid));
+  const dealt = fresh(9); const otherDeck = { ...dealt, zones: { ...dealt.zones, command: dealt.zones.command.map((card) => ({ ...card, i: 'another-card' })) } }; // (the saved deck was changed after the game began)
+  check('a deck whose commander is a different card now is not used', withDeckCommanders(forgotten, otherDeck) === forgotten);
+  check('no deck: the game as it was', withDeckCommanders(forgotten, null) === forgotten);
 }
 
 console.log(`All ${checks} zone checks passed.`);

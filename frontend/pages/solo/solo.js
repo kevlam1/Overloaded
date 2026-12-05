@@ -75,7 +75,7 @@ import { marksSentence, markClick, printedOf } from '../../../shared/marks.mjs';
 import { chipEntries, counterPanelRows, stepAction } from '../../../shared/player-counters.mjs';
 import { createCounterPanel } from '../../src/counter-panel.js';
 import { showLife, lifeMenuItems, lifeChanges, lifeWords } from '../../../shared/life-moves.mjs';
-import { rotateCard, reorderZone, canDelete, deleteCard, setNote, addCard, createToken, createEmblem, changeCounter, setFaceDown, makeGame, draw, moveCard, shuffleLibrary, setTapped, turnOver, untapAll, heldTapped, adjustLife, nextTurn, boardCells, placeCard, placeStack, placeGroup, zoneCounts, reorderHand } from '../../../shared/zones.mjs';
+import { mayEnterCommand, NOT_A_COMMANDER, NOT_A_COMMANDER_TOAST, rotateCard, reorderZone, canDelete, deleteCard, setNote, addCard, createToken, createEmblem, changeCounter, setFaceDown, makeGame, draw, moveCard, shuffleLibrary, setTapped, turnOver, untapAll, heldTapped, adjustLife, nextTurn, boardCells, placeCard, placeStack, placeGroup, zoneCounts, reorderHand } from '../../../shared/zones.mjs';
 import { createToolDocks } from '../../src/tool-dock.js';
 import { emptyUndo, remember, canUndo, takeBack, undoWords } from '../../../shared/undo.mjs';
 import { nextStep, PHASES, LAST_PHASE } from '../../../shared/phase.mjs';
@@ -460,6 +460,7 @@ function pickFromMenu(uid, id, amount) {
     const action = menuAction(id, found.card, amount, { printed: printedOf(found.card, lookup), deckEnd, near });
     if (!action) return;
     const made = apply(() => action.run(game), action.message);
+    if (!made && id === 'move:command' && !mayEnterCommand(game, found.card)) cardNodes.flash(uid, NOT_A_COMMANDER_TOAST); // (the reason, on the card: entry 402)
     if (made && id === 'tap') play('tap');
     if (made && action.toast) cardNodes.flash(uid, action.toast);
   } catch (error) {
@@ -1233,6 +1234,11 @@ function pileAt(x, y) {
 }
 function dropOnPile({ uid, from, to, slot = null, element = null, flying = null, uids = null, whole = false }) {
   const found = game ? findCard(uid) : null;
+  if (found && to === 'command' && from !== 'command' && (uids ?? [uid]).some((each) => !mayEnterCommand(game, findCard(each)?.card))) { // only the deck's commanders go in the command zone (entry 402): the card goes back, with a note on it
+    flying?.remove(); render(); say(NOT_A_COMMANDER, true);
+    for (const each of uids ?? [uid]) if (!mayEnterCommand(game, findCard(each)?.card)) cardNodes.flash(each, NOT_A_COMMANDER_TOAST);
+    return;
+  }
   if (found && uids && from === 'hand' && uids.length > 1 && ZONE_WORDS[to]) { // a group of picked cards of the hand let go over a pile: they all go there (to the library: on top, the first card of the hand highest)
     const ordered = game.zones.hand.filter((card) => uids.includes(card.uid)).map((card) => card.uid);
     const action = groupAction(to === 'library' ? 'group:top' : `group:${to}`, ordered, { order: ordered });

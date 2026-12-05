@@ -86,6 +86,17 @@ try {
   // Cy draws a card first, so a game dealt again would show (8 cards in hand instead of the 7 of a new deal)
   const cyPublic = async () => { const p = (await rest('GET', `tables/${code}/public/${people.cy.uid}`, people.ann.token)).json; return p ? { hand: p.counts?.hand, library: p.counts?.library, battlefield: (p.battlefield ?? []).length } : null; };
   await waitFor(async () => (await cyPublic())?.hand === 7 ? true : null, 20000, 250);
+  // Cy plays his commander with the automatic commander tax off, so no cast is counted: once he comes back, only his deck says it is his commander (entry 402)
+  const menuPick = async (page, selector, words) => {
+    const opened = await page.eval(`(() => { const c = document.querySelector(${JSON.stringify(selector)}); if (!c) return false; const r = c.getBoundingClientRect(); c.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: r.x + r.width / 2, clientY: r.y + r.height / 2 })); return true; })()`);
+    await sleep(250);
+    return opened && page.eval(`(() => { const items = [...document.querySelectorAll('.card-menu [role="menuitem"]')]; const m = items.find((x) => ${JSON.stringify(words)}.includes(x.textContent.trim())); if (!m) return items.map((x) => x.textContent.trim()).join('|'); m.click(); return true; })()`);
+  };
+  const cyCommand = async () => (await rest('GET', `tables/${code}/public/${people.cy.uid}/command`, people.ann.token)).json;
+  await cy.eval("localStorage.setItem('overloaded.autoTax', 'off')");
+  const commanderUid = await cy.eval("document.querySelector('#command .cmd-slot .card')?.dataset.uid ?? null");
+  const played = await menuPick(cy, '#command .cmd-slot .card', ['Play', 'Cast', 'Battlefield', 'Move to battlefield']);
+  record('Cy plays his commander with no cast counted: his command zone is empty', played === true && Boolean(await waitFor(async () => ((await cyCommand()) === null ? true : null), 15000, 250)), JSON.stringify({ played, commanderUid, command: await cyCommand() }));
   await click(cy, 'draw');
   const before = await waitFor(async () => { const p = await cyPublic(); return p?.hand === 8 ? p : null; }, 15000, 250);
   record('Cy draws: 8 cards in his hand before he leaves', Boolean(before), JSON.stringify(await cyPublic()));
@@ -101,6 +112,8 @@ try {
   await matchReady(cy);
   const handOnPage = await waitFor(async () => { const n = await cy.eval(`document.querySelectorAll('#hand .card').length`); return n > 0 ? n : null; }, 20000, 250);
   record('his game is as he left it: the same 8 cards in hand on his page, the same library and battlefield', handOnPage === 8 && JSON.stringify(await cyPublic()) === JSON.stringify(before), JSON.stringify({ handOnPage, now: await cyPublic(), before }));
+  const sent = await menuPick(cy, `#battlefield > .card[data-uid="${commanderUid}"]`, ['Command zone', 'Move to command zone']);
+  record('after coming back, Cy can still send his commander back to the command zone', sent === true && Boolean(await waitFor(async () => ((await cyCommand()) !== null ? true : null), 15000, 250)), JSON.stringify({ sent, status: await statusOf(cy) }));
   record("Ann's table shows Cy's piles again", Boolean(await waitFor(async () => (await otherPiles(ann)) === 2 ? true : null, 15000, 250)), String(await otherPiles(ann)));
 
   // Cy leaves again, and Ann ends the match.

@@ -2,7 +2,7 @@
 // The card shapes are the real list entries (checked 2026-11-06): Goblin Guide lists Haste, Fervor and Lightning Greaves (which GRANT haste) do not.
 // Run from the repo root:  node scripts/test-turn-marks.mjs
 import {
-  makeGame, moveCard, setTapped, untapAll, heldTapped, beginTurn, startTurn, nextTurn, setSick, markSickByFace, setNoUntap, turnOver, createToken, copyAsToken,
+  mayEnterCommand, makeGame, moveCard, setTapped, untapAll, heldTapped, beginTurn, startTurn, nextTurn, setSick, markSickByFace, setNoUntap, turnOver, createToken, copyAsToken,
   isCreatureCard, hasPrintedHaste, entersSick, seededRandom, checkGame, ZONES, MAX_TURN, changeCounter,
 } from '../shared/zones.mjs';
 import { packCard, unpackCard, splitGame, joinGame } from '../shared/game-sync.mjs';
@@ -67,7 +67,7 @@ check('a creature with printed haste does not come in sick, any other creature d
   const cleared = setSick(game, elves.uid, false);
   check('moving a creature within the battlefield does not make it sick again (the mark was cleared by hand, or its turn started)', !('sick' in named(moveCard(cleared, elves.uid, 'battlefield', { position: 'top' }), 'Llanowar Elves')) && !('sick' in named(moveCard(cleared, elves.uid, 'battlefield'), 'Llanowar Elves')));
   for (const zone of ['hand', 'graveyard', 'exile', 'command', 'sideboard', 'library']) {
-    const left = moveCard(game, elves.uid, zone);
+    const left = moveCard(zone === 'command' ? { ...game, cmd: [elves.uid] } : game, elves.uid, zone); // (a commander: only commanders go in the command zone)
     check(`a creature that goes to ${zone} loses it`, !('sick' in named(left, 'Llanowar Elves')) && checkGame(left).length === 0);
     check(`and is sick again when it comes back from ${zone}`, named(moveCard(left, elves.uid, 'battlefield'), 'Llanowar Elves').sick === true);
   }
@@ -239,7 +239,7 @@ check('a creature with printed haste does not come in sick, any other creature d
       const cards = all(game);
       const battlefield = game.zones.battlefield;
       const roll = random();
-      if (roll < 0.3) game = moveCard(game, pick(cards).uid, pick(ZONES));
+      if (roll < 0.3) { const card = pick(cards); const to = pick(ZONES); if (to !== 'command' || mayEnterCommand(game, card)) game = moveCard(game, card.uid, to); } // (only commanders go in the command zone, entry 402)
       else if (roll < 0.45 && battlefield.length) game = setTapped(game, pick(battlefield).uid, random() < 0.6);
       else if (roll < 0.55 && battlefield.length) game = setNoUntap(game, pick(battlefield).uid, random() < 0.5);
       else if (roll < 0.65 && battlefield.length) game = setSick(game, pick(battlefield).uid, random() < 0.5);

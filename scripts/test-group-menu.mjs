@@ -1,5 +1,5 @@
 // Tests for shared/group-menu.mjs: the menu of several cards of the hand picked together.
-import { makeGame, checkGame, seededRandom, ZONES } from '../shared/zones.mjs';
+import { NOT_A_COMMANDER, makeGame, checkGame, seededRandom, ZONES } from '../shared/zones.mjs';
 import { handGroupItems, groupAction, needsOrder } from '../shared/group-menu.mjs';
 
 let checks = 0;
@@ -29,7 +29,9 @@ same('an id that is not a choice, or no cards, has no action', [groupAction('nop
     check(`${id2}: nothing is lost or copied`, checkGame(next).length === 0 && total(next) === total(game));
   }
   same('the game that was given is not changed', uids(game, 'hand'), hand);
-  const toCommand = groupAction('group:command', picked).run(game);
+  const refusedGroup = (() => { try { groupAction('group:command', picked).run(game); return 'moved'; } catch (error) { return error.message; } })();
+  same('picked cards that are not commanders are refused from the command zone, all of them', refusedGroup, NOT_A_COMMANDER);
+  const toCommand = groupAction('group:command', picked).run({ ...game, cmd: [...(game.cmd ?? []), ...picked] }); // (as if they were commanders)
   same('to the command zone', [uids(toCommand, 'command').length, groupAction('group:command', picked).message], [3 + game.zones.command.length, 'Moved 3 cards to the command zone.']);
   // the library: the order given is the order in the library
   const order = [picked[2], picked[0], picked[1]];

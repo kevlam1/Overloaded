@@ -1,7 +1,7 @@
 // Checks shared/card-menu.mjs: which choices a card's right-click menu offers in each zone, and what each choice does to a real game.
 // Run from the repo root:  node scripts/test-card-menu.mjs
 import { menuItems, menuAction, turnLabel, turnMessage, playBackLabel, PLAY_BACK_ZONES, noUntapLabel, sickLabel, untapMessage, ZONE_NAMES, MOVE_TARGETS, COUNTER_ASK, STACK_ZONES } from '../shared/card-menu.mjs';
-import { makeGame, moveCard, createToken, changeCounter, seededRandom, ZONES, checkGame, createEmblem, isLandCard, battlefieldRows, setTapped, setNoUntap } from '../shared/zones.mjs';
+import { commanderUids, makeGame, moveCard, createToken, changeCounter, seededRandom, ZONES, checkGame, createEmblem, isLandCard, battlefieldRows, setTapped, setNoUntap } from '../shared/zones.mjs';
 
 let checks = 0;
 const fail = (label, detail) => { console.log(`FAILED CHECK: ${label}: ${detail}`); process.exit(1); };
@@ -82,7 +82,7 @@ same('labels are plain words', menuItems({}, 'graveyard').at(-1).items.map((item
   same('a +1/+1 counter from the menu cancels -1/-1 counters first, as the rules do', [cardOf(menuAction('counter', card, 2).run(minus), uid).ct, cardOf(menuAction('counter', card, 5).run(minus), uid).ct], [{ m: 1 }, { p: 2 }]);
   for (const [to, label] of [['hand', 'Hand'], ['graveyard', 'Graveyard'], ['exile', 'Exile'], ['command', 'Command zone'], ['sideboard', 'Sideboard']]) {
     const move = menuAction(`move:${to}`, card);
-    const after = move.run(game);
+    const after = move.run(to === 'command' ? { ...game, cmd: [...(game.cmd ?? []), uid] } : game); // (a commander: only commanders go in the command zone)
     check(`Move to ${label} moves the card there and says so`, zoneOf(after, uid) === to && move.message === `Moved ${card.n} to ${ZONE_NAMES[to]}.` && checkGame(after).length === 0, move.message);
   }
   const top = menuAction('move:library-top', card).run(game);
@@ -161,7 +161,7 @@ same('no card, no action', [menuAction('tap', null), menuAction('tap', undefined
   const start = makeGame(copyDeck, look, { random: seededRandom(3) });
   const all = (game) => ZONES.flatMap((zone) => game.zones[zone]);
   const byName = (game, prefix) => all(game).find((card) => card.n.startsWith(prefix));
-  const put = (game, uid, zone) => moveCard(game, uid, zone);
+  const put = (game, uid, zone) => moveCard(zone === 'command' ? { ...game, cmd: [...commanderUids(game), uid] } : game, uid, zone); // (into the command zone as a commander: only commanders go there, entry 402)
 
   // Create copy
   let game = start;

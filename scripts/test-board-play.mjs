@@ -2,7 +2,7 @@
 // (shared/game-sync.mjs): a drag writes one small piece, not the whole battlefield. The grid itself is tested in test-board-grid.mjs.
 // The grid is 112 by 50 square cells and a card is 7 wide and 10 tall; cards may overlap and the card later in the battlefield list is drawn on top.
 import {
-  makeGame, moveCard, draw, createToken, copyAsToken, changeCounter, setTapped, placeCard, arrangeBoard, settleBoard, boardCells, checkGame, seededRandom, ZONES,
+  mayEnterCommand, makeGame, moveCard, draw, createToken, copyAsToken, changeCounter, setTapped, placeCard, arrangeBoard, settleBoard, boardCells, checkGame, seededRandom, ZONES,
 } from '../shared/zones.mjs';
 import { packCard, unpackCard, gameWrites, joinGame, splitGame, readPublic } from '../shared/game-sync.mjs';
 import { BOARD_CAPACITY, validCell, overlaps } from '../shared/board-grid.mjs';
@@ -291,7 +291,7 @@ for (const seed of [1, 2, 3, 4, 5]) {
     const all = ZONES.flatMap((zone) => game.zones[zone]);
     const op = pick(['move', 'move', 'move', 'draw', 'place', 'place', 'place', 'drop', 'arrange', 'token', 'copy', 'tap', 'settle']);
     try {
-      if (op === 'move' && all.length) game = moveCard(game, pick(all).uid, pick(ZONES));
+      if (op === 'move' && all.length) { const card = pick(all); const to = pick(ZONES); if (to !== 'command' || mayEnterCommand(game, card)) game = moveCard(game, card.uid, to); } // (only commanders go in the command zone, entry 402)
       else if (op === 'draw') game = draw(game, 1).game;
       else if (op === 'place' && field.length) game = placeCard(game, pick(field).uid, Math.floor(random() * 106), Math.floor(random() * 41)).game;
       else if (op === 'drop') { const c = pick(game.zones.hand.length ? game.zones.hand : all); if (!field.some((f) => f.uid === c.uid)) game = moveCard(game, c.uid, 'battlefield', { cell: { col: Math.floor(random() * 106), row: Math.floor(random() * 41) } }); }

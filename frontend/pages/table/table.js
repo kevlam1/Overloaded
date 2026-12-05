@@ -113,7 +113,7 @@ import { showLife, lifeMenuItems, lifeChanges, lifeWords } from '../../../shared
 import { makeAsk, readAsks, makeShown, makeRefusal, readShown } from '../../../shared/peek.mjs';
 import { showPeek } from '../../src/peek-window.js';
 import { parseLife } from '../../../shared/life-input.mjs';
-import { MAX_LIFE, rotateCard, reorderZone, canDelete, deleteCard, setNote, changeCounter, addCard, changeCommanderDamage, setFaceDown, makeGame, draw, moveCard, shuffleLibrary, setTapped, turnOver, untapAll, beginTurn, adjustLife, boardCells, settleBoard, isLandCard, placeCard, placeStack, placeGroup, arrangeBoard, zoneCounts, reorderHand, createToken, createEmblem } from '../../../shared/zones.mjs';
+import { mayEnterCommand, NOT_A_COMMANDER, NOT_A_COMMANDER_TOAST, withDeckCommanders, MAX_LIFE, rotateCard, reorderZone, canDelete, deleteCard, setNote, changeCounter, addCard, changeCommanderDamage, setFaceDown, makeGame, draw, moveCard, shuffleLibrary, setTapped, turnOver, untapAll, beginTurn, adjustLife, boardCells, settleBoard, isLandCard, placeCard, placeStack, placeGroup, arrangeBoard, zoneCounts, reorderHand, createToken, createEmblem } from '../../../shared/zones.mjs';
 import { gameWrites, joinGame, readPublic, SERVER_TIME, taxToStore } from '../../../shared/game-sync.mjs';
 import { placeAll, stepFrom, setBoardSize, anchorAtPoint, BOARD_ROWS, CARD_COLS, CARD_ROWS } from '../../../shared/board-grid.mjs';
 import { openCounterPicker } from '../../src/counter-picker.js';
@@ -719,6 +719,7 @@ function pickFromMenu(uid, id, amount) {
     if (!action) return;
     const made = apply(() => (id === 'tap' ? onPlane(action.run) : action.run(game)), action.message);
     if (made && near) placeMade(before, near);
+    if (!made && id === 'move:command' && !mayEnterCommand(game, found.card)) cardNodes.flash(uid, NOT_A_COMMANDER_TOAST); // (the reason, on the card: entry 402)
     if (made && id === 'tap') play('tap');
     if (made && action.toast) cardNodes.flash(uid, action.toast);
   } catch (error) {
@@ -987,7 +988,7 @@ async function beginGame() {
   const matchNow = meta.match;
   if (stored.public && stored.public.match === matchNow) {
     game = joinGame(stored.public, stored.private, lookup);
-    { const deck = deckForThisTable(); deckEnd = null; if (deck) { try { deckEnd = makeGame(deck, lookup).nextUid; } catch { /* (no deck end: only tokens can be deleted) */ } } } // (which cards are from the deck, for Delete)
+    { const deck = deckForThisTable(); deckEnd = null; if (deck) { try { const dealt = makeGame(deck, lookup); deckEnd = dealt.nextUid; game = withDeckCommanders(game, dealt); } catch { /* (no deck end: only tokens can be deleted) */ } } } // (which cards are from the deck, for Delete; and the deck's commanders, entry 402)
     myPhase = readPhase(stored.public.phase);
     lastSaved = game;
     game = settleBoard(game); // an older game has no cells: every card gets one (what changed is saved by the sync below)
@@ -2568,6 +2569,11 @@ function pileAt(x, y) {
 }
 function dropOnPile({ uid, from, to, slot = null, element = null, flying = null, uids = null, whole = false }) {
   const found = game ? findCard(uid) : null;
+  if (found && to === 'command' && from !== 'command' && (uids ?? [uid]).some((each) => !mayEnterCommand(game, findCard(each)?.card))) { // only the deck's commanders go in the command zone (entry 402): the card goes back, with a note on it
+    flying?.remove(); render(); say(NOT_A_COMMANDER, true);
+    for (const each of uids ?? [uid]) if (!mayEnterCommand(game, findCard(each)?.card)) cardNodes.flash(each, NOT_A_COMMANDER_TOAST);
+    return;
+  }
   if (found && uids && from === 'hand' && uids.length > 1 && ZONE_WORDS[to]) { // a group of picked cards of the hand let go over a pile: they all go there (to the library: on top, the first card of the hand highest)
     const ordered = game.zones.hand.filter((card) => uids.includes(card.uid)).map((card) => card.uid);
     const action = groupAction(to === 'library' ? 'group:top' : `group:${to}`, ordered, { order: ordered });

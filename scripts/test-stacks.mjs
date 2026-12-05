@@ -2,7 +2,7 @@
 // when a card is dropped near a pile, and tidying (a pile stays one pile).
 import { wholePiles, stackKey, stackInfo, stackCellFor, snapToStack, STACK_VISIBLE, STACK_HOLD_MS, SNAP_RADIUS } from '../shared/stacks.mjs';
 import { arrangeAll } from '../shared/board-grid.mjs';
-import { makeGame, moveCard, placeCard, placeStack, setTapped, setTapStepOut, getTapStepOut, untapAll, setNoUntap, changeCounter, arrangeBoard, createToken, copyAsToken, seededRandom, isLandCard, checkGame, ZONES } from '../shared/zones.mjs';
+import { mayEnterCommand, makeGame, moveCard, placeCard, placeStack, setTapped, setTapStepOut, getTapStepOut, untapAll, setNoUntap, changeCounter, arrangeBoard, createToken, copyAsToken, seededRandom, isLandCard, checkGame, ZONES } from '../shared/zones.mjs';
 
 let checks = 0;
 const fail = (label, detail) => { console.log(`FAILED CHECK: ${label}: ${detail}`); process.exit(1); };
@@ -383,7 +383,7 @@ for (const seed of [11, 12, 13]) {
     const f = game.zones.battlefield; const all = ZONES.flatMap((z) => game.zones[z]);
     const op = pick(['move', 'move', 'move', 'place', 'place', 'drop', 'tap', 'counter', 'arrange']);
     try {
-      if (op === 'move') game = moveCard(game, pick(all).uid, pick(ZONES));
+      if (op === 'move') { const card = pick(all); const to = pick(ZONES); if (to !== 'command' || mayEnterCommand(game, card)) game = moveCard(game, card.uid, to); } // (only commanders go in the command zone, entry 402)
       else if (op === 'place' && f.length) game = placeCard(game, pick(f).uid, Math.floor(random() * 89), Math.floor(random() * 25)).game;
       else if (op === 'drop') { const c = pick(game.zones.hand.length ? game.zones.hand : all); if (!f.some((x) => x.uid === c.uid)) game = moveCard(game, c.uid, 'battlefield', { cell: { col: Math.floor(random() * 89), row: Math.floor(random() * 25) } }); }
       else if (op === 'tap' && f.length) { const c = pick(f); game = setTapped(game, c.uid, !c.tapped); }

@@ -179,6 +179,7 @@ export function moveCard(game, uid, to, { position, cell = null, faceDown = fals
   const zones = { ...game.zones };
   const card = game.zones[from][at];
   if (card.emb === true && to !== 'command') throw new Error(`${card.n} stays in the command zone. Remove it from its menu.`); // an emblem is not a card: it cannot be in another zone
+  if (to === 'command' && from !== 'command' && !mayEnterCommand(game, card)) throw new Error(NOT_A_COMMANDER);
   zones[from] = game.zones[from].filter((_, index) => index !== at);
   const leaving = from === 'battlefield' && to !== 'battlefield';
   if (leaving && card.tok) return { ...game, zones }; // a token that leaves the battlefield stops existing
@@ -603,6 +604,20 @@ export function changePlayerCounter(game, kind, delta) {
 }
 // The commander tax: how many times each commander has been cast from the command zone (game.tax, by the commander's uid, only counts above 0). Each cast makes the next one cost 2 more.
 // A game from the live table has no cmd (it is not stored there yet), so the commanders are then the cards in the command zone now.
+// Only the deck's commanders go in the command zone (List 9, Kevin's decision of 2026-12-04, log entry 389; entry 402): a commander and its partner or Background, each in a slot of its own,
+// so a slot never holds two cards. Emblems are made there and stay. A card refused gets this reason.
+export const NOT_A_COMMANDER = 'Only your commanders go in the command zone.';
+export const NOT_A_COMMANDER_TOAST = { text: 'Not a commander', tone: 'refuse' }; // (the short note shown on the refused card)
+export const mayEnterCommand = (game, card) => card?.emb === true || commanderUids(game).includes(card?.uid);
+// A live game read back after a refresh knows its commanders only from the command zone and the tax (shared/game-sync.mjs joinGame), so a commander that is out with no cast
+// counted would be forgotten, and could not go back. dealt: the same deck dealt again (makeGame): its commanders have the same card numbers. They are used when each is still
+// in the game as the same card; otherwise the game is returned as it was.
+export function withDeckCommanders(game, dealt) {
+  const uids = Array.isArray(dealt?.cmd) ? dealt.cmd : [];
+  const cardOf = (zonesOf, uid) => ZONES.flatMap((zone) => zonesOf.zones[zone]).find((card) => card.uid === uid);
+  if (!uids.length || !uids.every((uid) => cardOf(game, uid) && cardOf(game, uid).i === cardOf(dealt, uid)?.i)) return game;
+  return { ...game, cmd: [...uids] };
+}
 export const commanderUids = (game) => (Array.isArray(game.cmd) ? game.cmd : (game.zones?.command ?? []).map((card) => card.uid));
 export const MAX_CASTS = 99; // (the live table stores at most 99 casts per commander: shared/game-sync.mjs cleanTax and the database rules)
 export function changeTax(game, uid, delta) {

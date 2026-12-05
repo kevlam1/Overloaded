@@ -1,5 +1,5 @@
 // Tests for the commander tax: changeTax and commanderUids in shared/zones.mjs and shared/commander-zone.mjs.
-import { makeGame, moveCard, changeTax, commanderUids, checkGame, seededRandom, MAX_COUNT } from '../shared/zones.mjs';
+import { NOT_A_COMMANDER, makeGame, moveCard, changeTax, commanderUids, checkGame, seededRandom, MAX_COUNT } from '../shared/zones.mjs';
 import { taxEntries, taxAction, taxWords, TAX_PER_CAST, COMMANDER_TAX_PUBLISHED } from '../shared/commander-zone.mjs';
 import { otherCommandSlots, autoTax } from '../shared/commander-zone.mjs';
 
@@ -69,7 +69,7 @@ const fresh = (commanders = ['Tymna the Weaver', 'Thrasios, Triton Hero']) => ma
   for (let step = 0; step < 1000; step++) {
     const roll = random();
     if (roll < 0.4) game = changeTax(game, ['c1', 'c2'][Math.floor(random() * 2)], (random() < 0.5 ? -1 : 1) * (1 + Math.floor(random() * 3)));
-    else { const card = game.zones[zones[Math.floor(random() * zones.length)]]; if (card.length) game = moveCard(game, card[Math.floor(random() * card.length)].uid, zones[Math.floor(random() * zones.length)]); }
+    else { const card = game.zones[zones[Math.floor(random() * zones.length)]]; if (card.length) { try { game = moveCard(game, card[Math.floor(random() * card.length)].uid, zones[Math.floor(random() * zones.length)]); } catch (error) { if (error.message !== NOT_A_COMMANDER) throw error; } } } // (only commanders go in the command zone, entry 402)
     const problems = checkGame(game);
     if (problems.length) fail(`random walk step ${step}`, problems.join('; '));
   }

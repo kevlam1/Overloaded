@@ -1,6 +1,6 @@
 // Tests for shared/game-sync.mjs: a game split into its public and private branches, the writes a move needs, and reading it
 // all back (including what a hostile or damaged branch can and cannot make a page build).
-import { makeGame, draw, moveCard, setTapped, untapAll, adjustLife, nextTurn, shuffleLibrary, mulligan, seededRandom, checkGame, ZONES } from '../shared/zones.mjs';
+import { mayEnterCommand, makeGame, draw, moveCard, setTapped, untapAll, adjustLife, nextTurn, shuffleLibrary, mulligan, seededRandom, checkGame, ZONES } from '../shared/zones.mjs';
 import { PUBLIC_ZONES, PRIVATE_ZONES, MAX_CARDS_PER_ZONE, packCard, unpackCard, readCards, splitGame, joinGame, readPublic, gameWrites, cleanTax, taxToStore } from '../shared/game-sync.mjs';
 
 let checks = 0;
@@ -127,7 +127,7 @@ for (const seed of [1, 2, 3, 4, 5]) {
     const before = current;
     const all = ZONES.flatMap((zone) => current.zones[zone]);
     const op = pick(['move', 'move', 'move', 'draw', 'tap', 'untap', 'life', 'turn', 'shuffle', 'mulligan']);
-    if (op === 'move' && all.length) current = moveCard(current, pick(all).uid, pick(ZONES), { position: pick(['top', 'bottom']) });
+    if (op === 'move' && all.length) { const card = pick(all); const to = pick(ZONES); const position = pick(['top', 'bottom']); if (to !== 'command' || mayEnterCommand(current, card)) current = moveCard(current, card.uid, to, { position }); } // (only commanders go in the command zone, entry 402)
     else if (op === 'draw') current = draw(current, 1 + Math.floor(random() * 3)).game;
     else if (op === 'tap' && current.zones.battlefield.length) { const card = pick(current.zones.battlefield); current = setTapped(current, card.uid, !card.tapped); }
     else if (op === 'untap') current = untapAll(current);
