@@ -2,6 +2,8 @@
 
 **Status of this document:** an audit of the application as it exists at commit `243f848` on the `development` branch (the same commit is on `main` and live), written 2026-11-24. It describes what the code does today. It does not propose a redesign. Where the code and the older project notes (`CLAUDE.md`, `docs/*.md`, `README.md`) disagree, this document follows the code and says so.
 
+> **Partly brought up to date on 2026-12-05 (log entry 399).** Updated: section 15 (a new table, 15.6, lists every feature and decision from log entries 292 to 398, and a note under 15.5 lists the newer keys and settings) and section 17 (an update note and rows 28 to 33). Taken from the log and the `docs/features-*.md` notes, not from a new reading of the code. **Not updated** and still as of 2026-11-24: sections 1 to 14, 16, 18 and 19, and the per-row detail of 15.1 to 15.5. Where they disagree with 15.6, 15.6 is newer.
+
 **How it was made:** six read-only audits of the repository (deck import and card data; the solo table; the shared game logic; multiplayer, lobby and database rules; the UI shell, settings and presentation; the product history in `log.md`, `docs/` and git), followed by spot checks of the most important findings. About 80 unit suites were run during the audit and all passed. **No browser checks and no live checks against the real Firebase project were run for this document**, so nothing here about how a page looks, animates or times out in a real browser is newly verified; it comes from reading the code and the CSS.
 
 **Evidence markers used throughout:**
@@ -1082,6 +1084,76 @@ Legend: **MP** MUST PRESERVE, **PI** PRESERVE INTENT (implementation flexible), 
 
 **Keybind actions and defaults** [V `shared/keybinds.mjs`]: tap (E, Q), flip (F), draw (D), settings (Tab), pictureLeft (Q, while Alt shows a picture), pictureRight (E); unbound by default: nextTurn, untapAll, mulligan, shuffle, arrange (table only), lifeUp, lifeDown, viewLibrary, viewGraveyard, viewExile, sortType, sortColor, sortCost, sortName, autoSort, history, stack. Bindable keys: one printable character, Tab, F1–F4, F6–F10; never Escape, Enter, Space, modifiers alone, F5, F11, F12, arrows, or Shift combinations.
 
+> The two tables above are as of 2026-11-24. Since then: R rotates 90° (entry 378), V opens details or the pile under the pointer (380), "To the command zone" has a key (300), Alt is Hold or Toggle (314; E/Q turn the picture only while Alt is held, 396), Ctrl+Q/Ctrl+E turn the Shared table (307, a 180° switch in 380), Settings has Card size (300), a volume per kind of sound (329), Always show P/T (343), Count commander tax (349), commander damage changes life (379), and a Mulligan kind on solo (331). Read `shared/keybinds.mjs` and the Settings code for the full current list.
+
+### 15.6 Added after the redesign (log entries 292 to 398, added 2026-12-05)
+
+Brought up to date from the "What changed" notes of each entry and the `docs/features-*.md` files, not by re-reading all the code [D unless marked]. Entry numbers are in brackets.
+
+| Feature | Class | Behavior and nuances | Files |
+|---|---|---|---|
+| React in its own chunk | MP | React, React DOM and scheduler are one chunk, or the deck page runs the lobby's startup and never draws; a deploy check builds and starts the deck page [292] | `vite.config.js`, `check-deploy-config.mjs` |
+| Closed-table window | MP | Says why, offers ways out, forgets the dead table first (no redirect loop), cannot be dismissed [293]; a table link starts on a quiet "Opening table CODE" wait screen, the name form only when needed [368] | `closed-table.js`, `lobby.js` |
+| My color as the accent | PI | Accent everywhere from my seat color [294]; playmat edges in each player's color [313] | `accent.js`, `player-colors.mjs` |
+| Pile hold before a whole pile moves | PI | `STACK_HOLD_MS` 175 with a matching fill circle [296, 297] | `shared/stacks.mjs` |
+| Version in Settings > About | PI | "Version 0.N" from `log.md`, linked to the build log [297] | `version.mjs` |
+| Commander tax | MP | Others see it [298]; a new match clears it [298]; capped at 99; Count commander tax setting adds a cast when a commander leaves the command zone [349] | `commander-zone.mjs`, `command-zone.js`, `auto-tax-setting.js` |
+| Moxfield tags ignored | MP | `#Ramp`, `#!Card Draw` at a line's end are dropped [298] | `deck-text.mjs` |
+| Live checks on port 5199, reused accounts | MP (tooling) | `LIVE_PORT` [298]; `keep:` profiles reuse Firebase accounts (100 new accounts an hour per IP) [325] | `scripts/lib/live-port.mjs`, `scripts/lib/browser.mjs` |
+| Lobby decks | PI | Import window; Ready with no deck opens it and then readies [299]; Edit and trash can on tiles [299, 376]; Preconstructed tab with every Commander precon [335], Collector's Edition star [336], use without saving [337], left click picks [373]; enlarged deck list [342, 362, 363]; 4 columns [359, 360] | `lobby.js`, `precons.mjs`, `precon-tiles.js` |
+| Number prompts | PI | − and + joined around the number, no 1-7 row [300, 329]; no maximums except life and counter limits [354]; right-click Draw draws 3 [300] | `number-box.js` |
+| Next step acts | PI | In Untap it untaps all, in Draw it draws, then moves on [313]; Draw » only moves on [319]; Skip to end step [378] | `turn-piece.js`, pages |
+| Turn piece | OR | Turn, whose turn, clock and step strip in one piece with a grip [301] | `turn-piece.js` |
+| First-time help per view | PI | Solo, Grid, Sidebar, Shared; re-openable in Settings > About; shown after Keep hand [302, 339]; checks hide it [302] | `view-help.mjs`, `view-help.js` |
+| Add a card | PI | Battlefield menu "Add a card..." searches the served card list (no Scryfall call), adds a REAL card [303] | `card-adder.js`, `zones.mjs addCard` |
+| Token art and random art | PI | `overloaded.tokenArt`, `overloaded.tokenRandomArt` [303] | token window |
+| Foil stored live; Rotate 90° | MP | Foil saved with each card; Rotate is apart from tapping and goes when the card leaves [304]; R key [378] | `game-sync.mjs`, `zones.mjs rotateCard` |
+| Pings: Close for all, Seen by | PI | [304] | `ping.mjs` |
+| Who goes first | PI | Random or a seat, picked once at Start, slot-machine reveal with a tick and a ding [304, 342] | `first-player.mjs`, `first-reveal.js` |
+| Host seat controls | PI | Move/Here, Ready?, Remove (asks), Kick [304, 375, 376]; lobby seats 2 by 2 in table order [306, 309] | `lobby.js`, `table-ops.mjs` |
+| Seats held after a match freed | MP | End match waits for its second write; the host's lobby frees seats of players who left [389] | `table-ops.mjs freeEmptySeats`, `lobby.js tidySeats` |
+| Shared view | MP | The default view, listed first [377]; one table 276 by 134 cells with a 2-cell margin [355]; seats 1 bottom right, 2 bottom left, 3 top left, 4 top right, empty corner gray [311, 315, 380]; players along the top see it turned half a turn, their cards upright [307, 378]; Ctrl+Q/E turn it by the running count [316, 317]; camera bar in the top bar, Fit and Mine [343, 344] | `shared/plane.mjs`, `plane-camera.js`, `table.js` |
+| Other players' cards in the Shared view | MP | Anyone moves anyone's card's place and taps it (double click); only the owner puts it in a pile, refused over a pile column with a red outline [307, 308, 390]; carried cards show the carrier [D] | `table-ops.mjs writeShared`, `plane-drag.js` |
+| Anyone's life and commander damage | MP | Pills in the middle cluster, − and + on hover, chips per commander, hold to set [312, 313, 314, 351]; commander damage can change life [379]; life up to ±9e15 [351]; only a CHANGE in the stored total is taken in [352, 380] | `life-moves.mjs`, `table.js` |
+| Piles on the shared table | MP | Each player's piles in a column at the outer edge, command slots at the top; yours are your real piles [311, 354, 355]; the column's empty space lets the pointer through [354]; a leaver's column is removed [391]; pile columns carry `data-owner`, and `ownerOf` finds whose card a card element is [397] | `plane.mjs pilesOf`, `table.js` |
+| A card from hand or a pile onto another player's area | MP | Lands there; its place is stored after it enters play [395] | `table.js dropOnBoard` |
+| Tapped cards step aside on the shared table | PI | [341] | `plane.mjs runOnPlane` |
+| Hands on the shared table | OR | Card-sized backs outside the table with an upright count [307, 313, 316]; my hand rises over the table [314] | `table.js` |
+| Grid view facing | PI | "Turned, with hand and piles" default (`overloaded.facing2`), words turned back upright [303, 314, 317, 319]; four-player piles at the outer edge [329] | `facing.js` |
+| Sidebar view | OR | 40 rows [295]; the stack keeps its room in the rail [374] | `table.js`, CSS |
+| Docking and rail heights | PI | A tool goes before the tool whose middle it is above [316]; rail heights kept (`overloaded.dockHeights`) [315]; pulled 18 px before it moves [380]; the gripless bar drags by its body in Shared [315] | `tool-dock.js`, `floating-bar.js` |
+| Menus and tooltips | PI | Grouped lines with their key at the right [316]; styled tooltips (checks turn them off) [316]; menus fade (checks turn the fade-out off) [358]; a menu and the Alt picture close only when the scroll moves them, not when the history scrolls itself [393, 394] | `card-menu.js`, `tooltip.js`, `fade.js` |
+| Alt picture | MP | Hold (default) or Toggle [300, 314]; works on the shared table [340]; keyword notes beside it, in Kevin's own words for 50 [328, 380, 381, 382]; E/Q turn it only while Alt is held [396]; another player's card shows its own notes [397] | `card-hover.js`, `keyword-glossary.mjs` |
+| Card flips | PI | The whole card turns edge on, the other face loads first; at once under reduced motion [313, 316, 319, 323] | `card-nodes.js showFace` |
+| View hand | PI | Hand menu opens the hand in the pile window with copies of its cards [320, 321] | `hand-menu.mjs`, `table.js` |
+| Hand bar and drop zone | OR | "Hand: N" bar kept clear of the control bar and inside the area [322, 323]; the drop zone stays inside the hand, half as tall again [329, 343] | `hand-view.js` |
+| Pile counts and names | OR | Count centred below the pile, above it at the bottom edge [324, 356, 357]; names centred [358] | CSS, `card-nodes.js` |
+| Tags on graveyard and exile cards | PI | Up to 40 letters, shown in pile windows and on the top card for everyone, gone when the card moves [326] | `zones.mjs setNote` |
+| Counters | MP | Named counters on the live table [326, 327]; Add counter: Custom, Most used (21), More... window [358]; one-sided counters [381]; chips with a white count bubble [356]; face-down cards hide their marks [328]; counters reach every card of a picked pile [357]; Modify changes every picked card [398] | `counter-catalog.mjs`, `counter-picker.js`, `marks-panel.js` |
+| Sounds | PI | +12 dB through Web Audio gain [300]; a volume per kind of sound [329]; own tick.wav [342] | `sound.js`, `sound-settings.mjs` |
+| Logs page look | OR | Site colors and fonts; the address and text unchanged [330] | `frontend/public/logs/logs.css` |
+| Mulligans | MP | Five kinds picked by the host (`meta/mulligan`), Houston stored as `drawthree` [331, 333]; opening-hand screen at every new game, pick the bottom cards, a refresh reopens it, stats pills [332, 342, 343]; Mulligan on the library menu, no opening zoom on solo [357] | `mulligans.mjs`, `opening-hand.js` |
+| Deck size counts the main deck only | MP | Commanders and main; not companion or sideboard [334] | `deck-preview.mjs mainDeckCount` |
+| Match start | PI | The reveal, then the camera, then the opening hand, then the help; one thing at a time [338, 339]; the zoom grows from the middle [357]; kept cards land in their places [357] | `match-intro.js`, `opening-hand.js` |
+| Platform keys | MP | Mac keys; never Command for a table key; Alt/Option read from `event.code` [340] | `shared/platform-keys.mjs` |
+| Untap and tap motion | OR | Untap from the right, no gray box [343, 344]; every card its own layer [341] | `card-nodes.js`, `style.css` |
+| Foil clock | OR | All foils pass together [341] | `foil-layer.js` |
+| Details window | OR | Pops in, leans in 3D, eases back; name and Close on one line [318, 344, 376, 380] | `card-details.js` |
+| Dice and coins | PI | 3D with three.js loaded on the first roll, flat dice under reduced motion or no 3D [345, 347] | `dice.js`, `dice3d.js` |
+| Attaching | MP | Auras, Equipment, Fortifications go 1 cell from their card, behind it, from any side; they follow it; corner marks while carried [345, 346, 348, 349] | `shared/attach.mjs`, `attach-ui.js` |
+| Delete and Exact copy | PI | Exact copy keeps counters, modifier, note, tapped, face down, rotation, foil; COPY badge on a token showing a real card [348]; tokens and copies arrive near the middle or at the pointer [354, 381] | `zones.mjs exactCopy` |
+| Pile windows | PI | Drag a card out onto the table, hand or a pile; reorder inside [348, 349, 354] | `viewer-reorder.js` |
+| Group actions | MP | With several battlefield cards picked, Move to, Tap, Flip, Rotate, Delete, counters and marks act on all [349]; a picked group dragged onto a pile all goes there [398] | pages, `board-drag.js` |
+| Library tools | PI | Cascade, Reveal until a type, Get basic land, laid out on the table in Shared [353, 354, 355] | `library-reveal.mjs`, `reveal-window.js` |
+| Ask to see a library or hand | MP | `ask/{owner}/{asker}`, `shown/{asker}/{owner}`; the owner chooses [351, 352] | `peek.mjs`, `peek-window.js` |
+| Mana pool | PI | Folded tab "MANA" with the total [379, 380, 381] | `mana-pool.js` |
+| Face down | MP | Plain face down has no P/T and no SICK; Morph, Megamorph, Disguise, Manifest, Cloak are 2/2 and sick; `fk` stored live [385] | `zones.mjs`, `card-menu.mjs` |
+| Mana symbols | PI | Colorless hybrid and colorless Phyrexian from Scryfall's pictures [364] | `mana-cost.mjs`, `mana-pips.js` |
+| Home page | OR | Plain CSS dots and a drifting glow, no KokonutUI dot field [365, 366]; the card stands straight, clipped twice, turns to a two-sided commander's own back, rare or above [367, 369, 370, 375]; no "You are at table" line, but the header's Lobby link still never leads to a table you left [383] | `hero.jsx`, `pages.css`, `lobby.js` |
+| Other players' commander art in the lobby | PI | Member `art` (a printing id next to a commander) [386] | `lobby-deck.mjs`, `lobby.js` |
+| Rejoin | MP | Rejoining by link gives the same game back [392] | `table.js` |
+| Feedback page | MP (process) | Only what someone outside the project said after playing [371] | `docs/feedback.md` |
+
 ---
 
 ## 16. System dependencies and regression risks
@@ -1112,6 +1184,8 @@ Legend: **MP** MUST PRESERVE, **PI** PRESERVE INTENT (implementation flexible), 
 > **Update 2026-11-24, after the audit (log entry 277):** rows 1, 2, 3, 4, 6 and 7 are fixed. The dock layout is saved as JSON text (tested); "Take over as host" is in Settings > Game during a match; other players' "Reconnecting...", "Away N min" and "Conceded" show on their seat and Players row; a save failure is reported once in red in the Messages tab; a whole pile dropped on a pile moves every card (live check); the View library key opens the library on solo. Row 5 is partly fixed: a ping, the spotlight and screen-reader labels no longer name a face-down card, but its name and id are still in public data (a database change is needed). The rows below are kept as the audit found them.
 
 > **Update 2026-11-26, after the redesign (`REDESIGN_AUDIT.md`, log entry 291):** row 17 (light theme) and row 19 (native `confirm()`) are fixed; row 20 is settled (the published rules match the file, 145 of 145); row 23 is partly settled (KokonutUI and anime.js licences recorded; the sounds, now seven, are still unrecorded). Every other row is still open. The redesign's own new issues are listed in `REDESIGN_AUDIT.md` section 3.
+
+> **Update 2026-12-05 (log entry 399), from log entries 292 to 398, not a new audit:** row 10's tax part is fixed (a new match's first save writes no tax, entry 298; the ping part is not re-checked); row 14's deck card count is fixed (main deck only, entry 334; the other deck-page points are not re-checked); row 22 is fixed (foil stored with each card, entry 304); row 21 is partly fixed (named card counters work live, entries 326 and 327, but the rules still accept only poison, energy and experience as player counters, read in `backend/database.rules.json` on 2026-12-05). Row 27: a three-player live game was played by friends on 2026-12-04 (List 9); phones, touch and a four-player game are still unverified. Rows 28 to 33 are new. Rows 5, 8, 9, 11 to 13, 15, 16, 18, 23 to 26 were not re-checked.
 
 Ordered by likely impact. Each was found in this audit; "confirmed" means re-checked in code by the author of this document.
 
@@ -1144,6 +1218,12 @@ Ordered by likely impact. Each was found in this audit; "confirmed" means re-che
 | 25 | **Stale documentation**: README ("early build", a server in `backend/`); CLAUDE.md (hold 500 ms vs 250, TAP_GAP 2 vs 1, two pile styles, Auto-arrange on solo); `docs/todo.md` (live stack "solo only"); `docs/game-flow.md` (presence and takeover "not built"); code comments in `commander-zone.mjs`, `turn-order.mjs`, `stack.mjs`, `keybinds.mjs`, `sample-decks.mjs`, `board-grid.mjs`, `solo.js` ("swap", "card buttons"). | [V] | various |
 | 26 | **Dead code**: Scryfall fallback names, `setNote` (no UI), `battlefieldRows`, `setFoilInText`, `bracketNote`, the "Swapped" message, `group:sideboard`. | [V] | various |
 | 27 | **Not verified at all**: phones, touch, a real four-player game, docks at other window sizes, the blur fix, another player's chips in the Players panel. | [D] | |
+| 28 | **Stack arrows to another player's card in the Shared view** probably point at MY card with the same number (`targetOf` reads only `.opponent`). Found 2026-12-05, not reported, not yet reproduced. | [I] | `table.js` stack window |
+| 29 | **Moving another player's card into their zones** is impossible; only the owner can put it in a pile. Planned as an inbox their page applies (design B, entry 392). Needs a rules change. | [V] | `plane-drag.js`, `docs/todo.md` |
+| 30 | **Player counters beyond poison, energy and experience** (ring, rad, ticket, speed and the flags) exist on solo but are refused live. Needs a rules change. | [V rules file] | `backend/database.rules.json`, `player-counters.mjs` |
+| 31 | **Any card can go into the command zone** (a land, for one), and a command slot can hold more than one card. Friends' List 9; decided (entry 389) to accept only the deck's commanders. | [D] | `zones.mjs`, `command-zone.js` |
+| 32 | **No way to mark a player dead**; 0 life does nothing (decided in entry 389 to stay that way, with a "Mark as dead" option to add). | [D] | `table.js` |
+| 33 | **Friends' List 9 open points**: listed in `docs/feedback.md` with their status; the bugs of Batch A are fixed (entries 389 to 398). | [D] | `docs/feedback.md` |
 
 ---
 

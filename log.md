@@ -8949,6 +8949,22 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - A group can go to the command zone like one card can. Limiting the command zone to commanders is still to come (Batch C).
 - Claude's mistakes while writing the checks: it first played four Grizzly Bears, which stacked into one pile and so did not test picked cards; it looked for the menu line "Modify" when it reads "Modify..."; and it pressed on a counter chip, which adds a counter instead of starting a drag. Each was found from the page's own labels and a screenshot.
 
+## 399. Two decisions, and the behavior spec brought up to date (2026-12-05)
+
+**What I asked for**
+- I left Claude working overnight on a list. First: record two decisions, then bring `PRODUCT_BEHAVIOR_SPEC.md` up to date, since the overnight work checks against its must-preserve list and it was last changed at entry 291.
+
+**What changed**
+- `docs/feedback.md`: "Amount" stays in Modify, because the same box also sets how far the power and toughness buttons move. The camera key in the Shared view will be Ctrl and a drag by default, and Space still works, since Ctrl and a click is a right-click on a Mac.
+- `PRODUCT_BEHAVIOR_SPEC.md`: a new table, 15.6, lists every feature and decision from entries 292 to 398 with its class (must preserve, preserve intent, open to redesign) and files; a note under 15.5 lists the newer keys and settings; section 17 has an update note (what is fixed, partly fixed, or not re-checked) and six new rows (28 to 33); a note at the top says which sections are up to date and which are still as of 2026-11-24.
+
+**What I checked**
+- Claude read the "What changed" notes of all 107 entries before writing. It also read the database rules file to confirm the live player counters are still only poison, energy and experience.
+- It did not re-read the code for each row, and says so in the document.
+
+**Decisions**
+- Only sections 15 and 17 were updated, the parts the overnight work relies on; the rest of the document is marked as older.
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-03, entry 371) From entry 339 on, Claude added my own notes to the feedback page as Lists 6 to 20, as if they were feedback from playtesters. I never said they were.
 - (2026-11-24, entry 277) Claude told me the tool docks remembered their layout (entries 273 and 276) when the code stored "[object Object]"; the audit for the spec found it.

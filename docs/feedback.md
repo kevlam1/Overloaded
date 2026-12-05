@@ -164,10 +164,10 @@ The same friend sent a third list the same day.
 Friends played live tables with three players and sent thirty points. I gave them to the AI as they were written. Each line says Open until it is done.
 - **Other players' seats showed the wrong card art in the lobby.** Done (entry 386), before this list reached the AI.
 - **Collapse the right dock column entirely,** leaving a smaller version of the players' names and life and of the control bar. Open.
-- **Change Space, the key held to move the camera in the Shared view,** with Ctrl or Space as the default (hold the key and drag with the left button). Open.
+- **Change Space, the key held to move the camera in the Shared view,** with Ctrl or Space as the default (hold the key and drag with the left button). Open. Decided (entry 399): Ctrl and a drag by default, and Space still works, since Ctrl and a click is a right-click on a Mac.
 - **Empty keybinds for the Fit and Mine zooms** of the Shared view. Open.
 - **Alt showed my commander's Trample note on opponents' cards** that have other keywords. Fixed (entry 397): the page took their card for mine, since every player's cards are numbered from c1.
-- **"Amount" in the Modify menu is unclear;** maybe "Number of counters". Open.
+- **"Amount" in the Modify menu is unclear;** maybe "Number of counters". Kept as "Amount" (entry 399): the same box also sets how far the power and toughness buttons move.
 - **A card another player dragged to my graveyard got stuck under the graveyard,** and neither of us could drag it out; I freed it by dragging other cards. Fixed (entry 390): another player's card can no longer be dropped on a pile column; the outline turns red and the card goes back. Moving it into any of its owner's zones without asking is decided (entry 392) and comes after the Batch A bugs.
 - **Commander zones should all be the same size;** some are a dot wider because the commander started there. Open (a bug).
 - **Create Notepad,** like Create token or emblem: a note on the battlefield with any text, for everyone to see. Open.
