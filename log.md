@@ -8982,6 +8982,23 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 **Decisions**
 - Claude's mistakes: the heartbeat check deleted its account in its own cleanup code, which Claude's change missed, so its second run signed in with a deleted account (an HTTP 400) and made new ones; it found that from the counts and fixed it. Two of its edit scripts lost a backslash on the way through the shell, which it found by reading the diff and fixed by hand.
 
+## 401. Every command zone is the same size (2026-12-05)
+
+**What I asked for**
+- A friend said the command zones are not all the same size: some are a dot wider "because the commander started there".
+
+**What changed**
+- Claude measured a real two-player Shared table first. The cause was not where the commander started: my own command slots have a gold frame drawn as a border round a box 0.4rem wider than a card, and the other players' command zones are exactly card-sized. So on the shared table my zone was always a little wider than everyone else's (60.3 against 57.2 pixels at the zoom it measured).
+- At the live table my slots are now exactly a card's size, and the gold frame is a ring drawn outside the box, so it takes no room. An empty slot keeps its dashed edge. The drop ring of a drag still shows over the frame. The solo table keeps its frame as it was, since it has no other zones to line up with.
+
+**What I checked**
+- A new step in the Shared live check compares all four command slots (mine and Bob's, full and empty): they are all 57.2 by 80.1 pixels. With the old stylesheet the same step fails (mine 60.3 by 83.3).
+- A desktop screenshot at the "Mine" zoom: the commander is the width of the exile, library and graveyard piles beside it.
+- The Seats live check (59 of 59, it measures my piles and command slots), the Shared live check (36 of 36), `npm run test:quick`.
+
+**Decisions**
+- I only changed the live table, where the zones sit next to each other. The other players' zones were not made bigger instead, since the plane's columns are laid out for a card's width.
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-03, entry 371) From entry 339 on, Claude added my own notes to the feedback page as Lists 6 to 20, as if they were feedback from playtesters. I never said they were.
 - (2026-11-24, entry 277) Claude told me the tool docks remembered their layout (entries 273 and 276) when the code stored "[object Object]"; the audit for the spec found it.

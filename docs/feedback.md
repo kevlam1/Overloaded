@@ -169,7 +169,7 @@ Friends played live tables with three players and sent thirty points. I gave the
 - **Alt showed my commander's Trample note on opponents' cards** that have other keywords. Fixed (entry 397): the page took their card for mine, since every player's cards are numbered from c1.
 - **"Amount" in the Modify menu is unclear;** maybe "Number of counters". Kept as "Amount" (entry 399): the same box also sets how far the power and toughness buttons move.
 - **A card another player dragged to my graveyard got stuck under the graveyard,** and neither of us could drag it out; I freed it by dragging other cards. Fixed (entry 390): another player's card can no longer be dropped on a pile column; the outline turns red and the card goes back. Moving it into any of its owner's zones without asking is decided (entry 392) and comes after the Batch A bugs.
-- **Commander zones should all be the same size;** some are a dot wider because the commander started there. Open (a bug).
+- **Commander zones should all be the same size;** some are a dot wider because the commander started there. Fixed (entry 401): yours had a gold frame round the card, 0.4rem wider than everyone else's; at the live table it is a ring outside a card-sized box now.
 - **Create Notepad,** like Create token or emblem: a note on the battlefield with any text, for everyone to see. Open.
 - **With Alt switched on, E and Q turned the enlarged picture** instead of tapping my cards. Fixed (entry 396): they turn the picture only while Alt is held down.
 - **My menu closed when another player used theirs,** for example to add counters. Fixed (entry 393): a new history line from them scrolled the open Game history, and any scroll closed menus.
