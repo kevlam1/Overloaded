@@ -66,9 +66,9 @@ export function openTokenPicker({ root = document.body, data, deckNames = [], ki
   const countLabel = make('label', 'token-count');
   const count = make('input');
   count.type = 'number'; count.id = 'token-count'; count.min = '1'; count.max = '99'; count.value = '1'; count.inputMode = 'numeric';
-  countLabel.append('Count ', count);
+  countLabel.append('How many ', count);
   countLabel.hidden = emblem;
-  actions.append(countLabel, randomLabel, back, close);
+  actions.append(back, close);
   head.append(title, actions);
   const filter = make('input', 'picker-filter');
   filter.type = 'search';
@@ -76,10 +76,13 @@ export function openTokenPicker({ root = document.body, data, deckNames = [], ki
   filter.setAttribute('aria-label', `Search every ${noun} by name or type`);
   filter.autocomplete = 'off';
   filter.spellcheck = false;
-  const message = make('p', 'hint picker-message');
+  const message = make('p', 'hint picker-message', `Click ${emblem ? 'an emblem' : 'a token'} to make it.`);
   message.setAttribute('role', 'status');
+  // (List 9, 2026-12-05, log entry 408: the window was confusing) the title and Close on top; the search, how many and Random art on one row under it; a hint that a click makes one
+  const options = make('div', 'token-options');
+  options.append(filter, countLabel, randomLabel);
   const body = make('div', 'token-body');
-  dialog.append(head, filter, message, body);
+  dialog.append(head, options, message, body);
   overlay.append(dialog);
   root.append(overlay);
 
@@ -100,14 +103,15 @@ export function openTokenPicker({ root = document.body, data, deckNames = [], ki
   }
 
   function tile(token) {
-    const item = make('li');
+    const item = make('li', 'token-item');
     const make_ = make('button', 'picker-tile token-tile');
     make_.type = 'button';
     make_.dataset.token = String(token.index);
     make_.title = `${token.name}: ${token.type}${token.text ? '. ' + token.text : ''}`;
     make_.setAttribute('aria-label', `Make ${token.name}${describe(token) ? ', ' + describe(token) : ''}`);
     const caption = make('span', 'tile-caption');
-    caption.append(make('strong', '', token.name), make('span', '', describe(token) || token.type));
+    caption.append(make('strong', '', token.name));
+    if (!emblem) caption.append(make('span', '', describe(token) || token.type)); // (an emblem's name already says it is one, and whose)
     make_.append(picture(chosenArt(token).id, token.name), caption);
     make_.addEventListener('click', () => create(token, random.checked ? token.printings[Math.floor(Math.random() * token.printings.length)] : chosenArt(token)));
     const art = make('button', 'secondary token-art', `Art (${token.printings.length})`);

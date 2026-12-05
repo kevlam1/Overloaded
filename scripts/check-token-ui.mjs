@@ -53,6 +53,10 @@ try {
   const deckNames = await names(0);
   const commonNames = await names(1);
   check('the deck section holds Krenko\'s Goblin, and the common section 16 tokens starting with Treasure', deckNames.includes('Goblin') && commonNames.length === 16 && commonNames[0] === 'Treasure', JSON.stringify([deckNames, commonNames]));
+  if (process.argv.includes('--screenshot')) await browser.screenshot('scratch-token-window.png');
+  // the layout (List 9, entry 408): the title and Close on top; the search, How many and Random art on one row under it; a hint that a click makes one
+  const layout = await ev(`(() => { const box = (e) => e.getBoundingClientRect(); const head = box(document.querySelector('.token-picker .picker-head')); const parts = ['input[type=search]', '.token-count', '.token-random'].map((sel) => document.querySelector('.token-picker ' + sel)); const tops = parts.map((e) => Math.round(box(e).top + box(e).height / 2)); const arts = [...document.querySelectorAll('.token-section')[1].querySelectorAll('.token-art')].slice(0, 6).map((e) => Math.round(box(e).top)); return { headOnly: [...document.querySelectorAll('.token-picker .picker-head button:not([hidden]), .token-picker .picker-head label')].map((e) => e.textContent.trim()), oneRow: Math.max(...tops) - Math.min(...tops) <= 4 && tops[0] > head.bottom, count: parts[1].textContent.trim(), hint: document.querySelector('.token-picker .picker-message').textContent, arts }; })()`);
+  check('the window: Close alone beside the title; search, How many and Random art on one row under it; the hint says a click makes a token', JSON.stringify(layout.headOnly) === '["Close"]' && layout.oneRow && layout.count === 'How many' && layout.hint === 'Click a token to make it.', JSON.stringify(layout));
 
   // with the larger picture turned on (Alt), a tile (or any card) shows it
   const altOver = async (selector) => {
@@ -108,6 +112,11 @@ try {
   await ev("[...document.querySelectorAll('.card-menu [role=menuitem]')][1].click()");
   await waitFor(async () => (await ev("document.querySelectorAll('.token-tile').length")) > 0 || null, 8000, 50);
   check('the emblem window is called Create emblem and has the search bar', (await ev("document.querySelector('.token-picker h2').textContent")) === 'Create emblem' && /emblem/.test(await ev("document.querySelector('.token-picker input[type=search]').placeholder")));
+  if (process.argv.includes('--screenshot')) await browser.screenshot('scratch-emblem-window.png');
+  const emblemTile = await ev("(() => { const c = document.querySelector('.token-section:last-child .token-tile .tile-caption'); return { lines: c.children.length, hint: document.querySelector('.token-picker .picker-message').textContent }; })()");
+  check('an emblem tile shows its name only (it already says Emblem), and the hint says an emblem', emblemTile.lines === 1 && emblemTile.hint === 'Click an emblem to make it.', JSON.stringify(emblemTile));
+  const emblemArts = await ev("[...document.querySelector('.token-section:last-child').querySelectorAll('.token-art')].slice(0, 6).map((e) => Math.round(e.getBoundingClientRect().top))");
+  check('...and the Art buttons of a row of emblems line up, though some names take more lines', emblemArts.length === 6 && new Set(emblemArts).size === 1, JSON.stringify(emblemArts));
   await ev("(() => { const f = document.querySelector('.token-picker input[type=search]'); f.value = 'sun'; f.dispatchEvent(new Event('input', { bubbles: true })); })()");
   await sleep(200);
   await ev("[...document.querySelectorAll('.token-tile')].find((t) => t.querySelector('strong').textContent === \"Elspeth, Sun's Champion Emblem\").click()");
