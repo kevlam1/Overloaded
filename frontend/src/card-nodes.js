@@ -8,7 +8,7 @@
 // toughness as text ("2/2") or null.
 import { BOARD_ROWS, CARD_ROWS } from '../../shared/board-grid.mjs';
 import { imageUrl, cardBackUrl } from '../../shared/card-image.mjs';
-import { isLandCard } from '../../shared/zones.mjs';
+import { isLandCard, isNotepad } from '../../shared/zones.mjs';
 import { stackInfo, STACK_VISIBLE } from '../../shared/stacks.mjs';
 import { manaIcon } from './mana-icon.js';
 import { setFoilLook } from './foil-layer.js';
@@ -158,7 +158,7 @@ function showToast(button, toast) {
 // one. A card turned over shows the back face's picture of the same printing (Scryfall keeps both under the one id).
 // A card flipped face down shows the sleeve (the card back), whatever its faces are; otherwise the front, or the back face of a two-sided card turned over.
 const sideShown = (card) => (card.faceDown === true ? 'sleeve' : card.turned === true ? 'back' : 'front');
-const pictureAddress = (card, side, tried, size = 'small') => side === 'sleeve' ? cardBackUrl(size === 'large' ? 'large' : size) : imageUrl(tried ? card.i : (card.p ?? card.i), size, side);
+const pictureAddress = (card, side, tried, size = 'small') => isNotepad(card) ? null : side === 'sleeve' ? cardBackUrl(size === 'large' ? 'large' : size) : imageUrl(tried ? card.i : (card.p ?? card.i), size, side);
 // The size a picture was asked for (data-size: small, normal or large) is kept on it, so a card turned over or flipped keeps it (2026-11-28: a flip went back to the blurry small one).
 const sizeOf = (picture) => (['normal', 'large'].includes(picture?.dataset.size) ? picture.dataset.size : 'small');
 
@@ -204,11 +204,15 @@ export function makeCardNodes({ onSelect = () => {}, isSelected = () => false, r
 
   function nodeFor(card, onBattlefield = false) {
     let button = nodes.get(card.uid);
+    // a number used again for another card (Undo gives back the numbers of the cards it takes away): the button was built for the old card, with its picture, so it is built
+    // again (2026-12-05, log entry 411: a note made after an Undo showed the undone copy's picture)
+    if (button && button.dataset.builtFor !== String(card.i)) { nodes.delete(card.uid); button = null; }
     if (!button) {
       button = make('button', 'card');
       button.type = 'button';
       button.tabIndex = -1; // a card is not reached with Tab (Kevin, 2026-11-13: Tab opens Settings); it is clicked, dragged and right-clicked
       button.dataset.uid = card.uid;
+      button.dataset.builtFor = String(card.i);
       const face = make('span', 'face');
       const side = sideShown(card);
       const url = pictureAddress(card, side, false);
@@ -291,6 +295,7 @@ export function makeCardNodes({ onSelect = () => {}, isSelected = () => false, r
     button.classList.toggle('selected', selected);
     if (!readOnly) button.setAttribute('aria-pressed', String(selected));
     showFace(button, card);
+    if (isNotepad(card)) { button.classList.add('notepad'); const words = button.querySelector('.fallback'); if (words && words.textContent !== card.n) words.textContent = card.n; } // (a note shows its words, and an edit changes them: entry 411)
     // your own face-down card: Alt shows you the real card (card-hover.js reads data-real); another player's never has it (2026-12-03 feedback)
     if (!readOnly && card.faceDown === true) button.dataset.real = imageUrl(card.p ?? card.i, 'normal', card.turned === true ? 'back' : 'front') ?? ''; else delete button.dataset.real;
     const printed = printedStats(card);
