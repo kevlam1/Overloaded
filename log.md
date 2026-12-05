@@ -9055,6 +9055,24 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 **Decisions**
 - Claude found a flaky step in the Shared live check while doing this: "Alice drops a Bonesplitter on her Grizzly Bears" failed in 2 of 4 runs with no change to that code, and passed in the others. It is in `docs/todo.md` with what the runs showed; the cause is not known yet.
 
+## 405. Ctrl and a drag moves the table, with a choice in Settings (2026-12-05)
+
+**What I asked for**
+- My decision from entry 399: the key held to move the camera in the Shared view is Ctrl and a drag by default, and Space still works, since Ctrl and a click is a right-click on a Mac. It goes in Settings > Keybinds.
+
+**What changed**
+- In the Shared view, holding Ctrl and dragging on the empty table moves it, as Space and a drag did. Ctrl on a card does nothing new. The middle button still moves it too.
+- Settings > Keybinds has a first row under Table, "Drag the table while holding", with Ctrl or Space (the default), Ctrl, or Space. It is a choice rather than a key, because the key is held with a drag and the keybinds only take keys pressed alone. It is only on the live table.
+- The Shared view's help now says Ctrl and Drag.
+
+**What I checked**
+- A new step in the Shared live check: Ctrl and a drag on the empty table moves the camera, Space and a drag still does, the choice shows its three options with Ctrl or Space picked, and with Space chosen, Ctrl and a drag no longer moves it. 39 of 39 passed on the last run. With the old camera and settings code that step could not finish (there is no choice to make) and the run ended with an error.
+- The view help check, `npm run test:quick`, and a desktop screenshot of the new row.
+
+**Decisions**
+- Ctrl and a drag only works on the empty table, not on a card, as I said: players just should not press on cards.
+- The flaky Bonesplitter step (entry 404) failed once more this round and passed in the next two runs.
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-03, entry 371) From entry 339 on, Claude added my own notes to the feedback page as Lists 6 to 20, as if they were feedback from playtesters. I never said they were.
 - (2026-11-24, entry 277) Claude told me the tool docks remembered their layout (entries 273 and 276) when the code stored "[object Object]"; the audit for the spec found it.

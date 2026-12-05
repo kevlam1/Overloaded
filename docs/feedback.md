@@ -164,7 +164,7 @@ The same friend sent a third list the same day.
 Friends played live tables with three players and sent thirty points. I gave them to the AI as they were written. Each line says Open until it is done.
 - **Other players' seats showed the wrong card art in the lobby.** Done (entry 386), before this list reached the AI.
 - **Collapse the right dock column entirely,** leaving a smaller version of the players' names and life and of the control bar. Open.
-- **Change Space, the key held to move the camera in the Shared view,** with Ctrl or Space as the default (hold the key and drag with the left button). Open. Decided (entry 399): Ctrl and a drag by default, and Space still works, since Ctrl and a click is a right-click on a Mac.
+- **Change Space, the key held to move the camera in the Shared view,** with Ctrl or Space as the default (hold the key and drag with the left button). Open. Decided (entry 399): Ctrl and a drag by default, and Space still works, since Ctrl and a click is a right-click on a Mac. Done (entry 405): a choice in Settings > Keybinds (Ctrl or Space, Ctrl, Space).
 - **Empty keybinds for the Fit and Mine zooms** of the Shared view. Done (entry 404): under Table in Settings > Keybinds, with no key at first.
 - **Alt showed my commander's Trample note on opponents' cards** that have other keywords. Fixed (entry 397): the page took their card for mine, since every player's cards are numbered from c1.
 - **"Amount" in the Modify menu is unclear;** maybe "Number of counters". Kept as "Amount" (entry 399): the same box also sets how far the power and toughness buttons move.

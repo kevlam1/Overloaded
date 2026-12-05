@@ -1154,6 +1154,7 @@ Brought up to date from the "What changed" notes of each entry and the `docs/fea
 | Rejoin | MP | Rejoining by link gives the same game back [392] | `table.js` |
 | Feedback page | MP (process) | Only what someone outside the project said after playing [371] | `docs/feedback.md` |
 | Command slots at the live table | OR | Card-sized like every other player's, the gold frame a ring outside the box [401] | `style.css` |
+| Camera key | MP | Ctrl and a drag on the empty table moves the Shared view, Space and a drag still does, the middle button always; "Drag the table while holding" in Settings > Keybinds chooses Ctrl or Space, Ctrl, or Space [405] | `pan-key.js`, `plane-camera.js`, `keybind-settings.js` |
 | Fit and Mine keys | MP | Two keybinds under Table, no key at first, table page only; in the Shared view they do what the Fit and Mine buttons do [404] | `keybinds.mjs`, `table.js` runGameKey |
 | Ctrl+C and Ctrl+V | MP | Ctrl+C remembers the picked battlefield cards (or the selected one, or the one under the pointer); Ctrl+V makes token copies of them, picked; Create copy with several picked copies all [403] | `solo.js`, `table.js` copyPasteKey, pasteCopies |
 | Only commanders in the command zone | MP | Only the deck's commanders go in (emblems are made there); a refused card goes back with "Not a commander" on it and the reason in Messages; so a slot holds one card; after a refresh the live table rebuilds its commanders from the deck [402] | `zones.mjs` moveCard, `solo.js` and `table.js` dropOnPile |
