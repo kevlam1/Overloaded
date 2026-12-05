@@ -166,7 +166,7 @@ Friends played live tables with three players and sent thirty points. I gave the
 - **Collapse the right dock column entirely,** leaving a smaller version of the players' names and life and of the control bar. Open.
 - **Change Space, the key held to move the camera in the Shared view,** with Ctrl or Space as the default (hold the key and drag with the left button). Open.
 - **Empty keybinds for the Fit and Mine zooms** of the Shared view. Open.
-- **Alt showed my commander's Trample note on opponents' cards** that have other keywords. Open (a bug).
+- **Alt showed my commander's Trample note on opponents' cards** that have other keywords. Fixed (entry 397): the page took their card for mine, since every player's cards are numbered from c1.
 - **"Amount" in the Modify menu is unclear;** maybe "Number of counters". Open.
 - **A card another player dragged to my graveyard got stuck under the graveyard,** and neither of us could drag it out; I freed it by dragging other cards. Fixed (entry 390): another player's card can no longer be dropped on a pile column; the outline turns red and the card goes back. Moving it into any of its owner's zones without asking is decided (entry 392) and comes after the Batch A bugs.
 - **Commander zones should all be the same size;** some are a dot wider because the commander started there. Open (a bug).

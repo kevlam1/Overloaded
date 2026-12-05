@@ -8912,6 +8912,24 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 **Decisions**
 - None.
 
+## 397. Alt showed my commander's keywords on another player's card (2026-12-05)
+
+**What I asked for**
+- Batch A, item 7: my creature has trample, and holding Alt over my opponents' cards showed only the Trample note, which I believed came from my own commander.
+
+**What changed**
+- My guess was right. Every player's cards are numbered from c1, and the page works out whose card it is from the panel or the layer it sits in. On the Shared view another player's piles and command zone sit in a column on the table, outside their panel, so the page looked the number up in my own game: their commander, c1, showed my commander's notes. Their pile columns now say whose they are, and one helper, `ownerOf`, reads all three places (`table.js`).
+- Claude found the same mistake in the stack window's arrows: one aimed at another player's card on the Shared view is probably tied to my card with the same number. Nobody reported it; it is on the to-do list, since it needs its own live check.
+
+**What I checked**
+- Claude printed the two commanders' card list entries first: Krenko (Alice) has `"k":[]` and Ezuri (Bob) has `"k":["Regenerate"]`.
+- `scripts/check-shared-live.mjs`, a new step: Alice holds Alt over Bob's commander in his pile column, and the notes explain Regenerate. 31 of 31. The old page showed no notes (Krenko's).
+- `npm run test:quick`.
+- Not checked: their graveyard and exile, which are in the same column.
+
+**Decisions**
+- The arrow bug waits for a check rather than being changed untested.
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-03, entry 371) From entry 339 on, Claude added my own notes to the feedback page as Lists 6 to 20, as if they were feedback from playtesters. I never said they were.
 - (2026-11-24, entry 277) Claude told me the tool docks remembered their layout (entries 273 and 276) when the code stored "[object Object]"; the audit for the spec found it.
