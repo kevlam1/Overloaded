@@ -161,7 +161,7 @@ The same friend sent a third list the same day.
 - **The mulligan numbers stayed for half a second after Keep hand.** Fixed (entry 380).
 
 ## List 9, 4 December (log entry 388)
-Friends played live tables with three players and sent thirty points. I gave them to the AI as they were written. Each line says Open until it is done.
+Friends played live tables with three players and sent thirty points. I gave them to the AI as they were written. Each line says Open until it is done. The AI shortened each point to one line and the originals were lost, so their words are in the next part, with the status checked against them (2026-12-05).
 - **Other players' seats showed the wrong card art in the lobby.** Done (entry 386), before this list reached the AI.
 - **Collapse the right dock column entirely,** leaving a smaller version of the players' names and life and of the control bar. Done (entry 409): a tab on its left edge folds it to names and life, and the control bar's icons with your life; the history and the stack hide until it opens.
 - **Change Space, the key held to move the camera in the Shared view,** with Ctrl or Space as the default (hold the key and drag with the left button). Open. Decided (entry 399): Ctrl and a drag by default, and Space still works, since Ctrl and a click is a right-click on a Mac. Done (entry 405): a choice in Settings > Keybinds (Ctrl or Space, Ctrl, Space).
@@ -194,3 +194,37 @@ Friends played live tables with three players and sent thirty points. I gave the
 - **Choose Target from a right click:** an arrow follows the cursor, life pills glow and cards can be targets too; also Block Target, arrows in the player's color, and a way to clear your arrows (or the next turn clears them). Open.
 - **Poke a player** who is not paying attention, with the `negative.wav` sound, probably from a right click on their name in the Players dock. Open. Decided (entry 389): `negative.wav` was free, so it is used like the other sounds.
 - **Reorganize the Create token and emblem window;** its layout and wording are confusing. Done (entry 408): Close alone beside the title, the search with How many and Random art on one row, a hint that a click makes one, small Art buttons lined up, and emblems without the repeated "Emblem".
+
+## List 9, their words (pasted again 2026-12-05, log entry 413)
+My friends' thirty-one points exactly as they sent them, each followed by what is built, checked against these words. The one-line summaries in List 9 above lost details, and two points were built wrong from them (the sideboard and the target arrows), so from now on a point is built from these words.
+- "Wrong card arts in lobby." **Done** (entry 386).
+- "Be able to collapse the right dock column entirely, shows a simplified version of player health, and control bar; player names and health would be smaller and such." **Partly** (entry 409): it folds to a narrow strip, not entirely; names get smaller, life totals do not yet.
+- "Be able to change 'space' as a keybind to move the camera in shared view (players would hold a button and left click to drag around the screen still). Lets have it be ctrl OR space as default." **Partly** (entries 399, 405): Ctrl or Space by default, but Settings offers only Ctrl, Space or both, not any key.
+- "Add empty keybinds for "fit" and "mine" zooms for shared view." **Done** (entry 404).
+- "My creature has trample so i do see the trample tooltip when i hold alt, but my opponents have different keywords and it only shows trample's tooltip which I believe is from my own commander's." **Done** (entry 397).
+- "Modify menu: "Amount" should be a bit more clear; "Number of counters" maybe." **Kept as "Amount"**, my decision (entry 399).
+- "Bug: another player dragged my card to my graveyard but it didn't work, instead it was stuck beneath the graveyard area and i had to drag it out using other cards; they weren't able to drag the card out either." **Partly** (entry 390): the card no longer gets stuck, but the drop is refused; letting another player put my card in my graveyard needs the inbox (a rules change).
+- "Commander zones should always be the same size, some are 1 dot wider because the commander started there." **Done** (entry 401), checked with two players only.
+- "Allow players to "Create Notepad" like how they can create a token or emblem; players can type it in whatever they want, it is on the battlefield for all to see." **Done** (entry 411); others read it sideways or upside down, and a long note is cut off.
+- "When toggle alt is on, pressing e or q to tap my cards don't work as it rotates the enlarged image instead." **Done** (entry 396).
+- "My own menu goes away when another user uses their menu to add counters for example." **Done** (entry 393).
+- "My enlarged image from alt goes away when another player moves a card from their hand to the table." **Done** (entry 393).
+- "Right clicking a card then using modify doesn't work on multiple cards." **Done** (entry 398).
+- "Add ring counter." **Open** (needs a rules change for the live table).
+- "If a player's life is 0, they are considered dead and turns should not go to them. For other ways of losing, other players and yourself may mark yourself as dead by rightclicking your health pill or in the player's section." **Open.** My decision (entry 389): 0 life does not kill on its own; Mark as dead is still to build (a rules change).
+- "Player's section should also allow player counters to be added or removed too." **Open.**
+- "Be able to highlight multiple cards and copy." **Done** (entry 403).
+- "Highlighting multiple cards and pressing G groups them all together, not as a "pile" necessarily but in the same spot." **Done** as a row (entry 407); it did nothing in the Shared view until entry 412.
+- "Clicking or highlightning multiple cards, ctrl + c and ctrl + v to copy and paste those selected cards." **Done** (entry 403), not yet checked in the Shared view.
+- "Moving multiple highlighted cards into graveyard, exile, or library should also bring  them all into that zone similar to hand." **Done** (entry 398); only the graveyard was checked at a live table.
+- "Only commander cards can go into the command zone; lands are able to go in there for example which they shouldn't." **Done** (entry 402).
+- "Be able to select multiple cards of other players." **Open.**
+- "Only 1 card per command zone." **Done** (entry 402).
+- "Be able to highlight multiple cards or holding ctrl to selecting multiple specific cards and drag them out or right click to "move to"." **Partly:** a rectangle picks them; holding Ctrl to pick specific cards is not built.
+- "When you move a card from a zone- command/exile/library/graveyard/hand and drag it to a place outside your own playmat, it snaps back to your own when I want it to go to another person's board, fix so it allows that." **Done** (entry 395).
+- "Add sideboard pill beside graveyard that houses all the player's sideboard cards." **Done** in the Shared view (entry 410), as I decided; Settings still opens it in every view.
+- "In shared view, when the third player leaves the table becomes a 1v1 which is right, but the zones of the player who left is still lingering on the table." **Done** (entry 391).
+- "A player left the table and tried to rejoin using the link but they were refused, "Can't join this table"; I was able to leave and rejoin but my opponent couldn't rejoin." **Not reproduced** (entry 389).
+- "Im in lobby after a 3 player game, lobby now has 2/3 seats and one says Empty Seat, but no one can join it and get a "Can't join this table" error." **Done** (entry 389).
+- "Players can right click a card and "Choose Target", an arrow would come out of it and follow your cursor. The health pills on the table would glow but cards can also be targets too. "Block Target" would exist too and arrow color would correspond to their player color, option to clear your arrows when they're out or next turn clears them." **Open.** It has nothing to do with the stack window's arrows.
+- "Button to "poke" a player in case they aren't paying attention, use negative.wav sound file." **Open.** Where the button goes is not decided (the right click on a name was the AI's guess).

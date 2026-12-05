@@ -9199,6 +9199,23 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 **Decisions**
 - Claude's mistakes: it built G in entry 407 and checked it only on the solo table, though the Shared view keeps its own places for cards. It also wrote a unit check that compared a result with itself, which could never fail; it caught that before running the suite and wrote real numbers. Its first drag checks also sent mouse moves Chrome ignores, so they failed for the wrong reason until it found that, and it guessed the wrong number of Undos once in the live check.
 
+## 413. My friends' words, and checking every point against them (2026-12-05)
+
+**What I asked for**
+- Twice now Claude built a point from my friends' list differently from what they wrote: the sideboard (they wrote a sideboard pill beside the graveyard; it built a pile on every table first) and Choose Target (it explained the stack window's arrows next to it, which their list never mentions). I asked how I can know it will not happen again, and to fix everything. I pasted their thirty-one points again.
+
+**What changed**
+- `docs/feedback.md` has a new part with their words exactly as sent, each followed by what is built, checked against those words: 13 done, 10 partly done or not checked everywhere, 2 kept or changed by my own decisions, 5 open, 1 not reproduced.
+- The parts that were lost: the right column folds to a strip, not entirely, and the life totals do not get smaller; the camera key is a choice of Ctrl or Space, not a keybind; another player still cannot put my card in my graveyard (the drop is refused instead); holding Ctrl to pick cards is not built; copy and paste was never checked in the Shared view; moving picked cards to exile or the library was never checked at a live table.
+- `CLAUDE.md` has a new rule: a point is built from my friends' words, every part listed before building and checked after, and anything unclear asked about (or skipped and listed in an unattended loop); a part not built stays Open.
+
+**What I checked**
+- The logs page check, 36 of 36, with the new part on the page.
+
+**Decisions**
+- Claude's mistake, the cause of both: in entry 388 it shortened each point to one line and kept only its summaries, then built from them. It also put the stack arrows it found itself in a list of my friends' points to test, as if they had asked for them.
+- The gaps get fixed one at a time, each shown to me with my friends' words first; the points that need a rules change stay last.
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-03, entry 371) From entry 339 on, Claude added my own notes to the feedback page as Lists 6 to 20, as if they were feedback from playtesters. I never said they were.
 - (2026-11-24, entry 277) Claude told me the tool docks remembered their layout (entries 273 and 276) when the code stored "[object Object]"; the audit for the spec found it.
