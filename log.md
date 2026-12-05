@@ -8930,6 +8930,25 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 **Decisions**
 - The arrow bug waits for a check rather than being changed untested.
 
+## 398. Picked cards: Modify and a drag onto a pile acted on one card (2026-12-05)
+
+**What I asked for**
+- Batch A, items 8 and 9: Modify from a right-click changed only one of my picked cards, and picked cards dragged to the graveyard, exile or library did not all go, as they do from the hand.
+
+**What changed**
+- Modify asked the page for the selected card only. It now changes every picked card of the battlefield when the one right-clicked is among them: counters, the power and toughness steps and Reset, with a status like "to each of 4 cards" (`marks-panel.js`, and the solo and live pages).
+- Picked battlefield cards had no pile to drop on at all. When picking several hand cards was added on 2026-11-15, only hand groups were let onto a pile, because a pile drop could move one card then. A battlefield group now drops onto any pile and all of it goes, using the code a whole pile of the same card already used (`board-drag.js`). The message says "the pile of 3" only for a real pile, and "Moved 4 cards" for picked ones.
+
+**What I checked**
+- A new browser check, `scripts/check-picked-group-ui.mjs` (16, in `npm test`), on the solo page: four different cards picked with a rectangle; Modify from a right-click adds a counter, raises power and resets on all four; dragging one onto the graveyard, then exile, then the library takes all four each time; Undo brings them back. The old code failed 8 of the 16.
+- `scripts/check-shared-live.mjs`, a new step on the live table: Alice picks two cards on the table with a rectangle and drags one onto her graveyard; both go, and Bob's page shows 2 in her graveyard. 35 of 35. The old code moved them across the table instead.
+- `check-solo-ui` (469), `check-history-and-select-ui` (48), `npm run test:quick`.
+- Not checked: Modify on the live table. It uses the same panel and the same lines as the solo page.
+
+**Decisions**
+- A group can go to the command zone like one card can. Limiting the command zone to commanders is still to come (Batch C).
+- Claude's mistakes while writing the checks: it first played four Grizzly Bears, which stacked into one pile and so did not test picked cards; it looked for the menu line "Modify" when it reads "Modify..."; and it pressed on a counter chip, which adds a counter instead of starting a drag. Each was found from the page's own labels and a screenshot.
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-03, entry 371) From entry 339 on, Claude added my own notes to the feedback page as Lists 6 to 20, as if they were feedback from playtesters. I never said they were.
 - (2026-11-24, entry 277) Claude told me the tool docks remembered their layout (entries 273 and 276) when the code stored "[object Object]"; the audit for the spec found it.

@@ -174,14 +174,14 @@ Friends played live tables with three players and sent thirty points. I gave the
 - **With Alt switched on, E and Q turned the enlarged picture** instead of tapping my cards. Fixed (entry 396): they turn the picture only while Alt is held down.
 - **My menu closed when another player used theirs,** for example to add counters. Fixed (entry 393): a new history line from them scrolled the open Game history, and any scroll closed menus.
 - **My Alt picture went away when another player played a card** from their hand. Fixed (entry 393): the same scroll.
-- **Modify from a right click acted on one card,** not on all the picked cards. Open (a bug).
+- **Modify from a right click acted on one card,** not on all the picked cards. Fixed (entry 398): it changes every picked card.
 - **A ring counter.** Open: the solo table has one, the live table does not.
 - **A player at 0 life is dead and gets no turns,** and for other ways to lose, any player can mark a player dead from the life pill's right-click menu or the Players section. Open. Decided (entry 389): no automatic death at 0, since some cards keep a player alive there; "Mark as dead" on the life pill skips their turns and can be undone.
 - **Add and remove player counters from the Players section.** Open.
 - **Copy several picked cards.** Open. Decided (entry 389): a copy is a token copy, as in the game.
 - **G gathers the picked cards in one spot,** not necessarily as a pile. Open.
 - **Ctrl+C and Ctrl+V copy and paste the picked cards.** Open.
-- **Moving picked cards to the graveyard, exile or library should move them all,** as it does for the hand. Open.
+- **Moving picked cards to the graveyard, exile or library should move them all,** as it does for the hand. Fixed (entry 398): picked cards of the battlefield could not be dropped on a pile at all; now all of them go.
 - **Only commanders may go in the command zone;** a land could be put there. Open. Decided (entry 389): only the cards the deck names as commanders, so partners and a Background fit, with a short reason when a card is refused.
 - **Pick several of other players' cards.** Open.
 - **Only one card in each command zone slot.** Open.
