@@ -193,4 +193,4 @@ Friends played live tables with three players and sent thirty points. I gave the
 - **Back in the lobby after a three-player game, the seat shown as Empty Seat could not be joined** ("Can't join this table"). Fixed (entry 389): the host's page left before the leaver's seat was freed.
 - **Choose Target from a right click:** an arrow follows the cursor, life pills glow and cards can be targets too; also Block Target, arrows in the player's color, and a way to clear your arrows (or the next turn clears them). Open.
 - **Poke a player** who is not paying attention, with the `negative.wav` sound, probably from a right click on their name in the Players dock. Open. Decided (entry 389): `negative.wav` was free, so it is used like the other sounds.
-- **Reorganize the Create token and emblem window;** its layout and wording are confusing. Open.
+- **Reorganize the Create token and emblem window;** its layout and wording are confusing. Done (entry 408): Close alone beside the title, the search with How many and Random art on one row, a hint that a click makes one, small Art buttons lined up, and emblems without the repeated "Emblem".

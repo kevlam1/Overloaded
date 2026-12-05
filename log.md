@@ -9109,6 +9109,23 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - Claude's slips: one of its new unit checks expected the wrong places (it forgot that a card not picked was in the way, which the code skips on purpose), and the first version of the page check sometimes played two cards of one name, which join as a pile when dragged together. Both were in the checks, not in the page.
 - A bigger slip from entry 402 (commanders only in the command zone): Claude ran only the unit suites and the new checks then, not the whole `npm test`, so two older checks kept expecting any card to go into the command zone. The random games of the database rules test (`backend/test-rules-game.mjs`) stopped at the first refused move, and the solo table check dropped a land on the command zone and expected it to go in. Both now expect the refusal. The page was right; these checks had been failing since entry 402 was pushed.
 
+## 408. The Create token and emblem window, reorganized (2026-12-05)
+
+**What I asked for**
+- From my friends' List 9: reorganize the Create token and emblem window, because its layout and wording were confusing.
+
+**What changed**
+- Claude looked at a screenshot of both windows first and found four problems: "Count" and "Random art" sat up beside Close with no clue what they did, nothing said that clicking a tile makes the token, the big "Art (55)" buttons looked like the main thing to press and did not line up when names took two lines, and every emblem said "Emblem" twice (in its name and under it).
+- Now Close is alone beside the title. The search, "How many" (was "Count") and "Random art" share one row under it. A line under the search says "Click a token to make it." (or an emblem), and then says what was made. The Art buttons are small and round and line up at the bottom of each row. An emblem tile shows only its name.
+
+**What I checked**
+- Three new checks in the token page check: the controls are where they should be with the new words, an emblem tile has its name only and the right hint, and the Art buttons of a row of emblems line up. With the old window all three fail; with the new one 26 of 26 pass.
+- Desktop screenshots of both windows, before and after. `npm run test:quick` passes.
+
+**Decisions**
+- Claude kept the parts the spec says to keep: the two sections, a click on a tile makes the token, "Art (N)", the window staying open, and the search.
+- Claude's slips: its first hint read "Click a emblem", caught in the screenshot. Its first check that the Art buttons line up looked at the common tokens, which already lined up before (their names are short), so it could not fail; it now looks at the emblems, where they did not.
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-03, entry 371) From entry 339 on, Claude added my own notes to the feedback page as Lists 6 to 20, as if they were feedback from playtesters. I never said they were.
 - (2026-11-24, entry 277) Claude told me the tool docks remembered their layout (entries 273 and 276) when the code stored "[object Object]"; the audit for the spec found it.
