@@ -701,6 +701,7 @@ function pickFromMenu(uid, id, amount) {
   if (id === 'ping') { sendPing(found.card, found.zone); return; }
   if (id === 'details') { openCardDetails({ card: found.card, info: lookup?.(found.card) ?? null, loader: rulesLoader, rulingsLoader, returnFocus: document.activeElement instanceof HTMLElement ? document.activeElement : null }); return; }
   // (Kevin, 2026-12-02) with several cards picked, a menu line for one of them is for all of them (Move to, Tap, Flip, Rotate, Delete, the counters, the marks)
+  if (multi.size > 1 && multi.has(uid) && (id === 'copy' || id === 'copy-exact') && found.zone === 'battlefield') { pasteCopies([...multi].filter((each) => findCard(each)?.zone === 'battlefield'), id); return; } // a copy of every picked card (List 9, entry 403)
   if (multi.size > 1 && multi.has(uid) && /^(move:|tap$|flip$|rotate$|delete$|counter$|counteradd:|sick$|nountap$)/.test(id) && id !== 'counteradd:custom') {
     const picked = [...multi].map((each) => findCard(each)).filter((each) => each && each.zone === found.zone);
     try {
@@ -2263,8 +2264,51 @@ function runGameKey(action) {
   return true;
 }
 // The keys come from the player's own choices (src/keybinds.js, Settings > Keybinds): tap, flip, draw, untap all and pass turn. Settings itself is opened by src/settings-menu.js.
+// Ctrl+C and Ctrl+V (List 9, 2026-12-05, log entry 403): Ctrl+C remembers the picked cards of your battlefield (else the selected one, else the one under the pointer); Ctrl+V makes a token copy of
+// each that is still there (a copy is a token copy, as in the game: entry 389), in the next free places, and picks the copies so they can be dragged together. Ctrl only (never Command: CLAUDE.md).
+let copied = [];
+const COPIED_TOAST = { text: 'Copied', tone: 'up' };
+function copyPasteKey(event) {
+  if (!game || !event.ctrlKey || event.altKey || event.metaKey || event.shiftKey || event.repeat) return false;
+  const key = String(event.key).toLowerCase();
+  if (key !== 'c' && key !== 'v') return false;
+  if (event.target instanceof Element && event.target.closest('input, select, textarea, [contenteditable]')) return false;
+  if (key === 'c' && String(window.getSelection?.() ?? '').trim()) return false; // (copying words the player selected on the page)
+  const onField = (uid) => game.zones.battlefield.some((card) => card.uid === uid);
+  if (key === 'c') {
+    const under = pointerAt ? document.elementFromPoint(pointerAt.x, pointerAt.y)?.closest('#battlefield > .card') : null;
+    const picked = [...multi].filter(onField);
+    const uids = picked.length ? picked : selected && onField(selected) ? [selected] : under && onField(under.dataset.uid) ? [under.dataset.uid] : [];
+    if (!uids.length) return false;
+    event.preventDefault();
+    copied = uids;
+    for (const uid of uids) cardNodes.flash(uid, COPIED_TOAST);
+    say(uids.length === 1 ? `Copied ${findCard(uids[0]).card.n}.` : `Copied ${uids.length} cards.`);
+    return true;
+  }
+  event.preventDefault();
+  const still = copied.filter(onField);
+  if (!still.length) { say(copied.length ? 'The copied cards left the battlefield.' : 'Pick cards, then Ctrl+C.', true); return true; }
+  pasteCopies(still);
+  return true;
+}
+// A token copy of each of these battlefield cards (Ctrl+V, and "Create copy" with several cards picked); the copies are picked afterwards.
+function pasteCopies(uids, id = 'copy') {
+  const before = game;
+  const first = findCard(uids[0])?.card;
+  const message = uids.length === 1 ? `Made ${id === 'copy' ? 'a token' : 'an exact'} copy of ${first?.n ?? 'a card'}.` : `Made ${uids.length} ${id === 'copy' ? 'token' : 'exact'} copies.`;
+  const made = apply(() => uids.reduce((next, each) => { const card = next.zones.battlefield.find((c) => c.uid === each); const action = card ? menuAction(id, card, 1, { printed: printedOf(card, lookup), deckEnd }) : null; return action ? action.run(next) : next; }, game), message);
+  if (!made) return false;
+  const fresh = game.zones.battlefield.filter((card) => !before.zones.battlefield.some((old) => old.uid === card.uid)).map((card) => card.uid);
+  multi.clear(); for (const uid of fresh) multi.add(uid);
+  multiZone = fresh.length > 1 ? 'battlefield' : null; if (fresh.length < 2) multi.clear();
+  selected = fresh.at(-1) ?? selected;
+  render();
+  return true;
+}
 document.addEventListener('keydown', (event) => {
   if (event.key === 'Delete' && game && !(event.target instanceof Element && event.target.closest('input, select, textarea, [contenteditable]'))) { deleteKey(event); return; }
+  if (copyPasteKey(event)) return;
   const action = keybinds.match('table', event);
   if (action === null || action === 'settings') return;
   if (event.target instanceof Element && event.target.closest('input, select, textarea, [contenteditable]')) return; // typing a number or a search is not a tap

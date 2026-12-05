@@ -135,6 +135,7 @@ if (!quick) {
   suites.push({ name: 'with Alt as a toggle, E and Q still tap (needs the card list)', cmd: node, args: ['scripts/check-alt-keys-ui.mjs'] });
   suites.push({ name: 'picked cards: Modify and a drag onto a pile act on all of them (needs the card list)', cmd: node, args: ['scripts/check-picked-group-ui.mjs'] });
   suites.push({ name: 'the command zone: only commanders, one to a slot (needs the card list)', cmd: node, args: ['scripts/check-command-zone-ui.mjs'] });
+  suites.push({ name: 'Ctrl+C, Ctrl+V and copies of picked cards (needs the card list)', cmd: node, args: ['scripts/check-copy-paste-ui.mjs'] });
   suites.push({ name: 'Play face down and its 2/2 list in headless Chrome (needs the card list)', cmd: node, args: ['scripts/check-face-down-ui.mjs'] });
   suites.push({ name: 'the first-time help of a view in headless Chrome (needs the card list)', cmd: node, args: ['scripts/check-view-help-ui.mjs'] });
   suites.push({ name: 'effects in headless Chrome: the commander burst and the hand hop (needs the card list)', cmd: node, args: ['scripts/check-effects-ui.mjs'] });

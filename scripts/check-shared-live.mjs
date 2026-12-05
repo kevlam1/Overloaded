@@ -322,6 +322,16 @@ try {
   const [hostAt, swordAt] = host && sword ? [await placeOf(alice, bears.uid), await placeOf(alice, sword.uid)] : [null, null];
   const swordOnBob = swordAt && await waitFor(async () => { const p = await bob.eval(`(() => { const c = document.querySelector('#battlefield .plane-layer > .card[data-uid="${sword.uid}"]'); return c ? [Number(c.dataset.col), Number(c.dataset.row)] : null; })()`); return p && p[0] === swordAt[0] && p[1] === swordAt[1] ? p : null; }, 15000, 250).catch(() => null);
   record('Alice drops a Bonesplitter on her Grizzly Bears: it sits 1 cell above it, drawn behind it, and Bob sees it there', Boolean(hostAt && swordAt && swordOnBob) && swordAt[0] === hostAt[0] && swordAt[1] === hostAt[1] - 1 && swordAt[2] < hostAt[2], JSON.stringify({ hostAt, swordAt, swordOnBob, status: await alice.eval("document.getElementById('status').textContent") }));
+  // Ctrl+C and Ctrl+V (List 9, entry 403): Alice points at her Grizzly Bears, copies and pastes it; Bob sees one card more on the table, then Undo takes it away
+  const onTable = (page) => page.eval("document.querySelectorAll('#battlefield .plane-layer > .card, #battlefield > .card').length");
+  const tableBefore = await onTable(bob);
+  const bearsAt = bears && await cardCentre(alice, `#battlefield > .card[data-uid="${bears.uid}"]`);
+  const ctrlKey = async (letter) => { const code = `Key${letter.toUpperCase()}`; const vk = letter.toUpperCase().charCodeAt(0); await alice.send('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: letter, code, windowsVirtualKeyCode: vk, modifiers: 2 }); await alice.send('Input.dispatchKeyEvent', { type: 'keyUp', key: letter, code, windowsVirtualKeyCode: vk, modifiers: 2 }); await sleep(300); };
+  if (bearsAt) { await alice.eval("document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))"); await alice.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: bearsAt.x, y: bearsAt.y, button: 'none', buttons: 0 }); await sleep(200); await ctrlKey('c'); await ctrlKey('v'); }
+  const pasted = await alice.eval("document.getElementById('status').textContent");
+  const bobSeesCopy = await waitFor(async () => ((await onTable(bob)) === tableBefore + 1 ? true : null), 15000, 250);
+  record('Alice points at her Grizzly Bears, Ctrl+C then Ctrl+V: a token copy, and Bob sees one card more on the table', pasted === 'Made a token copy of Grizzly Bears.' && Boolean(bobSeesCopy), JSON.stringify({ pasted, before: tableBefore, now: await onTable(bob) }));
+  await alice.eval("document.getElementById('undo').click()"); await sleep(600);
   // Cascade on the plane (Kevin, 2026-12-02): drawn ON the table, in Alice's pile column, the card found above the library and the others in a pile to its right
   await alice.eval(`document.querySelector('.plane-button[aria-label="Go to your area"]')?.click()`); await sleep(500);
   await alice.eval(`(() => { const p = document.getElementById('pile-library'); const r = p.getBoundingClientRect(); p.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: r.x + r.width / 2, clientY: r.y + r.height / 2 })); })()`); await sleep(300);
