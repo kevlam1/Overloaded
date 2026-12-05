@@ -13,8 +13,8 @@
 <header class="top">
   <div class="wrap">
     <p class="crumb"><a href="/">Overloaded</a> / build log</p>
-    <h1>Build log <span class="version">Version 0.384</span></h1>
-    <p class="lede">384 entries, Oct 25 to Dec 4, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
+    <h1>Build log <span class="version">Version 0.385</span></h1>
+    <p class="lede">385 entries, Oct 25 to Dec 4, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
   </div>
 </header>
 
@@ -26,7 +26,7 @@
 <a class="week-link" href="#week-1" data-target="week-1"><span class="wl-name">Week 1</span><span class="wl-range">Nov 9 to Nov 15</span><span class="wl-count">103</span></a>
 <a class="week-link" href="#week-2" data-target="week-2"><span class="wl-name">Week 2</span><span class="wl-range">Nov 16 to Nov 22</span><span class="wl-count">56</span></a>
 <a class="week-link" href="#week-3" data-target="week-3"><span class="wl-name">Week 3</span><span class="wl-range">Nov 23 to Nov 29</span><span class="wl-count">60</span></a>
-<a class="week-link" href="#week-4" data-target="week-4"><span class="wl-name">Week 4</span><span class="wl-range">Nov 30 to Dec 6</span><span class="wl-count">55</span></a>
+<a class="week-link" href="#week-4" data-target="week-4"><span class="wl-name">Week 4</span><span class="wl-range">Nov 30 to Dec 6</span><span class="wl-count">56</span></a>
 <a class="week-link" href="#reflection" data-target="reflection"><span class="wl-name">Reflection</span><span class="wl-range">misreads and decisions</span></a>
 <a class="week-link" href="#feedback" data-target="feedback"><span class="wl-name">Feedback</span><span class="wl-range">117 things friends asked for</span></a>
 <a class="week-link" href="#todo" data-target="todo"><span class="wl-name">To-do list</span><span class="wl-range">30 open, 85 done</span></a>
@@ -5592,7 +5592,7 @@
 </div>
 </section>
 <section class="week collapsed" id="week-4" aria-labelledby="week-4-title">
-<h2 class="week-head" id="week-4-title"><button type="button" aria-expanded="false" aria-controls="week-4-days"><span class="wname">Week 4</span><span class="range">Nov 30 to Dec 6</span><span class="week-count">55 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
+<h2 class="week-head" id="week-4-title"><button type="button" aria-expanded="false" aria-controls="week-4-days"><span class="wname">Week 4</span><span class="range">Nov 30 to Dec 6</span><span class="week-count">56 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
 <div class="days" id="week-4-days">
 <div class="day">
 <h3 class="day-title">Tuesday 1 December <span class="day-count">10</span></h3>
@@ -6473,7 +6473,7 @@
 </div>
 </div>
 <div class="day">
-<h3 class="day-title">Friday 4 December <span class="day-count">4</span></h3>
+<h3 class="day-title">Friday 4 December <span class="day-count">5</span></h3>
 <div class="entries">
 <article class="entry" id="entry-381" data-n="381">
   <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-381-body">
@@ -6541,6 +6541,23 @@
 <ul><li>A throwaway script compared every line of the committed <code>CLAUDE.md</code> with the new <code>CLAUDE.md</code> and the docs files: all 251 lines are there word for word except the bare <code>## Files</code> heading.</li><li><code>npm run test:quick</code> and the logs page check. No code changed, so no page or live checks.</li></ul>
 <p class="sub"><strong>Decisions</strong></p>
 <ul><li>Moved, not rewritten: the feature notes keep their dates and &quot;supersedes&quot; remarks, so old notes still say which newer note replaces them.</li><li>Pushed to <code>development</code> only.</li></ul>
+  </div></div></div>
+</article>
+<article class="entry" id="entry-385" data-n="385">
+  <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-385-body">
+    <span class="num">385</span>
+    <span class="head-text"><span class="title">Face down is not always a 2/2</span><span class="sum">Flipping a card face down on the battlefield should not show a 2/2.</span></span>
+    <span class="caret" aria-hidden="true"></span>
+  </button></h4>
+  <div class="body" id="entry-385-body"><div class="body-in"><div class="body-pad">
+<p class="sub"><strong>What I asked for</strong></p>
+<ul><li>Flipping a card face down on the battlefield should not show a 2/2.</li><li>&quot;Play face down&quot; should get a list: Morph, Disguise and the others play the card face down with the right power and toughness, while a plain click on &quot;Play face down&quot; only plays it face down.</li></ul>
+<p class="sub"><strong>What changed</strong></p>
+<ul><li>A card that is only flipped or played face down has no power and toughness and is not marked summoning sick (a SICK mark would tell everyone it is a creature).</li><li>&quot;Play face down&quot; in a hand card's menu is still a line you click, and pointing at it opens a list: Morph, Megamorph, Disguise, Manifest, Cloak. Those play the card face down as a 2/2 that is summoning sick. They are all 2/2s; Disguise and Cloak also have ward {2}, which is not shown.</li><li>The card remembers how it was played (<code>fk</code>), stores it for the live table, and forgets it when it is turned face up or leaves the battlefield.</li><li><code>backend/database.rules.json</code> accepts <code>fk</code> on a face-down card. Until I paste it, playing a Morph on the live table is refused; a plain face-down card works either way. So this is committed but not pushed.</li></ul>
+<p class="sub"><strong>What I checked</strong></p>
+<ul><li><code>scripts/test-face-down.mjs</code> 19 checks, and four deliberately broken copies of the new code were all caught.</li><li>The rule tests in the emulator: batch 3 (31 checks, 4 new) and the game rules (2,409), and the whole backend suite.</li><li>A new small browser check, <code>scripts/check-face-down-ui.mjs</code> (3 checks): a click on Play face down shows no numbers, pointing shows the five, Morph shows 2/2. I looked at a screenshot of both cards.</li><li><code>npm run test:quick</code>. Not checked: the live table with two browsers, because the rules are not pasted yet.</li></ul>
+<p class="sub"><strong>Decisions</strong></p>
+<ul><li>Claude added Megamorph, Manifest and Cloak next to Morph and Disguise. Manifest dread is left out because it is not played from the hand.</li><li>Not pushed until I paste the rules.</li><li>Claude's mistake: it wrote this entry through a shell command with backticks inside double quotes, which the shell ran, and the file and field names dropped out. It saw that and put them back.</li></ul>
   </div></div></div>
 </article>
 </div>

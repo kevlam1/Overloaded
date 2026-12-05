@@ -8690,6 +8690,29 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - Moved, not rewritten: the feature notes keep their dates and "supersedes" remarks, so old notes still say which newer note replaces them.
 - Pushed to `development` only.
 
+## 385. Face down is not always a 2/2 (2026-12-04)
+
+**What I asked for**
+- Flipping a card face down on the battlefield should not show a 2/2.
+- "Play face down" should get a list: Morph, Disguise and the others play the card face down with the right power and toughness, while a plain click on "Play face down" only plays it face down.
+
+**What changed**
+- A card that is only flipped or played face down has no power and toughness and is not marked summoning sick (a SICK mark would tell everyone it is a creature).
+- "Play face down" in a hand card's menu is still a line you click, and pointing at it opens a list: Morph, Megamorph, Disguise, Manifest, Cloak. Those play the card face down as a 2/2 that is summoning sick. They are all 2/2s; Disguise and Cloak also have ward {2}, which is not shown.
+- The card remembers how it was played (`fk`), stores it for the live table, and forgets it when it is turned face up or leaves the battlefield.
+- `backend/database.rules.json` accepts `fk` on a face-down card. Until I paste it, playing a Morph on the live table is refused; a plain face-down card works either way. So this is committed but not pushed.
+
+**What I checked**
+- `scripts/test-face-down.mjs` 19 checks, and four deliberately broken copies of the new code were all caught.
+- The rule tests in the emulator: batch 3 (31 checks, 4 new) and the game rules (2,409), and the whole backend suite.
+- A new small browser check, `scripts/check-face-down-ui.mjs` (3 checks): a click on Play face down shows no numbers, pointing shows the five, Morph shows 2/2. I looked at a screenshot of both cards.
+- `npm run test:quick`. Not checked: the live table with two browsers, because the rules are not pasted yet.
+
+**Decisions**
+- Claude added Megamorph, Manifest and Cloak next to Morph and Disguise. Manifest dread is left out because it is not played from the hand.
+- Not pushed until I paste the rules.
+- Claude's mistake: it wrote this entry through a shell command with backticks inside double quotes, which the shell ran, and the file and field names dropped out. It saw that and put them back.
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-03, entry 371) From entry 339 on, Claude added my own notes to the feedback page as Lists 6 to 20, as if they were feedback from playtesters. I never said they were.
 - (2026-11-24, entry 277) Claude told me the tool docks remembered their layout (entries 273 and 276) when the code stored "[object Object]"; the audit for the spec found it.
