@@ -109,6 +109,32 @@ try {
   // (the plane is 276 by 134 since 2026-12-02 (the pile columns at its edges and a 2-cell margin; read from the page), and a player sitting along the top sees it turned half a turn: the point is then mirrored through the middle)
   const cellPoint = (page, col, row) => page.eval(`(() => { const b = document.getElementById('battlefield'); const r = b.getBoundingClientRect(); const x = r.left + (${col} + 3.5) * r.width / Number(getComputedStyle(b).getPropertyValue("--cols") || 276); const y = r.top + (${row} + 5) * r.height / Number(getComputedStyle(b).getPropertyValue("--rows") || 134); return b.dataset.turn === '2' ? { x: r.left + r.right - x, y: r.top + r.bottom - y } : { x, y }; })()`);
   const cardCentre = (page, selector) => page.eval(`(() => { const c = document.querySelector(${JSON.stringify(selector)}); if (!c) return null; const r = c.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()`);
+  // (List 9, 2026-12-05) another player's move must not close my menu or my Alt picture. The Game history is closed here (an open one scrolling was one cause).
+  {
+    const historyOpen = await alice.eval(`document.getElementById('history-bar')?.dataset.open`);
+    const wantOpen = process.argv.includes('--history-open'); // (--history-open: with a long history open instead, the case the fix of log entry 393 is about; a diagnostic only: the extra draws change Alice's hand, so the later Bonesplitter step fails in that mode)
+    if ((historyOpen === 'true') !== wantOpen) { await alice.eval(`document.querySelector('.history-head').click()`); await sleep(300); }
+    if (wantOpen) { for (let n = 0; n < 14; n++) { await alice.eval(`document.getElementById('draw').click()`); await sleep(120); } await sleep(800); } // (a long history, which scrolls to each new line)
+    const historyNow = await alice.eval(`(() => { const l = document.getElementById('history-list'); return { open: document.getElementById('history-bar')?.dataset.open, scrolls: Boolean(l) && l.scrollHeight > l.clientHeight + 20 }; })()`);
+    if (wantOpen) record('(history-open run) the Game history of Alice is open and long enough to scroll', historyNow.open === 'true' && historyNow.scrolls, JSON.stringify(historyNow));
+    const bobCards = () => alice.eval(`document.querySelectorAll('#battlefield .plane-layer > .card').length`);
+    const bobPlays = async () => { const before = await bobCards(); await play(bob); return waitFor(async () => (await bobCards()) > before ? true : null, 15000, 250).catch(() => null); };
+    const mine = await cardCentre(alice, `#battlefield > .card[data-uid="${aliceCard}"]`);
+    await alice.eval(`(() => { const c = document.querySelector('#battlefield > .card[data-uid="${aliceCard}"]'); const r = c.getBoundingClientRect(); c.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: r.x + r.width / 2, clientY: r.y + r.height / 2 })); })()`); await sleep(300);
+    const menuOpen = () => alice.eval(`Boolean(document.querySelector('.card-menu'))`);
+    const openedMenu = await menuOpen();
+    const bobPlayed = await bobPlays(); await sleep(600);
+    record(`with Alice's menu open (history ${process.argv.includes('--history-open') ? 'open' : 'closed'}), Bob plays a card: her menu stays open`, openedMenu && Boolean(bobPlayed) && await menuOpen(), JSON.stringify({ historyOpen, openedMenu, bobPlayed, stillOpen: await menuOpen() }));
+    await alice.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 }); await alice.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 }); await sleep(200);
+    const altKey = (type) => alice.send('Input.dispatchKeyEvent', { type, key: 'Alt', code: 'AltLeft', windowsVirtualKeyCode: 18, modifiers: type === 'keyUp' ? 0 : 1 });
+    await mouse(alice, 'mouseMoved', 5, 5); await sleep(100); await altKey('rawKeyDown'); await sleep(100);
+    await mouse(alice, 'mouseMoved', mine.x, mine.y); await sleep(400);
+    const pictureUp = () => alice.eval(`(() => { const b = document.getElementById('card-hover'); return Boolean(b) && !b.hidden; })()`);
+    const shownFirst = await pictureUp();
+    const bobPlayedAgain = await bobPlays(); await sleep(600);
+    record("with Alice's Alt picture up, Bob plays a card: her picture stays up", shownFirst && Boolean(bobPlayedAgain) && await pictureUp(), JSON.stringify({ shownFirst, bobPlayedAgain, stillUp: await pictureUp() }));
+    await altKey('keyUp'); await mouse(alice, 'mouseMoved', 5, 5); await sleep(200);
+  }
   await bob.eval(`document.querySelector('.plane-button[aria-label="See the whole table"]').click()`); await sleep(500);
   const from = await cardCentre(bob, `#battlefield .plane-layer > .card[data-uid="${aliceCard}"]`);
   // Bob carries it (pressed, moving, not yet let go): Alice's page shows it lifted and moving with Bob's name, and will not let her pick it up meanwhile
