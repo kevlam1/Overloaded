@@ -8734,6 +8734,25 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - Only the first commander's art is shown, as before; a partner's printing is not sent.
 - Committed, not pushed, until I paste the rules (with the `fk` change from entry 385).
 
+## 387. The rules for Morph and commander art are pasted (2026-12-04)
+
+**What I asked for**
+- I started a session on my new personal Claude account and asked what state Overloaded is in, to see whether the repo alone is enough to pick up the work.
+- Then I told it I had pasted the rules, and asked it to check the paste and bring the log and to-do list up to date.
+
+**What changed**
+- Claude found that `main` on GitHub was already at entry 386, while entries 385 and 386 said "not pushed until I paste the rules" and the to-do list said `main` was last pushed at entry 358. The paste and that push were never logged. This entry records them.
+- `scripts/check-live-rules.mjs` has two new checks: a face-down card played as a Morph (`fk`) is allowed, and a Morph kind on a card that is not face down is refused. Before this, the live check had nothing for `fk` or `art`, so it would have passed with or without the paste.
+- `docs/todo.md`: the rules paste is marked done, and the push line says `main` is at entry 386.
+
+**What I checked**
+- `node --env-file=.env scripts/check-live-rules.mjs`: 159 of 159 matched the rules file, including the two new checks. The old rules refused any unknown field, so the allowed Morph write proves the new rules are published.
+- The commander art on another player's seat: I checked it myself in the lobby, so Claude did not add a live check for `art`.
+- Not checked: `/data/cards.info.json` after the deploy.
+
+**Decisions**
+- No live check for `art`, since I saw it work.
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-03, entry 371) From entry 339 on, Claude added my own notes to the feedback page as Lists 6 to 20, as if they were feedback from playtesters. I never said they were.
 - (2026-11-24, entry 277) Claude told me the tool docks remembered their layout (entries 273 and 276) when the code stored "[object Object]"; the audit for the spec found it.

@@ -13,8 +13,8 @@
 <header class="top">
   <div class="wrap">
     <p class="crumb"><a href="/">Overloaded</a> / build log</p>
-    <h1>Build log <span class="version">Version 0.386</span></h1>
-    <p class="lede">386 entries, Oct 25 to Dec 4, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
+    <h1>Build log <span class="version">Version 0.387</span></h1>
+    <p class="lede">387 entries, Oct 25 to Dec 4, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
   </div>
 </header>
 
@@ -26,10 +26,10 @@
 <a class="week-link" href="#week-1" data-target="week-1"><span class="wl-name">Week 1</span><span class="wl-range">Nov 9 to Nov 15</span><span class="wl-count">103</span></a>
 <a class="week-link" href="#week-2" data-target="week-2"><span class="wl-name">Week 2</span><span class="wl-range">Nov 16 to Nov 22</span><span class="wl-count">56</span></a>
 <a class="week-link" href="#week-3" data-target="week-3"><span class="wl-name">Week 3</span><span class="wl-range">Nov 23 to Nov 29</span><span class="wl-count">60</span></a>
-<a class="week-link" href="#week-4" data-target="week-4"><span class="wl-name">Week 4</span><span class="wl-range">Nov 30 to Dec 6</span><span class="wl-count">57</span></a>
+<a class="week-link" href="#week-4" data-target="week-4"><span class="wl-name">Week 4</span><span class="wl-range">Nov 30 to Dec 6</span><span class="wl-count">58</span></a>
 <a class="week-link" href="#reflection" data-target="reflection"><span class="wl-name">Reflection</span><span class="wl-range">misreads and decisions</span></a>
 <a class="week-link" href="#feedback" data-target="feedback"><span class="wl-name">Feedback</span><span class="wl-range">117 things friends asked for</span></a>
-<a class="week-link" href="#todo" data-target="todo"><span class="wl-name">To-do list</span><span class="wl-range">30 open, 85 done</span></a>
+<a class="week-link" href="#todo" data-target="todo"><span class="wl-name">To-do list</span><span class="wl-range">30 open, 86 done</span></a>
     </div>
     <div class="tools">
       <label class="search"><span class="visually-hidden">Search the log</span><input id="log-search" type="search" placeholder="Search the log" autocomplete="off"></label>
@@ -5592,7 +5592,7 @@
 </div>
 </section>
 <section class="week collapsed" id="week-4" aria-labelledby="week-4-title">
-<h2 class="week-head" id="week-4-title"><button type="button" aria-expanded="false" aria-controls="week-4-days"><span class="wname">Week 4</span><span class="range">Nov 30 to Dec 6</span><span class="week-count">57 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
+<h2 class="week-head" id="week-4-title"><button type="button" aria-expanded="false" aria-controls="week-4-days"><span class="wname">Week 4</span><span class="range">Nov 30 to Dec 6</span><span class="week-count">58 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
 <div class="days" id="week-4-days">
 <div class="day">
 <h3 class="day-title">Tuesday 1 December <span class="day-count">10</span></h3>
@@ -6473,7 +6473,7 @@
 </div>
 </div>
 <div class="day">
-<h3 class="day-title">Friday 4 December <span class="day-count">6</span></h3>
+<h3 class="day-title">Friday 4 December <span class="day-count">7</span></h3>
 <div class="entries">
 <article class="entry" id="entry-381" data-n="381">
   <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-381-body">
@@ -6575,6 +6575,23 @@
 <ul><li><code>test-deck-fields</code> (70) and <code>test-lobby-deck</code> (51) with new checks, and two deliberately broken copies were both caught.</li><li>In the emulator: <code>test-table-ops</code> (287, two new: the art is stored and keeps the ready mark, a deck with no commander takes it away), the batch 3 rule tests (35, four new) and the basic rule tests (578).</li><li><code>npm run test:quick</code> and <code>check-lobby-ui</code> (66).</li><li>Not checked: two real browsers seeing each other's art, because the rules are not pasted yet.</li></ul>
 <p class="sub"><strong>Decisions</strong></p>
 <ul><li>Only the first commander's art is shown, as before; a partner's printing is not sent.</li><li>Committed, not pushed, until I paste the rules (with the <code>fk</code> change from entry 385).</li></ul>
+  </div></div></div>
+</article>
+<article class="entry" id="entry-387" data-n="387">
+  <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-387-body">
+    <span class="num">387</span>
+    <span class="head-text"><span class="title">The rules for Morph and commander art are pasted</span><span class="sum">I started a session on my new personal Claude account and asked what state Overloaded is in, to see whether the repo alone is enough to pick up the work.</span></span>
+    <span class="caret" aria-hidden="true"></span>
+  </button></h4>
+  <div class="body" id="entry-387-body"><div class="body-in"><div class="body-pad">
+<p class="sub"><strong>What I asked for</strong></p>
+<ul><li>I started a session on my new personal Claude account and asked what state Overloaded is in, to see whether the repo alone is enough to pick up the work.</li><li>Then I told it I had pasted the rules, and asked it to check the paste and bring the log and to-do list up to date.</li></ul>
+<p class="sub"><strong>What changed</strong></p>
+<ul><li>Claude found that <code>main</code> on GitHub was already at entry 386, while entries 385 and 386 said &quot;not pushed until I paste the rules&quot; and the to-do list said <code>main</code> was last pushed at entry 358. The paste and that push were never logged. This entry records them.</li><li><code>scripts/check-live-rules.mjs</code> has two new checks: a face-down card played as a Morph (<code>fk</code>) is allowed, and a Morph kind on a card that is not face down is refused. Before this, the live check had nothing for <code>fk</code> or <code>art</code>, so it would have passed with or without the paste.</li><li><code>docs/todo.md</code>: the rules paste is marked done, and the push line says <code>main</code> is at entry 386.</li></ul>
+<p class="sub"><strong>What I checked</strong></p>
+<ul><li><code>node --env-file=.env scripts/check-live-rules.mjs</code>: 159 of 159 matched the rules file, including the two new checks. The old rules refused any unknown field, so the allowed Morph write proves the new rules are published.</li><li>The commander art on another player's seat: I checked it myself in the lobby, so Claude did not add a live check for <code>art</code>.</li><li>Not checked: <code>/data/cards.info.json</code> after the deploy.</li></ul>
+<p class="sub"><strong>Decisions</strong></p>
+<ul><li>No live check for <code>art</code>, since I saw it work.</li></ul>
   </div></div></div>
 </article>
 </div>
@@ -6723,7 +6740,7 @@
 </div></div></div>
 </section>
 <section class="week collapsed" id="todo" aria-labelledby="todo-title">
-<h2 class="week-head" id="todo-title"><button type="button" aria-expanded="false" aria-controls="todo-days"><span class="wname">To-do list</span><span class="range">30 open, 85 done</span><span class="caret" aria-hidden="true"></span></button></h2>
+<h2 class="week-head" id="todo-title"><button type="button" aria-expanded="false" aria-controls="todo-days"><span class="wname">To-do list</span><span class="range">30 open, 86 done</span><span class="caret" aria-hidden="true"></span></button></h2>
 <div class="days" id="todo-days"><div class="day">
 <div class="todo-intro"><p>This is how I am planning Overloaded. The open work comes first, then what I dropped or parked, then the finished items of the earlier versions of this list, shortened. The detail of each finished item is in <code>log.md</code> (the entry numbers are in <code>CLAUDE.md</code>), and the longer wording of this list is in the git history of this file. My design notes are in <code>docs/design-notes.md</code>.</p></div>
 <div class="entries">
@@ -6740,11 +6757,11 @@
 <article class="entry" id="todo-2" data-n="5">
   <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="todo-2-body">
     <span class="num">5</span>
-    <span class="head-text"><span class="title">The Dec 7 show and tell (2026-12-01)</span><span class="sum">5 open, 1 done</span></span>
+    <span class="head-text"><span class="title">The Dec 7 show and tell (2026-12-01)</span><span class="sum">5 open, 2 done</span></span>
     <span class="caret" aria-hidden="true"></span>
   </button></h4>
   <div class="body" id="todo-2-body"><div class="body-in"><div class="body-pad">
-<ul class="todo-list"><li class="todo todo-open"><span class="visually-hidden">Open: </span><strong>Raise the sign-up quota for the day.</strong> Firebase console, Authentication, Settings, Sign-up quota: 500 per hour, starting Dec 7 about two hours before class (Pacific time), for 1 day. The default is 100 new accounts an hour from one IP, and a class on campus Wi-Fi shares one. It is temporary by design; nothing is paid. Run no live checks in the hour before class.</li><li class="todo todo-open"><span class="visually-hidden">Open: </span><strong>Play a real game with friends on the live site</strong> (2 to 4 players, real browsers, not bots, on the table page), and fix what breaks. Every view is covered by the live checks with bots and two browsers, but not by a whole game with real people.</li><li class="todo todo-open"><span class="visually-hidden">Open: </span><strong>Plan and rehearse the demo once.</strong> One path: pick a deck, make a table, a friend joins by link, ready, a few turns with the stack, a ping and counters. A precon from the Preconstructed tab avoids pasting live (the sample deck and <code>/deck?sample</code> were replaced by the precons, log entry 341).</li><li class="todo todo-done"><span class="visually-hidden">Done: </span><strong>Paste the rules with the mulligan kind (log entry 331).</strong> Pasted 2026-12-01; the switch and a Draw 3 on the table page checked live (log entry 332).</li><li class="todo todo-open"><span class="visually-hidden">Open: </span><strong>Push <code>main</code> before the demo</strong> so the live site and <code>/logs/</code> show the latest work, and check <code>/data/cards.info.json</code> after the deploy. <code>main</code> was last pushed on 2026-12-03 at log entry 358 (version 0.358); the work since is on <code>development</code>. The next build rebuilds the card list once (list format 16, log entry 370).</li><li class="todo todo-open"><span class="visually-hidden">Open: </span><strong>Fill in the Portfolio card</strong> (title, live link, <code>/logs/</code> link, a short reflection), in a session started in the Portfolio folder.</li></ul>
+<ul class="todo-list"><li class="todo todo-open"><span class="visually-hidden">Open: </span><strong>Raise the sign-up quota for the day.</strong> Firebase console, Authentication, Settings, Sign-up quota: 500 per hour, starting Dec 7 about two hours before class (Pacific time), for 1 day. The default is 100 new accounts an hour from one IP, and a class on campus Wi-Fi shares one. It is temporary by design; nothing is paid. Run no live checks in the hour before class.</li><li class="todo todo-open"><span class="visually-hidden">Open: </span><strong>Play a real game with friends on the live site</strong> (2 to 4 players, real browsers, not bots, on the table page), and fix what breaks. Every view is covered by the live checks with bots and two browsers, but not by a whole game with real people.</li><li class="todo todo-open"><span class="visually-hidden">Open: </span><strong>Plan and rehearse the demo once.</strong> One path: pick a deck, make a table, a friend joins by link, ready, a few turns with the stack, a ping and counters. A precon from the Preconstructed tab avoids pasting live (the sample deck and <code>/deck?sample</code> were replaced by the precons, log entry 341).</li><li class="todo todo-done"><span class="visually-hidden">Done: </span><strong>Paste the rules with the face-down kind and the commander art (log entries 385 and 386).</strong> Pasted 2026-12-04; <code>check-live-rules</code> 159 of 159 with two new Morph checks, and I saw the art on another seat myself (log entry 387).</li><li class="todo todo-done"><span class="visually-hidden">Done: </span><strong>Paste the rules with the mulligan kind (log entry 331).</strong> Pasted 2026-12-01; the switch and a Draw 3 on the table page checked live (log entry 332).</li><li class="todo todo-open"><span class="visually-hidden">Open: </span><strong>Push <code>main</code> before the demo</strong> so the live site and <code>/logs/</code> show the latest work, and check <code>/data/cards.info.json</code> after the deploy. <code>main</code> was last pushed on 2026-12-04 at log entry 386 (version 0.386), after I pasted the rules with <code>fk</code> and <code>art</code> (log entry 387); push it again if more work lands before the demo. The card-list file after that deploy is not checked yet (list format 16, log entry 370).</li><li class="todo todo-open"><span class="visually-hidden">Open: </span><strong>Fill in the Portfolio card</strong> (title, live link, <code>/logs/</code> link, a short reflection), in a session started in the Portfolio folder.</li></ul>
   </div></div></div>
 </article>
 <article class="entry" id="todo-3" data-n="10">
