@@ -1,7 +1,7 @@
 // What the right-click menu of a card offers and what each choice does. Plain data in, plain data out, no browser code, so Node
 // tests can load it (scripts/test-card-menu.mjs). The menu itself is drawn by frontend/src/card-menu.js; the pages run the
 // action with their own apply() so a refused move leaves the game as it was.
-import { removeEmblem, isEmblem, emblemCount, moveCard, setTapped, setFaceDown, changeCounter, turnOver, rotateCard, copyAsToken, exactCopy, deleteCard, faceName, setNoUntap, setSick, markSickByFace, heldTapped, setNote, NUMBER_LIMIT } from './zones.mjs';
+import { FACE_DOWN_KINDS, isFaceDownKind, removeEmblem, isEmblem, emblemCount, moveCard, setTapped, setFaceDown, changeCounter, turnOver, rotateCard, copyAsToken, exactCopy, deleteCard, faceName, setNoUntap, setSick, markSickByFace, heldTapped, setNote, NUMBER_LIMIT } from './zones.mjs';
 import { canPing } from './ping.mjs';
 import { counterMenuItems, counterLabel, COUNTER_GROUPS } from './counter-catalog.mjs';
 
@@ -59,8 +59,9 @@ export function menuItems(card, zone, { live = false, peek = false, details = fa
     items.push({ id: 'copies', label: 'Create copy', items: [{ id: 'copy', label: 'Token copy' }, { id: 'copy-exact', label: 'Exact copy' }] }); // (Kevin, 2026-12-02: an exact copy keeps counters, tapped and the rest)
   }
   if (zone === 'hand') { // (Kevin, 2026-11-15) the common moves are lines of their own, the rest stay under Move to; a two-sided card can show its other face (only a look: the page keeps it, nothing is stored; the solo table passes peek)
-    items.push({ id: 'move:battlefield', label: card?.faceDown ? 'Play face down' : 'Play' });
-    if (!card?.faceDown) items.push({ id: 'playdown', label: 'Play face down', tip: 'Morph, manifest, disguise: a 2/2 only you can look at.' }); // (2026-12-03 feedback)
+    if (!card?.faceDown) items.push({ id: 'move:battlefield', label: 'Play' });
+    // (Kevin, 2026-12-04) a click on the line plays it face down and nothing more; its list plays it face down as a 2/2 creature (morph, disguise and the rest)
+    items.push({ id: 'playdown', label: 'Play face down', tip: 'Hidden, no power and toughness. Point for a 2/2.', pickable: true, items: Object.entries(FACE_DOWN_KINDS).map(([kind, label]) => ({ id: `playdown:${kind}`, label, tip: 'Face down as a 2/2 creature.' })) });
     items.push({ id: 'flip', label: card?.faceDown ? 'Flip face up' : 'Flip face down' });
     items.push({ id: 'move:graveyard', label: 'Discard' }, { id: 'move:exile', label: 'Exile' });
     items.push({ id: 'move:command', label: 'Move to command zone' }, { id: 'move:library-top', label: 'Move to top of library' }, { id: 'move:library-bottom', label: 'Move to bottom of library' });
@@ -122,6 +123,11 @@ export function menuAction(id, card, amount = 1, { printed = null, deckEnd = nul
   if (id === 'tap') return { run: (game) => setTapped(game, card.uid, !card.tapped), message: `${card.tapped ? 'Untapped' : 'Tapped'} ${name}.` };
   if (id === 'flip') return { run: (game) => setFaceDown(game, card.uid, !card.faceDown), message: flipMessage(card) };
   if (id === 'playdown') return { run: (game) => moveCard(game, card.uid, 'battlefield', { faceDown: true }), message: `Played ${name} face down.` };
+  if (id.startsWith('playdown:')) {
+    const kind = id.slice('playdown:'.length);
+    if (!isFaceDownKind(kind)) throw new Error('That is not a way to play a card face down.');
+    return { run: (game) => moveCard(game, card.uid, 'battlefield', { kind }), message: `Played ${name} face down (${FACE_DOWN_KINDS[kind]}, a 2/2).` };
+  }
   if (id === 'turn') return { run: (game) => turnOver(game, card.uid), message: turnMessage(card) };
   if (id === 'rotate') return { run: (game) => rotateCard(game, card.uid), message: `Rotated ${name}.` };
   if (id === 'counter') {

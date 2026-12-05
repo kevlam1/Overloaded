@@ -76,7 +76,7 @@ export function statsOf(card, printed) {
 // A card turned over to its back face shows the back's numbers, and none if the back has none (a land): never the front's.
 export function printedOf(card, lookup) {
   if (!card) return null;
-  if (card.faceDown === true) return '2/2'; // (a face-down permanent is a 2/2 creature: morph, manifest, disguise, cloak; 2026-12-03 feedback)
+  if (card.faceDown === true) return card.fk ? '2/2' : null; // (played face down as morph, disguise and the rest: a 2/2; only flipped or played face down: none, Kevin 2026-12-04)
   if (card.tok) return typeof card.pt === 'string' ? card.pt : null;
   const known = typeof lookup === 'function' ? lookup(card) : null;
   const printed = card.turned === true ? known?.bpt : known?.pt;

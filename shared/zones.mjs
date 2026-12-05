@@ -35,6 +35,11 @@ export const MAX_DRAW = 100;
 // One trillion: no limit that matters in play (doublers reach billions), but whole numbers are only exact up to about 9 quadrillion, so a
 // ceiling keeps every count, life total and sum of a few of them exact. One number for life, every counter and the modifier (Kevin, 2026-11-04).
 export const NUMBER_LIMIT = 1_000_000_000_000;
+
+// The ways to play a card face down as a 2/2 creature (Kevin, 2026-12-04). A card played or flipped face down without one is only hidden: no power and toughness,
+// not summoning sick (a mark would tell the table it is a creature). The kind is kept as fk beside faceDown, on the battlefield only.
+export const FACE_DOWN_KINDS = { morph: 'Morph', megamorph: 'Megamorph', disguise: 'Disguise', manifest: 'Manifest', cloak: 'Cloak' };
+export const isFaceDownKind = (kind) => typeof kind === 'string' && Object.hasOwn(FACE_DOWN_KINDS, kind);
 export const MAX_LIFE = 9_000_000_000_000_000; // (raised from NUMBER_LIMIT for the life options, Kevin 2026-12-02: just under the largest whole number JavaScript keeps exact; from 1e15 it is shown in notation)
 export const MAX_LIFE_STEP = MAX_LIFE;
 const EM_DASH = ' ' + String.fromCharCode(0x2014) + ' ';
@@ -55,7 +60,7 @@ export const MAX_ZONE_CARDS = 250;
 export const PLAYER_FLAGS = ['monarch', 'initiative', 'blessing'];
 export const PLAYER_COUNTERS = ['poison', 'energy', 'experience', 'rad', 'ticket', 'speed', 'ring', ...PLAYER_FLAGS];
 export const COMMANDER_SEATS = ['1', '2', '3', '4'];
-const BATTLEFIELD_STATE = ['ct', 'mp', 'mt', 'faceDown', 'turned', 'nt', 'sick', 'noUntap', 'px', 'py', 'rt']; // px and py: the cell on the battlefield grid (shared/board-grid.mjs)
+const BATTLEFIELD_STATE = ['ct', 'mp', 'mt', 'faceDown', 'fk', 'turned', 'nt', 'sick', 'noUntap', 'px', 'py', 'rt']; // px and py: the cell on the battlefield grid (shared/board-grid.mjs)
 export const MAX_TURN = 100000; // the largest turn number a game or a saved game may have
 export const TOKEN_POWER_TOUGHNESS = /^[0-9*+-]{1,3}\/[0-9*+-]{1,3}$/;
 export const TOKEN_COLORS = /^[WUBRG]{1,5}$/;
@@ -116,7 +121,7 @@ export function faceName(card) {
 // Is this card a land? Judged by the face that shows, because some two-faced cards are a land only on their back (82 of them,
 // checked in docs/scryfall.md): the front face shows until the card is turned over. "Land Creature" and "Artifact Land" are lands.
 export function isLandCard(card) {
-  if (card?.faceDown === true) return false; // (a face-down card is a plain 2/2: its row never gives away a land)
+  if (card?.faceDown === true) return false; // (a face-down card's row never gives away a land)
   return /\bLand\b/.test(faceType(card).split(EM_DASH)[0]);
 }
 
@@ -165,7 +170,8 @@ function withCell(game, card, cell = null, { center = false } = {}) {
 // battlefield is untapped; one that arrives there remembers the turn it arrived.
 // faceDown: for a move to exile ("exile face down": you can see the card, an opponent could not) the card gets xd, which any other move takes off again; for a move onto the battlefield
 // ("Play face down": morph, manifest, disguise, 2026-12-03 feedback) it arrives face down. A card flipped face down in the hand stays face down when it is played.
-export function moveCard(game, uid, to, { position, cell = null, faceDown = false } = {}) {
+export function moveCard(game, uid, to, { position, cell = null, faceDown = false, kind = null } = {}) {
+  if (kind !== null && !isFaceDownKind(kind)) throw new Error('That is not a way to play a card face down.');
   if (!ZONES.includes(to)) throw new Error(`There is no zone called ${to}.`);
   const where = position ?? DEFAULT_POSITION[to];
   if (where !== 'top' && where !== 'bottom') throw new Error('A position is "top" or "bottom".');
@@ -182,7 +188,8 @@ export function moveCard(game, uid, to, { position, cell = null, faceDown = fals
   if (from === 'hand' && to !== 'hand' && to !== 'battlefield') delete moved.faceDown; // (flipped in the hand: it stays face down only onto the battlefield)
   if (from !== to) delete moved.nt; // a note or tag belongs to the place the card was in (Kevin, 2026-11-29)
   if (to === 'exile' && faceDown) moved.xd = true;
-  if (to === 'battlefield' && from !== 'battlefield' && faceDown) moved.faceDown = true;
+  if (to === 'battlefield' && from !== 'battlefield' && (faceDown || kind)) moved.faceDown = true;
+  if (to === 'battlefield' && from !== 'battlefield' && kind) moved.fk = kind; // (a 2/2 creature: morph, disguise and the rest)
   if (to === 'battlefield' && from !== 'battlefield' && Number.isInteger(moved.lo) && moved.lo > 0 && !moved.faceDown && !moved.ct?.l) moved.ct = { ...(moved.ct ?? {}), l: moved.lo }; // a planeswalker comes in with its printed loyalty as counters (2026-12-03 feedback)
   if (to === 'battlefield' && from !== 'battlefield' && entersSick(moved)) moved.sick = true; // a creature that comes in is summoning sick, unless it has printed haste
   if (to === 'battlefield' && from !== 'battlefield') { // it takes the cell it was dropped on, or the first empty cell (lands from the bottom-left, the rest from the top-left)
@@ -420,7 +427,8 @@ export function setFaceDown(game, uid, down) {
     return next === card ? game : { ...game, zones: { ...game.zones, hand: game.zones.hand.map((c, i) => (i === inHand ? next : c)) } };
   }
   const { card, at } = onBattlefield(game, uid, 'a face-down state');
-  return putBattlefield(game, at, with_(card, 'faceDown', true, !down));
+  const next = with_(card, 'faceDown', true, !down);
+  return putBattlefield(game, at, down ? next : with_(next, 'fk', null, true)); // (turned face up, it is no longer a face-down 2/2)
 }
 
 // ---- summoning sickness (a reminder, never a rule) and "doesn't untap" ----
@@ -429,7 +437,7 @@ export function setFaceDown(game, uid, down) {
 // so haste from anywhere else is the player's to clear (one click). The mark ends by itself when the owner's next turn starts.
 export const isCreatureCard = (card) => /\bCreature\b/.test(faceType(card).split(EM_DASH)[0]);
 export const hasPrintedHaste = (card) => Array.isArray(card?.k) && card.k.includes('Haste');
-export const entersSick = (card) => card?.faceDown === true || (isCreatureCard(card) && !hasPrintedHaste(card));
+export const entersSick = (card) => (card?.faceDown === true ? isFaceDownKind(card.fk) : isCreatureCard(card) && !hasPrintedHaste(card)); // (a face-down 2/2 is a creature; a card only hidden is not, and a mark would give it away)
 
 export function setSick(game, uid, on) {
   const { card, at } = onBattlefield(game, uid, 'a summoning sickness mark');
@@ -764,6 +772,7 @@ export function checkGame(game) {
       }
       if ('nt' in card && !(typeof card.nt === 'string' && card.nt.length > 0 && card.nt.length <= MAX_NOTE)) problems.push(`card ${card.uid} has a damaged note`);
       if ('faceDown' in card && card.faceDown !== true) problems.push(`card ${card.uid} has a damaged face-down mark`);
+      if ('fk' in card && !(isFaceDownKind(card.fk) && card.faceDown === true)) problems.push(`card ${card.uid} has a damaged face-down kind`);
       if ('b' in card && card.b !== 1) problems.push(`card ${card.uid} has a damaged back-face mark`);
       if ('lo' in card && !(Number.isInteger(card.lo) && card.lo >= 0 && card.lo <= 99)) problems.push(`card ${card.uid} has a damaged printed loyalty`);
       if ('sick' in card && card.sick !== true) problems.push(`card ${card.uid} has a damaged summoning sickness mark`);

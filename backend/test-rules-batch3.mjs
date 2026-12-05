@@ -64,5 +64,13 @@ await ok('Bob closes it', set(ref(bob, 'tables/PEEK01/shown/bob/alice'), null));
 await ok('Alice clears Bob’s request once she has answered', set(ref(alice, 'tables/PEEK01/ask/alice/bob'), null));
 await denied('Alice cannot write a request herself', set(ref(alice, 'tables/PEEK01/ask/alice/bob'), ask));
 
+console.log('a card played face down as a 2/2 (fk, Kevin 2026-12-04)');
+await seed('FACE01', { status: 'playing' });
+const faceCard = (extra) => ({ u: 'c1', i: ID, n: 'Island', ...extra });
+await ok('a face-down Morph is stored', set(ref(alice, 'tables/FACE01/public/alice/battlefield'), [faceCard({ f: 1, fk: 'morph' })]));
+await ok('so is a plain face-down card', set(ref(alice, 'tables/FACE01/public/alice/battlefield'), [faceCard({ f: 1 })]));
+await denied('a kind needs the card face down', set(ref(alice, 'tables/FACE01/public/alice/battlefield'), [faceCard({ fk: 'morph' })]));
+await denied('a kind is one of the five', set(ref(alice, 'tables/FACE01/public/alice/battlefield'), [faceCard({ f: 1, fk: 'hidden' })]));
+
 await env.cleanup();
 console.log(`All ${checks} batch-3 rule checks passed.`);

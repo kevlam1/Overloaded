@@ -14,7 +14,7 @@
 // any card that is not exactly this shape, and the picture ids must be Scryfall ids.
 import { validPass } from './turn-order.mjs';
 import { isCounterKey } from './counter-catalog.mjs';
-import { ZONES, MAX_LIFE, MAX_TURN, COUNTER_KINDS, MAX_COUNTER_KINDS, MAX_COUNT, MAX_MODIFIER, MAX_NOTE, MAX_TOKEN_TEXT, PLAYER_COUNTERS, PLAYER_FLAGS, COMMANDER_SEATS, TOKEN_POWER_TOUGHNESS, TOKEN_COLORS } from './zones.mjs';
+import { ZONES, MAX_LIFE, MAX_TURN, COUNTER_KINDS, MAX_COUNTER_KINDS, MAX_COUNT, MAX_MODIFIER, MAX_NOTE, MAX_TOKEN_TEXT, PLAYER_COUNTERS, PLAYER_FLAGS, COMMANDER_SEATS, TOKEN_POWER_TOUGHNESS, TOKEN_COLORS, isFaceDownKind } from './zones.mjs';
 
 export const PUBLIC_ZONES = ['battlefield', 'graveyard', 'exile', 'command'];
 export const PRIVATE_ZONES = ['library', 'hand', 'sideboard'];
@@ -42,7 +42,7 @@ export function packCard(card) {
     ...(card.ct ? { ct: { ...card.ct } } : {}),
     ...(card.mp ? { mp: card.mp } : {}),
     ...(card.mt ? { mt: card.mt } : {}),
-    ...(card.faceDown ? { f: 1 } : {}),
+    ...(card.faceDown ? { f: 1, ...(isFaceDownKind(card.fk) ? { fk: card.fk } : {}) } : {}), // fk: played face down as a 2/2 (morph, disguise and the rest)
     ...(card.turned ? { bk: 1 } : {}), // the other face of a two-sided card shows; whether the card HAS one (b) comes from each page's card list
     ...(card.sick ? { sk: 1 } : {}), // summoning sick (a reminder)
     ...(card.noUntap ? { nu: 1 } : {}), // the untap step skips it
@@ -95,6 +95,7 @@ export function unpackCard(raw, lookup = () => null) {
   if ('ct' in raw && !validCounters(raw.ct)) return null;
   for (const key of ['mp', 'mt']) if (key in raw && !(Number.isInteger(raw[key]) && raw[key] !== 0 && Math.abs(raw[key]) <= MAX_MODIFIER)) return null;
   if ('f' in raw && raw.f !== 1) return null;
+  if ('fk' in raw && !(isFaceDownKind(raw.fk) && raw.f === 1)) return null;
   if ('bk' in raw && raw.bk !== 1) return null;
   if ('sk' in raw && raw.sk !== 1) return null;
   if ('nu' in raw && raw.nu !== 1) return null;
@@ -127,7 +128,7 @@ export function unpackCard(raw, lookup = () => null) {
     ...('ct' in raw ? { ct: { ...raw.ct } } : {}),
     ...('mp' in raw ? { mp: raw.mp } : {}),
     ...('mt' in raw ? { mt: raw.mt } : {}),
-    ...(raw.f === 1 ? { faceDown: true } : {}),
+    ...(raw.f === 1 ? { faceDown: true, ...(raw.fk ? { fk: raw.fk } : {}) } : {}),
     ...(raw.sk === 1 ? { sick: true } : {}),
     ...(raw.nu === 1 ? { noUntap: true } : {}),
     ...(raw.nt ? { nt: raw.nt } : {}),

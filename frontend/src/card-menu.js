@@ -169,7 +169,9 @@ export function openCardMenu({ title, items, x, y, onPick, returnFocus = null, o
         });
       }
       flyouts.push({ head, sub, filter });
+      if (item.tip) head.title = item.tip;
       head.addEventListener('click', () => { // (a click opens it and keeps it open: it may be open already because the pointer came over the heading)
+        if (item.pickable) { pick(item.id, 1); return; } // (a line that does its own thing when clicked, its list beside it: Play face down, Kevin 2026-12-04)
         expand(head, sub, true);
         (filter ?? sub.querySelector('[role="menuitem"]'))?.focus({ preventScroll: true });
       });
