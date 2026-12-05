@@ -9143,6 +9143,24 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 **Decisions**
 - Claude chose to hide the history and the stack while folded, since a column about a sixth as wide has no room to show them usefully, and the tab brings them back in one click. If my friends want them while folded, they can drag them out to float first.
 
+## 410. A Sideboard button beside the graveyard (2026-12-05)
+
+**What I asked for**
+- From my friends' List 9: a sideboard next to the graveyard. When I came back in the morning I said I wanted a button on the table in the Shared view, next to the graveyard zone, and only in the Shared view for now, with Settings still opening the sideboard in every view.
+
+**What changed**
+- In the Shared view a small "Sideboard" button with the number of cards hangs just past my graveyard in my pile column on the table. A click opens the same sideboard window as the Settings button, where cards move like in the other pile windows. It turns with the column like the pile names, takes no room from it, and nobody else sees it.
+- Settings keeps its Sideboard button in every view. The solo table and the Grid and Sidebar views did not change.
+- Claude's mistake: overnight it built a fourth pile in the row with the library, graveyard and exile, on every table and view, because the feedback line only said "a sideboard pile next to the graveyard". That squeezed the hand, so two clicks in the hand checks landed on the same card. The loop left it uncommitted and stopped, and this morning it was thrown away.
+
+**What I checked**
+- A new step in the Shared live check (both test decks now have 2 sideboard cards): Alice's button is in her own pile column, beside her graveyard, says 2, Bob has none for her, and a click opens "Your sideboard: 2 cards". 42 of 42 passed, twice. With the old page code the step fails (no button).
+- A zoomed desktop screenshot of the button beside the graveyard. The unit suites.
+
+**Decisions**
+- A button and not a pile, so the column's places stay as they were.
+- It shows even when the sideboard is empty (it says 0), so it is always in the same place.
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-03, entry 371) From entry 339 on, Claude added my own notes to the feedback page as Lists 6 to 20, as if they were feedback from playtesters. I never said they were.
 - (2026-11-24, entry 277) Claude told me the tool docks remembered their layout (entries 273 and 276) when the code stored "[object Object]"; the audit for the spec found it.
