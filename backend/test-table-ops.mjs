@@ -773,5 +773,23 @@ console.log('seats, removing a player, Ready? and who goes first (2026-11-26 fee
   check('the host picked seat 4 to go first, and the match opens with seat 4 (P1 sits there)', (await readAdmin(`tables/${T}/meta/opener`)) === '4');
 }
 
+console.log('a seat left held after a match (List 9, 2026-12-04)');
+{
+  // The host's page went to the lobby before End match freed the leaver's seat: the lobby said "Empty seat" and every join was refused.
+  const [h, s, l] = [person('fesHost'), person('fesStay'), person('fesLeaver')];
+  const { code: T } = await h.ops.createTable({ name: 'H', seats: 3 });
+  await s.ops.joinTable({ code: T, name: 'S' }); await l.ops.joinTable({ code: T, name: 'L' });
+  for (const p of [h, s, l]) await p.ops.setReady(T);
+  await h.ops.startMatch(T);
+  await l.ops.leaveTable(T);
+  check('mid-match, the host frees nothing: the leaver\'s seat stays theirs', (await h.ops.freeEmptySeats(T)).length === 0 && (await readAdmin(`tables/${T}/seats/3`)) === 'fesLeaver');
+  await admin((db) => update(ref(db), { [`tables/${T}/meta/status`]: 'lobby', [`tables/${T}/meta/idleLimit`]: 1800000, [`tables/${T}/meta/match`]: 2 })); // only End match's first write landed
+  await throwsWith('with the seat still held, a newcomer is refused (the reported bug)', person('fesNew').ops.joinTable({ code: T, name: 'N' }), 'TableUnavailableError');
+  check('a player who is not the host frees nothing', (await s.ops.freeEmptySeats(T)).length === 0 && (await readAdmin(`tables/${T}/seats/3`)) === 'fesLeaver');
+  check('the host\'s lobby frees the seat of the player who left', JSON.stringify(await h.ops.freeEmptySeats(T)) === '["3"]' && (await readAdmin(`tables/${T}/seats/3`)) === null);
+  check('a newcomer then gets that seat', (await person('fesNew2').ops.joinTable({ code: T, name: 'N' })).seat === '3');
+  check('with every seat held by a member, the host frees nothing', (await h.ops.freeEmptySeats(T)).length === 0 && (await readAdmin(`tables/${T}/seats/2`)) === 'fesStay');
+}
+
 await env.cleanup();
 console.log(`All ${checks} table logic checks passed.`);

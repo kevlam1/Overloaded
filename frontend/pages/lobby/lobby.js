@@ -7,7 +7,7 @@ import '../../src/look-settings.js'; // (the theme chosen in Settings)
 import { askConfirm } from '../../src/confirm-box.js';
 import { readFirst } from '../../../shared/first-player.mjs';
 import { readMulligan } from '../../../shared/mulligan-kinds.mjs';
-import { botClient, createTable, joinTable, rejoinTable, findMyTable, watchMembers, heartbeat, watchActivity, watchMeta, setFirst, moveSeat, placePlayer, removePlayer, askReady, watchAsked, wasRemoved, watchServerOffset, startPresence, watchPresence, watchConnection, takeOverHost, setDeck, setName, setColor, setFormat, setView, setMulligan, setBracketLimit, closeIfExpired, setReady, clearReady, startMatch, leaveTable } from '../../src/db.js';
+import { botClient, createTable, joinTable, rejoinTable, findMyTable, watchMembers, heartbeat, watchActivity, watchMeta, setFirst, moveSeat, placePlayer, removePlayer, askReady, watchAsked, wasRemoved, watchServerOffset, startPresence, watchPresence, watchConnection, takeOverHost, setDeck, setName, setColor, setFormat, setView, setMulligan, setBracketLimit, closeIfExpired, setReady, clearReady, startMatch, leaveTable, freeEmptySeats } from '../../src/db.js';
 import { PLAYER_COLORS, tableColors, takenColors, colorValue } from '../../../shared/player-colors.mjs';
 import { presenceStatus, presenceText, ownConnectionText, hostIsGone } from '../../../shared/presence.mjs';
 import { startKeepAlive } from '../../src/keep-alive.js';
@@ -631,6 +631,7 @@ function startPresenceParts(code, uid) {
     currentMeta = meta ?? null;
     currentHost = meta?.host ?? null;
     readyBots();
+    tidySeats();
     $('table-format').textContent = formatTitle(meta?.format); // text, never markup: another client could have written any string
     renderPlayers();
     if (myUid && meta?.host === myUid) store.set(LAST_TABLE_KEY, JSON.stringify({ code: currentCode, seats: meta.seats, format: meta.format, host: true }));
@@ -1011,7 +1012,18 @@ function show(table) {
     adoptBots();
     renderPlayers();
     readyBots();
+    tidySeats();
   });
+}
+
+// The host frees seats still held by players who left mid-match (List 9, 2026-12-04: after a three-player game the lobby showed
+// "Empty seat" but every join was refused, because the host's page had gone to the lobby before End match freed the seat).
+// Best effort, one at a time; the rules refuse it for a seat whose holder is at the table.
+let tidying = false;
+function tidySeats() {
+  if (tidying || !currentCode || !myUid || currentMeta?.host !== myUid || currentMeta?.status !== 'lobby') return;
+  tidying = true;
+  freeEmptySeats(currentCode).catch(() => {}).finally(() => { tidying = false; });
 }
 
 // Copy buttons: the table code and the invite link. With no clipboard (an insecure page) the text is selected instead, ready for Ctrl+C.

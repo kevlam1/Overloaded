@@ -123,6 +123,7 @@ const PLANE_SNAP = 6; // (2026-12-03 feedback) how near, in cells, a card let go
 const $ = (id) => document.getElementById(id);
 const store = makeSafeStore();
 const TABLE_DECK_KEY = 'overloaded.tableDeck'; // { code, id }: the deck brought to that table (the lobby writes it)
+let endingMatch = false; // true while this host's End match is being written
 let keepAlive = null; // (startKeepAlive's handle, once this page is at its table)
 let closedReason = null; // 'age' or 'idle' once the table has closed
 // The news line (hidden during a game) and, once the history bar exists, its Messages tab (Kevin, 2026-11-21)
@@ -1040,7 +1041,7 @@ function checkStart() {
   clearCorner();
   $('blocked').hidden = true;
   // The match is over (the host ended it): everyone goes back to the lobby to get ready for the next one.
-  if (meta.status === 'lobby') location.assign(`/lobby/${tableCode}`);
+  if (meta.status === 'lobby' && !endingMatch) location.assign(`/lobby/${tableCode}`); // (the host who ends it goes once End match has freed the leavers' seats)
 }
 
 // ---- other players' boards ----
@@ -1974,7 +1975,9 @@ $('take-over').addEventListener('click', () => act(async () => {
 }));
 $('end-match').addEventListener('click', () => act(async () => {
   if (!(await askConfirm({ title: 'End the match for everyone?', message: 'Everyone goes back to the lobby, and the games on the table are not kept.', confirmLabel: 'End the match', returnFocus: $('end-match') }))) return;
-  await endMatch(tableCode); // the table's status changes and every table page takes its player back to the lobby
+  endingMatch = true; // (leaving the page at the status change cut off End match's second write, which frees the seats of players who left: List 9, 2026-12-04)
+  try { await endMatch(tableCode); } finally { endingMatch = false; }
+  location.assign(`/lobby/${tableCode}`); // the table's status changed, and every other table page takes its player back to the lobby
 }));
 $('leave').addEventListener('click', () => act(async () => {
   if (!(await askConfirm({ title: 'Leave the table?', message: 'During a match your seat is kept for you until it ends, so you can come back with the table code.', confirmLabel: 'Leave', returnFocus: $('leave') }))) return;

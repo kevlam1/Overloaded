@@ -507,11 +507,25 @@ export function createTableOps({ sdk, db, getUid, makeCode = makeTableCode }) {
       [`tables/${code}/meta/match`]: meta.match + 1,
     });
     // Seats held for players who left during the match are released now, so the lobby has them free again. (The rules
-    // let the host free a seat only in the lobby, which is why this is a second write.)
+    // let the host free a seat only in the lobby, which is why this is a second write.) The host's lobby also does this
+    // whenever the members change, because a page that leaves before this write is sent left the seat held (List 9, 2026-12-04).
+    await freeEmptySeats(code, members);
+  }
+
+  // The host frees every seat held by someone who is not at the table (a player who left mid-match). Only in the lobby; the
+  // rules refuse it for a seat whose holder is a member. members (optional): the members already read. Returns the seats freed.
+  async function freeEmptySeats(code, members = null) {
+    const uid = await getUid();
     let seats = null;
-    try { seats = (await get(ref(db, `tables/${code}/seats`))).val(); } catch (error) { if (!isPermissionDenied(error)) throw error; }
+    try {
+      const meta = (await get(ref(db, `tables/${code}/meta`))).val();
+      if (!meta || meta.host !== uid || meta.status !== 'lobby') return [];
+      seats = (await get(ref(db, `tables/${code}/seats`))).val();
+      members ??= (await get(ref(db, `tables/${code}/members`))).val() ?? {};
+    } catch (error) { if (isPermissionDenied(error)) return []; throw error; }
     const empty = Object.entries(seats ?? {}).filter(([, holder]) => holder && !members[holder]).map(([seat]) => seat);
     if (empty.length) await update(ref(db), Object.fromEntries(empty.map((seat) => [`tables/${code}/seats/${seat}`, null])));
+    return empty;
   }
 
   // The host closes the table for everyone (and gives up their one-table slot).
@@ -754,5 +768,5 @@ export function createTableOps({ sdk, db, getUid, makeCode = makeTableCode }) {
     );
   }
 
-  return { askToSee, watchAsks, answerAsk, watchShown, closeShown, findMyTable, createTable, closeIfExpired, rejoinTable, joinTable, watchMembers, setReady, clearReady, setName, setColor, setFormat, setView, setFirst, setMulligan, moveSeat, placePlayer, removePlayer, askReady, watchAsked, wasRemoved, writeShared, setBracketLimit, setDeck, startMatch, concede, endMatch, endTable, leaveTable, passHost, takeOverHost, claimHostSlot, heartbeat, watchActivity, watchMeta, watchServerOffset, watchConnection, startPresence, watchPresence, saveGame, loadGame, watchPublic, saveStack, watchStack, savePlaneMove, clearPlaneEntries, watchPlane, setCarry, armCarry, watchCarry };
+  return { askToSee, watchAsks, answerAsk, watchShown, closeShown, findMyTable, createTable, closeIfExpired, rejoinTable, joinTable, watchMembers, setReady, clearReady, setName, setColor, setFormat, setView, setFirst, setMulligan, moveSeat, placePlayer, removePlayer, askReady, watchAsked, wasRemoved, writeShared, setBracketLimit, setDeck, startMatch, concede, endMatch, freeEmptySeats, endTable, leaveTable, passHost, takeOverHost, claimHostSlot, heartbeat, watchActivity, watchMeta, watchServerOffset, watchConnection, startPresence, watchPresence, saveGame, loadGame, watchPublic, saveStack, watchStack, savePlaneMove, clearPlaneEntries, watchPlane, setCarry, armCarry, watchCarry };
 }
