@@ -1,5 +1,6 @@
 // The Keybinds page of Settings (Kevin, 2026-11-19): every action and its keys, to change. Click a key, then press the one you want; if another action already has it the two SWAP; Backspace or Delete empties
 // the key; Escape cancels. Each action has two keys (a first and an alternate). The rules are in shared/keybinds.mjs, the saved keys in src/keybinds.js; this only draws the list and listens for the key.
+import { PAN_CHOICES, panKeyNow, setPanKey } from './pan-key.js';
 import { SECTIONS, SLOTS, actionById, actionsFor, bindKey, clearKey, resetAction, resetAll, isDefault, keyLabel, normalizeKey } from '../../shared/keybinds.mjs';
 import { askConfirm } from './confirm-box.js';
 import { isMacPlatform, platformText } from '../../shared/platform-keys.mjs';
@@ -120,6 +121,25 @@ export function mountKeybindSettings(host, { keybinds, page = 'solo' }) {
     return button;
   }
 
+  // The key held to drag the Shared view's table (src/pan-key.js; List 9, entry 405): a choice, not a key, since it is held with a drag. The table page only.
+  function panRow() {
+    const row = make('li', 'kb-row kb-row-choice');
+    row.dataset.action = 'panKey';
+    const name = make('div', 'kb-name');
+    const label = make('label', '');
+    label.htmlFor = 'kb-pan-key';
+    label.append(make('strong', '', 'Drag the table while holding'));
+    name.append(label, make('span', 'kb-hint', 'Shared view. On a Mac, Ctrl+click is a right-click.'));
+    const select = document.createElement('select');
+    select.id = 'kb-pan-key';
+    select.className = 'kb-select';
+    for (const [value, words] of PAN_CHOICES) { const option = document.createElement('option'); option.value = value; option.textContent = words; select.append(option); }
+    select.value = panKeyNow();
+    select.addEventListener('change', () => { setPanKey(select.value); say(`Drag the table while holding ${select.selectedOptions[0].textContent}.`); });
+    row.append(name, select);
+    return row;
+  }
+
   // Draws the whole list again (the keys are what they are saved as); the key that was just changed gets the focus back.
   function draw(focusId = null, focusSlot = 0) {
     const groups = SECTIONS.map((group) => {
@@ -128,6 +148,7 @@ export function mountKeybindSettings(host, { keybinds, page = 'solo' }) {
       const section = make('div', 'kb-group');
       section.append(make('h4', 'kb-group-title', platformText(group.title, MAC)));
       const list = make('ul', 'kb-list');
+      if (page === 'table' && group.id === 'table') list.append(panRow());
       for (const action of actions) {
         const row = make('li', 'kb-row');
         row.dataset.action = action.id;

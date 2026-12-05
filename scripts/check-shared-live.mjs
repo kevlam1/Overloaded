@@ -344,11 +344,29 @@ try {
   await alice.eval(`document.querySelector('.kb-key[data-action="zoomFit"][data-slot="0"]').click()`); await sleep(100); await pressKey('j', 'KeyJ', 74);
   await alice.eval(`document.querySelector('.kb-key[data-action="zoomMine"][data-slot="0"]').click()`); await sleep(100); await pressKey('k', 'KeyK', 75);
   const keysSet = await zoomKeys();
-  if (process.argv.includes('--screenshot')) { await alice.eval("document.querySelector('.kb-key[data-action=\"zoomFit\"]')?.scrollIntoView({ block: 'center' })"); await sleep(200); await alice.screenshot('scratch-shared-zoomkeys.png'); }
+  if (process.argv.includes('--screenshot')) { await alice.eval("document.getElementById('kb-pan-key')?.scrollIntoView({ block: 'center' })"); await sleep(200); await alice.screenshot('scratch-shared-zoomkeys.png'); }
   await alice.eval("document.getElementById('settings-button').click()"); await sleep(300);
   await pressKey('j', 'KeyJ', 74); const afterJ = await waitFor(async () => ((await zoomNow()) === fitZoom ? fitZoom : null), 5000, 100);
   await pressKey('k', 'KeyK', 75); const afterK = await waitFor(async () => ((await zoomNow()) === mineZoom ? mineZoom : null), 5000, 100);
   record('Fit and Mine have no key at first; set to J and K in Settings > Keybinds, J zooms like Fit and K like Mine', !keysAtFirst.some((k) => /^[JK]$|missing/.test(k)) && JSON.stringify(keysSet) === '["J","K"]' && fitZoom !== mineZoom && Boolean(afterJ) && Boolean(afterK), JSON.stringify({ keysAtFirst, keysSet, fitZoom, mineZoom, now: await zoomNow(), afterJ, afterK }));
+  // the camera key (List 9, entry 405): Ctrl and a drag on the empty table moves it by default, Space and a drag still does; with "Space" chosen in Settings > Keybinds Ctrl does not
+  const planeAt = () => alice.eval("document.getElementById('battlefield').style.transform");
+  const emptySpot = await alice.eval(`(() => { const r = document.getElementById('my-board').getBoundingClientRect(); for (let fy = 0.2; fy < 0.9; fy += 0.1) for (let fx = 0.2; fx < 0.9; fx += 0.1) { const x = r.x + r.width * fx, y = r.y + r.height * fy; const e = document.elementFromPoint(x, y); if (e && document.getElementById('my-board').contains(e) && !e.closest('.card, button, .plane-piles, .opp-pill, .life-pill, [class*="pill"]')) return { x, y }; } return null; })()`);
+  const panDrag = async (modifiers) => { const { x, y } = emptySpot; await alice.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y, modifiers }); await alice.send('Input.dispatchMouseEvent', { type: 'mousePressed', x, y, button: 'left', buttons: 1, clickCount: 1, modifiers }); for (let n = 1; n <= 8; n++) await alice.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: x + n * 10, y: y + n * 6, button: 'left', buttons: 1, modifiers }); await alice.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: x + 80, y: y + 48, button: 'left', buttons: 0, clickCount: 1, modifiers }); await sleep(300); };
+  const space = (type) => alice.send('Input.dispatchKeyEvent', { type, key: ' ', code: 'Space', windowsVirtualKeyCode: 32 });
+  let panSteps = null;
+  if (emptySpot) {
+    const start = await planeAt(); await panDrag(2); const afterCtrl = await planeAt();
+    await space('rawKeyDown'); await panDrag(0); await space('keyUp'); const afterSpace = await planeAt();
+    await alice.eval("document.getElementById('settings-button').click()"); await sleep(200); await alice.eval("document.getElementById('tab-keys').click()"); await sleep(200);
+    const choices = await alice.eval("[...(document.getElementById('kb-pan-key')?.options ?? [])].map((o) => o.textContent + (o.selected ? '*' : ''))");
+    await alice.eval("(() => { const s = document.getElementById('kb-pan-key'); s.value = 'space'; s.dispatchEvent(new Event('change', { bubbles: true })); })()");
+    await alice.eval("document.getElementById('settings-button').click()"); await sleep(300);
+    await panDrag(2); const afterCtrlOff = await planeAt();
+    await alice.eval("localStorage.removeItem('overloaded.panKey')");
+    panSteps = { start, afterCtrl, afterSpace, afterCtrlOff, choices };
+  }
+  record('Ctrl and a drag on the empty table moves it, Space and a drag still does, and with "Space" chosen in Settings Ctrl does not', Boolean(panSteps) && panSteps.afterCtrl !== panSteps.start && panSteps.afterSpace !== panSteps.afterCtrl && panSteps.afterCtrlOff === panSteps.afterSpace && JSON.stringify(panSteps.choices) === '["Ctrl or Space*","Ctrl","Space"]', JSON.stringify({ emptySpot, ...panSteps }));
   // Cascade on the plane (Kevin, 2026-12-02): drawn ON the table, in Alice's pile column, the card found above the library and the others in a pile to its right
   await alice.eval(`document.querySelector('.plane-button[aria-label="Go to your area"]')?.click()`); await sleep(500);
   await alice.eval(`(() => { const p = document.getElementById('pile-library'); const r = p.getBoundingClientRect(); p.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: r.x + r.width / 2, clientY: r.y + r.height / 2 })); })()`); await sleep(300);

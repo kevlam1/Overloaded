@@ -25,7 +25,7 @@ export const HELP = {
   solo: { title: 'The solo table', intro: 'Practice a deck on your own.', sections: [CARDS, TURN] },
   grid: { title: 'Grid view', intro: 'Every player has an area; yours is at the bottom.', sections: [{ heading: 'This view', lines: [[['Next turn'], 'Pass to the next player'], [['Ping card'], 'In a card menu: show it to all']] }, CARDS, TURN] },
   sidebar: { title: 'Sidebar view', intro: 'One board large, the others at the side.', sections: [{ heading: 'This view', lines: [[['Click a player'], 'Show their board large'], [['Next turn'], 'Pass to the next player']] }, CARDS, TURN] },
-  shared: { title: 'Shared view', intro: 'One table for everyone. Anyone may move any card.', sections: [{ heading: 'This view', lines: [[['Wheel'], 'Zoom'], [['Space', 'Drag'], 'Move around', 'then'], [['Ctrl', 'Q'], 'Turn the table left', 'plus'], [['Ctrl', 'E'], 'Turn the table right', 'plus'], [['Fit', 'Mine'], 'See all, or your area']] }, CARDS, TURN] },
+  shared: { title: 'Shared view', intro: 'One table for everyone. Anyone may move any card.', sections: [{ heading: 'This view', lines: [[['Wheel'], 'Zoom'], [['Ctrl', 'Drag'], 'Move around', 'then'], [['Ctrl', 'Q'], 'Turn the table left', 'plus'], [['Ctrl', 'E'], 'Turn the table right', 'plus'], [['Fit', 'Mine'], 'See all, or your area']] }, CARDS, TURN] },
 };
 
 // The views whose help was put away, from the text kept in the browser: a JSON list of view names. Anything damaged reads as none.

@@ -1,7 +1,8 @@
 // The camera of the Shared view's plane (Kevin, 2026-11-25): the plane (the battlefield element, drawn at a fixed size) is moved and scaled inside a window that clips it.
-// The wheel zooms around the pointer (15% to 250%); the middle button, or the left one while Space is held, drags the plane; a small control has -, the zoom, +, Fit and Mine.
+// The wheel zooms around the pointer (15% to 250%); the middle button, or the left one with Ctrl (on the empty table) or Space held (src/pan-key.js), drags the plane; a small control has -, the zoom, +, Fit and Mine.
 // A CSS transform does it, so a card's on-screen box (getBoundingClientRect) already includes the zoom and the drag code's pointer-to-cell math keeps working.
 // Alt and the wheel stay the size of the Alt picture (src/card-hover.js). Kept in this browser per table. Glides between places, except under reduced motion.
+import { panAllows } from './pan-key.js';
 import { makeSafeStore } from './safe-store.js';
 import { halfTurns } from './half-turn-setting.js';
 
@@ -112,8 +113,9 @@ export function mountPlaneCamera({ viewport, plane, controls, key, mine = () => 
   const onDown = (event) => {
     if (!active || !viewport.contains(event.target)) return;
     const middle = event.button === 1;
-    const spaceLeft = event.button === 0 && space;
-    if (!middle && !spaceLeft) return;
+    const spaceLeft = event.button === 0 && space && panAllows('space');
+    const ctrlLeft = event.button === 0 && event.ctrlKey && !event.altKey && !event.metaKey && panAllows('ctrl') && !event.target.closest?.('.card, button, input, select, textarea, [contenteditable]'); // Ctrl and a drag on the empty table (List 9, entry 405)
+    if (!middle && !spaceLeft && !ctrlLeft) return;
     event.preventDefault(); event.stopImmediatePropagation();
     pan = { x: event.clientX, y: event.clientY, from: { ...view } };
     viewport.classList.add('panning');
@@ -130,11 +132,13 @@ export function mountPlaneCamera({ viewport, plane, controls, key, mine = () => 
   document.addEventListener('pointerup', onUp, true);
   viewport.addEventListener('auxclick', (event) => { if (event.button === 1) event.preventDefault(); });
   document.addEventListener('keydown', (event) => {
-    if (!active || event.code !== 'Space' || event.target.closest?.('input, textarea, select, [contenteditable]')) return;
+    if (active && event.key === 'Control' && panAllows('ctrl')) viewport.classList.add('can-pan'); // (the hand cursor while Ctrl is down)
+    if (!active || event.code !== 'Space' || !panAllows('space') || event.target.closest?.('input, textarea, select, [contenteditable]')) return;
     event.preventDefault();
     if (!space) { space = true; viewport.classList.add('can-pan'); }
   });
-  document.addEventListener('keyup', (event) => { if (event.code === 'Space') { space = false; viewport.classList.remove('can-pan'); } });
+  document.addEventListener('keyup', (event) => { if (event.code === 'Space' || event.key === 'Control') { if (event.code === 'Space') space = false; viewport.classList.remove('can-pan'); } });
+  window.addEventListener('blur', () => { space = false; viewport.classList.remove('can-pan'); }); // (a key let go in another window)
   // Ctrl+Q and Ctrl+E turn the table a quarter turn left and right about the middle of the window (2026-11-26 feedback)
   function turnBy(steps) {
     const vw = viewport.clientWidth; const vh = viewport.clientHeight;
