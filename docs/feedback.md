@@ -215,7 +215,7 @@ My friends' thirty-one points exactly as they sent them, each followed by what i
 - "Player's section should also allow player counters to be added or removed too." **Open.**
 - "Be able to highlight multiple cards and copy." **Done** (entry 403).
 - "Highlighting multiple cards and pressing G groups them all together, not as a "pile" necessarily but in the same spot." **Done** (entry 415): every picked card goes exactly on top of the first one, as I chose ("all the cards should be on top of each other"). Entries 407 to 414 put them in a row, and it did nothing in the Shared view until entry 412.
-- "Clicking or highlightning multiple cards, ctrl + c and ctrl + v to copy and paste those selected cards." **Done** (entry 403), not yet checked in the Shared view.
+- "Clicking or highlightning multiple cards, ctrl + c and ctrl + v to copy and paste those selected cards." **Done** (entry 403), checked in the Shared view in entry 418; since then the copies go where the pointer is, as I asked.
 - "Moving multiple highlighted cards into graveyard, exile, or library should also bring  them all into that zone similar to hand." **Done** (entry 398); only the graveyard was checked at a live table.
 - "Only commander cards can go into the command zone; lands are able to go in there for example which they shouldn't." **Done** (entry 402).
 - "Be able to select multiple cards of other players." **Open.**

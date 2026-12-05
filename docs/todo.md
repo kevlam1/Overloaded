@@ -30,6 +30,7 @@ This is how I am planning Overloaded. The open work comes first, then what I dro
 - [x] **Drag more small windows by their title (log entry 412).** Done in log entry 414: the counter list, dice, Scry, Peek, the order window and card details. The reveal window is left as it is: it follows its cards on the table every frame.
 - [x] **G's name in Settings (log entry 412).** Kevin agreed; it is "Gather picked cards" since log entry 414.
 
+- [ ] **The live Bonesplitter step is flaky (log entries 406 and 418):** it drags the first Grizzly Bears of Alice's hand to a cell and drops a Bonesplitter on it; on some deals the sword lands on another Grizzly Bears (in a pile or near the cell), so the check measures the wrong host. Failed twice and passed once on 2026-12-05 with the same code. The check should pick an empty cell and the Bears it played.
 - [ ] **A flaky step (log entry 414):** "a foil card carried by the pointer is still foil" in check-history-and-select-ui failed in the full runs of entries 414 and 417 (the second with nothing else running) and passed 48 of 48 five times alone. A timing problem under load; worth a closer look.
 
 ## Next, before the Dec 7 show and tell (proposed, not agreed)

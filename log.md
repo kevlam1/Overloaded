@@ -9288,6 +9288,26 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - Command on a Mac instead of Control, since Control and a click opens the right-click menu there.
 - Claude's mistakes: it wrote the new import with one folder too few, so the solo and table pages failed to load while the full test run was going, and it changed those files during that run, so the run says nothing. Its first checks also forgot that the card just played is already selected and joins the picked cards (the normal way), and clicked the middle of a hand card that was still below the screen.
 
+## 418. Paste where the pointer is, and moving the table keeps the picked cards (2026-12-05)
+
+**What I asked for**
+- "ensure that pasting acts similar to creating tokens where its where your cursor is."
+- "while ctrl is held, if cards are selected and i ctrl+drag on the table, the highlights should not go away."
+- Also about notes, not built here yet: they should face the one who made them, Create note should offer shapes such as half a card's width, and editing a note should show the whole note on the writer's screen and edit the words on the note itself instead of in a separate box. Claude asked me about the shapes and the editing view before building them.
+
+**What changed**
+- Ctrl+V puts the copy of the first copied card where the pointer is, like a token made from the right-click menu, and the other copies keep their places around it, so a row of four pastes as a row. With the pointer off the table the copies go to the next free places as before.
+- In the Shared view, moving the table with Ctrl and a drag (or Space, or the middle button) no longer lets go of the picked cards. The browser sends a click when the button comes up, and that click counted as clicking away from them.
+
+**What I checked**
+- The copy and paste check, 13 of 13, with a new paste on an empty part of the table: the first copy centred on the pointer, the others in the same row as the originals, and a screenshot. With the old page both new steps fail.
+- The two-browser Shared view check, 46 checks with three new steps: Alice picks her card with Ctrl and a click (entry 417's picking, now checked at a live table), drags the table with Ctrl and it stays picked; Ctrl+C and Ctrl+V on an empty place in her area put the copy at the pointer and Bob sees it (my friends' Ctrl+C and Ctrl+V, never checked in the Shared view before). With the old table-move code the "stays picked" step fails.
+- The unit suites, 110 of 110.
+
+**Decisions**
+- The live G step now accepts two cards of the same name drawn a little apart: same-name cards on one spot are drawn as a pile with a small offset and a count, which is the pile look from before, not G going wrong. Different cards sit exactly over each other.
+- Claude's first live steps aimed the paste at a dark spot off the table (where no place exists) and expected two cards Alice could reach when she had one; both were mistakes in the check. The Bonesplitter step failed twice and passed once with the same code; it is the step the check already called flaky, and it is in the to-do list.
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-03, entry 371) From entry 339 on, Claude added my own notes to the feedback page as Lists 6 to 20, as if they were feedback from playtesters. I never said they were.
 - (2026-11-24, entry 277) Claude told me the tool docks remembered their layout (entries 273 and 276) when the code stored "[object Object]"; the audit for the spec found it.
