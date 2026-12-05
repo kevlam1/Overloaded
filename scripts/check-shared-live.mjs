@@ -406,6 +406,18 @@ try {
   const sideViewer = await alice.eval("({ open: !document.getElementById('viewer').hidden, cards: document.querySelectorAll('#viewer-list .card').length, title: document.getElementById('viewer-title').textContent })");
   await alice.eval("document.getElementById('viewer-close')?.click()"); await sleep(300);
   record('In the Shared view a Sideboard button beside my graveyard shows 2 and opens my sideboard', Boolean(sideButton?.mine && sideButton.shown && sideButton.count === '2' && sideButton.gap <= 12 && !sideButton.onBob) && sideViewer.open && sideViewer.cards === 2 && /sideboard/i.test(sideViewer.title), JSON.stringify({ sideButton, sideViewer }));
+  // Create note (List 9, entry 411): Alice right-clicks her empty area, makes a note, and Bob sees its words on the shared table
+  const spot = await alice.eval("(() => { const r = document.querySelector('#battlefield .plane-home.mine').getBoundingClientRect(); return { x: r.x + r.width * 0.3, y: r.y + r.height * 0.3 }; })()");
+  await alice.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: spot.x, y: spot.y });
+  await alice.send('Input.dispatchMouseEvent', { type: 'mousePressed', x: spot.x, y: spot.y, button: 'right', buttons: 2, clickCount: 1 });
+  await alice.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: spot.x, y: spot.y, button: 'right', buttons: 0, clickCount: 1 }); await sleep(300);
+  const offered = await alice.eval("(() => { const m = [...document.querySelectorAll('.card-menu [role=\"menuitem\"]')].find((x) => x.textContent.trim() === 'Create note...'); if (!m) return false; m.click(); return true; })()"); await sleep(300);
+  await alice.send('Input.insertText', { text: 'Bob attacks me next' });
+  await alice.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13, text: String.fromCharCode(13) }); await alice.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 });
+  const seenByBob = await waitFor(async () => (await bob.eval("[...document.querySelectorAll('#battlefield .card.notepad')].map((c) => c.querySelector('.fallback').textContent).join('|')")) || null, 15000, 250).catch(() => '');
+  const noteOnAlice = await alice.eval("[...document.querySelectorAll('#battlefield > .card.notepad')].map((c) => c.querySelector('.fallback').textContent).join('|')");
+  if (process.argv.includes('--screenshot')) for (const [page, name] of [[alice, 'alice'], [bob, 'bob']]) { const box = await page.eval("(() => { const c = document.querySelector('#battlefield .card.notepad'); if (!c) return null; const r = c.getBoundingClientRect(); return { x: Math.max(0, r.x - 40), y: Math.max(0, r.y - 40), width: r.width + 80, height: r.height + 80 }; })()"); if (box) await page.screenshot(`scratch-shared-note-${name}.png`, { clip: { ...box, scale: 4 } }); }
+  record("Alice makes a note on her part of the shared table, and Bob sees its words", offered && noteOnAlice === 'Bob attacks me next' && seenByBob === 'Bob attacks me next', JSON.stringify({ offered, noteOnAlice, seenByBob }));
   // Cascade on the plane (Kevin, 2026-12-02): drawn ON the table, in Alice's pile column, the card found above the library and the others in a pile to its right
   await alice.eval(`document.querySelector('.plane-button[aria-label="Go to your area"]')?.click()`); await sleep(500);
   await alice.eval(`(() => { const p = document.getElementById('pile-library'); const r = p.getBoundingClientRect(); p.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: r.x + r.width / 2, clientY: r.y + r.height / 2 })); })()`); await sleep(300);

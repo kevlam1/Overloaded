@@ -449,4 +449,23 @@ check('a word that only contains Land does not count',!isLandCard({ t: 'Creature
   same('one picked card, or none on the battlefield, changes nothing', [at(gatherCards(one, ['c1'])), at(gatherCards(one, ['h5', 'h6']))], [at(one), at(one)]);
 }
 
+// Notepads (List 9, 2026-12-05, log entry 411)
+{
+  const { createNotepad, editNotepad, isNotepad, NOTEPAD_ID, MAX_NOTEPAD_TEXT } = await import('../shared/zones.mjs');
+  const start = fresh(3);
+  const made = createNotepad(start, '  Blockers:   the  2 bears ');
+  const pad = made.game.zones.battlefield.find((card) => card.uid === made.uid);
+  check('a notepad is a token on the battlefield with its text as its name, cleaned, type Note, and no picture of a real card', isNotepad(pad) && pad.n === 'Blockers: the 2 bears' && pad.t === 'Note' && pad.i === NOTEPAD_ID && pad.tok === true && !pad.sick, JSON.stringify(pad));
+  check('...200 characters fit, 201 do not, and an empty one is refused', createNotepad(start, 'a'.repeat(MAX_NOTEPAD_TEXT)).game.zones.battlefield.length === start.zones.battlefield.length + 1 && MAX_NOTEPAD_TEXT === 200);
+  throws('...201 characters', () => createNotepad(start, 'a'.repeat(201)), /at most 200/);
+  throws('...only spaces', () => createNotepad(start, '   '), /Type the note/);
+  check('editing a notepad changes its words and nothing else', JSON.stringify({ ...editNotepad(made.game, made.uid, 'Done').zones.battlefield.find((card) => card.uid === made.uid), n: pad.n }) === JSON.stringify(pad) && editNotepad(made.game, made.uid, 'Done').zones.battlefield.find((card) => card.uid === made.uid).n === 'Done');
+  throws('...a card that is not a notepad cannot be edited as one', () => editNotepad(made.game, start.zones.library[0].uid, 'x'), /not a note/);
+  check('a notepad that leaves the battlefield is gone, like a token', !Object.values(moveCard(made.game, made.uid, 'graveyard').zones).flat().some((card) => card.uid === made.uid));
+  const { packCard, unpackCard } = await import('../shared/game-sync.mjs');
+  const long = createNotepad(start, 'b'.repeat(200));
+  const back = unpackCard(packCard(long.game.zones.battlefield.find((card) => card.uid === long.uid)));
+  check('a 200-character notepad goes through the live table (packed and read back) as a notepad', isNotepad(back) && back.n === 'b'.repeat(200) && back.t === 'Note', JSON.stringify(back));
+}
+
 console.log(`All ${checks} zone checks passed.`);

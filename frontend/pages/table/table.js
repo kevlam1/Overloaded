@@ -114,7 +114,7 @@ import { showLife, lifeMenuItems, lifeChanges, lifeWords } from '../../../shared
 import { makeAsk, readAsks, makeShown, makeRefusal, readShown } from '../../../shared/peek.mjs';
 import { showPeek } from '../../src/peek-window.js';
 import { parseLife } from '../../../shared/life-input.mjs';
-import { gatherCards, mayEnterCommand, NOT_A_COMMANDER, NOT_A_COMMANDER_TOAST, withDeckCommanders, MAX_LIFE, rotateCard, reorderZone, canDelete, deleteCard, setNote, changeCounter, addCard, changeCommanderDamage, setFaceDown, makeGame, draw, moveCard, shuffleLibrary, setTapped, turnOver, untapAll, beginTurn, adjustLife, boardCells, settleBoard, isLandCard, placeCard, placeStack, placeGroup, arrangeBoard, zoneCounts, reorderHand, createToken, createEmblem } from '../../../shared/zones.mjs';
+import { createNotepad, editNotepad, MAX_NOTEPAD_TEXT, gatherCards, mayEnterCommand, NOT_A_COMMANDER, NOT_A_COMMANDER_TOAST, withDeckCommanders, MAX_LIFE, rotateCard, reorderZone, canDelete, deleteCard, setNote, changeCounter, addCard, changeCommanderDamage, setFaceDown, makeGame, draw, moveCard, shuffleLibrary, setTapped, turnOver, untapAll, beginTurn, adjustLife, boardCells, settleBoard, isLandCard, placeCard, placeStack, placeGroup, arrangeBoard, zoneCounts, reorderHand, createToken, createEmblem } from '../../../shared/zones.mjs';
 import { gameWrites, joinGame, readPublic, SERVER_TIME, taxToStore } from '../../../shared/game-sync.mjs';
 import { placeAll, stepFrom, setBoardSize, anchorAtPoint, BOARD_ROWS, CARD_COLS, CARD_ROWS } from '../../../shared/board-grid.mjs';
 import { openCounterPicker } from '../../src/counter-picker.js';
@@ -673,6 +673,13 @@ function pickFromMenu(uid, id, amount) {
   if (!game) return;
   const found = findCard(uid);
   if (!found) return;
+  if (id === 'notepad-edit') { // (List 9, entry 411) new words for a note on the battlefield
+    const element = document.querySelector(`.card[data-uid="${uid}"]`);
+    const box = element?.getBoundingClientRect();
+    askText({ title: 'Edit note', x: box ? box.left : 100, y: box ? box.top : 100, value: found.card.n, maxLength: MAX_NOTEPAD_TEXT, check: (text) => (text.trim() ? { ok: true, value: text } : { ok: false, message: 'Type the note first.' }), returnFocus: element })
+      .then((text) => { if (text === null || !findCard(uid)) return; apply(() => editNotepad(game, uid, text), 'Note changed.'); });
+    return;
+  }
   if (id === 'tag') { // (Kevin, 2026-11-29) a tag on a card in a graveyard or exile: why it is there
     const element = document.querySelector(`#viewer .card[data-uid="${uid}"]`) ?? document.querySelector(`.card[data-uid="${uid}"]`);
     const box = element?.getBoundingClientRect();
@@ -2469,11 +2476,19 @@ async function openTokens(returnFocus, kind = 'token') {
     return words.replace('Created', 'Made');
   } });
 }
+// Create note (List 9, 2026-12-05, log entry 411): a note on the battlefield with any words, for everyone to see, where the menu was opened.
+function makeNotepad() {
+  const point = menuPoint ?? { x: 200, y: 200 };
+  const near = menuCell(false);
+  menuPoint = null;
+  askText({ title: 'New note', x: point.x, y: point.y, hint: 'Everyone sees it.', maxLength: MAX_NOTEPAD_TEXT, check: (text) => (text.trim() ? { ok: true, value: text } : { ok: false, message: 'Type the note first.' }), returnFocus: $('battlefield') })
+    .then((text) => { if (text === null || !game) return; const before = game; if (apply(() => createNotepad(game, text, { near: sharedOn ? null : near }).game, 'Made a note.')) { placeMade(before, near); } });
+}
 $('battlefield').addEventListener('contextmenu', (event) => {
   if (event.defaultPrevented || event.target.closest('.card, [data-mark], [data-badge]') || !game) return;
   event.preventDefault();
   menuPoint = { x: event.clientX, y: event.clientY };
-  openCardMenu({ title: 'Battlefield', items: [{ id: 'token', label: 'Create token...' }, { id: 'emblem', label: 'Create emblem...' }, { id: 'card', label: 'Add a card...' }, { id: 'dice', label: 'Roll dice / Flip coin...' }, ...lifeMenuItems({ live: true, players: [...opponents.keys()].filter((uid) => Number.isSafeInteger(lifeOf(uid))).map((uid) => ({ uid, name: members[uid]?.name ?? 'A player' })) })], x: event.clientX, y: event.clientY, returnFocus: $('battlefield'), onPick: (id, x) => { if (id === 'token' || id === 'emblem') openTokens($('battlefield'), id); else if (id === 'card') openAdder(); else if (id === 'dice') rollOnTable(); else if (id.startsWith('life:')) lifeMove(id, x); } });
+  openCardMenu({ title: 'Battlefield', items: [{ id: 'token', label: 'Create token...' }, { id: 'emblem', label: 'Create emblem...' }, { id: 'notepad', label: 'Create note...' }, { id: 'card', label: 'Add a card...' }, { id: 'dice', label: 'Roll dice / Flip coin...' }, ...lifeMenuItems({ live: true, players: [...opponents.keys()].filter((uid) => Number.isSafeInteger(lifeOf(uid))).map((uid) => ({ uid, name: members[uid]?.name ?? 'A player' })) })], x: event.clientX, y: event.clientY, returnFocus: $('battlefield'), onPick: (id, x) => { if (id === 'token' || id === 'emblem') openTokens($('battlefield'), id); else if (id === 'notepad') makeNotepad(); else if (id === 'card') openAdder(); else if (id === 'dice') rollOnTable(); else if (id.startsWith('life:')) lifeMove(id, x); } });
 });
 // A right click on the command zone (not on a card) offers an emblem too.
 $('command-zone').addEventListener('contextmenu', (event) => {

@@ -76,7 +76,7 @@ import { marksSentence, markClick, printedOf } from '../../../shared/marks.mjs';
 import { chipEntries, counterPanelRows, stepAction } from '../../../shared/player-counters.mjs';
 import { createCounterPanel } from '../../src/counter-panel.js';
 import { showLife, lifeMenuItems, lifeChanges, lifeWords } from '../../../shared/life-moves.mjs';
-import { gatherCards, mayEnterCommand, NOT_A_COMMANDER, NOT_A_COMMANDER_TOAST, rotateCard, reorderZone, canDelete, deleteCard, setNote, addCard, createToken, createEmblem, changeCounter, setFaceDown, makeGame, draw, moveCard, shuffleLibrary, setTapped, turnOver, untapAll, heldTapped, adjustLife, nextTurn, boardCells, placeCard, placeStack, placeGroup, zoneCounts, reorderHand } from '../../../shared/zones.mjs';
+import { createNotepad, editNotepad, MAX_NOTEPAD_TEXT, gatherCards, mayEnterCommand, NOT_A_COMMANDER, NOT_A_COMMANDER_TOAST, rotateCard, reorderZone, canDelete, deleteCard, setNote, addCard, createToken, createEmblem, changeCounter, setFaceDown, makeGame, draw, moveCard, shuffleLibrary, setTapped, turnOver, untapAll, heldTapped, adjustLife, nextTurn, boardCells, placeCard, placeStack, placeGroup, zoneCounts, reorderHand } from '../../../shared/zones.mjs';
 import { createToolDocks } from '../../src/tool-dock.js';
 import { emptyUndo, remember, canUndo, takeBack, undoWords } from '../../../shared/undo.mjs';
 import { nextStep, PHASES, LAST_PHASE } from '../../../shared/phase.mjs';
@@ -418,6 +418,13 @@ function pickFromMenu(uid, id, amount) {
   if (!found) return;
   if (id === 'stack') { stackWindow.add(found.card); return; } // a copy of the card as it is now goes on top of the stack window
   if (id === 'modify') { modifyOpen = true; render(); $('marks-amount').focus(); return; } // opens the Modify window next to the card
+  if (id === 'notepad-edit') { // (List 9, entry 411) new words for a note on the battlefield
+    const element = document.querySelector(`.card[data-uid="${uid}"]`);
+    const box = element?.getBoundingClientRect();
+    askText({ title: 'Edit note', x: box ? box.left : 100, y: box ? box.top : 100, value: found.card.n, maxLength: MAX_NOTEPAD_TEXT, check: (text) => (text.trim() ? { ok: true, value: text } : { ok: false, message: 'Type the note first.' }), returnFocus: element })
+      .then((text) => { if (text === null || !findCard(uid)) return; apply(() => editNotepad(game, uid, text), 'Note changed.'); });
+    return;
+  }
   if (id === 'tag') { // (Kevin, 2026-11-29) a tag on a card in a graveyard or exile: why it is there
     const element = document.querySelector(`#viewer .card[data-uid="${uid}"]`) ?? document.querySelector(`.card[data-uid="${uid}"]`);
     const box = element?.getBoundingClientRect();
@@ -928,11 +935,19 @@ async function openTokens(returnFocus, kind = 'token') {
     return words.replace('Created', 'Made');
   } });
 }
+// Create note (List 9, 2026-12-05, log entry 411): a note on the battlefield with any words, where the menu was opened.
+function makeNotepad() {
+  const point = menuPoint ?? { x: 200, y: 200 };
+  const near = menuCell(false);
+  menuPoint = null;
+  askText({ title: 'New note', x: point.x, y: point.y, hint: '', maxLength: MAX_NOTEPAD_TEXT, check: (text) => (text.trim() ? { ok: true, value: text } : { ok: false, message: 'Type the note first.' }), returnFocus: $('battlefield') })
+    .then((text) => { if (text === null || !game) return; if (apply(() => createNotepad(game, text, { near }).game, 'Made a note.')) { } });
+}
 $('battlefield').addEventListener('contextmenu', (event) => {
   if (event.defaultPrevented || event.target.closest('.card, [data-mark], [data-badge]') || !game) return;
   event.preventDefault();
   menuPoint = { x: event.clientX, y: event.clientY };
-  openCardMenu({ title: 'Battlefield', items: [{ id: 'token', label: 'Create token...' }, { id: 'emblem', label: 'Create emblem...' }, { id: 'card', label: 'Add a card...' }, { id: 'dice', label: 'Roll dice / Flip coin...' }, ...lifeMenuItems()], x: event.clientX, y: event.clientY, returnFocus: $('battlefield'), onPick: (id, x) => { if (id === 'token' || id === 'emblem') openTokens($('battlefield'), id); else if (id === 'card') openAdder(); else if (id === 'dice') rollOnTable(); else if (id.startsWith('life:')) lifeMove(id, x); } });
+  openCardMenu({ title: 'Battlefield', items: [{ id: 'token', label: 'Create token...' }, { id: 'emblem', label: 'Create emblem...' }, { id: 'notepad', label: 'Create note...' }, { id: 'card', label: 'Add a card...' }, { id: 'dice', label: 'Roll dice / Flip coin...' }, ...lifeMenuItems()], x: event.clientX, y: event.clientY, returnFocus: $('battlefield'), onPick: (id, x) => { if (id === 'token' || id === 'emblem') openTokens($('battlefield'), id); else if (id === 'notepad') makeNotepad(); else if (id === 'card') openAdder(); else if (id === 'dice') rollOnTable(); else if (id.startsWith('life:')) lifeMove(id, x); } });
 });
 // A right click on the command zone (not on a card) offers an emblem too.
 $('command-zone').addEventListener('contextmenu', (event) => {

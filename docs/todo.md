@@ -25,6 +25,8 @@ This is how I am planning Overloaded. The open work comes first, then what I dro
 
 - [ ] **A flaky step in the Shared live check (found 2026-12-05, log entry 404):** "Alice drops a Bonesplitter on her Grizzly Bears" failed in 2 of 4 runs and passed in the others, with no change to that code. The Bears landed far from the cell the drag aimed at (column 187 instead of about 60), or the two cards came out the other way round. A guess, not checked: the drag starts while the camera is still gliding after "See the whole table" (the check waits 400 ms). Look at it before trusting a failure of that step.
 
+- [ ] **Notes (log entry 411), two questions for Kevin:** a note faces its owner like their cards, so in the Shared view the others read it sideways or upside down; should notes turn to face each reader? And a long note (up to 200 characters) is cut off on its card-sized slip; should Alt (or a click) show the whole text?
+
 ## Next, before the Dec 7 show and tell (proposed, not agreed)
 - [x] **Stack window, step 2: arrows.** Shift and drag from a stack card to another stack card or to a card on the battlefield, or use "Point an arrow at..." in the card's menu. The arrows follow the cards, go with the card they belong to, and are covered by Undo (log entry 227).
 - [x] **Stack window, step 3: game history.** A thin "Game history" bar that floats like the action bar, latches to an edge, and opens downward to list the moves (log entry 228).

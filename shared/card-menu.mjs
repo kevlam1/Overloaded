@@ -1,7 +1,7 @@
 // What the right-click menu of a card offers and what each choice does. Plain data in, plain data out, no browser code, so Node
 // tests can load it (scripts/test-card-menu.mjs). The menu itself is drawn by frontend/src/card-menu.js; the pages run the
 // action with their own apply() so a refused move leaves the game as it was.
-import { FACE_DOWN_KINDS, isFaceDownKind, removeEmblem, isEmblem, emblemCount, moveCard, setTapped, setFaceDown, changeCounter, turnOver, rotateCard, copyAsToken, exactCopy, deleteCard, faceName, setNoUntap, setSick, markSickByFace, heldTapped, setNote, NUMBER_LIMIT } from './zones.mjs';
+import { isNotepad, FACE_DOWN_KINDS, isFaceDownKind, removeEmblem, isEmblem, emblemCount, moveCard, setTapped, setFaceDown, changeCounter, turnOver, rotateCard, copyAsToken, exactCopy, deleteCard, faceName, setNoUntap, setSick, markSickByFace, heldTapped, setNote, NUMBER_LIMIT } from './zones.mjs';
 import { canPing } from './ping.mjs';
 import { counterMenuItems, counterLabel, COUNTER_GROUPS } from './counter-catalog.mjs';
 
@@ -44,6 +44,7 @@ export const STACK_ZONES = ['hand', 'battlefield', 'graveyard', 'exile', 'comman
 export const TAG_ZONES = ['graveyard', 'exile'];
 export function menuItems(card, zone, { live = false, peek = false, details = false, counters = false, stack = false, deletable = false } = {}) {
   if (zone === 'command' && isEmblem(card)) return emblemCount(card) > 1 ? [{ id: 'emblem-remove', label: 'Remove one' }, { id: 'emblem-remove-all', label: 'Remove all' }] : [{ id: 'emblem-remove', label: 'Remove emblem' }]; // (an emblem only goes away: it cannot be moved, copied or counted)
+  if (zone === 'battlefield' && isNotepad(card)) return [{ id: 'notepad-edit', label: 'Edit note...' }, { id: 'tap', label: card.tapped ? 'Untap' : 'Tap' }, ...(deletable ? [{ id: 'delete', label: 'Delete' }] : [])]; // (a note: its words, and nothing a card has: entry 411)
   const items = [];
   if (zone === 'battlefield') {
     items.push({ id: 'modify', label: 'Modify...' });

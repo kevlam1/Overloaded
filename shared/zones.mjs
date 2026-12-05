@@ -491,6 +491,33 @@ export function createToken(game, spec, { near = null } = {}) { // near: the cel
   return { game: { ...game, zones: { ...game.zones, battlefield: [...game.zones.battlefield, withCell(game, token, (near ? snapToStack(game.zones.battlefield, token, near) : null), { center: true })] }, nextUid: game.nextUid + 1 }, uid };
 }
 
+// A notepad (List 9, 2026-12-05, log entry 411: "Create Notepad, like Create token or emblem: a note on the battlefield with any text, for everyone to see"). It is a token with no
+// picture: NOTEPAD_ID stands in for a Scryfall id (no card has it, so nothing is looked up or loaded), its type line is "Note" and its text is its name, up to 200 characters, the
+// longest name the database takes, so the database rules need no change. It moves, taps, is picked and deleted like any token, and like a token it is gone if it leaves the battlefield.
+export const NOTEPAD_ID = '00000000-0000-0000-0000-000000000000';
+export const NOTEPAD_TYPE = 'Note';
+export const MAX_NOTEPAD_TEXT = 200;
+export const isNotepad = (card) => card?.tok === true && card.i === NOTEPAD_ID;
+function notepadText(text) {
+  const clean = scrubText(String(text ?? ''));
+  if (clean.length === 0) throw new Error('Type the note first.');
+  if (clean.length > MAX_NOTEPAD_TEXT) throw new Error(`A note is at most ${MAX_NOTEPAD_TEXT} characters.`);
+  return clean;
+}
+export function createNotepad(game, text, { near = null } = {}) {
+  const n = notepadText(text);
+  if (game.zones.battlefield.length >= MAX_ZONE_CARDS) throw new Error(`The battlefield holds at most ${MAX_ZONE_CARDS} cards.`);
+  const uid = `c${game.nextUid}`;
+  const pad = { uid, i: NOTEPAD_ID, n, t: NOTEPAD_TYPE, m: '', k: [], tok: true, tapped: false, turnEntered: game.turn };
+  return { game: { ...game, zones: { ...game.zones, battlefield: [...game.zones.battlefield, withCell(game, pad, (near ? snapToStack(game.zones.battlefield, pad, near) : null), { center: true })] }, nextUid: game.nextUid + 1 }, uid };
+}
+// New words for a notepad on the battlefield.
+export function editNotepad(game, uid, text) {
+  const at = game.zones.battlefield.findIndex((card) => card.uid === uid);
+  if (at < 0 || !isNotepad(game.zones.battlefield[at])) throw new Error('That is not a note on the battlefield.');
+  return putBattlefield(game, at, { ...game.zones.battlefield[at], n: notepadText(text) });
+}
+
 // A card added from the card list onto the battlefield (2026-11-26 feedback, "Add a card"): a REAL card, not a token (it is stored, moved and seen like any card of the deck, and does not vanish
 // when it leaves the battlefield). saved: { i, n } from the card list; lookup(saved) gives its type, cost, keywords and faces as for makeGame. Returns { game, uid }.
 export function addCard(game, saved, lookup = () => null) {

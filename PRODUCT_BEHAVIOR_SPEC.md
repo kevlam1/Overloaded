@@ -1154,6 +1154,7 @@ Brought up to date from the "What changed" notes of each entry and the `docs/fea
 | Rejoin | MP | Rejoining by link gives the same game back [392] | `table.js` |
 | Feedback page | MP (process) | Only what someone outside the project said after playing [371] | `docs/feedback.md` |
 | Command slots at the live table | OR | Card-sized like every other player's, the gold frame a ring outside the box [401] | `style.css` |
+| Create note | MP | "Create note..." in the battlefield menu; a paper slip with up to 200 characters that everyone sees; its menu is Edit note..., Tap, Delete; a token with no picture, no rules change [411] | `zones.mjs`, `card-menu.mjs`, `card-nodes.js`, both pages |
 | Sideboard button (Shared view) | MP | "Sideboard N" beside your graveyard on the table, Shared view only, opens the sideboard window; Settings still opens it in every view [410] | `table.js`, `game-shell.css` |
 | Folding the right column | MP | A tab on the rail's edge folds it to 108px: Players rows with name and life only, the docked control bar as icons with your life, the docked history and stack hidden; kept in the browser [409] | `rail-slim.js`, `game-shell.css` |
 | G: picked cards side by side | MP | G (a keybind) lines up your picked battlefield cards in a row from the picked card under the pointer or the first; they stay picked; Undo puts them back [407] | `zones.mjs` gatherCards, both pages' keydown |
