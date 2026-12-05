@@ -481,9 +481,11 @@ function renderSelected() {
 function closeModify() {
   modifyOpen = false;
   $('marks').hidden = true;
+  delete $('marks').dataset.moved; // (dragged by its title: it opens next to its card again next time)
 }
 function placeModify() {
   const panel = $('marks');
+  if (panel.dataset.moved === '1') return; // (the player dragged it by its title: it stays there until it is closed, entry 412)
   const card = document.querySelector('.card.selected');
   const box = card ? card.getBoundingClientRect() : { left: 20, right: 20, top: 80, bottom: 80 };
   panel.style.left = '0px';
@@ -707,7 +709,7 @@ function pickFromMenu(uid, id, amount) {
     say(peeking.has(uid) ? `Showing the back of ${found.card.n}.` : `Showing the front of ${found.card.n}.`);
     return;
   }
-  if (id === 'modify') { modifyOpen = true; render(); $('marks-amount').focus(); return; }
+  if (id === 'modify') { delete $('marks').dataset.moved; modifyOpen = true; render(); $('marks-amount').focus(); return; }
   if (id === 'ping') { sendPing(found.card, found.zone); return; }
   if (id === 'details') { openCardDetails({ card: found.card, info: lookup?.(found.card) ?? null, loader: rulesLoader, rulingsLoader, returnFocus: document.activeElement instanceof HTMLElement ? document.activeElement : null }); return; }
   // (Kevin, 2026-12-02) with several cards picked, a menu line for one of them is for all of them (Move to, Tap, Flip, Rotate, Delete, the counters, the marks)
@@ -2347,10 +2349,16 @@ document.addEventListener('keydown', (event) => {
   }
   if (action === 'gather') { // G (List 9, 2026-12-05, log entry 407): the picked cards of your battlefield side by side, from the picked one under the pointer, else the first (shared/zones.mjs gatherCards)
     const picked = game ? [...multi].filter((uid) => game.zones.battlefield.some((card) => card.uid === uid)) : [];
-    if (picked.length < 2) return;
+    if (picked.length < 2) { say('Pick 2 or more cards on the battlefield first.'); return; } // (List 9 follow-up, entry 412: G did nothing and said nothing)
     event.preventDefault();
     const under = cardUnderPointer()?.dataset.uid;
-    apply(() => carryAttachments(game, gatherCards(game, picked, picked.includes(under) ? under : null), attachable), `Put ${picked.length} cards side by side.`);
+    const start = picked.includes(under) ? under : null;
+    // (entry 412: in the Shared view a card shows at its place on the shared table, not its stored cell, so G is worked out there, as taps are (onPlane), with its rows kept
+    // inside my own area; a home along the top is worked out turned half a turn, so its rows run the way its player sees them)
+    const home = sharedOn ? homeOf(mySeatNow(), seatList()) : null;
+    const turned = home && facingOf(mySeatNow(), seatList()) === 2;
+    const bounds = !home ? {} : turned ? { left: MAX_X - home.x - HOME_COLS + CARD_COLS, right: MAX_X - home.x + CARD_COLS, bottom: MAX_Y, settle: false } : { left: home.x, right: home.x + HOME_COLS, bottom: MAX_Y, settle: false };
+    apply(() => onPlane((now) => carryAttachments(now, gatherCards(now, picked, start, bounds), attachable)), `Put ${picked.length} cards side by side.`);
     return;
   }
   // F on a card of the hand flips it there; V shows the details of your card under the pointer, or opens the pile under it (2026-12-03 feedback)

@@ -180,6 +180,9 @@ try {
   // battlefield had no pile to drop on). Alice plays a second card, picks both, drags one onto her graveyard; then two Undos put the table back for the steps below.
   {
     await play(alice);
+    // (entry 412) the second card dragged away down and to the right first, so the two are apart and G has something to do
+    { const r = await alice.eval(`(() => { const c = [...document.querySelectorAll('#battlefield > .card')].find((x) => x.dataset.uid !== '${aliceCard}'); if (!c) return null; const b = c.getBoundingClientRect(); return { x: b.x + b.width / 2, y: b.y + b.height / 2, w: b.width, h: b.height }; })()`);
+      if (r) { const to = { x: r.x + r.w * 2.5, y: r.y + r.h * 1.3 }; await mouse(alice, 'mouseMoved', r.x, r.y); await sleep(60); await mouse(alice, 'mousePressed', r.x, r.y, 1); for (let n = 1; n <= 12; n++) { await mouse(alice, 'mouseMoved', r.x + ((to.x - r.x) * n) / 12, r.y + ((to.y - r.y) * n) / 12, 1); await sleep(20); } await sleep(150); await mouse(alice, 'mouseReleased', to.x, to.y); await sleep(600); } }
     const mineNow = await alice.eval(`[...document.querySelectorAll('#battlefield > .card')].map((c) => { const r = c.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom }; })`);
     const box = { l: Math.min(...mineNow.map((c) => c.l)) - 12, t: Math.min(...mineNow.map((c) => c.t)) - 12, r: Math.max(...mineNow.map((c) => c.r)) + 12, b: Math.max(...mineNow.map((c) => c.b)) + 12 };
     await mouse(alice, 'mouseMoved', box.r, box.b); await sleep(60); await mouse(alice, 'mousePressed', box.r, box.b, 1);
@@ -187,6 +190,16 @@ try {
     await mouse(alice, 'mouseReleased', box.l, box.t); await sleep(300);
     const picked = await alice.eval(`document.querySelectorAll('#battlefield > .card.selected').length`);
     record('Alice picks her two cards on the table with a rectangle', mineNow.length === 2 && picked === 2, JSON.stringify({ mineNow: mineNow.length, picked, box }));
+    // G in the Shared view (entry 412: Kevin pressed G and nothing moved; it changed the stored cells, and the Shared view shows each card at its place on the shared table)
+    const pair = (page, selector) => page.eval(`(() => { const r = [...document.querySelectorAll(${JSON.stringify(selector)})].map((c) => c.getBoundingClientRect()).sort((a, b) => a.left - b.left); if (r.length !== 2) return null; return { top: Math.round(Math.abs(r[0].top - r[1].top)), gap: Math.round(r[1].left - r[0].right), width: Math.round(r[0].width) }; })()`);
+    const uids = await alice.eval("[...document.querySelectorAll('#battlefield > .card.selected')].map((c) => c.dataset.uid)");
+    const bobSelector = uids.map((uid) => `#battlefield .plane-layer > .card[data-uid="${uid}"]`).join(', ');
+    const gBefore = await pair(alice, '#battlefield > .card.selected');
+    await alice.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'g', code: 'KeyG', windowsVirtualKeyCode: 71, text: 'g' }); await alice.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'g', code: 'KeyG', windowsVirtualKeyCode: 71 }); await sleep(600);
+    const side = (got) => Boolean(got) && got.top <= 2 && got.gap >= -2 && got.gap <= 3;
+    const gAlice = await pair(alice, '#battlefield > .card.selected');
+    const gBob = await waitFor(async () => { const got = await pair(bob, bobSelector); return side(got) ? got : null; }, 15000, 250).catch(() => null);
+    record("Alice presses G with her two cards picked: they go side by side on her page and on Bob's", !side(gBefore) && side(gAlice) && side(gBob), JSON.stringify({ gBefore, gAlice, gBob: gBob ?? await pair(bob, bobSelector), status: await alice.eval("document.getElementById('status').textContent") }));
     const bobSeesGrave = () => bob.eval(`(() => { const p = [...document.querySelectorAll('#battlefield .plane-piles:not(.mine) .opp-pile')].find((b) => /graveyard/i.test(b.textContent)); return p ? Number(p.dataset.count) : null; })()`);
     const graveBefore = { alice: Number(await alice.eval(`document.getElementById('pile-graveyard').dataset.count`)), bob: await bobSeesGrave() };
     const held = await alice.eval(`(() => { for (const c of document.querySelectorAll('#battlefield > .card.selected')) { const r = c.getBoundingClientRect(); for (const fy of [0.5, 0.3, 0.7]) for (const fx of [0.5, 0.3, 0.7]) { const x = r.x + r.width * fx, y = r.y + r.height * fy; const e = document.elementFromPoint(x, y); if (e?.closest('.card') === c && !e.closest('.marks')) return { x, y }; } } return null; })()`);
@@ -197,8 +210,8 @@ try {
     record('she drags one of them onto her graveyard: both go there', graveAfter - graveBefore.alice === 2 && leftOn === 0, JSON.stringify({ held, grave, graveBefore, graveAfter, leftOn, status: await alice.eval(`document.getElementById('status').textContent`) }));
     const bobGrave = await waitFor(async () => ((await bobSeesGrave()) === graveBefore.bob + 2 ? true : null), 15000, 250).catch(() => null);
     record("...and Bob's page shows both in her graveyard", Boolean(bobGrave), JSON.stringify({ before: graveBefore.bob, now: await bobSeesGrave() }));
-    for (let n = 0; n < 2; n++) { await alice.eval(`document.getElementById('undo').click()`); await sleep(700); }
-    record('two Undos put her first card back on the table and the second in her hand', Boolean(await waitFor(async () => (await alice.eval(`document.querySelectorAll('#battlefield > .card').length === 1 && Boolean(document.querySelector('#battlefield > .card[data-uid="${aliceCard}"]'))`)) || null, 10000, 250).catch(() => null)));
+    for (let n = 0; n < 3; n++) { await alice.eval(`document.getElementById('undo').click()`); await sleep(700); } // (the drag to the graveyard, G and the second card; a move on the shared table is not an Undo step)
+    record('three Undos put her first card back on the table and the second in her hand', Boolean(await waitFor(async () => (await alice.eval(`document.querySelectorAll('#battlefield > .card').length === 1 && Boolean(document.querySelector('#battlefield > .card[data-uid="${aliceCard}"]'))`)) || null, 10000, 250).catch(() => null)));
   }
   await bob.eval(`document.querySelector('.plane-button[aria-label="See the whole table"]').click()`); await sleep(500);
   const from = await cardCentre(bob, `#battlefield .plane-layer > .card[data-uid="${aliceCard}"]`);

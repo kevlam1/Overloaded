@@ -23,7 +23,7 @@
 
 import { scrubText } from './player-name.mjs';
 import { isCounterKey, PT_COUNTERS } from './counter-catalog.mjs';
-import { validCell, cellOf, cellOrder, firstEmptyCell, centerCell, placeAll, arrangeAll, overlaps, nearbyFreeBlock, CARD_COLS, CARD_ROWS, TAP_GAP, BOARD_COLS, MAX_COL, MAX_ROW } from './board-grid.mjs';
+import { validCell, cellOf, cellOf as boardCellOf, cellOrder, firstEmptyCell, centerCell, placeAll, arrangeAll, overlaps, nearbyFreeBlock, CARD_COLS, CARD_ROWS, TAP_GAP, BOARD_COLS, MAX_COL, MAX_ROW } from './board-grid.mjs';
 import { stackKey, stackCellFor, snapToStack } from './stacks.mjs';
 
 const SCRYFALL_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -759,9 +759,12 @@ export function placeGroup(game, uids, anchorUid, col, row) {
 // first picked card in reading order (top to bottom by rows of cards, then left to right), and keeping that order. A place another card covers is skipped (the next free one to the right is taken);
 // at the right edge the row goes on a card lower, at the start column (or the left edge when the start is too far right). A tapped card takes the room of its landscape shape. A card with no free
 // place left stays where it is. Fewer than two picked cards on the battlefield change nothing. Returns a NEW game.
-export function gatherCards(game, uids, startUid = null) {
-  const settled = settleBoard(game);
+// bounds (log entry 412): where a row may go, for the Shared view's table, whose cells are not the board's: left and right (the columns a row stays between), bottom (the
+// last row) and settle (put every card on the board first; not on the shared table, whose cells are larger than the board's).
+export function gatherCards(game, uids, startUid = null, { left = 0, right = BOARD_COLS, bottom = MAX_ROW, settle = true } = {}) {
+  const settled = settle ? settleBoard(game) : game;
   const list = settled.zones.battlefield;
+  const cellOf = settle ? boardCellOf : (card) => (Number.isInteger(card?.px) && Number.isInteger(card?.py) ? { col: card.px, row: card.py } : null); // (the shared table's cells as stored, not kept on the board)
   const wanted = new Set(Array.isArray(uids) ? uids : []);
   const band = (card) => Math.round(card.py / CARD_ROWS);
   const picked = list.filter((card) => wanted.has(card.uid)).sort((a, b) => band(a) - band(b) || a.px - b.px || a.py - b.py);
@@ -773,8 +776,8 @@ export function gatherCards(game, uids, startUid = null) {
   for (const card of picked) {
     const width = card.tapped ? CARD_ROWS : CARD_COLS;
     let spot = null;
-    while (!spot && row <= MAX_ROW) {
-      if (col + width > BOARD_COLS) { col = start.col + width > BOARD_COLS ? 0 : start.col; row += CARD_ROWS; continue; }
+    while (!spot && row <= bottom) {
+      if (col + width > right) { col = start.col + width > right ? left : start.col; row += CARD_ROWS; continue; }
       const here = { col, row };
       if (taken.some((cell) => overlaps(here, cell))) col += 1; else spot = here;
     }

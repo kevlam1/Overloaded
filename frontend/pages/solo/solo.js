@@ -304,9 +304,11 @@ function renderSelected() {
 function closeModify() {
   modifyOpen = false;
   $('marks').hidden = true;
+  delete $('marks').dataset.moved; // (dragged by its title: it opens next to its card again next time)
 }
 function placeModify() {
   const panel = $('marks');
+  if (panel.dataset.moved === '1') return; // (the player dragged it by its title: it stays there until it is closed, entry 412)
   const card = document.querySelector('.card.selected');
   const box = card ? card.getBoundingClientRect() : { left: 20, right: 20, top: 80, bottom: 80 };
   panel.style.left = '0px';
@@ -417,7 +419,7 @@ function pickFromMenu(uid, id, amount) {
   const found = findCard(uid);
   if (!found) return;
   if (id === 'stack') { stackWindow.add(found.card); return; } // a copy of the card as it is now goes on top of the stack window
-  if (id === 'modify') { modifyOpen = true; render(); $('marks-amount').focus(); return; } // opens the Modify window next to the card
+  if (id === 'modify') { delete $('marks').dataset.moved; modifyOpen = true; render(); $('marks-amount').focus(); return; } // opens the Modify window next to the card
   if (id === 'notepad-edit') { // (List 9, entry 411) new words for a note on the battlefield
     const element = document.querySelector(`.card[data-uid="${uid}"]`);
     const box = element?.getBoundingClientRect();
@@ -1087,7 +1089,7 @@ document.addEventListener('keydown', (event) => {
   }
   if (action === 'gather') { // G (List 9, 2026-12-05, log entry 407): the picked cards of your battlefield side by side, from the picked one under the pointer, else the first (shared/zones.mjs gatherCards)
     const picked = game ? [...multi].filter((uid) => game.zones.battlefield.some((card) => card.uid === uid)) : [];
-    if (picked.length < 2) return;
+    if (picked.length < 2) { say('Pick 2 or more cards on the battlefield first.'); return; } // (List 9 follow-up, entry 412: G did nothing and said nothing)
     event.preventDefault();
     const under = cardUnderPointer()?.dataset.uid;
     apply(() => carryAttachments(game, gatherCards(game, picked, picked.includes(under) ? under : null), attachable), `Put ${picked.length} cards side by side.`);

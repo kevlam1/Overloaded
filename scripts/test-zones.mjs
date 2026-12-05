@@ -447,6 +447,10 @@ check('a word that only contains Land does not count',!isLandCard({ t: 'Creature
   same('...at the right edge the row goes on a card lower, at the start column', at(gatherCards(withField([card('c1', 98, 0), card('c2', 0, 40), card('c3', 30, 30)]), ['c1', 'c2', 'c3'])).c2, [98, 10]);
   const one = withField([card('c1', 50, 30), card('c2', 7, 0)]);
   same('one picked card, or none on the battlefield, changes nothing', [at(gatherCards(one, ['c1'])), at(gatherCards(one, ['h5', 'h6']))], [at(one), at(one)]);
+  // the Shared view's table (entry 412): its cells run far past the board's, so nothing is put back on the board, and a row stays inside the player's own area
+  const wide = withField([card('c1', 300, 40), card('c2', 420, 90), card('c3', 500, 40)]);
+  same('on the shared table, cells past the board stay where they are and the row starts at the first card', at(gatherCards(wide, ['c1', 'c2', 'c3'], null, { left: 280, right: 600, bottom: 400, settle: false })), { c1: [300, 40], c2: [314, 40], c3: [307, 40] });
+  same('...and a row that reaches the right edge of the area goes on a row lower, from the first card', at(gatherCards(wide, ['c1', 'c2', 'c3'], null, { left: 280, right: 314, bottom: 400, settle: false })), { c1: [300, 40], c2: [300, 50], c3: [307, 40] });
 }
 
 // Notepads (List 9, 2026-12-05, log entry 411)
