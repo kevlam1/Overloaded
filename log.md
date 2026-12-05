@@ -9161,6 +9161,25 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - A button and not a pile, so the column's places stay as they were.
 - It shows even when the sideboard is empty (it says 0), so it is always in the same place.
 
+## 411. Notes on the battlefield (2026-12-05)
+
+**What I asked for**
+- From my friends' List 9: "Create Notepad", like Create token or emblem, a note on the battlefield with any text for everyone to see.
+
+**What changed**
+- The battlefield's right-click menu has "Create note..." after Create emblem..., on the solo table and the live table. It asks for the words in a small box (up to 200 characters; an empty note is refused with "Type the note first.") and puts a pale yellow slip with the words where I right-clicked. Right-clicking the note gives Edit note..., Tap and Delete, nothing else. Holding Alt over it shows no picture, and like a token it is gone if it leaves the battlefield.
+- Claude made a note a token with no picture: a made-up id of all zeros instead of a Scryfall id, "Note" as its type line, and the words as its name. The database already takes names of up to 200 characters, so the rules did not change and there is nothing to paste.
+- A bug it found on the way: the live check's note showed a Grizzly Bears picture with no words. Card buttons are kept by card number, and Undo gives back the numbers of the cards it takes away, so a card made after an Undo reused the old card's button and picture. Each card button now remembers which card it was made for and is made again when the number belongs to another card. This could also have shown a wrong picture on a token made after an Undo.
+
+**What I checked**
+- A new page check (13 steps): the menu line, the box, the empty note refused, the words on the slip near where I clicked, its menu, editing it, Alt showing nothing, Delete, no picture asked for, and the Undo case (paste a copy, Undo, then make a note: it gets the copy's number and must still show its words). With the old page the menu step fails; with the old card drawing code the Undo step fails.
+- Unit checks for the note itself, including a 200-character note going through the live table's packing and back.
+- With two browsers, Alice made a note and Bob saw its words (Shared live check, 43 of 43). Zoomed screenshots of the note on both pages, and a desktop screenshot on the solo table.
+
+**Decisions**
+- "Create note" and not "Create notepad" in the menu, since each one is one note.
+- A note faces its owner like their cards, so Bob read Alice's note upside down, and a long note is cut off on its card-sized slip. Both are questions in `docs/todo.md`, not built.
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-03, entry 371) From entry 339 on, Claude added my own notes to the feedback page as Lists 6 to 20, as if they were feedback from playtesters. I never said they were.
 - (2026-11-24, entry 277) Claude told me the tool docks remembered their layout (entries 273 and 276) when the code stored "[object Object]"; the audit for the spec found it.
