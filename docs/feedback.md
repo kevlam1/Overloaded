@@ -179,7 +179,7 @@ Friends played live tables with three players and sent thirty points. I gave the
 - **A player at 0 life is dead and gets no turns,** and for other ways to lose, any player can mark a player dead from the life pill's right-click menu or the Players section. Open. Decided (entry 389): no automatic death at 0, since some cards keep a player alive there; "Mark as dead" on the life pill skips their turns and can be undone.
 - **Add and remove player counters from the Players section.** Open.
 - **Copy several picked cards.** Decided (entry 389): a copy is a token copy, as in the game. Done (entry 403): Create copy on one of several picked cards copies all of them.
-- **G gathers the picked cards in one spot,** not necessarily as a pile. Open.
+- **G gathers the picked cards in one spot,** not necessarily as a pile. Done (entry 407): G puts them side by side in a row, from the picked card under the pointer or the first one; a key in Settings > Keybinds.
 - **Ctrl+C and Ctrl+V copy and paste the picked cards.** Done (entry 403): as token copies, which come out picked.
 - **Moving picked cards to the graveyard, exile or library should move them all,** as it does for the hand. Fixed (entry 398): picked cards of the battlefield could not be dropped on a pile at all; now all of them go.
 - **Only commanders may go in the command zone;** a land could be put there. Decided (entry 389): only the cards the deck names as commanders, so partners and a Background fit, with a short reason when a card is refused. Done (entry 402): any other card goes back with "Not a commander" on it.

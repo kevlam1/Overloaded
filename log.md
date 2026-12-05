@@ -9089,6 +9089,26 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - The step aims at any card of mine on the table, not the Grizzly Bears, because the Bonesplitter step that plays the Bears is still flaky (entry 404): in one run it left no Bears, and the new step had nothing to aim at.
 - In the screenshot the stack card the arrow starts from looked blank on my page, likely because its picture had not loaded yet. Claude did not look into it.
 
+## 407. G puts the picked cards side by side (2026-12-05)
+
+**What I asked for**
+- From my friends' List 9: G gathers the picked cards in one spot, not necessarily as a pile. In the overnight list I put it as "G puts the picked cards side by side".
+
+**What changed**
+- With two or more cards of my battlefield picked, G lines them up in one row, touching, starting where the first of them was (or at the picked card under the pointer, if there is one). They keep their order, top to bottom and left to right. A place another card covers is skipped, the row goes on a card lower at the right edge, a tapped card gets the room it needs, and Equipment or Auras attached to them come along. They stay picked, so they can be dragged together straight after. Undo puts them back.
+- G is a keybind in Settings > Keybinds, on both tables, under Cards.
+
+**What I checked**
+- A new solo page check, done the way a player would: four different cards played, dragged to scattered places, picked with a rectangle, then G. They end up in one row a card apart, starting where the first was, still picked, and Undo puts them back. 9 of 9, twice in a row. With the old code 4 of them failed.
+- Six new unit checks in `test-zones` and a desktop screenshot of the four cards in a row.
+- Not checked on the live table: it runs the same code for the key, but I did not run a live check for it this round.
+- The whole `npm test` this time, which found three things: the Settings check used G as its example of a new Settings key (now J, since G has a job of its own), and two checks left over from entry 402 (below). After the fixes all 133 suites passed (the last two runs: 131 passed with those two failing, then each of the two on its own).
+
+**Decisions**
+- Side by side rather than one pile, since my friends said not necessarily a pile, and a row keeps every card readable.
+- Claude's slips: one of its new unit checks expected the wrong places (it forgot that a card not picked was in the way, which the code skips on purpose), and the first version of the page check sometimes played two cards of one name, which join as a pile when dragged together. Both were in the checks, not in the page.
+- A bigger slip from entry 402 (commanders only in the command zone): Claude ran only the unit suites and the new checks then, not the whole `npm test`, so two older checks kept expecting any card to go into the command zone. The random games of the database rules test (`backend/test-rules-game.mjs`) stopped at the first refused move, and the solo table check dropped a land on the command zone and expected it to go in. Both now expect the refusal. The page was right; these checks had been failing since entry 402 was pushed.
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-03, entry 371) From entry 339 on, Claude added my own notes to the feedback page as Lists 6 to 20, as if they were feedback from playtesters. I never said they were.
 - (2026-11-24, entry 277) Claude told me the tool docks remembered their layout (entries 273 and 276) when the code stored "[object Object]"; the audit for the spec found it.
