@@ -20,6 +20,9 @@ This is how I am planning Overloaded. The open work comes first, then what I dro
 - [ ] **Push `main` before the demo** so the live site and `/logs/` show the latest work, and check `/data/cards.info.json` after the deploy. `main` was last pushed on 2026-12-04 at log entry 386 (version 0.386), after I pasted the rules with `fk` and `art` (log entry 387); push it again if more work lands before the demo. The card-list file after that deploy is not checked yet (list format 16, log entry 370).
 - [ ] **Fill in the Portfolio card** (title, live link, `/logs/` link, a short reflection), in a session started in the Portfolio folder.
 
+## Friends' List 9 (2026-12-04, log entry 388)
+- [ ] **Thirty points from a three-player live game,** listed one by one with their state in `docs/feedback.md` (List 9). Order proposed in log entry 388: the bugs that could break the demo first (rejoining, the stuck card, menus and the Alt picture closing, the leaver's zones), then small changes, then the bigger features (targets, notepad, sideboard pile, dead players, copy and paste) after Dec 7.
+
 ## Next, before the Dec 7 show and tell (proposed, not agreed)
 - [x] **Stack window, step 2: arrows.** Shift and drag from a stack card to another stack card or to a card on the battlefield, or use "Point an arrow at..." in the card's menu. The arrows follow the cards, go with the card they belong to, and are covered by Undo (log entry 227).
 - [x] **Stack window, step 3: game history.** A thin "Game history" bar that floats like the action bar, latches to an edge, and opens downward to list the moves (log entry 228).

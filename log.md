@@ -8753,6 +8753,22 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 **Decisions**
 - No live check for `art`, since I saw it work.
 
+## 388. Friends' List 9: thirty points from a three-player game (2026-12-04)
+
+**What I asked for**
+- Friends played a live table with three players and sent thirty points: bugs, small changes and new features. I asked Claude to record them in the feedback log and to be careful and thorough, holding the work to the standard of a proper tabletop simulator for Magic.
+
+**What changed**
+- `docs/feedback.md` has List 9 with every point, one line each, marked Open (the wrong lobby art was already fixed in entry 386).
+- `docs/todo.md` points to it.
+- Claude checked what already exists before planning: the solo table has a ring counter, but the live table publishes only poison, energy and experience (`PUBLISHED_COUNTERS`); Copy, Move to for a group, a sideboard zone and arrows in the stack window exist and can be built on; there is nothing for poking a player or a notepad yet.
+
+**What I checked**
+- Nothing was built or tested in this entry. It only records the list and the plan.
+
+**Decisions**
+- Thirty points will not all fit before the show and tell on Dec 7. Claude proposed doing the bugs that could break the demo first, especially rejoining a table, since the demo has a friend join by link.
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-03, entry 371) From entry 339 on, Claude added my own notes to the feedback page as Lists 6 to 20, as if they were feedback from playtesters. I never said they were.
 - (2026-11-24, entry 277) Claude told me the tool docks remembered their layout (entries 273 and 276) when the code stored "[object Object]"; the audit for the spec found it.

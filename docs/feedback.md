@@ -159,3 +159,38 @@ The same friend sent a third list the same day.
 - **Turning the table by 180° instead of 90°,** in Settings. Done (entry 380).
 - **In the Shared view the player in seat 3 sat beside me, not across.** Fixed (entry 380): each seat has its own corner, so an empty seat leaves its corner empty.
 - **The mulligan numbers stayed for half a second after Keep hand.** Fixed (entry 380).
+
+## List 9, 4 December (log entry 388)
+Friends played live tables with three players and sent thirty points. I gave them to the AI as they were written. Each line says Open until it is done.
+- **Other players' seats showed the wrong card art in the lobby.** Done (entry 386), before this list reached the AI.
+- **Collapse the right dock column entirely,** leaving a smaller version of the players' names and life and of the control bar. Open.
+- **Change Space, the key held to move the camera in the Shared view,** with Ctrl or Space as the default (hold the key and drag with the left button). Open.
+- **Empty keybinds for the Fit and Mine zooms** of the Shared view. Open.
+- **Alt showed my commander's Trample note on opponents' cards** that have other keywords. Open (a bug).
+- **"Amount" in the Modify menu is unclear;** maybe "Number of counters". Open.
+- **A card another player dragged to my graveyard got stuck under the graveyard,** and neither of us could drag it out; I freed it by dragging other cards. Open (a bug).
+- **Commander zones should all be the same size;** some are a dot wider because the commander started there. Open (a bug).
+- **Create Notepad,** like Create token or emblem: a note on the battlefield with any text, for everyone to see. Open.
+- **With Alt switched on, E and Q turned the enlarged picture** instead of tapping my cards. Open (a bug).
+- **My menu closed when another player used theirs,** for example to add counters. Open (a bug).
+- **My Alt picture went away when another player played a card** from their hand. Open (a bug).
+- **Modify from a right click acted on one card,** not on all the picked cards. Open (a bug).
+- **A ring counter.** Open: the solo table has one, the live table does not.
+- **A player at 0 life is dead and gets no turns,** and for other ways to lose, any player can mark a player dead from the life pill's right-click menu or the Players section. Open.
+- **Add and remove player counters from the Players section.** Open.
+- **Copy several picked cards.** Open.
+- **G gathers the picked cards in one spot,** not necessarily as a pile. Open.
+- **Ctrl+C and Ctrl+V copy and paste the picked cards.** Open.
+- **Moving picked cards to the graveyard, exile or library should move them all,** as it does for the hand. Open.
+- **Only commanders may go in the command zone;** a land could be put there. Open.
+- **Pick several of other players' cards.** Open.
+- **Only one card in each command zone slot.** Open.
+- **Pick several cards with a rectangle or Ctrl+click,** then drag them or use "Move to" from a right click. Open.
+- **A card dragged from my command zone, exile, library, graveyard or hand onto another player's board snapped back to mine;** it should go to theirs. Open (a bug).
+- **A sideboard pile next to the graveyard** with the player's sideboard cards. Open.
+- **When the third player left, the table became a 1v1 as it should, but the leaver's zones stayed on the table** in the Shared view. Open (a bug).
+- **A player who left could not rejoin by the link ("Can't join this table"),** though I could leave and rejoin. Open (a bug).
+- **Back in the lobby after a three-player game, the seat shown as Empty Seat could not be joined** ("Can't join this table"). Open (a bug).
+- **Choose Target from a right click:** an arrow follows the cursor, life pills glow and cards can be targets too; also Block Target, arrows in the player's color, and a way to clear your arrows (or the next turn clears them). Open.
+- **Poke a player** who is not paying attention, with the `negative.wav` sound, probably from a right click on their name in the Players dock. Open.
+- **Reorganize the Create token and emblem window;** its layout and wording are confusing. Open.
