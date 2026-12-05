@@ -2,6 +2,7 @@
 // and moves, tested in Node); this file reads the buttons and draws the result. Pictures come from Scryfall's picture server
 // (shared/card-image.mjs) and are only requested when a card is on the page. Card names go into the page as text, never as
 // markup. Nothing here is saved: a refresh deals a new game.
+import { pickClick, isMacPlatform as isMacForPick } from '../../../shared/platform-keys.mjs';
 import '../../src/tooltip.js'; // (styled hover tips in place of the browser's own)
 import { mountLookSettings } from '../../src/look-settings.js';
 import { commanderBurst, sortHop, mountEffectSettings } from '../../src/vfx.js';
@@ -350,11 +351,15 @@ const hopHand = () => sortHop([...document.querySelectorAll('#hand > .card')]); 
 // Shift and a click on a card of the hand adds it to the picked cards or takes it out again (Kevin, 2026-11-15); a right-click on a picked card then acts on all of them (openGroupMenu). A click without Shift on a card of
 // the hand picks just that card. The picked cards of the battlefield (a rectangle) and of the hand are never mixed.
 const inHand = (uid) => game.zones.hand.some((card) => card.uid === uid);
+const MAC_PICK = isMacForPick(globalThis.navigator);
 function select(uid, event = null) {
-  if (event?.shiftKey && inHand(uid)) {
-    if ([...multi].some((each) => !inHand(each))) multi.clear();
-    multiZone = 'hand';
-    if (multi.size === 0 && selected && selected !== uid && inHand(selected)) multi.add(selected);
+  // Shift and a click in the hand, or Ctrl and a click (Command on a Mac) on a card of the hand or the battlefield (List 9, log entry 417), adds it to the picked cards or takes it out
+  const zoneOf = (each) => { const at = findCard(each)?.zone; return at === 'hand' || at === 'battlefield' ? at : null; };
+  const zone = zoneOf(uid);
+  if (zone && ((event?.shiftKey && zone === 'hand') || pickClick(event, MAC_PICK))) {
+    if ([...multi].some((each) => zoneOf(each) !== zone)) multi.clear();
+    multiZone = zone;
+    if (multi.size === 0 && selected && selected !== uid && zoneOf(selected) === zone) multi.add(selected);
     if (multi.has(uid)) multi.delete(uid); else multi.add(uid);
     if (multi.size <= 1) { selected = multi.size === 1 ? [...multi][0] : null; multi.clear(); say(''); } else { selected = multi.has(uid) ? uid : [...multi].at(-1); say(`${multi.size} cards picked. Right-click one for all of them.`); }
     modifyOpen = false;

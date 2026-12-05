@@ -20,6 +20,10 @@ export const keyName = (name, mac) => (mac && MAC_NAMES[name]) || name;
 // A sentence with the key names changed for a Mac ("While Alt shows the big card" becomes "While Option shows the big card").
 export const platformText = (text, mac) => (mac ? String(text).replace(/\bAlt\b/g, 'Option').replace(/\bCtrl\b/g, 'Control') : String(text));
 
+// A click that adds a card to the picked cards or takes it out (List 9: "holding ctrl to selecting multiple specific cards", log entry 417): Ctrl and a click, or Command and a click on a
+// Mac, where Control and a click is a right-click. Not with Alt or Shift held (other things).
+export const pickClick = (event, mac) => Boolean(event) && !event.altKey && !event.shiftKey && (mac ? Boolean(event.metaKey) && !event.ctrlKey : Boolean(event.ctrlKey) && !event.metaKey);
+
 // The copy shortcut's words.
 export const copyKeys = (mac) => (mac ? 'Command+C' : 'Ctrl+C');
 

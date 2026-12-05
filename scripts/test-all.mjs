@@ -139,6 +139,7 @@ if (!quick) {
   suites.push({ name: 'G puts the picked cards side by side (needs the card list)', cmd: node, args: ['scripts/check-gather-ui.mjs'] });
   suites.push({ name: 'Create note on the battlefield (needs the card list)', cmd: node, args: ['scripts/check-notepad-ui.mjs'] });
   suites.push({ name: 'Dragging Modify and the text box by their titles (needs the card list)', cmd: node, args: ['scripts/check-popup-drag-ui.mjs'] });
+  suites.push({ name: 'Ctrl and a click picks cards (needs the card list)', cmd: node, args: ['scripts/check-ctrl-pick-ui.mjs'] });
   suites.push({ name: 'folding the right column (needs the card list)', cmd: node, args: ['scripts/check-rail-slim-ui.mjs'] });
   suites.push({ name: 'Play face down and its 2/2 list in headless Chrome (needs the card list)', cmd: node, args: ['scripts/check-face-down-ui.mjs'] });
   suites.push({ name: 'the first-time help of a view in headless Chrome (needs the card list)', cmd: node, args: ['scripts/check-view-help-ui.mjs'] });
