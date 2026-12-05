@@ -192,7 +192,8 @@ export function mountCardHover(doc = document, { notesFor = null } = {}) {
     else if (event.altKey) altAlone = false;
     if (event.key === 'Alt') return;
     else if (event.key === 'Escape') onAway();
-    else if (altHeld && current && !box.hidden && ['pictureLeft', 'pictureRight'].includes(keybinds.match('picture', event))) { // (with Alt held the table does not tap, so the keys are free to turn the picture; they are the player's own choices, Settings > Keybinds)
+    else if (altHeld && event.altKey && current && !box.hidden && ['pictureLeft', 'pictureRight'].includes(keybinds.match('picture', event))) { // (with Alt held the table does not tap, so the keys are free to turn the picture; they are the player's own choices, Settings > Keybinds)
+      // (only while Alt is really down: with Alt on as a toggle the picture stays up after Alt is let go, and then E and Q must tap as usual: List 9, 2026-12-05)
       event.preventDefault();
       event.stopImmediatePropagation(); // (the same keys tap on the table: while the picture is on they only turn it)
       turns += keybinds.match('picture', event) === 'pictureLeft' ? -1 : 1;
