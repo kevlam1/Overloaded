@@ -8827,6 +8827,23 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 **Decisions**
 - None.
 
+## 392. Rejoining gives the same game back, and moving other players' cards (2026-12-05)
+
+**What I asked for**
+- What happens when the third player rejoins: are their cards gone?
+- Other players should be able to move my cards into any of my zones without asking.
+
+**What changed**
+- `scripts/check-rejoin-live.mjs` checks the rejoin: before leaving Cy draws to 8 cards; after he rejoins by the link his page shows the same 8 and his library and battlefield counts are the same (a new deal would be 7), and Ann sees his piles again.
+- Nothing else was built yet. The move to another player's zones is planned in `docs/todo.md`.
+
+**What I checked**
+- The rejoin check: 17 of 17. While a player is away the others do not see his cards, and they come back with him.
+- Not checked: cards on the battlefield coming back (Cy had none in the check).
+
+**Decisions**
+- Moving another player's cards: Claude advised against letting other players write my zones directly. My hand and library can only be read by me (that is how hidden hands work), and each page saves a whole zone, so two players changing my graveyard at once would overwrite each other. I chose its recommendation: the mover writes a small move to an inbox only I read, and my page carries it out at once, with no prompt, a history line and Undo. It works for every zone and keeps hidden cards private. If my page is closed the move waits. It needs a rules paste, so it comes after the Batch A bugs.
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-03, entry 371) From entry 339 on, Claude added my own notes to the feedback page as Lists 6 to 20, as if they were feedback from playtesters. I never said they were.
 - (2026-11-24, entry 277) Claude told me the tool docks remembered their layout (entries 273 and 276) when the code stored "[object Object]"; the audit for the spec found it.
