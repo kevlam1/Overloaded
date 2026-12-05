@@ -135,6 +135,31 @@ try {
     record("with Alice's Alt picture up, Bob plays a card: her picture stays up", shownFirst && Boolean(bobPlayedAgain) && await pictureUp(), JSON.stringify({ shownFirst, bobPlayedAgain, stillUp: await pictureUp() }));
     await altKey('keyUp'); await mouse(alice, 'mouseMoved', 5, 5); await sleep(200);
   }
+  // (List 9, 2026-12-05) a card dragged from my hand onto another player's area lands there, on the table, not back in my own area. It is let go at the far right of
+  // Bob's area, away from the cell where the attach step below plays a Grizzly Bears (a second one let go near it would join it as a pile).
+  {
+    await alice.eval(`document.querySelector('.plane-button[aria-label="See the whole table"]').click()`); await sleep(500);
+    const before = new Set(await alice.eval(`[...document.querySelectorAll('#battlefield > .card')].map((c) => c.dataset.uid)`));
+    const from = await alice.eval(`(() => { const c = [...document.querySelectorAll('#hand > .card')].at(-1); const r = c.getBoundingClientRect(); return { x: r.x + r.width / 2, y: Math.min(r.y + r.height / 2, innerHeight - 14) }; })()`);
+    const bobHome = await alice.eval(`(() => { const h = document.querySelector('#battlefield .plane-home[data-name="Bob"]'); const r = h.getBoundingClientRect(); return { x: r.x + r.width * 0.85, y: r.y + r.height / 2, left: r.left, right: r.right, top: r.top, bottom: r.bottom }; })()`);
+    await mouse(alice, 'mouseMoved', from.x, from.y); await sleep(80); await mouse(alice, 'mousePressed', from.x, from.y, 1);
+    for (let n = 1; n <= 16; n++) { await mouse(alice, 'mouseMoved', from.x + ((bobHome.x - from.x) * n) / 16, from.y + ((bobHome.y - from.y) * n) / 16, 1); await sleep(20); }
+    await sleep(200); await mouse(alice, 'mouseReleased', bobHome.x, bobHome.y); await sleep(1500);
+    const landed = await alice.eval(`(() => { const known = new Set(${JSON.stringify([...before])}); const c = [...document.querySelectorAll('#battlefield > .card')].find((each) => !known.has(each.dataset.uid)); if (!c) return null; const r = c.getBoundingClientRect(); return { uid: c.dataset.uid, x: r.x + r.width / 2, y: r.y + r.height / 2 }; })()`);
+    const inBob = Boolean(landed) && landed.x > bobHome.left && landed.x < bobHome.right && landed.y > bobHome.top && landed.y < bobHome.bottom;
+    record("Alice drags a card from her hand onto Bob's area: it lands there on her page", inBob, JSON.stringify({ landed, bobHome, status: await alice.eval(`document.getElementById('status').textContent`) }));
+    const onBobsPage = landed && await waitFor(async () => (await bob.eval(`(() => { const c = document.querySelector('#battlefield .plane-layer > .card[data-uid="${landed.uid}"]'); const h = document.querySelector('#battlefield .plane-home[data-name="Bob"]'); if (!c || !h) return false; const r = c.getBoundingClientRect(); const b = h.getBoundingClientRect(); const x = r.x + r.width / 2; const y = r.y + r.height / 2; return x > b.left && x < b.right && y > b.top && y < b.bottom; })()`)) || null, 15000, 250).catch(() => null);
+    record("...and Bob's page shows it in his area too", Boolean(onBobsPage));
+    // the same from a pile: Alice's commander, from her command zone (the other piles take the same path)
+    const cmd = await alice.eval(`(() => { const c = document.querySelector('#command .card'); if (!c) return null; const r = c.getBoundingClientRect(); return { uid: c.dataset.uid, x: r.x + r.width / 2, y: r.y + r.height / 2 }; })()`);
+    const cmdTo = { x: bobHome.left + (bobHome.right - bobHome.left) * 0.6, y: bobHome.y };
+    if (cmd) { await mouse(alice, 'mouseMoved', cmd.x, cmd.y); await sleep(80); await mouse(alice, 'mousePressed', cmd.x, cmd.y, 1); for (let n = 1; n <= 16; n++) { await mouse(alice, 'mouseMoved', cmd.x + ((cmdTo.x - cmd.x) * n) / 16, cmd.y + ((cmdTo.y - cmd.y) * n) / 16, 1); await sleep(20); } await sleep(200); await mouse(alice, 'mouseReleased', cmdTo.x, cmdTo.y); await sleep(1500); }
+    const cmdLanded = cmd && await alice.eval(`(() => { const c = document.querySelector('#battlefield > .card[data-uid="${cmd.uid}"]'); if (!c) return null; const r = c.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; })()`);
+    record("Alice drags her commander from the command zone onto Bob's area: it lands there", Boolean(cmdLanded) && cmdLanded.x > bobHome.left && cmdLanded.x < bobHome.right && cmdLanded.y > bobHome.top && cmdLanded.y < bobHome.bottom, JSON.stringify({ cmd, cmdLanded, status: await alice.eval(`document.getElementById('status').textContent`) }));
+    // Undo both, so the steps below start from the table as it was (two extra cards change where they land)
+    for (let n = 0; n < 2; n++) { await alice.eval(`document.getElementById('undo').click()`); await sleep(700); }
+    record('Undo twice puts the commander and the card back', Boolean(await waitFor(async () => (await alice.eval(`Boolean(document.querySelector('#command .card[data-uid="${cmd?.uid}"]')) && !document.querySelector('#battlefield > .card[data-uid="${landed?.uid}"]')`)) || null, 10000, 250).catch(() => null)));
+  }
   await bob.eval(`document.querySelector('.plane-button[aria-label="See the whole table"]').click()`); await sleep(500);
   const from = await cardCentre(bob, `#battlefield .plane-layer > .card[data-uid="${aliceCard}"]`);
   // Bob carries it (pressed, moving, not yet let go): Alice's page shows it lifted and moving with Bob's name, and will not let her pick it up meanwhile

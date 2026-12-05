@@ -2427,6 +2427,7 @@ function dropOnBoard({ uid, from, col, row, whole = false, group = null }) {
   if (!game) return;
   const found = findCard(uid);
   if (!found || found.zone !== from) return;
+  let planeSpot = null; // (the Shared view: where on the table a card coming into play was let go, set once it is on the battlefield)
   if (sharedOn) { // the Shared view: a card on the plane is moved by its plane entry; a card coming into play lands in your area (and stays where it was let go, even outside it)
     const host = attaching.take();
     if (host && host !== uid && !group && !whole) { // attached on the plane (2026-12-02)
@@ -2442,7 +2443,7 @@ function dropOnBoard({ uid, from, col, row, whole = false, group = null }) {
       if (card) ({ col, row } = snapToStack(planeList(), card, { col, row }, PLANE_SNAP));
     }
     const rel = homeCell({ col, row }, home); // (a home along the top is turned half a turn inside: shared/plane.mjs)
-    if (!group) movePlane(mySeatNow(), uid, { col, row }, { draw: false });
+    if (!group) planeSpot = { col, row }; // (set AFTER the card is in play: set before, the redraw it causes found the card still in the hand and cleared it as a card that had left the battlefield, so the card landed in your own area: List 9, 2026-12-05)
     col = rel.col; row = rel.row;
   }
   try {
@@ -2472,7 +2473,11 @@ function dropOnBoard({ uid, from, col, row, whole = false, group = null }) {
       apply(() => carryAttachments(game, moved.game, attachable), `Moved the pile of ${moved.moved} ${found.card.n}.`);
       return;
     }
-    if (from !== 'battlefield') { apply(() => moveCard(game, uid, 'battlefield', { cell: { col, row } }), from === 'hand' ? `Played ${found.card.n}.` : `Moved ${from === 'library' ? 'the top card of your library' : found.card.n} to the battlefield.`); return; }
+    if (from !== 'battlefield') {
+      apply(() => moveCard(game, uid, 'battlefield', { cell: { col, row } }), from === 'hand' ? `Played ${found.card.n}.` : `Moved ${from === 'library' ? 'the top card of your library' : found.card.n} to the battlefield.`);
+      if (planeSpot && game?.zones.battlefield.some((card) => card.uid === uid)) movePlane(mySeatNow(), uid, planeSpot);
+      return;
+    }
     const result = placeCard(game, uid, col, row);
     result.game = carryAttachments(game, result.game, attachable);
     if (result.game === game) return; // dropped on its own cell
