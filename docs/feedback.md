@@ -186,7 +186,7 @@ Friends played live tables with three players and sent thirty points. I gave the
 - **Pick several of other players' cards.** Open.
 - **Only one card in each command zone slot.** Open.
 - **Pick several cards with a rectangle or Ctrl+click,** then drag them or use "Move to" from a right click. Open.
-- **A card dragged from my command zone, exile, library, graveyard or hand onto another player's board snapped back to mine;** it should go to theirs. Open (a bug).
+- **A card dragged from my command zone, exile, library, graveyard or hand onto another player's board snapped back to mine;** it should go to theirs. Fixed (entry 395): the card's place on the table was set before it was in play, and cleared at once.
 - **A sideboard pile next to the graveyard** with the player's sideboard cards. Open.
 - **When the third player left, the table became a 1v1 as it should, but the leaver's zones stayed on the table** in the Shared view. Fixed (entry 391).
 - **A player who left could not rejoin by the link ("Can't join this table"),** though I could leave and rejoin. Not reproduced (entry 389): leaving mid-match and opening the link brought the player back in a three-browser check. It may have been the same held seat as the next point.

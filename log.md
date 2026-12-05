@@ -8879,6 +8879,23 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 **Decisions**
 - Claude's mistake: in entry 393 it called item 4 fixed before testing it the way it happened. It said so when I asked.
 
+## 395. A card dragged onto another player's area snapped back to mine (2026-12-05)
+
+**What I asked for**
+- Batch A, item 5: dragging a card from my command zone, exile, library, graveyard or hand onto another player's board put it back on my own.
+
+**What changed**
+- Claude reproduced it first with two real browsers: the card landed at the right spot left to right but in my own area. A temporary log line showed the drop reached the page with the right place, and the database then had no place stored for the card.
+- The cause: the page stored the card's place on the table before the card was in play. Storing it redraws the page straight away, and the redraw clears the places of my cards that are not on the battlefield, which this card was not yet. So the place was cleared and the card showed in my own area. The place is now stored after the card is in play (`table.js`).
+
+**What I checked**
+- `scripts/check-shared-live.mjs`, new steps: Alice drags a hand card onto Bob's area and it lands there on her page and on his; she drags her commander from the command zone onto Bob's area and it lands there; two Undos put both back. 30 of 30. The old page failed the three drag steps.
+- `npm run test:quick`.
+- Not checked one by one: exile, library and graveyard. They take the same path as the hand and the command zone.
+
+**Decisions**
+- Claude's mistakes while writing the check: its new step first played a card that a later step uses, which made that step fail, and then it was moved to the end, where the table had been turned. It now undoes its own moves.
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-03, entry 371) From entry 339 on, Claude added my own notes to the feedback page as Lists 6 to 20, as if they were feedback from playtesters. I never said they were.
 - (2026-11-24, entry 277) Claude told me the tool docks remembered their layout (entries 273 and 276) when the code stored "[object Object]"; the audit for the spec found it.
