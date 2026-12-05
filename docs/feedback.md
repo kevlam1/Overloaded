@@ -171,7 +171,7 @@ Friends played live tables with three players and sent thirty points. I gave the
 - **A card another player dragged to my graveyard got stuck under the graveyard,** and neither of us could drag it out; I freed it by dragging other cards. Fixed (entry 390): another player's card can no longer be dropped on a pile column; the outline turns red and the card goes back. Moving it into any of its owner's zones without asking is decided (entry 392) and comes after the Batch A bugs.
 - **Commander zones should all be the same size;** some are a dot wider because the commander started there. Open (a bug).
 - **Create Notepad,** like Create token or emblem: a note on the battlefield with any text, for everyone to see. Open.
-- **With Alt switched on, E and Q turned the enlarged picture** instead of tapping my cards. Open (a bug).
+- **With Alt switched on, E and Q turned the enlarged picture** instead of tapping my cards. Fixed (entry 396): they turn the picture only while Alt is held down.
 - **My menu closed when another player used theirs,** for example to add counters. Fixed (entry 393): a new history line from them scrolled the open Game history, and any scroll closed menus.
 - **My Alt picture went away when another player played a card** from their hand. Fixed (entry 393): the same scroll.
 - **Modify from a right click acted on one card,** not on all the picked cards. Open (a bug).

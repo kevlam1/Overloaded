@@ -8896,6 +8896,22 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 **Decisions**
 - Claude's mistakes while writing the check: its new step first played a card that a later step uses, which made that step fail, and then it was moved to the end, where the table had been turned. It now undoes its own moves.
 
+## 396. With Alt as a toggle, E and Q turned the picture instead of tapping (2026-12-05)
+
+**What I asked for**
+- Batch A, item 6: with Alt switched on as a toggle, pressing E or Q to tap my cards turned the enlarged picture instead.
+
+**What changed**
+- E and Q turn the picture while it is on, and the picture took them whenever it was showing. With Hold that is only while Alt is down, but with Toggle the picture stays on after Alt is let go, so they never tapped. Now they turn the picture only while Alt is really held down (`card-hover.js`). Alt+E and Alt+Q still turn it, in both modes.
+
+**What I checked**
+- A new browser check, `scripts/check-alt-keys-ui.mjs` (7, in `npm test`): with Toggle on and the picture up, E taps the card and the picture does not turn; holding Alt, E turns it; with Hold, Alt+E turns it as before. Against the old code E turned the picture and the card stayed untapped.
+- `check-history-and-select-ui` and `npm run test:quick`.
+- Not checked: Q (it is the same key handler), and the live table (the picture code is the same file).
+
+**Decisions**
+- None.
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-03, entry 371) From entry 339 on, Claude added my own notes to the feedback page as Lists 6 to 20, as if they were feedback from playtesters. I never said they were.
 - (2026-11-24, entry 277) Claude told me the tool docks remembered their layout (entries 273 and 276) when the code stored "[object Object]"; the audit for the spec found it.
