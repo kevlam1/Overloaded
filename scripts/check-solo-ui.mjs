@@ -841,9 +841,12 @@ try {
   await sleep(60);
   check('a click anywhere else closes the menu', (await menuState()) === null);
   await mouse(cardSelector, { button: 'right', dy: 64 });
-  // The page itself no longer scrolls (the one-screen layout), but the panel on the right and the hand scroll inside themselves: a scroll anywhere closes the menu.
+  // The page itself no longer scrolls (the one-screen layout), but the panel on the right and the hand scroll inside themselves. Only a scroll that moves the card closes
+  // its menu (List 9, 2026-12-05: the Game history in the side panel scrolling by itself closed menus): the side panel scrolling leaves it, the card's own box closes it.
   await ev(`document.querySelector('.side-panels').dispatchEvent(new Event('scroll'))`); await sleep(120);
-  check('scrolling closes the menu (a scroll inside the side panel, as the page itself does not scroll)', (await menuState()) === null);
+  check('a scroll inside the side panel, away from the card, leaves the menu open', (await menuState()) !== null);
+  await ev(`document.querySelector(${JSON.stringify(cardSelector)}).parentElement.dispatchEvent(new Event('scroll'))`); await sleep(120);
+  check('a scroll of the box that holds the card closes the menu', (await menuState()) === null);
   await ev(`window.scrollTo(0, 0)`); await sleep(60);
   await mouse(cardSelector, { button: 'right', dy: 64 });
   await ev(`window.dispatchEvent(new Event('resize'))`); await sleep(60);

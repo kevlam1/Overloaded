@@ -41,6 +41,12 @@ function make(tag, className, content) {
   return element;
 }
 
+// Whether a scroll of `target` moves `anchor` on screen: the page scrolling, or a box that holds it. With no anchor, only the page.
+export function scrollMoves(target, anchor) {
+  if (!target || target.nodeType === 9 || target === target.ownerDocument?.documentElement || target === target.ownerDocument?.body) return true;
+  return Boolean(anchor) && typeof target.contains === 'function' && target.contains(anchor);
+}
+
 export function closeCardMenu() {
   if (current) current.close({ restore: false });
 }
@@ -261,7 +267,10 @@ export function openCardMenu({ title, items, x, y, onPick, returnFocus = null, o
 
   const onOutside = (event) => { if (!menu.contains(event.target) && !(event.type === 'pointerdown' && toggleOn?.contains(event.target))) close({ restore: false }); };
   const onAway = () => close({ restore: false });
-  const onScroll = (event) => { if (event.target instanceof Node && menu.contains(event.target)) return; onAway(); }; // (the menu's own long lists scroll inside it: only the page moving under it closes it, Kevin 2026-11-29)
+  // Only the page moving under the menu closes it: the page itself, or a box holding the button it opened from. The menu's own long lists scroll inside it (Kevin, 2026-11-29),
+  // and another box scrolling by itself must not close it (List 9, 2026-12-05: a new line from another player scrolled the open Game history, which closed my menu).
+  const anchor = returnFocus ?? toggleOn;
+  const onScroll = (event) => { const target = event.target; if (target instanceof Node && menu.contains(target)) return; if (scrollMoves(target, anchor)) onAway(); };
   document.addEventListener('pointerdown', onOutside, true);
   document.addEventListener('contextmenu', onOutside, true);
   window.addEventListener('resize', onAway);

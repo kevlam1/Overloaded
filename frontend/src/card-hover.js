@@ -8,6 +8,7 @@ import { makeSafeStore } from './safe-store.js';
 import { makeFoilLayer, setFoilLook } from './foil-layer.js';
 import { keybinds } from './keybinds.js';
 import { manaIcon } from './mana-icon.js';
+import { scrollMoves } from './card-menu.js';
 import { isMacPlatform, platformText } from '../../shared/platform-keys.mjs';
 
 const SMALL = `${IMAGE_HOST}/small/`;
@@ -182,6 +183,8 @@ export function mountCardHover(doc = document, { notesFor = null } = {}) {
   const onMove = () => {};
   let altAlone = false; // Alt is down and no other key has been pressed with it yet
   const onAway = () => { if (current) { suppressed = current; hide(); } };
+  // a scroll hides it only when it moves the card (the page, or a box holding the card): another player's move scrolled the open Game history, which hid it (List 9, 2026-12-05)
+  const onScrollAway = (event) => { if (current && scrollMoves(event.target, current)) onAway(); };
   // Alt alone must not reach the browser: pressed and let go on its own it opens the browser's menu (and a held Alt can open it on release), so both its keydown and its keyup are
   // cancelled whenever no other key is part of the press.
   const onKeyDown = (event) => {
@@ -224,7 +227,7 @@ export function mountCardHover(doc = document, { notesFor = null } = {}) {
   doc.addEventListener('contextmenu', onAway, true);
   doc.defaultView.addEventListener('keydown', onKeyDown, true); // (on the window, before the page's own key handlers: see the picture keys above)
   doc.addEventListener('keyup', onKeyUp);
-  doc.defaultView.addEventListener('scroll', onAway, true);
+  doc.defaultView.addEventListener('scroll', onScrollAway, true);
   doc.defaultView.addEventListener('blur', onBlur);
 
   return {
@@ -239,7 +242,7 @@ export function mountCardHover(doc = document, { notesFor = null } = {}) {
       doc.removeEventListener('contextmenu', onAway, true);
       doc.defaultView.removeEventListener('keydown', onKeyDown, true);
       doc.removeEventListener('keyup', onKeyUp);
-      doc.defaultView.removeEventListener('scroll', onAway, true);
+      doc.defaultView.removeEventListener('scroll', onScrollAway, true);
       doc.defaultView.removeEventListener('blur', onBlur);
       box.remove();
       notes.remove();
