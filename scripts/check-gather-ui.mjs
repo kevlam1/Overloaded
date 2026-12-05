@@ -1,5 +1,5 @@
-// G puts the picked cards side by side (List 9, 2026-12-05, log entry 407): four cards played and scattered over the battlefield, picked with a rectangle, and G lines them up
-// in a row from the first one, keeping their order; Undo puts them back. Real headless Chrome on the solo page (the live table has the same code). Run from the repo root:
+// G puts the picked cards on one spot (List 9, 2026-12-05, log entries 407 and 415): four cards played and scattered over the battlefield, picked with a rectangle, and G puts
+// them exactly over the first one, which stays on top; Undo puts them back. Real headless Chrome on the solo page (the live table has the same code). Run from the repo root:
 // node scripts/check-gather-ui.mjs
 import { existsSync, readFileSync } from 'node:fs';
 import { createServer } from 'vite';
@@ -76,14 +76,16 @@ try {
   for (let n = 1; n <= 10; n++) await mouse('mouseMoved', start.x + ((end.x - start.x) * n) / 10, start.y + ((end.y - start.y) * n) / 10, 'none', 1);
   await mouse('mouseReleased', end.x, end.y, 'left', 0); await sleep(250);
   check('the rectangle picks all four', (await pickedCount()) === 4, String(await pickedCount()));
-  await mouse('mouseMoved', board.left + 4, board.bottom - 4); await sleep(100); // (the pointer on no card: the row starts at the first card in reading order)
+  await mouse('mouseMoved', board.left + 4, board.bottom - 4); await sleep(100); // (the pointer on no card: the spot is the first card in reading order)
   await key('g', 'KeyG', 71);
   const gathered = await cells();
   const first = [...scattered].sort((a, b) => Math.round(a[2] / 10) - Math.round(b[2] / 10) || a[1] - b[1])[0];
-  const leftmost = [...gathered].sort((a, b) => a[1] - b[1])[0];
-  check('G puts them side by side in one row, a card apart', inARow(gathered), JSON.stringify(gathered));
-  check('...starting where the first of them was', leftmost[0] === first[0] && leftmost[1] === first[1] && leftmost[2] === first[2], JSON.stringify({ first, leftmost }));
-  check('...and says so', (await status()) === 'Put 4 cards side by side.', await status());
+  // (log entry 415, Kevin: "all the cards should be on top of each other")
+  const boxes = await ev("[...document.querySelectorAll('#battlefield > .card')].map((c) => { const r = c.getBoundingClientRect(); return [Math.round(r.x), Math.round(r.y)]; })");
+  check('G puts all four on one spot, exactly over each other', gathered.every(([, col, row]) => col === first[1] && row === first[2]) && boxes.every(([x, y]) => x === boxes[0][0] && y === boxes[0][1]), JSON.stringify({ first, gathered, boxes }));
+  const onTop = await ev("(() => { const cs = [...document.querySelectorAll('#battlefield > .card')]; const r = cs[0].getBoundingClientRect(); return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)?.closest('.card')?.dataset.uid; })()");
+  check('...with the first of them on top', onTop === first[0], JSON.stringify({ onTop, first }));
+  check('...and says so', (await status()) === 'Put 4 cards on one spot.', await status());
   check('...and they are still picked, to drag together', (await pickedCount()) === 4, String(await pickedCount()));
   if (process.argv.includes('--screenshot')) await browser.screenshot('scratch-gather.png');
   await ev("document.getElementById('undo').click()"); await sleep(300);

@@ -191,15 +191,15 @@ try {
     const picked = await alice.eval(`document.querySelectorAll('#battlefield > .card.selected').length`);
     record('Alice picks her two cards on the table with a rectangle', mineNow.length === 2 && picked === 2, JSON.stringify({ mineNow: mineNow.length, picked, box }));
     // G in the Shared view (entry 412: Kevin pressed G and nothing moved; it changed the stored cells, and the Shared view shows each card at its place on the shared table)
-    const pair = (page, selector) => page.eval(`(() => { const r = [...document.querySelectorAll(${JSON.stringify(selector)})].map((c) => c.getBoundingClientRect()).sort((a, b) => a.left - b.left); if (r.length !== 2) return null; return { top: Math.round(Math.abs(r[0].top - r[1].top)), gap: Math.round(r[1].left - r[0].right), width: Math.round(r[0].width) }; })()`);
+    const pair = (page, selector) => page.eval(`(() => { const r = [...document.querySelectorAll(${JSON.stringify(selector)})].map((c) => c.getBoundingClientRect()).sort((a, b) => a.left - b.left); if (r.length !== 2) return null; return { top: Math.round(Math.abs(r[0].top - r[1].top)), dx: Math.round(r[1].left - r[0].left), width: Math.round(r[0].width) }; })()`);
     const uids = await alice.eval("[...document.querySelectorAll('#battlefield > .card.selected')].map((c) => c.dataset.uid)");
     const bobSelector = uids.map((uid) => `#battlefield .plane-layer > .card[data-uid="${uid}"]`).join(', ');
     const gBefore = await pair(alice, '#battlefield > .card.selected');
     await alice.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'g', code: 'KeyG', windowsVirtualKeyCode: 71, text: 'g' }); await alice.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'g', code: 'KeyG', windowsVirtualKeyCode: 71 }); await sleep(600);
-    const side = (got) => Boolean(got) && got.top <= 2 && got.gap >= -2 && got.gap <= 3;
+    const side = (got) => Boolean(got) && got.top <= 2 && Math.abs(got.dx) <= 2; // (log entry 415: on one spot, exactly over each other)
     const gAlice = await pair(alice, '#battlefield > .card.selected');
     const gBob = await waitFor(async () => { const got = await pair(bob, bobSelector); return side(got) ? got : null; }, 15000, 250).catch(() => null);
-    record("Alice presses G with her two cards picked: they go side by side on her page and on Bob's", !side(gBefore) && side(gAlice) && side(gBob), JSON.stringify({ gBefore, gAlice, gBob: gBob ?? await pair(bob, bobSelector), status: await alice.eval("document.getElementById('status').textContent") }));
+    record("Alice presses G with her two cards picked: they go on one spot on her page and on Bob's", !side(gBefore) && side(gAlice) && side(gBob), JSON.stringify({ gBefore, gAlice, gBob: gBob ?? await pair(bob, bobSelector), status: await alice.eval("document.getElementById('status').textContent") }));
     const bobSeesGrave = () => bob.eval(`(() => { const p = [...document.querySelectorAll('#battlefield .plane-piles:not(.mine) .opp-pile')].find((b) => /graveyard/i.test(b.textContent)); return p ? Number(p.dataset.count) : null; })()`);
     const graveBefore = { alice: Number(await alice.eval(`document.getElementById('pile-graveyard').dataset.count`)), bob: await bobSeesGrave() };
     const held = await alice.eval(`(() => { for (const c of document.querySelectorAll('#battlefield > .card.selected')) { const r = c.getBoundingClientRect(); for (const fy of [0.5, 0.3, 0.7]) for (const fx of [0.5, 0.3, 0.7]) { const x = r.x + r.width * fx, y = r.y + r.height * fy; const e = document.elementFromPoint(x, y); if (e?.closest('.card') === c && !e.closest('.marks')) return { x, y }; } } return null; })()`);

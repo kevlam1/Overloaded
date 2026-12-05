@@ -26,7 +26,7 @@ export const ACTIONS = [
   { id: 'flip', section: 'cards', group: 'table', label: 'Flip face down', hint: 'The same cards, or a card of your hand.', defaults: ['f', null] },
   { id: 'view', section: 'cards', group: 'table', label: 'View details', hint: 'Your card under the pointer, or the pile under it (2026-12-03).', defaults: ['v', null] },
   { id: 'rotate', section: 'cards', group: 'table', label: 'Rotate 90°', hint: 'A quarter turn, apart from tapping (2026-12-03).', defaults: ['r', null] },
-  { id: 'gather', section: 'cards', group: 'table', label: 'Gather picked cards', hint: 'Side by side, from the one under the pointer.', defaults: ['g', null] },
+  { id: 'gather', section: 'cards', group: 'table', label: 'Gather picked cards', hint: 'On one spot, under the one at the pointer.', defaults: ['g', null] },
   { id: 'toCommand', section: 'cards', group: 'table', label: 'To the command zone', hint: 'The card under the pointer (2026-11-26 feedback).', defaults: none },
   { id: 'draw', section: 'turn', group: 'table', label: 'Draw a card', hint: '', defaults: ['d', null] },
   { id: 'nextTurn', section: 'turn', group: 'table', label: 'Next turn', hint: 'Like the Next turn button (Pass turn at a table).', defaults: none },

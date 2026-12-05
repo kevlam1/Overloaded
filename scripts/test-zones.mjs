@@ -433,24 +433,25 @@ check('a word that only contains Land does not count',!isLandCard({ t: 'Creature
   check('no deck: the game as it was', withDeckCommanders(forgotten, null) === forgotten);
 }
 
-// G: the picked cards side by side (List 9, 2026-12-05, log entry 407)
+// G: the picked cards on one spot, exactly over each other (List 9, 2026-12-05, log entries 407 and 415)
 {
   const card = (uid, px, py, extra = {}) => ({ uid, i: 'x', n: uid, t: 'Creature', m: '', k: [], tapped: false, turnEntered: 1, px, py, ...extra });
   const base = { life: 40, zones: Object.fromEntries(ZONES.map((zone) => [zone, []])) };
   const withField = (cards) => ({ ...base, zones: { ...base.zones, battlefield: cards } });
-  const at = (game) => Object.fromEntries(game.zones.battlefield.map((c) => [c.uid, [c.px, c.py]]));
+  const at = (game) => Object.fromEntries([...game.zones.battlefield].sort((x, y) => x.uid.localeCompare(y.uid)).map((c) => [c.uid, [c.px, c.py]]));
+  const order = (game) => game.zones.battlefield.map((c) => c.uid);
   const spread = withField([card('c1', 50, 30), card('c2', 7, 0), card('c3', 70, 10), card('c4', 14, 0)]);
-  same('picked cards go side by side from the first in reading order, keeping that order, round a card not picked', at(gatherCards(spread, ['c1', 'c2', 'c3'])), { c1: [28, 0], c2: [7, 0], c3: [21, 0], c4: [14, 0] });
-  same('...a place another card covers is skipped', at(gatherCards(withField([card('c1', 0, 0), card('c2', 60, 20), card('c9', 7, 0)]), ['c1', 'c2'])), { c1: [0, 0], c2: [14, 0], c9: [7, 0] });
-  same('...from the picked card under the pointer when there is one', at(gatherCards(spread, ['c1', 'c2'], 'c1')), { c1: [57, 30], c2: [50, 30], c3: [70, 10], c4: [14, 0] });
-  same('...a tapped card takes its landscape room', at(gatherCards(withField([card('c1', 0, 0, { tapped: true }), card('c2', 40, 20)]), ['c1', 'c2'])), { c1: [0, 0], c2: [10, 0] });
-  same('...at the right edge the row goes on a card lower, at the start column', at(gatherCards(withField([card('c1', 98, 0), card('c2', 0, 40), card('c3', 30, 30)]), ['c1', 'c2', 'c3'])).c2, [98, 10]);
+  const gathered = gatherCards(spread, ['c1', 'c2', 'c3']);
+  same('picked cards all go to the cell of the first in reading order, a card not picked stays', at(gathered), { c1: [7, 0], c2: [7, 0], c3: [7, 0], c4: [14, 0] });
+  same('...drawn last, in reading order with the first on top (last in the list)', order(gathered), ['c4', 'c3', 'c1', 'c2']);
+  const under = gatherCards(spread, ['c1', 'c2'], 'c1');
+  same('...the picked card under the pointer is the spot, and on top', [at(under), order(under)], [{ c1: [50, 30], c2: [50, 30], c3: [70, 10], c4: [14, 0] }, ['c3', 'c4', 'c2', 'c1']]);
+  same('...a tapped card goes on the spot too, still tapped', gatherCards(withField([card('c1', 0, 0), card('c2', 40, 20, { tapped: true })]), ['c1', 'c2']).zones.battlefield.map((c) => [c.uid, c.px, c.py, c.tapped]), [['c2', 0, 0, true], ['c1', 0, 0, false]]);
   const one = withField([card('c1', 50, 30), card('c2', 7, 0)]);
   same('one picked card, or none on the battlefield, changes nothing', [at(gatherCards(one, ['c1'])), at(gatherCards(one, ['h5', 'h6']))], [at(one), at(one)]);
-  // the Shared view's table (entry 412): its cells run far past the board's, so nothing is put back on the board, and a row stays inside the player's own area
+  // the Shared view's table (entry 412): its cells run far past the board's, so nothing is put back on the board
   const wide = withField([card('c1', 300, 40), card('c2', 420, 90), card('c3', 500, 40)]);
-  same('on the shared table, cells past the board stay where they are and the row starts at the first card', at(gatherCards(wide, ['c1', 'c2', 'c3'], null, { left: 280, right: 600, bottom: 400, settle: false })), { c1: [300, 40], c2: [314, 40], c3: [307, 40] });
-  same('...and a row that reaches the right edge of the area goes on a row lower, from the first card', at(gatherCards(wide, ['c1', 'c2', 'c3'], null, { left: 280, right: 314, bottom: 400, settle: false })), { c1: [300, 40], c2: [300, 50], c3: [307, 40] });
+  same('on the shared table, cells past the board are kept and the spot is the first card', at(gatherCards(wide, ['c2', 'c3'], null, { settle: false })), { c1: [300, 40], c2: [500, 40], c3: [500, 40] });
 }
 
 // Notepads (List 9, 2026-12-05, log entry 411)
