@@ -1989,7 +1989,12 @@ $('leave').addEventListener('click', () => act(async () => {
 
 // ---- wiring ----
 mountMarksPanel($('marks'), {
-  target: () => { const found = selected && game ? findCard(selected) : null; return found && found.zone === 'battlefield' ? { uid: found.card.uid, name: found.card.n } : null; },
+  target: () => { // the selected card, or every picked card of the battlefield when the selected one is among them (List 9, 2026-12-05)
+    const found = selected && game ? findCard(selected) : null;
+    if (!found || found.zone !== 'battlefield') return null;
+    if (multi.size > 1 && multi.has(selected)) return game.zones.battlefield.filter((card) => multi.has(card.uid)).map((card) => ({ uid: card.uid, name: card.n }));
+    return { uid: found.card.uid, name: found.card.n };
+  },
   onChange: (change, message) => { if (game) apply(() => change(game), message); },
   say,
 });
@@ -2561,7 +2566,7 @@ function pileAt(x, y) {
   const slot = element?.closest?.('#command .cmd-slot');
   return slot ? { zone: 'command', slot: Number(slot.dataset.slot), element: slot } : null;
 }
-function dropOnPile({ uid, from, to, slot = null, element = null, flying = null, uids = null }) {
+function dropOnPile({ uid, from, to, slot = null, element = null, flying = null, uids = null, whole = false }) {
   const found = game ? findCard(uid) : null;
   if (found && uids && from === 'hand' && uids.length > 1 && ZONE_WORDS[to]) { // a group of picked cards of the hand let go over a pile: they all go there (to the library: on top, the first card of the hand highest)
     const ordered = game.zones.hand.filter((card) => uids.includes(card.uid)).map((card) => card.uid);
@@ -2571,11 +2576,11 @@ function dropOnPile({ uid, from, to, slot = null, element = null, flying = null,
     if (action) apply(() => action.run(game), action.message);
     return;
   }
-  if (found && uids && from === 'battlefield' && uids.length > 1 && ZONE_WORDS[to] && to !== 'battlefield') { // a whole pile of the battlefield let go over a pile: every card of it goes there (Kevin, 2026-11-24: only the top card went)
+  if (found && uids && from === 'battlefield' && uids.length > 1 && ZONE_WORDS[to] && to !== 'battlefield') { // a whole pile of the battlefield, or picked cards of it, let go over a pile: every card goes there (Kevin, 2026-11-24: only the top card went; List 9, 2026-12-05: the same for picked cards)
     const moving = uids.filter((each) => game.zones.battlefield.some((card) => card.uid === each));
     if (flying) flyAway(flying, element ?? $(`pile-${to}`));
-    selected = null;
-    apply(() => moving.reduce((g, each) => moveCard(g, each, to, to === 'command' ? {} : { position: 'top' }), game), `Moved the pile of ${moving.length} ${found.card.n} to ${ZONE_WORDS[to]}.`);
+    selected = null; multi.clear();
+    apply(() => moving.reduce((g, each) => moveCard(g, each, to, to === 'command' ? {} : { position: 'top' }), game), whole ? `Moved the pile of ${moving.length} ${found.card.n} to ${ZONE_WORDS[to]}.` : `Moved ${moving.length} cards to ${ZONE_WORDS[to]}.`);
     return;
   }
   if (found && to === 'command' && (slot === 1 || slot === 2)) commandSlots.set(uid, slot);

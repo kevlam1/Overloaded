@@ -289,7 +289,7 @@ export function mountBoardDrag({ doc = document, board, onDrop, onCarry = () => 
     const over = drag.from !== 'hand' && handHit ? handHit(x, y) : inZone && !(boardFirst && cell && !(handHit && handHit(x, y)));
     // over a pile (the library, the graveyard, the exile or the command zone) the card goes onto it: the hand and the board are not under the pointer then
     const pileHere = pileAt(x, y);
-    const pile = pileHere && (!drag.group || drag.from === 'hand') && (pileHere.zone !== drag.from || pileHere.zone === 'command') ? pileHere : null; // (a commander may be moved from one slot of the command zone to the other)
+    const pile = pileHere && (pileHere.zone !== drag.from || pileHere.zone === 'command') ? pileHere : null; // (a commander may be moved from one slot of the command zone to the other; a picked group of the battlefield goes onto a pile too, every card of it: List 9, 2026-12-05)
     if ((pile?.element ?? null) !== drag.pileElement) { drag.pileElement?.classList.remove('drop-target'); pile?.element.classList.add('drop-target'); drag.pileElement = pile?.element ?? null; }
     drag.pile = pile ? pile.zone : null;
     drag.slot = pile?.slot ?? null;
@@ -354,7 +354,7 @@ export function mountBoardDrag({ doc = document, board, onDrop, onCarry = () => 
     const picture = drag.smooth ? { x: drag.smooth.x, y: drag.smooth.y, angle: drag.smooth.a } : drag.pos ? { x: drag.pos.x, y: drag.pos.y, angle: 0 } : null; // where the picture is as it is let go: the card starts there
     clean();
     swallowClick();
-    if (pile) onDropPile({ uid, from, to: pile, slot, element: pileElement, flying, uids: (group && from === 'hand') || (whole && from === 'battlefield') ? carriedUids : null }); // (a hand group, or a whole battlefield pile: every card carried goes into the pile)
+    if (pile) onDropPile({ uid, from, to: pile, slot, element: pileElement, flying, whole, uids: group || (whole && from === 'battlefield') ? carriedUids : null }); // (a picked group of the hand or the battlefield, or a whole battlefield pile: every card carried goes into the pile; a battlefield group sent only the card held, List 9, 2026-12-05)
     else if (overHand && from === 'hand') { if (!group) onReorderHand({ uid, x, picture }); } // (a picked group let go over the hand stays as it is)
     else if (overHand) onDropHand({ uid, from, x, picture, uids: whole || group ? carriedUids : null });
     else if (cell) onDrop({ uid, from, col: cell.col, row: cell.row, whole, group });

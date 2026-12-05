@@ -172,6 +172,30 @@ try {
     await altKey('keyUp'); await mouse(alice, 'mouseMoved', 5, 5); await sleep(200);
     record("Alt over Bob's commander (in his pile column) explains its keyword, Regenerate", /Regenerate/.test(notes), JSON.stringify({ theirs, notes: notes.slice(0, 160) }));
   }
+  // (List 9, 2026-12-05) cards picked with a rectangle on the table and dragged onto my graveyard all go there, not only the one held (they never went: a picked group of the
+  // battlefield had no pile to drop on). Alice plays a second card, picks both, drags one onto her graveyard; then two Undos put the table back for the steps below.
+  {
+    await play(alice);
+    const mineNow = await alice.eval(`[...document.querySelectorAll('#battlefield > .card')].map((c) => { const r = c.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom }; })`);
+    const box = { l: Math.min(...mineNow.map((c) => c.l)) - 12, t: Math.min(...mineNow.map((c) => c.t)) - 12, r: Math.max(...mineNow.map((c) => c.r)) + 12, b: Math.max(...mineNow.map((c) => c.b)) + 12 };
+    await mouse(alice, 'mouseMoved', box.r, box.b); await sleep(60); await mouse(alice, 'mousePressed', box.r, box.b, 1);
+    for (let n = 1; n <= 10; n++) { await mouse(alice, 'mouseMoved', box.r + ((box.l - box.r) * n) / 10, box.b + ((box.t - box.b) * n) / 10, 1); await sleep(16); }
+    await mouse(alice, 'mouseReleased', box.l, box.t); await sleep(300);
+    const picked = await alice.eval(`document.querySelectorAll('#battlefield > .card.selected').length`);
+    record('Alice picks her two cards on the table with a rectangle', mineNow.length === 2 && picked === 2, JSON.stringify({ mineNow: mineNow.length, picked, box }));
+    const bobSeesGrave = () => bob.eval(`(() => { const p = [...document.querySelectorAll('#battlefield .plane-piles:not(.mine) .opp-pile')].find((b) => /graveyard/i.test(b.textContent)); return p ? Number(p.dataset.count) : null; })()`);
+    const graveBefore = { alice: Number(await alice.eval(`document.getElementById('pile-graveyard').dataset.count`)), bob: await bobSeesGrave() };
+    const held = await alice.eval(`(() => { for (const c of document.querySelectorAll('#battlefield > .card.selected')) { const r = c.getBoundingClientRect(); for (const fy of [0.5, 0.3, 0.7]) for (const fx of [0.5, 0.3, 0.7]) { const x = r.x + r.width * fx, y = r.y + r.height * fy; const e = document.elementFromPoint(x, y); if (e?.closest('.card') === c && !e.closest('.marks')) return { x, y }; } } return null; })()`);
+    const grave = await cardCentre(alice, '#pile-graveyard');
+    if (held && grave) { await mouse(alice, 'mouseMoved', held.x, held.y); await sleep(80); await mouse(alice, 'mousePressed', held.x, held.y, 1); for (let n = 1; n <= 16; n++) { await mouse(alice, 'mouseMoved', held.x + ((grave.x - held.x) * n) / 16, held.y + ((grave.y - held.y) * n) / 16, 1); await sleep(20); } await sleep(200); await mouse(alice, 'mouseReleased', grave.x, grave.y); await sleep(1000); }
+    const graveAfter = Number(await alice.eval(`document.getElementById('pile-graveyard').dataset.count`));
+    const leftOn = await alice.eval(`document.querySelectorAll('#battlefield > .card').length`);
+    record('she drags one of them onto her graveyard: both go there', graveAfter - graveBefore.alice === 2 && leftOn === 0, JSON.stringify({ held, grave, graveBefore, graveAfter, leftOn, status: await alice.eval(`document.getElementById('status').textContent`) }));
+    const bobGrave = await waitFor(async () => ((await bobSeesGrave()) === graveBefore.bob + 2 ? true : null), 15000, 250).catch(() => null);
+    record("...and Bob's page shows both in her graveyard", Boolean(bobGrave), JSON.stringify({ before: graveBefore.bob, now: await bobSeesGrave() }));
+    for (let n = 0; n < 2; n++) { await alice.eval(`document.getElementById('undo').click()`); await sleep(700); }
+    record('two Undos put her first card back on the table and the second in her hand', Boolean(await waitFor(async () => (await alice.eval(`document.querySelectorAll('#battlefield > .card').length === 1 && Boolean(document.querySelector('#battlefield > .card[data-uid="${aliceCard}"]'))`)) || null, 10000, 250).catch(() => null)));
+  }
   await bob.eval(`document.querySelector('.plane-button[aria-label="See the whole table"]').click()`); await sleep(500);
   const from = await cardCentre(bob, `#battlefield .plane-layer > .card[data-uid="${aliceCard}"]`);
   // Bob carries it (pressed, moving, not yet let go): Alice's page shows it lifted and moving with Bob's name, and will not let her pick it up meanwhile
