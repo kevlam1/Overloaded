@@ -433,6 +433,7 @@ async function playRandomGame(seed, steps, lookup, code) {
       }
     } catch (error) {
       if (/type is not known/.test(error.message)) { refusedByPage++; continue; } // the page refuses a copy of a card with no type (zones.mjs copyAsToken)
+      if (/Only your commanders go in the command zone/.test(error.message)) { refusedByPage++; continue; } // the page refuses a card that is not a commander in the command zone (zones.mjs moveCard, log entry 402)
       throw error;
     }
     const problems = checkGame(game);

@@ -1722,13 +1722,10 @@ try {
     await dragTo(await handPoint(), await face('exile'));
     const c6c = await counts();
     check('a card of the hand dropped on the exile goes onto it', c6c.hand === c6b.hand - 1 && c6c.exile === c6b.exile + 1, JSON.stringify(c6c));
-    const commanderUids = await ev("[...document.querySelectorAll('#command .card')].map((c) => c.dataset.uid)");
+    // only the deck's commanders go in the command zone (log entry 402): a card of the hand dropped on its empty slot goes back, with the reason (check-command-zone-ui shows a commander going in and out)
     await dragTo(await handPoint(), await centerOfSelector('.cmd-slot[data-slot="2"] .slot-cards'));
     const c6d = await counts();
-    check('a card of the hand dropped on the command zone goes into it', c6d.hand === c6c.hand - 1 && c6d.command === c6c.command + 1, JSON.stringify(c6d));
-    const added = await ev(`(() => { const c = [...document.querySelectorAll('#command .card')].find((n) => !${JSON.stringify(commanderUids)}.includes(n.dataset.uid)); if (!c) return null; const r = c.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + Math.min(r.height, innerHeight - r.top) / 2 }; })()`);
-    if (added) await dragTo(added, await handPoint());
-    check('...and can be taken out of it again into the hand', Boolean(added) && (await counts()).command === c6d.command - 1 && (await counts()).hand === c6d.hand + 1, JSON.stringify({ added, now: await counts() }));
+    check('a card of the hand that is not a commander, dropped on the command zone, stays in the hand', JSON.stringify(c6d) === JSON.stringify(c6c) && (await $text('status')) === 'Only your commanders go in the command zone.', JSON.stringify({ c6d, status: await $text('status') }));
     const c6e = await counts();
     { const g = await face('graveyard'); await dragTo(g, { x: g.x + 12, y: g.y }); } // (a few pixels within the same pile: no movement at all would be a click, which opens the pile)
     check('a card dropped on the pile it was taken from changes nothing', JSON.stringify(await counts()) === JSON.stringify(c6e));
