@@ -1,5 +1,6 @@
 // The window that shows another player's library or hand after they allowed it (shared/peek.mjs, Kevin 2026-12-02): their cards as they were when they said yes,
 // the top of the library first, read-only. Close (or Escape, or a click outside) closes it and tells the page, which removes the record.
+import { dragByTitle } from './drag-title.js';
 import { imageUrl } from '../../shared/card-image.mjs';
 
 const make = (tag, className, text) => { const element = document.createElement(tag); if (className) element.className = className; if (text !== undefined) element.textContent = text; return element; };
@@ -14,6 +15,7 @@ export function showPeek({ title, cards, onClose = () => {} }) {
   const head = make('div', 'peek-head');
   const close = make('button', 'peek-close', 'Close'); close.type = 'button';
   head.append(make('h2', 'peek-title', title), close);
+  dragByTitle(box, head); // (its title drags it: Kevin, 2026-12-05, entry 414)
   const list = make('ol', 'peek-list');
   for (const card of cards) {
     const item = make('li', 'peek-card');

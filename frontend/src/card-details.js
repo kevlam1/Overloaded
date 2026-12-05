@@ -2,6 +2,7 @@
 // what the card list already knows (keywords, color identity, printed power and toughness) is shown at once, and the rest follows when the file has come. Card names and rules go in as text, never as markup.
 //   openCardDetails({ card, info, loader, rulingsLoader, returnFocus }): card, the card of the game (n, i, p?, b?); info, its entry in the card list (or null); loader, makeRulesLoader(); rulingsLoader, makeRulingsLoader()
 //   (the rulings are a section at the end, loaded on their own so the rules show first); returnFocus, where the focus goes back to.
+import { dragByTitle } from './drag-title.js';
 import { imageUrl } from '../../shared/card-image.mjs';
 import { legalitiesOf } from '../../shared/card-rules.mjs';
 import { manaNode } from './mana-pips.js';
@@ -49,6 +50,7 @@ export function openCardDetails({ card, info = null, loader, rulingsLoader = nul
   const body = make('div', 'details-body');
   const head = make('div', 'details-head'); // (the name and Close on one line, so the text column needs no room kept free for the button: Kevin, 2026-11-28)
   head.append(heading, close);
+  dragByTitle(panel, head); // (its title drags it: Kevin, 2026-12-05, entry 414)
   side.append(head, body);
   panel.append(picture, side);
   overlay.append(panel);

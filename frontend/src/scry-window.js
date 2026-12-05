@@ -2,6 +2,7 @@
 // small arrows that move it earlier or later in the order; Done does what was chosen (shared/scry.mjs works out the new library), Cancel or Escape leaves everything as it was.
 // openScryWindow({ kind, cards, nodeFor, onDone }): kind is 'scry' or 'surveil'; cards the cards to look at, first = top; nodeFor(card) the card button (the same one the viewer uses);
 // onDone({ order, choices }) is called with the uids in the order chosen and an object from uid to 'top', 'bottom' or 'graveyard'. Returns { close }.
+import { dragByTitle } from './drag-title.js';
 import { SCRY_CHOICES } from '../../shared/scry.mjs';
 
 const make = (tag, className, text) => { const element = document.createElement(tag); if (className) element.className = className; if (text !== undefined) element.textContent = text; return element; };
@@ -33,6 +34,7 @@ export function openScryWindow({ kind, cards, nodeFor, onDone }) {
   buttons.append(done, cancel);
   panel.append(heading, note, list, buttons);
   overlay.append(panel);
+  dragByTitle(panel, heading); // (its title drags it: Kevin, 2026-12-05, entry 414)
   for (const type of ['click', 'pointerdown', 'pointerup', 'mousedown', 'mouseup', 'dblclick']) overlay.addEventListener(type, (event) => event.stopPropagation()); // (whatever happens on the dark space around the window is the window's)
   overlay.addEventListener('contextmenu', (event) => { event.preventDefault(); event.stopPropagation(); });
   document.body.append(overlay);

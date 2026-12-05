@@ -7,6 +7,7 @@ import { openBrowser, closeAllBrowsers, waitFor, sleep } from './lib/browser.mjs
 import { buildCardIndex, matchDeck } from '../shared/card-match.mjs';
 import { parseDeckText } from '../shared/deck-text.mjs';
 import { makePreview, buildSavedDeck, serializeDeck } from '../shared/deck-preview.mjs';
+import { ACTIONS } from '../shared/keybinds.mjs';
 
 if (!existsSync('frontend/public/data/cards.json')) { console.log('Window drag checks skipped: no card list here yet. Run `npm run cards`.'); process.exit(0); }
 
@@ -71,6 +72,30 @@ try {
   await drag('.text-box .number-box-title', -160, 90);
   const moved = await rect('.text-box');
   check('the text box (Create note...) moves with its title', box && moved && Math.abs(moved.x - (box.x - 160)) <= 2 && Math.abs(moved.y - (box.y + 90)) <= 2, JSON.stringify({ box, moved }));
+  await ev("document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))"); await sleep(200);
+
+  // the other small windows (entry 414): each opened by its own function in the page (their menus have their own checks), then dragged by its title like a player would
+  const sample = "({ uid: 'z1', i: '00000000-0000-4000-8000-000000000001', n: 'Forest', t: 'Basic Land', m: '', k: [] })";
+  const windows = [
+    ['the counter list (More... in Add counter)', "import('/src/counter-picker.js').then((m) => { window.__w = m.openCounterPicker({ title: 'Add counter' }); })", '.counter-picker', '.counter-picker-head'],
+    ['the dice window', "import('/src/dice.js').then((m) => { m.openDiceWindow({ onRoll: () => {} }); })", '.dice-overlay [role=\"dialog\"]', '.dice-head'],
+    ['the peek window (Top X cards)', "import('/src/peek-window.js').then((m) => { m.showPeek({ title: 'Top 1', cards: [" + sample + "] }); })", '.peek-window', '.peek-head'],
+    ['card details', "import('/src/card-details.js').then((m) => { m.openCardDetails({ card: " + sample + ", loader: { load: () => Promise.resolve({ state: 'missing', entry: null }) } }); })", '.details-overlay [role=\"dialog\"]', '.details-head'],
+    ['the Scry window', "import('/src/scry-window.js').then((m) => { m.openScryWindow({ kind: 'scry', cards: [" + sample + "], nodeFor: () => document.createElement('button'), onDone: () => {} }); })", '.scry-overlay [role=\"dialog\"]', '.scry-title'],
+    ['the order window (Put on top of your library)', "import('/src/order-window.js').then((m) => { m.openOrderWindow({ title: 'Put on top', note: '', cards: [" + sample + ", { ...(" + sample + "), uid: 'z2' }], onDone: () => {} }); })", '.scry-overlay [role=\"dialog\"]', '.scry-title'],
+  ];
+  for (const [name, open, boxSel, headSel] of windows) {
+    await ev(open); await sleep(400);
+    const before = await rect(boxSel);
+    if (!before) { check(name + ' moves with its title', false, 'it did not open'); continue; }
+    await drag(boxSel + ' ' + headSel, -90, 60);
+    const after = await rect(boxSel);
+    if (process.argv.includes('--screenshot')) await browser.screenshot(`scratch-drag-${windows.findIndex((w) => w[0] === name)}.png`);
+    check(name + ' moves with its title', after && Math.abs(after.x - (before.x - 90)) <= 3 && Math.abs(after.y - (before.y + 60)) <= 3, JSON.stringify({ before, after }));
+    await ev("document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); document.querySelectorAll('.counter-picker-shade, .dice-overlay, .peek-layer, .details-overlay, .scry-overlay').forEach((e) => e.remove())"); await sleep(200);
+  }
+  // G's name in Settings > Keybinds (entry 414)
+  check('Settings > Keybinds lists G as "Gather picked cards"', ACTIONS.find((a) => a.id === 'gather')?.label === 'Gather picked cards');
   check('no page errors', !browser.logs.some((l) => /^exception:/.test(l)), browser.logs.filter((l) => /^exception:/.test(l)).join(' | '));
 } catch (error) {
   check('the check script itself ran without an error', false, error.message);

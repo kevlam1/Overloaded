@@ -5,6 +5,7 @@
 // when it was drawn again (a click outside the window did that) and left the window empty (found 2026-11-15).
 // openOrderWindow({ title, note, cards, onDone, places }): cards, the cards in the order to start from (the first is on the left; each has uid, n, and i or p for its picture); onDone(uids) is called with the uids in
 // the order chosen; places(index, count) says what to write above a card. Returns { close }.
+import { dragByTitle } from './drag-title.js';
 import { imageUrl } from '../../shared/card-image.mjs';
 import { makeFoilLayer } from './foil-layer.js';
 import { cardLookGroup } from '../../shared/foil-looks.mjs';
@@ -56,6 +57,7 @@ export function openOrderWindow({ title, note, cards, onDone, places = null }) {
   buttons.append(random, done, cancel);
   panel.append(heading, noteLine, list, buttons);
   overlay.append(panel);
+  dragByTitle(panel, heading); // (its title drags it: Kevin, 2026-12-05, entry 414)
   // Whatever happens on the dark space around the window is the window's: the table behind must not see a click (it would let go of the picked cards) or open a menu.
   for (const type of ['click', 'pointerdown', 'pointerup', 'mousedown', 'mouseup', 'dblclick']) overlay.addEventListener(type, (event) => event.stopPropagation());
   overlay.addEventListener('contextmenu', (event) => { event.preventDefault(); event.stopPropagation(); });

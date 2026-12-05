@@ -1,6 +1,7 @@
 // The "More..." window of Add counter (Kevin, 2026-12-03): every counter there is, in rows and columns, in two groups (Most used, then All counters A to Z), with Custom...
 // at the top and a search box. openCounterPicker({ title }) gives a promise of the chosen line's id ('counteradd:<key>' or 'counteradd:custom'), or null when it is closed
 // (Escape, Close, or a click outside). It fades in and out (src/fade.js); under prefers-reduced-motion it simply appears and goes.
+import { dragByTitle } from './drag-title.js';
 import { allCounterItems, COUNTER_GROUPS } from '../../shared/counter-catalog.mjs';
 import { manaIcon } from './mana-icon.js';
 import { fadeOut } from './fade.js';
@@ -17,6 +18,7 @@ export function openCounterPicker({ title = 'Add counter', returnFocus = null } 
     box.setAttribute('aria-label', title);
     const head = make('div', 'counter-picker-head');
     head.append(make('h2', 'counter-picker-title', title));
+    dragByTitle(box, head); // (its title drags it: Kevin, 2026-12-05, entry 414)
     const search = make('input', 'counter-picker-search');
     search.type = 'search';
     search.placeholder = 'Search counters';

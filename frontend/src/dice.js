@@ -1,5 +1,6 @@
 // Dice and coins on the table (Kevin, 2026-12-02): the "Roll dice / Flip coin" window, the dice tumbling over the battlefield, and the banner at the top
 // that says who rolled what. The rules of a roll are in shared/dice.mjs. Every animation is skipped under prefers-reduced-motion.
+import { dragByTitle } from './drag-title.js';
 import { DICE, MAX_DICE, rollDice, readSides } from '../../shared/dice.mjs';
 
 const make = (tag, className, text) => { const element = document.createElement(tag); if (className) element.className = className; if (text !== undefined) element.textContent = text; return element; };
@@ -38,6 +39,7 @@ export function openDiceWindow({ onRoll, returnFocus = null }) {
   const head = make('div', 'dice-head');
   const close = make('button', 'dice-close', '×'); close.type = 'button'; close.setAttribute('aria-label', 'Close');
   head.append(make('h2', 'dice-title', 'Roll Dice / Flip Coin'), close);
+  dragByTitle(panel, head); // (its title drags it: Kevin, 2026-12-05, entry 414)
   const countRow = make('div', 'dice-count');
   const minus = make('button', 'dice-step', '−'); minus.type = 'button'; minus.setAttribute('aria-label', 'Fewer');
   const plus = make('button', 'dice-step', '+'); plus.type = 'button'; plus.setAttribute('aria-label', 'More');
