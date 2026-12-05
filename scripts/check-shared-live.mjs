@@ -367,6 +367,31 @@ try {
     panSteps = { start, afterCtrl, afterSpace, afterCtrlOff, choices };
   }
   record('Ctrl and a drag on the empty table moves it, Space and a drag still does, and with "Space" chosen in Settings Ctrl does not', Boolean(panSteps) && panSteps.afterCtrl !== panSteps.start && panSteps.afterSpace !== panSteps.afterCtrl && panSteps.afterCtrlOff === panSteps.afterSpace && JSON.stringify(panSteps.choices) === '["Ctrl or Space*","Ctrl","Space"]', JSON.stringify({ emptySpot, ...panSteps }));
+  // A stack arrow at another player's card (docs/todo.md, entry 406): Bob puts a card of his hand on the stack and aims an arrow at a card of Alice's on the shared table (any: the Bonesplitter step above is flaky). Every player's
+  // cards are numbered from c1, so the arrow must say whose card it is: both pages draw it ending at her card, not at a card of Bob's with the same number.
+  const stackButton = (page, words) => page.eval(`(() => { const b = [...document.querySelectorAll('#stack-window button')].find((x) => x.textContent.trim() === ${JSON.stringify(words)}); if (!b) return false; b.click(); return true; })()`);
+  const arrowEnd = (page, selector) => page.eval(`(() => { const line = document.querySelector('.stack-arrows .stack-arrow-line'); const card = document.querySelector(${JSON.stringify(selector)}); if (!line || !card) return { line: Boolean(line), card: Boolean(card) }; if (!line.getAttribute('d')) return { line: 'drawn nowhere' }; const n = ((line.getAttribute('d') ?? '').match(/-?[0-9.]+/g) || []).map(Number); const x = n[n.length - 2], y = n[n.length - 1]; const r = card.getBoundingClientRect(); const out = Math.max(r.left - x, x - r.right, r.top - y, y - r.bottom, 0); return { x: Math.round(x), y: Math.round(y), card: [Math.round(r.left), Math.round(r.top), Math.round(r.right), Math.round(r.bottom)], out: Math.round(out) }; })()`);
+  let aimed = null;
+  const herCard = await alice.eval("document.querySelector('#battlefield > .card')?.dataset.uid ?? null");
+  if (herCard) {
+    await bob.eval(`document.querySelector('.plane-button[aria-label="See the whole table"]').click()`); await alice.eval(`document.querySelector('.plane-button[aria-label="See the whole table"]').click()`); await sleep(600);
+    await bob.eval("(() => { const c = document.querySelector('#hand > .card'); const r = c.getBoundingClientRect(); c.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: r.x + r.width / 2, clientY: Math.min(r.y + 20, innerHeight - 20) })); })()"); await sleep(200);
+    const added = await bob.eval(`(() => { const m = [...document.querySelectorAll('.card-menu [role="menuitem"]')].find((x) => x.textContent.trim() === 'Add to the stack'); if (!m) return false; m.click(); return true; })()`); await sleep(500);
+    const note = await cardCentre(bob, '#stack-window .stack-card');
+    const target = await cardCentre(bob, `#battlefield .plane-layer > .card[data-uid="${herCard}"]`);
+    if (added && note && target) {
+      await bob.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: note.x, y: note.y, button: 'none', buttons: 0 });
+      await bob.send('Input.dispatchMouseEvent', { type: 'mousePressed', x: note.x, y: note.y, button: 'right', buttons: 2, clickCount: 1 }); await bob.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: note.x, y: note.y, button: 'right', buttons: 0, clickCount: 1 }); await sleep(250);
+      const aiming = await bob.eval(`(() => { const m = [...document.querySelectorAll('.card-menu [role="menuitem"]')].find((x) => x.textContent.trim() === 'Aim arrow...'); if (!m) return false; m.click(); return true; })()`); await sleep(150);
+      if (aiming) { await mouse(bob, 'mouseMoved', target.x, target.y); await sleep(80); await mouse(bob, 'mousePressed', target.x, target.y, 1); await mouse(bob, 'mouseReleased', target.x, target.y); await sleep(500); }
+      const onBob = await arrowEnd(bob, `#battlefield .plane-layer > .card[data-uid="${herCard}"]`);
+      const onAlice = await waitFor(async () => { const end = await arrowEnd(alice, `#battlefield > .card[data-uid="${herCard}"]`); return end?.out <= 30 ? end : null; }, 15000, 250).catch(() => null) ?? await arrowEnd(alice, `#battlefield > .card[data-uid="${herCard}"]`);
+      aimed = { aiming, onBob, onAlice, note, under: await bob.eval(`(() => { const e = document.elementFromPoint(${note.x}, ${note.y}); return e ? e.tagName + '.' + e.className + ' in ' + (e.closest('[id]')?.id ?? '') : null; })()`), open: await bob.eval("document.getElementById('stack-window').dataset.open"), status: await bob.eval("document.getElementById('status').textContent") };
+      if (process.argv.includes('--screenshot')) { await alice.screenshot('scratch-shared-arrow-alice.png'); await bob.screenshot('scratch-shared-arrow-bob.png'); }
+      await stackButton(bob, 'Clear'); await sleep(400);
+    } else aimed = { added, note, target };
+  }
+  record("Bob aims a stack arrow at a card of Alice's on the shared table: on both pages it ends at her card", aimed?.onBob?.out <= 30 && aimed?.onAlice?.out <= 30, JSON.stringify(aimed));
   // Cascade on the plane (Kevin, 2026-12-02): drawn ON the table, in Alice's pile column, the card found above the library and the others in a pile to its right
   await alice.eval(`document.querySelector('.plane-button[aria-label="Go to your area"]')?.click()`); await sleep(500);
   await alice.eval(`(() => { const p = document.getElementById('pile-library'); const r = p.getBoundingClientRect(); p.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: r.x + r.width / 2, clientY: r.y + r.height / 2 })); })()`); await sleep(300);

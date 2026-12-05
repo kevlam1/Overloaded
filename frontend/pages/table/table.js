@@ -2181,8 +2181,9 @@ let storedStack = null;
 const stackWindow = mountStackWindow({
   root: $('stack-window'), say, printedStats: (card) => printedOf(card, lookup), store, docking: toolDocks.dockingFor('stack'), room: columnRoom, placeKey: 'overloaded.seatsStackPlace',
   realCardSelector: '.battlefield .card[data-uid]',
-  targetOf: (element) => ({ card: element.dataset.uid, owner: element.closest('.opponent')?.dataset.uid ?? myUid }),
-  realCard: (target) => (!target.owner || target.owner === myUid ? $('battlefield') : opponents.get(target.owner)?.board)?.querySelector(`.card[data-uid="${CSS.escape(target.card)}"]`) ?? null,
+  // whose card it is comes from ownerOf: in the Shared view another player's cards are in their layer on the table, not in a panel (they were taken as yours, entry 406)
+  targetOf: (element) => ({ card: element.dataset.uid, owner: ownerOf(element) }),
+  realCard: (target) => cardElement(target.owner || myUid, target.card),
   onChange: (stack) => { if (tableCode && myUid && meta) saveStack(tableCode, packStack(stack, myUid, meta.match)).catch((error) => say(`Stack not saved (${friendlyMessage(error)}).`, true)); },
 });
 stackWindowRef = stackWindow;
