@@ -2162,6 +2162,11 @@ body.playing.seats .opp-tax[hidden] { display: none; }
 body.playing.seats .cmd-slot { position: relative; }
 body.playing.seats .cmd-slot .tax { position: absolute; z-index: 3; top: -0.3rem; right: -0.25rem; height: auto; margin: 0; padding: 0; }
 body.playing.seats .cmd-slot .tax[hidden] { display: none; }
+/* your command slots are the size of a card at the live table, like every other player's (List 9, 2026-12-05, log entry 401): their gold frame was a border round
+   the card, 0.4rem wider, so on the shared table your zone was a dot wider than the others'. The frame is a ring drawn outside the box now; an empty slot keeps a
+   dashed edge inside it. (:where keeps the drag's drop-target ring above this one.) */
+body.playing.seats .cmd-slot :where(.slot-cards) { width: var(--sw); height: calc(var(--sw) * 1.4015); border-width: 0; box-shadow: 0 0 0 2px var(--gold), 0 0 14px color-mix(in srgb, var(--gold) 45%, transparent); }
+body.playing.seats .cmd-slot.empty-slot :where(.slot-cards) { border-width: 1px; box-shadow: none; }
 body.playing.seats .cmd-slot .tax-words { min-width: 1.1rem; min-height: 0; height: 1.1rem; padding: 0 0.3rem; border: 1px solid color-mix(in srgb, var(--gold, #d9b45f) 70%, transparent); border-radius: 0.8rem; background: rgba(20, 20, 26, 0.92); color: var(--gold, #d9b45f); font-size: 0.66rem; font-weight: 700; line-height: 1; }
 
 /* stack arrows fade in and out as their cards scroll in and out of the list (2026-11-26) */
