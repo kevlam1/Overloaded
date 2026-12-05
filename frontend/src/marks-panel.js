@@ -6,6 +6,7 @@
 // The rules for counters are in shared/zones.mjs; a refused change comes back as the page's own error message.
 import { COUNTER_KINDS, COUNTER_WORDS, NUMBER_LIMIT, changeCounter, changeModifier, resetModifier } from '../../shared/zones.mjs';
 import { parseAmount } from '../../shared/marks.mjs';
+import { dragByTitle } from './drag-title.js';
 
 function make(tag, className, content) {
   const element = document.createElement(tag);
@@ -93,4 +94,5 @@ export function mountMarksPanel(container, { target, onChange, say }) {
   const counterPart = make('div', 'marks-section'); counterPart.append(label('Counters'), counters);
   const ptPart = make('div', 'marks-section'); ptPart.append(label('Power and toughness'), changes, reset);
   container.replaceChildren(head, amountLabel, counterPart, ptPart);
+  dragByTitle(container, head); // (its title drags it, like the number box: entry 412; the page then leaves it where it was put)
 }

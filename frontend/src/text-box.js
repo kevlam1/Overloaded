@@ -1,6 +1,7 @@
 // A small box that asks for a short piece of text (Kevin, 2026-11-15: "Custom..." in the "Add counter" menu asks for the name of the counter). The same look and the same ways out as the number box
 // (frontend/src/number-box.js): Enter or OK gives the text, Escape, Cancel or a click outside gives null.
 // askText({ title, x, y, hint, check, returnFocus }) returns a promise of the text, or null when it is cancelled. check(text) says whether the text will do: { ok: true, value } or { ok: false, message }.
+import { dragByTitle } from './drag-title.js';
 const make = (tag, className, text) => { const element = document.createElement(tag); if (className) element.className = className; if (text !== undefined) element.textContent = text; return element; };
 let current = null;
 
@@ -30,6 +31,7 @@ export function askText({ title, x = 0, y = 0, hint = '', check = (text) => ({ o
     buttons.append(ok, cancel);
     box.append(heading, field, note, buttons);
     document.body.append(box);
+    dragByTitle(box, heading); // (its title drags it, like the number box: entry 412)
 
     const place = () => {
       const room = document.documentElement;

@@ -394,3 +394,7 @@ body.dragging-card #viewer { opacity: 0; pointer-events: none; transition: opaci
 .number-box-label .number-box-line { margin-top: 0.2rem; }
 .details-keywords > p { margin: 0 0 4px; }
 .details-keywords > p:last-child { margin: 0; }
+
+/* A title that drags its window (src/drag-title.js, entry 412) */
+.drag-title { cursor: grab; user-select: none; touch-action: none; }
+.drag-title:active { cursor: grabbing; }
