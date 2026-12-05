@@ -8965,6 +8965,23 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 **Decisions**
 - Only sections 15 and 17 were updated, the parts the overnight work relies on; the rest of the document is marked as older.
 
+## 400. Every live check reuses its Firebase accounts (2026-12-05)
+
+**What I asked for**
+- Firebase allows only 100 new accounts an hour from one address, and only three live checks reused their accounts. The others should too, run twice in a row to prove it.
+
+**What changed**
+- One helper, `openLiveBrowser` in `scripts/lib/browser.mjs`, opens a kept browser profile for each player, wipes the site's saved settings so the page still starts like a newcomer's, and counts the sign-ups. Eight scripts use it now: the bots, heartbeat, lobby deck, presence, rejoin, room and takeover checks, and the spike. They delete their accounts only with `--fresh`, print how many new accounts a run made, and their header comments say so.
+- Two stay fresh on purpose: the two-tabs check is about a brand-new profile signing in from two tabs at once, and the spike's strangers are accounts made to be refused.
+- The takeover check had been out of date since 2026-11-19: it looked for "(host)" after a name, and the lobby shows a "Host" badge before it. It is not part of `npm run test:live`, so nobody saw it fail. It looks for the badge now.
+
+**What I checked**
+- Each changed check twice in a row. New accounts on the first run, then the second: bots 5 then 0, lobby deck 4 then 0, room 8 then 0, rejoin 8 then 0, spike 6 then 0, presence 4 then 0, takeover 4 then 0, heartbeat 0 after its fix. Every one passed on its last run: 9, 203, 64, 17, 36, 11, 12 and 7 checks.
+- `npm run test:quick`.
+
+**Decisions**
+- Claude's mistakes: the heartbeat check deleted its account in its own cleanup code, which Claude's change missed, so its second run signed in with a deleted account (an HTTP 400) and made new ones; it found that from the counts and fixed it. Two of its edit scripts lost a backslash on the way through the shell, which it found by reading the diff and fixed by hand.
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-03, entry 371) From entry 339 on, Claude added my own notes to the feedback page as Lists 6 to 20, as if they were feedback from playtesters. I never said they were.
 - (2026-11-24, entry 277) Claude told me the tool docks remembered their layout (entries 273 and 276) when the code stored "[object Object]"; the audit for the spec found it.

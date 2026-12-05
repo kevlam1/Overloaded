@@ -13,8 +13,8 @@
 <header class="top">
   <div class="wrap">
     <p class="crumb"><a href="/">Overloaded</a> / build log</p>
-    <h1>Build log <span class="version">Version 0.399</span></h1>
-    <p class="lede">399 entries, Oct 25 to Dec 5, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
+    <h1>Build log <span class="version">Version 0.400</span></h1>
+    <p class="lede">400 entries, Oct 25 to Dec 5, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
   </div>
 </header>
 
@@ -26,7 +26,7 @@
 <a class="week-link" href="#week-1" data-target="week-1"><span class="wl-name">Week 1</span><span class="wl-range">Nov 9 to Nov 15</span><span class="wl-count">103</span></a>
 <a class="week-link" href="#week-2" data-target="week-2"><span class="wl-name">Week 2</span><span class="wl-range">Nov 16 to Nov 22</span><span class="wl-count">56</span></a>
 <a class="week-link" href="#week-3" data-target="week-3"><span class="wl-name">Week 3</span><span class="wl-range">Nov 23 to Nov 29</span><span class="wl-count">60</span></a>
-<a class="week-link" href="#week-4" data-target="week-4"><span class="wl-name">Week 4</span><span class="wl-range">Nov 30 to Dec 6</span><span class="wl-count">70</span></a>
+<a class="week-link" href="#week-4" data-target="week-4"><span class="wl-name">Week 4</span><span class="wl-range">Nov 30 to Dec 6</span><span class="wl-count">71</span></a>
 <a class="week-link" href="#reflection" data-target="reflection"><span class="wl-name">Reflection</span><span class="wl-range">misreads and decisions</span></a>
 <a class="week-link" href="#feedback" data-target="feedback"><span class="wl-name">Feedback</span><span class="wl-range">149 things friends asked for</span></a>
 <a class="week-link" href="#todo" data-target="todo"><span class="wl-name">To-do list</span><span class="wl-range">33 open, 86 done</span></a>
@@ -5592,7 +5592,7 @@
 </div>
 </section>
 <section class="week collapsed" id="week-4" aria-labelledby="week-4-title">
-<h2 class="week-head" id="week-4-title"><button type="button" aria-expanded="false" aria-controls="week-4-days"><span class="wname">Week 4</span><span class="range">Nov 30 to Dec 6</span><span class="week-count">70 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
+<h2 class="week-head" id="week-4-title"><button type="button" aria-expanded="false" aria-controls="week-4-days"><span class="wname">Week 4</span><span class="range">Nov 30 to Dec 6</span><span class="week-count">71 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
 <div class="days" id="week-4-days">
 <div class="day">
 <h3 class="day-title">Tuesday 1 December <span class="day-count">10</span></h3>
@@ -6631,7 +6631,7 @@
 </div>
 </div>
 <div class="day">
-<h3 class="day-title">Saturday 5 December <span class="day-count">10</span></h3>
+<h3 class="day-title">Saturday 5 December <span class="day-count">11</span></h3>
 <div class="entries">
 <article class="entry" id="entry-390" data-n="390">
   <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-390-body">
@@ -6801,6 +6801,23 @@
 <ul><li>Claude read the &quot;What changed&quot; notes of all 107 entries before writing. It also read the database rules file to confirm the live player counters are still only poison, energy and experience.</li><li>It did not re-read the code for each row, and says so in the document.</li></ul>
 <p class="sub"><strong>Decisions</strong></p>
 <ul><li>Only sections 15 and 17 were updated, the parts the overnight work relies on; the rest of the document is marked as older.</li></ul>
+  </div></div></div>
+</article>
+<article class="entry" id="entry-400" data-n="400">
+  <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-400-body">
+    <span class="num">400</span>
+    <span class="head-text"><span class="title">Every live check reuses its Firebase accounts</span><span class="sum">Firebase allows only 100 new accounts an hour from one address, and only three live checks reused their accounts.</span></span>
+    <span class="caret" aria-hidden="true"></span>
+  </button></h4>
+  <div class="body" id="entry-400-body"><div class="body-in"><div class="body-pad">
+<p class="sub"><strong>What I asked for</strong></p>
+<ul><li>Firebase allows only 100 new accounts an hour from one address, and only three live checks reused their accounts. The others should too, run twice in a row to prove it.</li></ul>
+<p class="sub"><strong>What changed</strong></p>
+<ul><li>One helper, <code>openLiveBrowser</code> in <code>scripts/lib/browser.mjs</code>, opens a kept browser profile for each player, wipes the site's saved settings so the page still starts like a newcomer's, and counts the sign-ups. Eight scripts use it now: the bots, heartbeat, lobby deck, presence, rejoin, room and takeover checks, and the spike. They delete their accounts only with <code>--fresh</code>, print how many new accounts a run made, and their header comments say so.</li><li>Two stay fresh on purpose: the two-tabs check is about a brand-new profile signing in from two tabs at once, and the spike's strangers are accounts made to be refused.</li><li>The takeover check had been out of date since 2026-11-19: it looked for &quot;(host)&quot; after a name, and the lobby shows a &quot;Host&quot; badge before it. It is not part of <code>npm run test:live</code>, so nobody saw it fail. It looks for the badge now.</li></ul>
+<p class="sub"><strong>What I checked</strong></p>
+<ul><li>Each changed check twice in a row. New accounts on the first run, then the second: bots 5 then 0, lobby deck 4 then 0, room 8 then 0, rejoin 8 then 0, spike 6 then 0, presence 4 then 0, takeover 4 then 0, heartbeat 0 after its fix. Every one passed on its last run: 9, 203, 64, 17, 36, 11, 12 and 7 checks.</li><li><code>npm run test:quick</code>.</li></ul>
+<p class="sub"><strong>Decisions</strong></p>
+<ul><li>Claude's mistakes: the heartbeat check deleted its account in its own cleanup code, which Claude's change missed, so its second run signed in with a deleted account (an HTTP 400) and made new ones; it found that from the counts and fixed it. Two of its edit scripts lost a backslash on the way through the shell, which it found by reading the diff and fixed by hand.</li></ul>
   </div></div></div>
 </article>
 </div>
