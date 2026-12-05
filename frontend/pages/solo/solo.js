@@ -78,7 +78,7 @@ import { marksSentence, markClick, printedOf } from '../../../shared/marks.mjs';
 import { chipEntries, counterPanelRows, stepAction } from '../../../shared/player-counters.mjs';
 import { createCounterPanel } from '../../src/counter-panel.js';
 import { showLife, lifeMenuItems, lifeChanges, lifeWords } from '../../../shared/life-moves.mjs';
-import { noteLook, createNotepad, editNotepad, MAX_NOTEPAD_TEXT, gatherCards, mayEnterCommand, NOT_A_COMMANDER, NOT_A_COMMANDER_TOAST, rotateCard, reorderZone, canDelete, deleteCard, setNote, addCard, createToken, createEmblem, changeCounter, setFaceDown, makeGame, draw, moveCard, shuffleLibrary, setTapped, turnOver, untapAll, heldTapped, adjustLife, nextTurn, boardCells, placeCard, placeStack, placeGroup, zoneCounts, reorderHand } from '../../../shared/zones.mjs';
+import { NOTEPAD_ID, noteLook, createNotepad, editNotepad, MAX_NOTEPAD_TEXT, gatherCards, mayEnterCommand, NOT_A_COMMANDER, NOT_A_COMMANDER_TOAST, rotateCard, reorderZone, canDelete, deleteCard, setNote, addCard, createToken, createEmblem, changeCounter, setFaceDown, makeGame, draw, moveCard, shuffleLibrary, setTapped, turnOver, untapAll, heldTapped, adjustLife, nextTurn, boardCells, placeCard, placeStack, placeGroup, zoneCounts, reorderHand } from '../../../shared/zones.mjs';
 import { createToolDocks } from '../../src/tool-dock.js';
 import { emptyUndo, remember, canUndo, takeBack, undoWords } from '../../../shared/undo.mjs';
 import { nextStep, PHASES, LAST_PHASE } from '../../../shared/phase.mjs';
@@ -978,6 +978,7 @@ $('battlefield').addEventListener('click', (event) => {
   lastBoardClick = { at: 0, x: 0, y: 0 };
   const found = findCard(button.dataset.uid);
   if (!found || found.zone !== 'battlefield') return;
+  if (found.card.i === NOTEPAD_ID && found.card.tok) { pickFromMenu(found.card.uid, 'notepad-edit'); return; } // (a double click on a note opens it to write on, it does not tap it: Kevin, 2026-12-05, log entry 420)
   toggleTapped(found);
 });
 // The cards a key acts on: the group picked with a rectangle when the pointer is on one of them (or on no card), else just the card under the pointer.

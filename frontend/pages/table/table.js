@@ -116,7 +116,7 @@ import { showLife, lifeMenuItems, lifeChanges, lifeWords } from '../../../shared
 import { makeAsk, readAsks, makeShown, makeRefusal, readShown } from '../../../shared/peek.mjs';
 import { showPeek } from '../../src/peek-window.js';
 import { parseLife } from '../../../shared/life-input.mjs';
-import { noteLook, createNotepad, editNotepad, MAX_NOTEPAD_TEXT, gatherCards, mayEnterCommand, NOT_A_COMMANDER, NOT_A_COMMANDER_TOAST, withDeckCommanders, MAX_LIFE, rotateCard, reorderZone, canDelete, deleteCard, setNote, changeCounter, addCard, changeCommanderDamage, setFaceDown, makeGame, draw, moveCard, shuffleLibrary, setTapped, turnOver, untapAll, beginTurn, adjustLife, boardCells, settleBoard, isLandCard, placeCard, placeStack, placeGroup, arrangeBoard, zoneCounts, reorderHand, createToken, createEmblem } from '../../../shared/zones.mjs';
+import { NOTEPAD_ID, noteLook, createNotepad, editNotepad, MAX_NOTEPAD_TEXT, gatherCards, mayEnterCommand, NOT_A_COMMANDER, NOT_A_COMMANDER_TOAST, withDeckCommanders, MAX_LIFE, rotateCard, reorderZone, canDelete, deleteCard, setNote, changeCounter, addCard, changeCommanderDamage, setFaceDown, makeGame, draw, moveCard, shuffleLibrary, setTapped, turnOver, untapAll, beginTurn, adjustLife, boardCells, settleBoard, isLandCard, placeCard, placeStack, placeGroup, arrangeBoard, zoneCounts, reorderHand, createToken, createEmblem } from '../../../shared/zones.mjs';
 import { gameWrites, joinGame, readPublic, SERVER_TIME, taxToStore } from '../../../shared/game-sync.mjs';
 import { placeAll, stepFrom, setBoardSize, anchorAtPoint, BOARD_ROWS, CARD_COLS, CARD_ROWS } from '../../../shared/board-grid.mjs';
 import { openCounterPicker } from '../../src/counter-picker.js';
@@ -1684,6 +1684,7 @@ $('battlefield').addEventListener('dblclick', (event) => {
   const owner = button?.closest('.plane-layer')?.dataset.owner;
   if (!button || !owner) return;
   event.preventDefault();
+  if (button.classList.contains('notepad')) return; // (another player's note: a double click does not tap it, and only its maker writes on it: log entry 420)
   tapOthersCard(owner, button.dataset.uid);
 });
 // The Shared view on or off: the plane's size, its camera, the watch of the plane, and its layers taken away again when it goes.
@@ -2237,6 +2238,7 @@ $('battlefield').addEventListener('click', (event) => {
   lastBoardClick = { at: 0, x: 0, y: 0 };
   const found = findCard(button.dataset.uid);
   if (!found || found.zone !== 'battlefield') return;
+  if (found.card.i === NOTEPAD_ID && found.card.tok) { pickFromMenu(found.card.uid, 'notepad-edit'); return; } // (a double click on a note opens it to write on, it does not tap it: Kevin, 2026-12-05, log entry 420)
   toggleTapped(found);
 });
 // The cards a key acts on: the picked group when the pointer is on one of them (or on no card), else just the card under the pointer.

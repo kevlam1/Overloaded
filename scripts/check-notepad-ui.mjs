@@ -70,6 +70,14 @@ try {
   check('Enter puts a note on the battlefield with the words on it, and no picture', made?.text === WORDS && made.shown && !made.img && (await status()) === 'Made a note.', JSON.stringify({ made, status: await status() }));
   check('...near where the menu was opened', made && Math.abs(made.x - board.x) < 120 && Math.abs(made.y - board.y) < 160, JSON.stringify({ made, board }));
 
+  // a double click on a note opens it to write on, and does not tap it (Kevin, 2026-12-05, log entry 420)
+  for (const count of [1, 2]) { await mouse('mouseMoved', made.x, made.y); await browser.send('Input.dispatchMouseEvent', { type: 'mousePressed', x: made.x, y: made.y, button: 'left', buttons: 1, clickCount: count }); await browser.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: made.x, y: made.y, button: 'left', buttons: 0, clickCount: count }); await sleep(60); }
+  await sleep(250);
+  const byDouble = await editor();
+  check('a double click on a note opens it big with its words, and does not tap it', byDouble?.value === WORDS && byDouble.focused && !(await note()).tapped, JSON.stringify({ byDouble, note: await note() }));
+  await browser.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 }); await browser.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 }); await sleep(200);
+  check('...and Esc closes it with the note unchanged', !(await editor()) && (await note())?.text === WORDS);
+
   // its own menu: Edit note..., Tap, Delete, and nothing a real card has
   await mouse('mouseMoved', made.x, made.y); await mouse('mousePressed', made.x, made.y, 'right', 2); await mouse('mouseReleased', made.x, made.y, 'right', 0); await sleep(250);
   check("a note's menu is Edit note..., Tap and Delete", JSON.stringify(await menuLabels()) === JSON.stringify(['Edit note...', 'Tap', 'Delete']), JSON.stringify(await menuLabels()));
