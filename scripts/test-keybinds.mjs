@@ -69,5 +69,8 @@ same('both pages sort the hand and have the history and the stack; the table pag
 r = bindKey(defaults, 'shuffle', 0, 'd');
 same('Shuffle on D swaps with Draw, which then has no key', [r.binds.shuffle, r.binds.draw, r.swapped], [['d', null], [null, null], 'draw']);
 same('a key on the new actions matches', matchEvent(bindKey(defaults, 'mulligan', 0, 'm').binds, 'table', press('m')), 'mulligan');
+// the Fit and Mine zooms of the Shared view (List 9, entry 404): on the table page only, with no key at first, and a key given to them matches
+same('Fit and Mine are actions of the table page only, with no key at first', [['zoomFit', 'zoomMine'].map((id) => actionsFor('table').some((a) => a.id === id)), ['zoomFit', 'zoomMine'].map((id) => actionsFor('solo').some((a) => a.id === id)), defaults.zoomFit, defaults.zoomMine], [[true, true], [false, false], [null, null], [null, null]]);
+same('J on Fit and K on Mine match', [matchEvent(bindKey(defaults, 'zoomFit', 0, 'j').binds, 'table', press('j')), matchEvent(bindKey(defaults, 'zoomMine', 0, 'k').binds, 'table', press('k'))], ['zoomFit', 'zoomMine']);
 
 console.log(`All ${checks} keybind checks passed.`);

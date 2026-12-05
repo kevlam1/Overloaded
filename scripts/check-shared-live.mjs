@@ -332,6 +332,23 @@ try {
   const bobSeesCopy = await waitFor(async () => ((await onTable(bob)) === tableBefore + 1 ? true : null), 15000, 250);
   record('Alice points at her Grizzly Bears, Ctrl+C then Ctrl+V: a token copy, and Bob sees one card more on the table', pasted === 'Made a token copy of Grizzly Bears.' && Boolean(bobSeesCopy), JSON.stringify({ pasted, before: tableBefore, now: await onTable(bob) }));
   await alice.eval("document.getElementById('undo').click()"); await sleep(600);
+  // keys for the Fit and Mine zooms (List 9, entry 404): none at first; Alice puts them on J and K in Settings > Keybinds, and each does what its button does
+  const zoomNow = () => alice.eval("document.querySelector('.plane-zoom')?.textContent ?? ''");
+  const pressKey = async (key, code, vk) => { await alice.send('Input.dispatchKeyEvent', { type: 'rawKeyDown', key, code, windowsVirtualKeyCode: vk, text: key }); await alice.send('Input.dispatchKeyEvent', { type: 'keyUp', key, code, windowsVirtualKeyCode: vk }); await sleep(200); };
+  const zoomKeys = () => alice.eval("['zoomFit', 'zoomMine'].map((a) => document.querySelector('.kb-key[data-action=\"' + a + '\"][data-slot=\"0\"]')?.textContent ?? 'missing')");
+  await alice.eval(`document.querySelector('.plane-button[title="See the whole table"]').click()`); await sleep(1200); const fitZoom = await zoomNow();
+  await alice.eval(`document.querySelector('.plane-button[title="Go to your area"]').click()`); await sleep(1200); const mineZoom = await zoomNow();
+  await alice.eval("document.getElementById('settings-button').click()"); await sleep(200);
+  await alice.eval("document.getElementById('tab-keys').click()"); await sleep(200);
+  const keysAtFirst = await zoomKeys();
+  await alice.eval(`document.querySelector('.kb-key[data-action="zoomFit"][data-slot="0"]').click()`); await sleep(100); await pressKey('j', 'KeyJ', 74);
+  await alice.eval(`document.querySelector('.kb-key[data-action="zoomMine"][data-slot="0"]').click()`); await sleep(100); await pressKey('k', 'KeyK', 75);
+  const keysSet = await zoomKeys();
+  if (process.argv.includes('--screenshot')) { await alice.eval("document.querySelector('.kb-key[data-action=\"zoomFit\"]')?.scrollIntoView({ block: 'center' })"); await sleep(200); await alice.screenshot('scratch-shared-zoomkeys.png'); }
+  await alice.eval("document.getElementById('settings-button').click()"); await sleep(300);
+  await pressKey('j', 'KeyJ', 74); const afterJ = await waitFor(async () => ((await zoomNow()) === fitZoom ? fitZoom : null), 5000, 100);
+  await pressKey('k', 'KeyK', 75); const afterK = await waitFor(async () => ((await zoomNow()) === mineZoom ? mineZoom : null), 5000, 100);
+  record('Fit and Mine have no key at first; set to J and K in Settings > Keybinds, J zooms like Fit and K like Mine', !keysAtFirst.some((k) => /^[JK]$|missing/.test(k)) && JSON.stringify(keysSet) === '["J","K"]' && fitZoom !== mineZoom && Boolean(afterJ) && Boolean(afterK), JSON.stringify({ keysAtFirst, keysSet, fitZoom, mineZoom, now: await zoomNow(), afterJ, afterK }));
   // Cascade on the plane (Kevin, 2026-12-02): drawn ON the table, in Alice's pile column, the card found above the library and the others in a pile to its right
   await alice.eval(`document.querySelector('.plane-button[aria-label="Go to your area"]')?.click()`); await sleep(500);
   await alice.eval(`(() => { const p = document.getElementById('pile-library'); const r = p.getBoundingClientRect(); p.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: r.x + r.width / 2, clientY: r.y + r.height / 2 })); })()`); await sleep(300);

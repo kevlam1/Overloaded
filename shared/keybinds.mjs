@@ -35,6 +35,9 @@ export const ACTIONS = [
   { id: 'nextPhase', section: 'turn', group: 'table', label: 'Next step of the turn', hint: 'Upkeep, Draw, Main 1 and so on (your turn only).', defaults: ['p', null] },
   { id: 'shuffle', section: 'turn', group: 'table', label: 'Shuffle your library', hint: '', defaults: none },
   { id: 'arrange', section: 'table', group: 'table', pages: ['table'], label: 'Auto-arrange', hint: 'Tidy your battlefield.', defaults: none },
+  // Fit and Mine (List 9, 2026-12-05, log entry 404): the Shared view's two zoom buttons, with no key at first
+  { id: 'zoomFit', section: 'table', group: 'table', pages: ['table'], label: 'Fit: see the whole table', hint: 'In the Shared view.', defaults: none },
+  { id: 'zoomMine', section: 'table', group: 'table', pages: ['table'], label: 'Mine: go to your area', hint: 'In the Shared view.', defaults: none },
   { id: 'lifeUp', section: 'table', group: 'table', label: 'Gain 1 life', hint: '', defaults: none },
   { id: 'lifeDown', section: 'table', group: 'table', label: 'Lose 1 life', hint: '', defaults: none },
   { id: 'viewLibrary', section: 'piles', group: 'table', label: 'Open your library', hint: '', defaults: none },
