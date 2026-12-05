@@ -126,7 +126,14 @@ export function mountPlaneCamera({ viewport, plane, controls, key, mine = () => 
     view = { ...pan.from, x: pan.from.x + event.clientX - pan.x, y: pan.from.y + event.clientY - pan.y };
     apply();
   };
-  const onUp = (event) => { if (!pan) return; event.stopImmediatePropagation(); pan = null; viewport.classList.remove('panning'); };
+  // (the click the browser sends after the release is swallowed too, so moving the table never lets go of the picked cards: Kevin, 2026-12-05, log entry 418)
+  const swallowClick = (event) => { event.stopImmediatePropagation(); };
+  const onUp = (event) => {
+    if (!pan) return;
+    event.stopImmediatePropagation(); pan = null; viewport.classList.remove('panning');
+    document.addEventListener('click', swallowClick, { capture: true, once: true });
+    setTimeout(() => document.removeEventListener('click', swallowClick, { capture: true }), 0); // (no click comes after a middle-button drag)
+  };
   document.addEventListener('pointerdown', onDown, true);
   document.addEventListener('pointermove', onMove, true);
   document.addEventListener('pointerup', onUp, true);

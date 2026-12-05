@@ -1057,15 +1057,19 @@ function copyPasteKey(event) {
   event.preventDefault();
   const still = copied.filter(onField);
   if (!still.length) { say(copied.length ? 'The copied cards left the battlefield.' : 'Pick cards, then Ctrl+C.', true); return true; }
-  pasteCopies(still);
+  pasteCopies(still, 'copy', pointerAt); // (at the pointer, like a token made from the menu: Kevin, 2026-12-05, log entry 418)
   return true;
 }
-// A token copy of each of these battlefield cards (Ctrl+V, and "Create copy" with several cards picked); the copies are picked afterwards.
-function pasteCopies(uids, id = 'copy') {
+// A token copy of each of these battlefield cards (Ctrl+V, and "Create copy" with several cards picked); the copies are picked afterwards. With a point (Ctrl+V, log entry 418) the
+// copy of the first card goes where a token made there would (centred on the point) and the others keep their places around it; without one, the next free places.
+function pasteCopies(uids, id = 'copy', point = null) {
   const before = game;
+  const base = point ? anchorAtPoint($('battlefield').getBoundingClientRect(), point.x, point.y) : null;
+  const origin = findCard(uids[0])?.card;
+  const nearOf = (card) => (base && origin && Number.isInteger(card.px) && Number.isInteger(origin.px) ? { col: base.col + card.px - origin.px, row: base.row + card.py - origin.py } : null);
   const first = findCard(uids[0])?.card;
   const message = uids.length === 1 ? `Made ${id === 'copy' ? 'a token' : 'an exact'} copy of ${first?.n ?? 'a card'}.` : `Made ${uids.length} ${id === 'copy' ? 'token' : 'exact'} copies.`;
-  const made = apply(() => uids.reduce((next, each) => { const card = next.zones.battlefield.find((c) => c.uid === each); const action = card ? menuAction(id, card, 1, { printed: printedOf(card, lookup), deckEnd }) : null; return action ? action.run(next) : next; }, game), message);
+  const made = apply(() => uids.reduce((next, each) => { const card = next.zones.battlefield.find((c) => c.uid === each); const action = card ? menuAction(id, card, 1, { printed: printedOf(card, lookup), deckEnd, near: nearOf(card) }) : null; return action ? action.run(next) : next; }, game), message);
   if (!made) return false;
   const fresh = game.zones.battlefield.filter((card) => !before.zones.battlefield.some((old) => old.uid === card.uid)).map((card) => card.uid);
   multi.clear(); for (const uid of fresh) multi.add(uid);

@@ -86,6 +86,21 @@ try {
   await ev("document.getElementById('undo').click()"); await sleep(300);
   check('Undo takes the pasted copies away again', (await field()) === 4);
 
+  // Ctrl+V with the pointer on an empty part of the table (Kevin, 2026-12-05, log entry 418: "pasting acts similar to creating tokens where its where your cursor is"): the copy of
+  // the first card is centred on the pointer, and the other copies keep their places around it
+  const boxes = () => ev("[...document.querySelectorAll('#battlefield > .card')].map((c) => { const r = c.getBoundingClientRect(); return { uid: c.dataset.uid, x: Math.round(r.x + r.width / 2), y: Math.round(r.y + r.height / 2), w: r.width }; })");
+  const olds = await boxes();
+  const spot = await ev("(() => { const r = document.getElementById('battlefield').getBoundingClientRect(); return { x: Math.round(r.x + r.width * 0.55), y: Math.round(r.y + r.height * 0.62) }; })()");
+  await mouse('mouseMoved', spot.x, spot.y); await sleep(150);
+  await ctrl('v');
+  const news = (await boxes()).filter((b) => !olds.some((o) => o.uid === b.uid));
+  const near = news.length === 4 && Math.abs(news[0].x - spot.x) <= olds[0].w * 0.6 && Math.abs(news[0].y - spot.y) <= olds[0].w;
+  const kept = news.length === 4 && news.every((b, n) => Math.abs((b.x - news[0].x) - (olds[n].x - olds[0].x)) <= 2 && Math.abs((b.y - news[0].y) - (olds[n].y - olds[0].y)) <= 2);
+  check('Ctrl+V puts the copies where the pointer is, the first on the pointer', near, JSON.stringify({ spot, first: news[0], width: olds[0]?.w }));
+  check('...and the copies keep their places around it, as the cards copied are', kept, JSON.stringify({ olds, news }));
+  if (process.argv.includes('--screenshot')) await browser.screenshot('scratch-paste-pointer.png');
+  await ev("document.getElementById('undo').click()"); await sleep(300);
+
   // one card under the pointer, nothing picked: Ctrl+C copies that one
   await ev("document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))"); await sleep(200);
   const one = await ev(`(() => { const c = document.querySelector('#battlefield > .card'); const r = c.getBoundingClientRect(); for (const fy of [0.5, 0.3, 0.7]) for (const fx of [0.5, 0.3, 0.7]) { const x = r.x + r.width * fx, y = r.y + r.height * fy; if (document.elementFromPoint(x, y)?.closest('.card') === c && !document.elementFromPoint(x, y).closest('.marks')) return { x, y, name: c.getAttribute('aria-label').split(',')[0].split('.')[0] }; } return null; })()`);

@@ -1269,8 +1269,7 @@ let planeRefusedSaid = false;
 // Where a token or copy made from a right-click menu goes (2026-12-04 feedback): at the point the menu was opened, a copy one card higher so it does not hide the card
 // it copies. In the Shared view that is a place on the table, set with movePlane once the card is made (placeMade); elsewhere a cell of my battlefield. null: the usual place.
 let menuPoint = null;
-function menuCell(above) {
-  const point = menuPoint;
+function menuCell(above, point = menuPoint) {
   if (!point) return null;
   const rect = planeFlatRect() ?? $('battlefield').getBoundingClientRect();
   const at = (y) => { const flat = planeFlatten(point.x, y); return anchorAtPoint(rect, flat.x, flat.y); };
@@ -2317,17 +2316,23 @@ function copyPasteKey(event) {
   event.preventDefault();
   const still = copied.filter(onField);
   if (!still.length) { say(copied.length ? 'The copied cards left the battlefield.' : 'Pick cards, then Ctrl+C.', true); return true; }
-  pasteCopies(still);
+  pasteCopies(still, 'copy', pointerAt); // (at the pointer, like a token made from the menu: Kevin, 2026-12-05, log entry 418)
   return true;
 }
-// A token copy of each of these battlefield cards (Ctrl+V, and "Create copy" with several cards picked); the copies are picked afterwards.
-function pasteCopies(uids, id = 'copy') {
+// A token copy of each of these battlefield cards (Ctrl+V, and "Create copy" with several cards picked); the copies are picked afterwards. With a point (Ctrl+V, log entry 418) the
+// copy of the first card goes where a token made there would (menuCell) and the others keep their places around it; in the Shared view on the shared table, by movePlane.
+function pasteCopies(uids, id = 'copy', point = null) {
   const before = game;
+  const base = point ? menuCell(false, point) : null;
+  const cells = sharedOn ? myPlaneCells() : new Map(game.zones.battlefield.map((card) => [card.uid, Number.isInteger(card.px) ? { col: card.px, row: card.py } : null]));
+  const origin = cells.get(uids[0]);
+  const nearOf = (uid) => { const at = cells.get(uid); return base && origin && at ? { col: base.col + at.col - origin.col, row: base.row + at.row - origin.row } : null; };
   const first = findCard(uids[0])?.card;
   const message = uids.length === 1 ? `Made ${id === 'copy' ? 'a token' : 'an exact'} copy of ${first?.n ?? 'a card'}.` : `Made ${uids.length} ${id === 'copy' ? 'token' : 'exact'} copies.`;
-  const made = apply(() => uids.reduce((next, each) => { const card = next.zones.battlefield.find((c) => c.uid === each); const action = card ? menuAction(id, card, 1, { printed: printedOf(card, lookup), deckEnd }) : null; return action ? action.run(next) : next; }, game), message);
+  const made = apply(() => uids.reduce((next, each) => { const card = next.zones.battlefield.find((c) => c.uid === each); const action = card ? menuAction(id, card, 1, { printed: printedOf(card, lookup), deckEnd, near: sharedOn ? null : nearOf(each) }) : null; return action ? action.run(next) : next; }, game), message);
   if (!made) return false;
   const fresh = game.zones.battlefield.filter((card) => !before.zones.battlefield.some((old) => old.uid === card.uid)).map((card) => card.uid);
+  if (sharedOn && base) { const kept = uids.filter((uid) => before.zones.battlefield.some((card) => card.uid === uid)); fresh.forEach((uid, n) => { const near = kept[n] ? nearOf(kept[n]) : null; if (near) movePlane(mySeatNow(), uid, near, { draw: false }); }); } // (each copy is added after the one before, in the order of uids)
   multi.clear(); for (const uid of fresh) multi.add(uid);
   multiZone = fresh.length > 1 ? 'battlefield' : null; if (fresh.length < 2) multi.clear();
   selected = fresh.at(-1) ?? selected;

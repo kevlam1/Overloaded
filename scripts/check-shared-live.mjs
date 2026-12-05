@@ -191,12 +191,12 @@ try {
     const picked = await alice.eval(`document.querySelectorAll('#battlefield > .card.selected').length`);
     record('Alice picks her two cards on the table with a rectangle', mineNow.length === 2 && picked === 2, JSON.stringify({ mineNow: mineNow.length, picked, box }));
     // G in the Shared view (entry 412: Kevin pressed G and nothing moved; it changed the stored cells, and the Shared view shows each card at its place on the shared table)
-    const pair = (page, selector) => page.eval(`(() => { const r = [...document.querySelectorAll(${JSON.stringify(selector)})].map((c) => c.getBoundingClientRect()).sort((a, b) => a.left - b.left); if (r.length !== 2) return null; return { top: Math.round(Math.abs(r[0].top - r[1].top)), dx: Math.round(r[1].left - r[0].left), width: Math.round(r[0].width) }; })()`);
+    const pair = (page, selector) => page.eval(`(() => { const r = [...document.querySelectorAll(${JSON.stringify(selector)})].map((c) => c.getBoundingClientRect()).sort((a, b) => a.left - b.left); if (r.length !== 2) return null; const names = [...document.querySelectorAll(${JSON.stringify(selector)})].map((c) => (c.getAttribute('aria-label') ?? '').split(',')[0]); return { top: Math.round(Math.abs(r[0].top - r[1].top)), dx: Math.round(r[1].left - r[0].left), width: Math.round(r[0].width), same: names[0] === names[1] }; })()`);
     const uids = await alice.eval("[...document.querySelectorAll('#battlefield > .card.selected')].map((c) => c.dataset.uid)");
     const bobSelector = uids.map((uid) => `#battlefield .plane-layer > .card[data-uid="${uid}"]`).join(', ');
     const gBefore = await pair(alice, '#battlefield > .card.selected');
     await alice.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'g', code: 'KeyG', windowsVirtualKeyCode: 71, text: 'g' }); await alice.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'g', code: 'KeyG', windowsVirtualKeyCode: 71 }); await sleep(600);
-    const side = (got) => Boolean(got) && got.top <= 2 && Math.abs(got.dx) <= 2; // (log entry 415: on one spot, exactly over each other)
+    const side = (got) => Boolean(got) && (got.same ? got.top <= got.width * 0.25 && Math.abs(got.dx) <= got.width * 0.25 : got.top <= 2 && Math.abs(got.dx) <= 2); // (log entry 415: on one spot, exactly over each other; two of the same name on one spot are drawn as a pile, a little apart)
     const gAlice = await pair(alice, '#battlefield > .card.selected');
     const gBob = await waitFor(async () => { const got = await pair(bob, bobSelector); return side(got) ? got : null; }, 15000, 250).catch(() => null);
     record("Alice presses G with her two cards picked: they go on one spot on her page and on Bob's", !side(gBefore) && side(gAlice) && side(gBob), JSON.stringify({ gBefore, gAlice, gBob: gBob ?? await pair(bob, bobSelector), status: await alice.eval("document.getElementById('status').textContent") }));
@@ -369,7 +369,32 @@ try {
   const space = (type) => alice.send('Input.dispatchKeyEvent', { type, key: ' ', code: 'Space', windowsVirtualKeyCode: 32 });
   let panSteps = null;
   if (emptySpot) {
+    // (log entry 418) two of Alice's cards picked with Ctrl and a click (entry 417, on the table page), then the Ctrl-drag below must not let go of them
+    const ctrlClickAt = async ({ x, y }) => { await alice.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y, modifiers: 2 }); await alice.send('Input.dispatchMouseEvent', { type: 'mousePressed', x, y, button: 'left', buttons: 1, clickCount: 1, modifiers: 2 }); await alice.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x, y, button: 'left', buttons: 0, clickCount: 1, modifiers: 2 }); await sleep(250); };
+    const visibleMine = () => alice.eval("[...document.querySelectorAll('#battlefield > .card')].map((c) => { const r = c.getBoundingClientRect(); for (const fy of [0.5, 0.3, 0.7]) for (const fx of [0.5, 0.3, 0.7]) { const x = r.x + r.width * fx, y = r.y + r.height * fy; const e = document.elementFromPoint(x, y); if (e?.closest('.card') === c && !e.closest('.marks, [data-mark]')) return { uid: c.dataset.uid, x, y }; } return null; }).filter(Boolean)");
+    await alice.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 }); await alice.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 }); await sleep(200);
+    const toPick = (await visibleMine()).slice(0, 2); // (one or two, whatever Alice has in reach at this point)
+    for (const at of toPick) await ctrlClickAt(at);
+    const pickedBefore = await alice.eval("[...document.querySelectorAll('#battlefield > .card.selected')].map((c) => c.dataset.uid).sort().join()");
     const start = await planeAt(); await panDrag(2); const afterCtrl = await planeAt();
+    const pickedAfter = await alice.eval("[...document.querySelectorAll('#battlefield > .card.selected')].map((c) => c.dataset.uid).sort().join()");
+    record('Ctrl and a click picks my cards on the table, and a Ctrl-drag of the table keeps them picked', toPick.length >= 1 && pickedBefore === toPick.map((t) => t.uid).sort().join() && pickedAfter === pickedBefore, JSON.stringify({ toPick: toPick.map((t) => t.uid), pickedBefore, pickedAfter }));
+    // (log entry 418, and List 9's Ctrl+C and Ctrl+V, never checked in the Shared view) the two copied and pasted with the pointer on the empty table: the first copy lands at the pointer, and Bob sees both
+    const bobCount = () => bob.eval("document.querySelectorAll('#battlefield .plane-layer > .card').length");
+    const bobBefore = await bobCount();
+    const mineBefore = await alice.eval("[...document.querySelectorAll('#battlefield > .card')].map((c) => c.dataset.uid)");
+    const keyCtrl = async (letter) => { const code = 'Key' + letter.toUpperCase(); const vk = letter.toUpperCase().charCodeAt(0); await alice.send('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: letter, code, windowsVirtualKeyCode: vk, modifiers: 2 }); await alice.send('Input.dispatchKeyEvent', { type: 'keyUp', key: letter, code, windowsVirtualKeyCode: vk, modifiers: 2 }); await sleep(400); };
+    await keyCtrl('c');
+    const homeSpot = await alice.eval("(() => { const h = document.querySelector('#battlefield .plane-home.mine'); if (!h) return null; const r = h.getBoundingClientRect(); for (let fy = 0.3; fy < 0.8; fy += 0.1) for (let fx = 0.3; fx < 0.8; fx += 0.1) { const x = r.x + r.width * fx, y = r.y + r.height * fy; const e = document.elementFromPoint(x, y); if (e && !e.closest('.card') && e.closest('#battlefield')) return { x, y }; } return null; })()"); // (an empty place in my own area of the table: off the table there is no place to put a card)
+    if (homeSpot) await alice.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: homeSpot.x, y: homeSpot.y }); await sleep(150);
+    await keyCtrl('v');
+    const pasted = await alice.eval("[...document.querySelectorAll('#battlefield > .card')].map((c) => { const r = c.getBoundingClientRect(); return { uid: c.dataset.uid, x: r.x + r.width / 2, y: r.y + r.height / 2, w: r.width, h: r.height }; })");
+    const fresh = pasted.filter((c) => !mineBefore.includes(c.uid));
+    const bobAfter = await waitFor(async () => { const n = await bobCount(); return n >= bobBefore + toPick.length ? n : null; }, 15000, 250).catch(() => null);
+    record("Ctrl+C and Ctrl+V on an empty place in my area: a copy of each, the first where the pointer is, and Bob sees them", Boolean(homeSpot) && fresh.length === toPick.length && Math.abs(fresh[0].x - homeSpot.x) <= fresh[0].w && Math.abs(fresh[0].y - homeSpot.y) <= fresh[0].h && bobAfter === bobBefore + toPick.length, JSON.stringify({ homeSpot, fresh, bobBefore, bobAfter, status: await alice.eval("document.getElementById('status').textContent") }));
+    if (process.argv.includes('--screenshot')) await alice.screenshot('scratch-shared-paste.png');
+    await alice.send('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: 'Delete', code: 'Delete', windowsVirtualKeyCode: 46 }); await alice.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Delete', code: 'Delete', windowsVirtualKeyCode: 46 }); await sleep(400); // (the copies are picked after a paste: Delete takes them away again)
+
     await space('rawKeyDown'); await panDrag(0); await space('keyUp'); const afterSpace = await planeAt();
     await alice.eval("document.getElementById('settings-button').click()"); await sleep(200); await alice.eval("document.getElementById('tab-keys').click()"); await sleep(200);
     const choices = await alice.eval("[...(document.getElementById('kb-pan-key')?.options ?? [])].map((o) => o.textContent + (o.selected ? '*' : ''))");
