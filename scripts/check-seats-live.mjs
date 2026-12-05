@@ -134,6 +134,12 @@ try {
     await waitFor(async () => ((await alice.eval(`document.querySelectorAll('#opponent-list .opponent .battlefield .card').length`)) >= 1) || null, 20000, 250);
     await sleep(800);
     if (process.argv.includes('--screenshot')) await alice.screenshot(`scratch-seats-${seats}.png`);
+    // the folded strip (log entry 416): every player's life and the controls fit the 64px strip, none cut off
+    await alice.eval("document.querySelector('.rail-toggle').click()"); await sleep(500);
+    const strip = await alice.eval("(() => { const dock = document.querySelector('.tool-dock[data-dock=\"rail\"]').getBoundingClientRect(); const seen = (el) => { if (!el) return false; const r = el.getBoundingClientRect(); return r.width > 0 && r.left >= dock.left - 1 && r.right <= dock.right + 1 && r.bottom <= innerHeight + 1; }; return { width: Math.round(dock.width), lives: [...document.querySelectorAll('.tool-dock .pp-life')].filter(seen).length, rows: document.querySelectorAll('.tool-dock .pp-row').length, buttons: [...document.querySelectorAll('.tool-dock .actions button:not([hidden])')].map((b) => seen(b)), life: seen(document.getElementById('life')), cut: [...document.querySelectorAll('.tool-dock .pp-name')].filter((n) => n.textContent.length <= 5 && n.scrollWidth > n.clientWidth).map((n) => n.textContent) }; })()");
+    record(`with the column folded at ${seats} seats, every name of five letters, every life total and every control button fit the strip`, strip.width <= 70 && strip.rows === seats && strip.lives === seats && strip.buttons.length >= 5 && strip.buttons.every(Boolean) && strip.life && strip.cut.length === 0, JSON.stringify(strip)); // (cut: names of five letters or fewer that do not fit)
+    if (process.argv.includes('--screenshot')) await alice.screenshot(`scratch-seats-folded-${seats}.png`);
+    await alice.eval("document.querySelector('.rail-toggle').click()"); await sleep(400);
     if (seats === 2) record("on Bob's table Alice's area is drawn in her Azure", (await bob.eval(`document.querySelector('#opponent-list .opponent').style.getPropertyValue('--seat-color')`)) === '#4f9be0', await bob.eval(`document.querySelector('#opponent-list .opponent').style.getPropertyValue('--seat-color')`));
 
     const others = seats - 1;

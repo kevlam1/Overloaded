@@ -594,18 +594,34 @@ body:not(.playing) .mana-pool { display: none; } /* (only during a game) */
 body.playing:is(.solo, .seats).rail-on .rail-toggle { position: fixed; z-index: 13; top: calc(var(--bar-h) + 8px); right: var(--rail-w); display: grid; place-items: center; width: 16px; height: 40px; min-height: 0; padding: 0; border: 1px solid var(--line); border-right: 0; border-radius: 6px 0 0 6px; background: var(--surface-2); color: var(--muted); cursor: pointer; }
 body.playing:is(.solo, .seats).rail-on .rail-toggle:hover, body.playing:is(.solo, .seats).rail-on .rail-toggle:focus-visible { background: var(--surface-3); color: var(--text); }
 body.playing:is(.solo, .seats).rail-slim .rail-toggle svg { rotate: 180deg; }
-body.playing:is(.solo, .seats).rail-on.rail-slim { --rail-w: 108px; }
+/* (log entry 416, List 9 and Kevin: "not only do the life totals need to be better organized, the control buttons too"; a thin strip, his choice over hiding it all: a 64px strip,
+   each player a small row with the name above a smaller life total, and the controls one column in the order of a turn, Draw first and New game apart at the end) */
+body.playing:is(.solo, .seats).rail-slim.rail-on { --rail-w: 64px; }
 body.playing:is(.solo, .seats).rail-slim .tool-dock > :is(.history-panel, .stack-window).tool-docked { display: none !important; }
-body.playing:is(.solo, .seats).rail-slim .tool-dock .pp-row { padding: 6px 6px 6px 11px; }
+body.playing:is(.solo, .seats).rail-slim .tool-dock .players-head { justify-content: center; padding-inline: 0; }
+body.playing:is(.solo, .seats).rail-slim .tool-dock .players-title { font-size: 9px; letter-spacing: 0.04em; }
+body.playing:is(.solo, .seats).rail-slim .tool-dock .players-list { gap: 4px; padding: 0 4px 8px; }
+body.playing:is(.solo, .seats).rail-slim .tool-dock .pp-row { padding: 4px 3px 5px 8px; } /* (room for a name of five letters; a longer one ends in ... and shows whole on hover) */
+body.playing:is(.solo, .seats).rail-slim .tool-dock .pp-row::before { top: 4px; bottom: 4px; left: 2px; }
 body.playing:is(.solo, .seats).rail-slim .tool-dock :is(.pp-sub, .pp-chips, .pp-summary, .pp-tag, .pp-status) { display: none !important; }
-body.playing:is(.solo, .seats).rail-slim .tool-dock .pp-top { flex-wrap: wrap; gap: 0 4px; }
-body.playing:is(.solo, .seats).rail-slim .tool-dock .pp-name { flex: 1 1 100%; font-size: var(--text-xs); }
-body.playing:is(.solo, .seats).rail-slim .tool-dock > .actions-panel.tool-docked { justify-content: center; gap: 6px; padding: 8px 6px 10px; }
-body.playing:is(.solo, .seats).rail-slim .tool-dock > .actions-panel.tool-docked #life-area { flex: 1 1 100%; flex-wrap: wrap; justify-content: center; }
+body.playing:is(.solo, .seats).rail-slim .tool-dock .pp-top { flex-direction: column; align-items: stretch; gap: 1px; min-height: 0; }
+body.playing:is(.solo, .seats).rail-slim .tool-dock .pp-name { font-size: 10px; line-height: 1.2; }
+body.playing:is(.solo, .seats).rail-slim .tool-dock .pp-life { margin-left: 0; font-size: 1.15rem; text-align: right; }
+body.playing:is(.solo, .seats).rail-slim .tool-dock > .actions-panel.tool-docked { flex-direction: column; flex-wrap: nowrap; align-items: center; gap: 8px; padding: 8px 0 10px; }
+body.playing:is(.solo, .seats).rail-slim .tool-dock > .actions-panel.tool-docked #life-area { flex: none; flex-direction: column; align-items: center; gap: 2px; height: auto; padding: 0 0 6px; border-bottom: 1px solid var(--line); }
+body.playing:is(.solo, .seats).rail-slim .tool-dock > .actions-panel.tool-docked #life-area .life-row { flex-direction: column-reverse; align-items: center; gap: 2px; } /* (+ above the number, - below) */
+body.playing:is(.solo, .seats).rail-slim .tool-dock > .actions-panel.tool-docked #life { font-size: 1.3rem; }
 body.playing:is(.solo, .seats).rail-slim .tool-dock > .actions-panel.tool-docked .act-icon { display: block; }
 body.playing:is(.solo, .seats).rail-slim .tool-dock > .actions-panel.tool-docked .act-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-body.playing:is(.solo, .seats).rail-slim .tool-dock > .actions-panel.tool-docked .actions { justify-content: center; gap: 6px; }
-body.playing:is(.solo, .seats).rail-slim .tool-dock > .actions-panel.tool-docked .actions button { flex: none; display: grid; place-items: center; width: 2.3rem; height: 2.3rem; min-height: 0; padding: 0; }
+body.playing:is(.solo, .seats).rail-slim .tool-dock > .actions-panel.tool-docked .actions { flex-direction: column; flex-wrap: nowrap; align-items: center; gap: 6px; }
+body.playing:is(.solo, .seats).rail-slim .tool-dock > .actions-panel.tool-docked .actions button { flex: none; display: grid; place-items: center; width: 2.5rem; height: 2.3rem; min-height: 0; padding: 0; }
+body.playing:is(.solo, .seats).rail-slim .tool-dock > .actions-panel.tool-docked .actions #draw { order: 1; }
+body.playing:is(.solo, .seats).rail-slim .tool-dock > .actions-panel.tool-docked .actions #untap-all { order: 2; }
+body.playing:is(.solo, .seats).rail-slim .tool-dock > .actions-panel.tool-docked .actions #next-step { order: 3; }
+body.playing:is(.solo, .seats).rail-slim .tool-dock > .actions-panel.tool-docked .actions :is(#next-turn, #pass-turn) { order: 4; }
+body.playing:is(.solo, .seats).rail-slim .tool-dock > .actions-panel.tool-docked .actions #take-back { order: 5; }
+body.playing:is(.solo, .seats).rail-slim .tool-dock > .actions-panel.tool-docked .actions #undo { order: 6; }
+body.playing:is(.solo, .seats).rail-slim .tool-dock > .actions-panel.tool-docked .actions #new-game { order: 7; margin-top: 10px; }
 
 /* The Sideboard button beside the graveyard (List 9, Kevin 2026-12-05, log entry 410): only in the Shared view, in your own pile column on the table. It hangs just past
    the graveyard, so it takes no room from the column; Settings still opens the sideboard in every view. */

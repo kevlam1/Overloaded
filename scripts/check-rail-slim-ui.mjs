@@ -56,7 +56,7 @@ try {
   check('the column starts open, with a tab on its edge to fold it', wide.rail > 250 && wide.tab === 'Fold the side column' && wide.history && wide.stack && wide.draw, JSON.stringify(wide));
   await tab();
   const slim = await shape();
-  check('the tab folds it to a narrow strip, and the board gets the room', slim.rail <= 120 && slim.board > wide.board + 100 && slim.tab === 'Open the side column', JSON.stringify({ wide, slim }));
+  check('the tab folds it to a thin strip (64px, entry 416), and the board gets the room', slim.rail <= 70 && slim.board > wide.board + 100 && slim.tab === 'Open the side column', JSON.stringify({ wide, slim }));
   check('...the history and the stack hide, the control bar shows icons, and your life shows', !slim.history && !slim.stack && slim.draw && slim.drawWords <= 1 && slim.life, JSON.stringify(slim));
   const handBefore = await ev("document.querySelectorAll('#hand > .card').length");
   await ev("document.getElementById('draw').click()"); await sleep(400);
@@ -65,7 +65,7 @@ try {
   await browser.goto(PAGE);
   await waitFor(async () => (await ev("!document.getElementById('game').hidden")) || null, 15000, 50); await sleep(400);
   const again = await shape();
-  check('folded stays folded after a reload', again.rail <= 120 && again.tab === 'Open the side column', JSON.stringify(again));
+  check('folded stays folded after a reload', again.rail <= 70 && again.tab === 'Open the side column', JSON.stringify(again));
   await tab();
   const open = await shape();
   check('the tab opens it again, with the history and the stack', open.rail > 250 && open.history && open.stack && open.tab === 'Fold the side column', JSON.stringify(open));
