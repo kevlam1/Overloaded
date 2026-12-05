@@ -172,8 +172,8 @@ Friends played live tables with three players and sent thirty points. I gave the
 - **Commander zones should all be the same size;** some are a dot wider because the commander started there. Open (a bug).
 - **Create Notepad,** like Create token or emblem: a note on the battlefield with any text, for everyone to see. Open.
 - **With Alt switched on, E and Q turned the enlarged picture** instead of tapping my cards. Open (a bug).
-- **My menu closed when another player used theirs,** for example to add counters. Open (a bug).
-- **My Alt picture went away when another player played a card** from their hand. Open (a bug).
+- **My menu closed when another player used theirs,** for example to add counters. Fixed (entry 393): a new history line from them scrolled the open Game history, and any scroll closed menus.
+- **My Alt picture went away when another player played a card** from their hand. Fixed (entry 393): the same scroll.
 - **Modify from a right click acted on one card,** not on all the picked cards. Open (a bug).
 - **A ring counter.** Open: the solo table has one, the live table does not.
 - **A player at 0 life is dead and gets no turns,** and for other ways to lose, any player can mark a player dead from the life pill's right-click menu or the Players section. Open. Decided (entry 389): no automatic death at 0, since some cards keep a player alive there; "Mark as dead" on the life pill skips their turns and can be undone.

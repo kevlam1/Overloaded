@@ -8844,6 +8844,24 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 **Decisions**
 - Moving another player's cards: Claude advised against letting other players write my zones directly. My hand and library can only be read by me (that is how hidden hands work), and each page saves a whole zone, so two players changing my graveyard at once would overwrite each other. I chose its recommendation: the mover writes a small move to an inbox only I read, and my page carries it out at once, with no prompt, a history line and Undo. It works for every zone and keeps hidden cards private. If my page is closed the move waits. It needs a rules paste, so it comes after the Batch A bugs.
 
+## 393. My menu and Alt picture closed when another player acted (2026-12-05)
+
+**What I asked for**
+- Batch A, item 4: my menu closed when another player used theirs, and my Alt picture went away when another player played a card.
+
+**What changed**
+- When another player does something, a new line arrives in the Game history, and the open history scrolls itself to the newest line. The card menu and the Alt picture closed on any scroll anywhere on the page, so that scroll closed them.
+- Now they close only when the scroll moves them: the page itself, or a box that holds the card (`scrollMoves` in `frontend/src/card-menu.js`, used by `card-hover.js`).
+
+**What I checked**
+- A new browser check, `scripts/check-scroll-close-ui.mjs` (9, in `npm test`): with a menu open and with the Alt picture up, the history scrolling leaves them, and the page scrolling closes them. Against the old code it failed the two history checks.
+- `check-solo-ui` asserted the old rule (a scroll in the side panel closes the menu). Claude changed that check to the new rule: a side-panel scroll leaves the menu open, a scroll of the card's own box closes it. 469 of 469. Also `check-history-and-select-ui` and `npm run test:quick`.
+- Not checked: the bug as it happened, from another player on a live table. The checks make the history scroll themselves on the solo page.
+
+**Decisions**
+- The old rule (any scroll closes a menu) is replaced, since it is what caused this.
+- Claude's mistake: its first version of the new check aimed at a hand card's middle, which sits below the window, and then at the sort button; it uses the commander for the Alt picture now.
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-03, entry 371) From entry 339 on, Claude added my own notes to the feedback page as Lists 6 to 20, as if they were feedback from playtesters. I never said they were.
 - (2026-11-24, entry 277) Claude told me the tool docks remembered their layout (entries 273 and 276) when the code stored "[object Object]"; the audit for the spec found it.
