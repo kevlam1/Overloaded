@@ -1,8 +1,9 @@
 // The camera of the Shared view's plane (Kevin, 2026-11-25): the plane (the battlefield element, drawn at a fixed size) is moved and scaled inside a window that clips it.
-// The wheel zooms around the pointer (15% to 250%); the middle button, or the left one with Ctrl (on the empty table) or Space held (src/pan-key.js), drags the plane; a small control has -, the zoom, +, Fit and Mine.
+// The wheel zooms around the pointer (15% to 250%); the middle button, or the left one with a pan key held (Ctrl and Space by default, changed in Settings > Keybinds: src/pan-key.js; Ctrl, Shift and Alt on the empty table only), drags the plane; a small control has -, the zoom, +, Fit and Mine.
 // A CSS transform does it, so a card's on-screen box (getBoundingClientRect) already includes the zoom and the drag code's pointer-to-cell math keeps working.
 // Alt and the wheel stay the size of the Alt picture (src/card-hover.js). Kept in this browser per table. Glides between places, except under reduced motion.
-import { panAllows } from './pan-key.js';
+import { panKeysNow } from './pan-key.js';
+import { panKeyOf, pressPans, PAN_MODIFIERS } from '../../shared/pan-keys.mjs';
 import { makeSafeStore } from './safe-store.js';
 import { halfTurns } from './half-turn-setting.js';
 
@@ -17,7 +18,7 @@ export function mountPlaneCamera({ viewport, plane, controls, key, mine = () => 
   let view = { scale: 1, x: 0, y: 0, turn: 0 }; // turn: quarter turns clockwise of the plane about its middle (2026-11-26 feedback: the table seen from your own seat; Ctrl+Q and Ctrl+E turn it)
   let active = false;
   let pan = null;
-  let space = false;
+  const held = new Set(); // the pan keys other than Ctrl, Shift and Alt that are down now (Space by default)
 
   const quarter = () => ((view.turn % 4) + 4) % 4;
   // a point of the plane (its own pixels) turned about the plane's middle by the view's quarter turns, and back
@@ -113,9 +114,8 @@ export function mountPlaneCamera({ viewport, plane, controls, key, mine = () => 
   const onDown = (event) => {
     if (!active || !viewport.contains(event.target)) return;
     const middle = event.button === 1;
-    const spaceLeft = event.button === 0 && space && panAllows('space');
-    const ctrlLeft = event.button === 0 && event.ctrlKey && !event.altKey && !event.metaKey && panAllows('ctrl') && !event.target.closest?.('.card, button, input, select, textarea, [contenteditable]'); // Ctrl and a drag on the empty table (List 9, entry 405)
-    if (!middle && !spaceLeft && !ctrlLeft) return;
+    const keyed = pressPans(event, panKeysNow(), held, { onCard: Boolean(event.target.closest?.('.card, button, input, select, textarea, [contenteditable]')) }); // (List 9, entries 405 and 422)
+    if (!middle && !keyed) return;
     event.preventDefault(); event.stopImmediatePropagation();
     pan = { x: event.clientX, y: event.clientY, from: { ...view } };
     viewport.classList.add('panning');
@@ -139,13 +139,15 @@ export function mountPlaneCamera({ viewport, plane, controls, key, mine = () => 
   document.addEventListener('pointerup', onUp, true);
   viewport.addEventListener('auxclick', (event) => { if (event.button === 1) event.preventDefault(); });
   document.addEventListener('keydown', (event) => {
-    if (active && event.key === 'Control' && panAllows('ctrl')) viewport.classList.add('can-pan'); // (the hand cursor while Ctrl is down)
-    if (!active || event.code !== 'Space' || !panAllows('space') || event.target.closest?.('input, textarea, select, [contenteditable]')) return;
-    event.preventDefault();
-    if (!space) { space = true; viewport.classList.add('can-pan'); }
+    const key = panKeyOf(event);
+    if (!active || !key || !panKeysNow().includes(key) || event.target.closest?.('input, textarea, select, [contenteditable]')) return;
+    viewport.classList.add('can-pan'); // (the hand cursor while a pan key is down)
+    if (PAN_MODIFIERS.includes(key)) return;
+    if (key === 'Space') event.preventDefault(); // (Space would scroll the page)
+    held.add(key);
   });
-  document.addEventListener('keyup', (event) => { if (event.code === 'Space' || event.key === 'Control') { if (event.code === 'Space') space = false; viewport.classList.remove('can-pan'); } });
-  window.addEventListener('blur', () => { space = false; viewport.classList.remove('can-pan'); }); // (a key let go in another window)
+  document.addEventListener('keyup', (event) => { const key = panKeyOf(event); if (key) { held.delete(key); viewport.classList.remove('can-pan'); } });
+  window.addEventListener('blur', () => { held.clear(); viewport.classList.remove('can-pan'); }); // (a key let go in another window)
   // Ctrl+Q and Ctrl+E turn the table a quarter turn left and right about the middle of the window (2026-11-26 feedback)
   function turnBy(steps) {
     const vw = viewport.clientWidth; const vh = viewport.clientHeight;

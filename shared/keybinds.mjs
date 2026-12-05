@@ -60,7 +60,7 @@ export const actionsFor = (page) => ACTIONS.filter((action) => !action.pages || 
 const BY_ID = new Map(ACTIONS.map((action) => [action.id, action]));
 export const actionById = (id) => BY_ID.get(id) ?? null;
 
-// Keys that are never bound: they have a job of their own (Escape cancels, Enter and Space press the focused button, Backspace and Delete are how a slot is cleared, the arrows and paging keys move things),
+// Keys that are never bound: they have a job of their own (Escape and Backspace empty a slot, Enter and Space press the focused button, Backspace and Delete are how a slot is cleared, the arrows and paging keys move things),
 // or the browser owns them (F5, F11, F12), or they are not keys on their own (the modifiers, Caps Lock, dead keys).
 const NAMED = new Set(['tab', 'f1', 'f2', 'f3', 'f4', 'f6', 'f7', 'f8', 'f9', 'f10']);
 
@@ -79,7 +79,7 @@ export function normalizeKey(raw) {
 // Why a key cannot be bound, in a few words (for the Settings menu), or '' when it can.
 export function whyNot(raw) {
   if (normalizeKey(raw) !== null) return '';
-  if (raw === 'Escape') return 'Escape cancels.';
+  if (raw === 'Escape') return 'Escape empties a key.';
   if (raw === 'Enter' || raw === ' ') return 'Enter and Space press buttons.';
   if (typeof raw === 'string' && /^(Shift|Control|Alt|Meta|AltGraph|CapsLock|NumLock|ScrollLock|Dead|Process|Unidentified)$/.test(raw)) return 'Press a key on its own.';
   if (typeof raw === 'string' && /^(F5|F11|F12)$/.test(raw)) return 'The browser keeps that key.';

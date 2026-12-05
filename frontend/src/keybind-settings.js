@@ -1,6 +1,7 @@
-// The Keybinds page of Settings (Kevin, 2026-11-19): every action and its keys, to change. Click a key, then press the one you want; if another action already has it the two SWAP; Backspace or Delete empties
-// the key; Escape cancels. Each action has two keys (a first and an alternate). The rules are in shared/keybinds.mjs, the saved keys in src/keybinds.js; this only draws the list and listens for the key.
-import { PAN_CHOICES, panKeyNow, setPanKey } from './pan-key.js';
+// The Keybinds page of Settings (Kevin, 2026-11-19): every action and its keys, to change. Click a key, then press the one you want; if another action already has it the two SWAP; Escape, Backspace or
+// Delete empties the key (Escape cancelled until 2026-12-05, log entry 422); a click elsewhere cancels. Each action has two keys (a first and an alternate). The rules are in shared/keybinds.mjs, the saved keys in src/keybinds.js; this only draws the list and listens for the key.
+import { panKeysNow, setPanKey, resetPanKeys, panIsDefault } from './pan-key.js';
+import { PAN_SLOTS, panKeyOf, panKeyLabel } from '../../shared/pan-keys.mjs';
 import { SECTIONS, SLOTS, actionById, actionsFor, bindKey, clearKey, resetAction, resetAll, isDefault, keyLabel, normalizeKey } from '../../shared/keybinds.mjs';
 import { askConfirm } from './confirm-box.js';
 import { isMacPlatform, platformText } from '../../shared/platform-keys.mjs';
@@ -48,7 +49,7 @@ export function mountKeybindSettings(host, { keybinds, page = 'solo' }) {
   status.setAttribute('aria-live', 'polite');
 
   const say = (words) => { status.textContent = words; };
-  const labelOf = (id) => actionById(id)?.label ?? id;
+  const labelOf = (id) => (id === 'panKey' ? 'Drag the table' : actionById(id)?.label ?? id);
 
   function stopListening() {
     if (!listening) return;
@@ -62,10 +63,10 @@ export function mountKeybindSettings(host, { keybinds, page = 'solo' }) {
     if (!listening) return;
     event.preventDefault();
     event.stopImmediatePropagation();
-    if (event.key === 'Escape') { const { button } = listening; stopListening(); say('Cancelled.'); draw(); button.focus?.(); return; }
+    if (listening.id === 'panKey') { panKeyPressed(event, listening.slot); return; }
     if (['Shift', 'Control', 'Alt', 'Meta', 'AltGraph'].includes(event.key)) return; // a modifier on its own: wait for the key
     const { id, slot } = listening;
-    if (event.key === 'Backspace' || event.key === 'Delete') {
+    if (event.key === 'Escape' || event.key === 'Backspace' || event.key === 'Delete') { // (Escape empties it too: Kevin, 2026-12-05, log entry 422)
       keybinds.set(clearKey(keybinds.binds(), id, slot));
       stopListening();
       say(`${labelOf(id)}: key ${slot + 1} is empty.`);
@@ -105,7 +106,7 @@ export function mountKeybindSettings(host, { keybinds, page = 'solo' }) {
     listening = { id, slot, button };
     button.dataset.listening = '1';
     button.textContent = 'Press a key';
-    say(`Press the key for ${labelOf(id)}. Backspace empties it, Escape cancels.`);
+    say(`Press the key for ${labelOf(id)}. Escape empties it.`);
     window.addEventListener('keydown', onKey, true);
     window.addEventListener('pointerdown', onPointer, true);
   }
@@ -121,23 +122,47 @@ export function mountKeybindSettings(host, { keybinds, page = 'solo' }) {
     return button;
   }
 
-  // The key held to drag the Shared view's table (src/pan-key.js; List 9, entry 405): a choice, not a key, since it is held with a drag. The table page only.
+  // The keys held to drag the Shared view's table (List 9; Kevin, 2026-12-05, log entry 422: "have keybinds show [Ctrl] or [Space] and if a user didnt want one of them to exist then they
+  // could just press escape while editing one of them to remove it"): two key slots like every row, Ctrl and Space by default. Ctrl, Shift and Alt can be chosen on their own here, since
+  // they are held with a drag. Kept by src/pan-key.js. The table page only.
   function panRow() {
-    const row = make('li', 'kb-row kb-row-choice');
+    const row = make('li', 'kb-row');
     row.dataset.action = 'panKey';
     const name = make('div', 'kb-name');
-    const label = make('label', '');
-    label.htmlFor = 'kb-pan-key';
-    label.append(make('strong', '', 'Drag the table while holding'));
-    name.append(label, make('span', 'kb-hint', 'Shared view. On a Mac, Ctrl+click is a right-click.'));
-    const select = document.createElement('select');
-    select.id = 'kb-pan-key';
-    select.className = 'kb-select';
-    for (const [value, words] of PAN_CHOICES) { const option = document.createElement('option'); option.value = value; option.textContent = words; select.append(option); }
-    select.value = panKeyNow();
-    select.addEventListener('change', () => { setPanKey(select.value); say(`Drag the table while holding ${select.selectedOptions[0].textContent}.`); });
-    row.append(name, select);
+    name.append(make('strong', '', 'Drag the table while holding'), make('span', 'kb-hint', MAC ? 'Shared view. Control+click is a right-click.' : 'Shared view.'));
+    const keys = make('div', 'kb-keys');
+    const now = panKeysNow();
+    for (let slot = 0; slot < PAN_SLOTS; slot++) {
+      const key = now[slot];
+      const button = make('button', key === null ? 'kb-key kb-empty' : 'kb-key', key === null ? 'Add key' : panKeyLabel(key, MAC));
+      button.type = 'button';
+      button.dataset.action = 'panKey';
+      button.dataset.slot = String(slot);
+      button.setAttribute('aria-label', key === null ? 'Drag the table: add a key' : `Drag the table: key ${panKeyLabel(key, MAC)}. Press to change it`);
+      button.addEventListener('click', () => startListening('panKey', slot, button));
+      keys.append(button);
+    }
+    const reset = make('button', 'kb-reset secondary');
+    reset.type = 'button';
+    reset.dataset.action = 'panKey';
+    reset.disabled = panIsDefault();
+    reset.title = reset.disabled ? 'Already the default keys' : 'Hold 1 second: back to the default keys';
+    reset.setAttribute('aria-label', 'Reset Drag the table to its default keys (hold 1 second)');
+    reset.append(resetIcon());
+    holdToConfirm(reset, () => { resetPanKeys(); say('Drag the table is back to Ctrl and Space.'); draw(); });
+    row.append(name, keys, reset);
     return row;
+  }
+  // A key for the pan row: Escape (or Backspace, Delete) empties the slot, any other key the camera can use goes in it.
+  function panKeyPressed(event, slot) {
+    const empty = ['Escape', 'Backspace', 'Delete'].includes(event.key);
+    const key = empty ? null : panKeyOf(event);
+    if (!empty && key === null) { say('That key can’t drag the table.'); return; } // (still listening)
+    setPanKey(slot, key);
+    stopListening();
+    const keys = panKeysNow().filter((each) => each !== null).map((each) => panKeyLabel(each, MAC));
+    say(keys.length ? `Drag the table while holding ${keys.join(' or ')}.` : 'Drag the table with the middle button only.');
+    draw('panKey', slot);
   }
 
   // Draws the whole list again (the keys are what they are saved as); the key that was just changed gets the focus back.
@@ -171,7 +196,7 @@ export function mountKeybindSettings(host, { keybinds, page = 'solo' }) {
       section.append(list);
       return section;
     }).filter(Boolean);
-    const intro = make('p', 'kb-intro', 'Click a key, then press the one you want. Backspace empties a key, Escape cancels. Hold a reset button for 1 second.');
+    const intro = make('p', 'kb-intro', 'Click a key, then press the one you want. Escape empties it. Hold a reset button for 1 second.');
     const foot = make('div', 'kb-foot');
     const all = make('button', 'secondary', 'Reset all keybinds (hold)');
     all.type = 'button';

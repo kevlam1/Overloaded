@@ -46,6 +46,7 @@ const suites = [
   { name: 'top commanders for the home page card', cmd: node, args: ['scripts/test-top-commanders.mjs'] },
   { name: 'keybinds: which keys, swapping, saving, matching an event', cmd: node, args: ['scripts/test-keybinds.mjs'] },
   { name: 'platform keys: Option, Control and Command on a Mac', cmd: node, args: ['scripts/test-platform-keys.mjs'] },
+  { name: 'the keys held to drag the table', cmd: node, args: ['scripts/test-pan-keys.mjs'] },
   { name: 'dealing a hand one card at a time', cmd: node, args: ['scripts/test-deal-sequence.mjs'] },
   { name: 'pinging a card: the record, reading it back, which pings show', cmd: node, args: ['scripts/test-ping.mjs'] },
   { name: 'the battlefield grid: cells, order, settling, tidying', cmd: node, args: ['scripts/test-board-grid.mjs'] },

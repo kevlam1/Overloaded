@@ -383,7 +383,7 @@ try {
   await alice.eval(`document.querySelector('.kb-key[data-action="zoomFit"][data-slot="0"]').click()`); await sleep(100); await pressKey('j', 'KeyJ', 74);
   await alice.eval(`document.querySelector('.kb-key[data-action="zoomMine"][data-slot="0"]').click()`); await sleep(100); await pressKey('k', 'KeyK', 75);
   const keysSet = await zoomKeys();
-  if (process.argv.includes('--screenshot')) { await alice.eval("document.getElementById('kb-pan-key')?.scrollIntoView({ block: 'center' })"); await sleep(200); await alice.screenshot('scratch-shared-zoomkeys.png'); }
+  if (process.argv.includes('--screenshot')) { await alice.eval("document.querySelector('.kb-row[data-action=panKey]')?.scrollIntoView({ block: 'center' })"); await sleep(200); await alice.screenshot('scratch-shared-zoomkeys.png'); }
   await alice.eval("document.getElementById('settings-button').click()"); await sleep(300);
   await pressKey('j', 'KeyJ', 74); const afterJ = await waitFor(async () => ((await zoomNow()) === fitZoom ? fitZoom : null), 5000, 100);
   await pressKey('k', 'KeyK', 75); const afterK = await waitFor(async () => ((await zoomNow()) === mineZoom ? mineZoom : null), 5000, 100);
@@ -423,14 +423,15 @@ try {
 
     await space('rawKeyDown'); await panDrag(0); await space('keyUp'); const afterSpace = await planeAt();
     await alice.eval("document.getElementById('settings-button').click()"); await sleep(200); await alice.eval("document.getElementById('tab-keys').click()"); await sleep(200);
-    const choices = await alice.eval("[...(document.getElementById('kb-pan-key')?.options ?? [])].map((o) => o.textContent + (o.selected ? '*' : ''))");
-    await alice.eval("(() => { const s = document.getElementById('kb-pan-key'); s.value = 'space'; s.dispatchEvent(new Event('change', { bubbles: true })); })()");
+    const choices = await alice.eval("[...document.querySelectorAll('.kb-key[data-action=\"panKey\"]')].map((b) => b.textContent)"); // (log entry 422: two key slots, [Ctrl] [Space]; Escape while setting one empties it)
+    await alice.eval("document.querySelector('.kb-key[data-action=\"panKey\"][data-slot=\"0\"]').click()"); await sleep(100); for (const type of ['rawKeyDown', 'keyUp']) await alice.send('Input.dispatchKeyEvent', { type, key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 }); await sleep(100);
+    choices.push(...(await alice.eval("[...document.querySelectorAll('.kb-key[data-action=\"panKey\"]')].map((b) => b.textContent)")));
     await alice.eval("document.getElementById('settings-button').click()"); await sleep(300);
     await panDrag(2); const afterCtrlOff = await planeAt();
-    await alice.eval("localStorage.removeItem('overloaded.panKey')");
+    await alice.eval("localStorage.removeItem('overloaded.panKeys')");
     panSteps = { start, afterCtrl, afterSpace, afterCtrlOff, choices };
   }
-  record('Ctrl and a drag on the empty table moves it, Space and a drag still does, and with "Space" chosen in Settings Ctrl does not', Boolean(panSteps) && panSteps.afterCtrl !== panSteps.start && panSteps.afterSpace !== panSteps.afterCtrl && panSteps.afterCtrlOff === panSteps.afterSpace && JSON.stringify(panSteps.choices) === '["Ctrl or Space*","Ctrl","Space"]', JSON.stringify({ emptySpot, ...panSteps }));
+  record('Ctrl and a drag on the empty table moves it, Space and a drag still does, and with Ctrl emptied in Settings (Escape on its key) Ctrl does not', Boolean(panSteps) && panSteps.afterCtrl !== panSteps.start && panSteps.afterSpace !== panSteps.afterCtrl && panSteps.afterCtrlOff === panSteps.afterSpace && JSON.stringify(panSteps.choices) === '["Ctrl","Space","Add key","Space"]', JSON.stringify({ emptySpot, ...panSteps }));
   // A stack arrow at another player's card (docs/todo.md, entry 406): Bob puts a card of his hand on the stack and aims an arrow at a card of Alice's on the shared table (any: the Bonesplitter step above is flaky). Every player's
   // cards are numbered from c1, so the arrow must say whose card it is: both pages draw it ending at her card, not at a card of Bob's with the same number.
   const stackButton = (page, words) => page.eval(`(() => { const b = [...document.querySelectorAll('#stack-window button')].find((x) => x.textContent.trim() === ${JSON.stringify(words)}); if (!b) return false; b.click(); return true; })()`);

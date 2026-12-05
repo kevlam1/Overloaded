@@ -75,7 +75,8 @@ try {
   check('Swap in the popup swaps: Flip gets X and Draw gets F', (await keyOf('flip')) === 'X' && (await keyOf('draw')) === 'F' && /Flip face down is on X\. Draw a card is now on F\./.test(await ev("document.querySelector('.kb-status').textContent")));
   await ev("document.querySelector('.kb-key[data-action=\"draw\"][data-slot=\"0\"]').click()");
   await press('Escape');
-  check('Escape while choosing a key cancels it and leaves Settings open', (await open()) && (await keyOf('draw')) === 'F' && (await ev("document.querySelector('[data-listening]')")) === null);
+  check('Escape while choosing a key empties it and leaves Settings open (Kevin, 2026-12-05, log entry 422)', (await open()) && (await keyOf('draw')) === 'Add key' && (await ev("document.querySelector('[data-listening]')")) === null, String(await keyOf('draw')));
+  await choose('draw', 'f'); // (F back on Draw for the reload step)
 
   await ev("document.getElementById('settings-close').click()");
   await browser.goto(PAGE);

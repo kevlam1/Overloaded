@@ -9,7 +9,7 @@ same('letters, digits and symbols are keys, in lowercase', ['E', 'e', '7', '?', 
 same('Tab and F1 to F4 and F6 to F10 are keys, written in lowercase', ['Tab', 'F2', 'F10', 'F1'].map(normalizeKey), ['tab', 'f2', 'f10', 'f1']);
 same('Escape, Enter, Space, Backspace, the arrows, F5, F11, F12, the modifiers and nothing are not keys', ['Escape', 'Enter', ' ', 'Backspace', 'Delete', 'ArrowLeft', 'F5', 'F11', 'F12', 'Shift', 'Dead', '', null, undefined, 5].map(normalizeKey), Array(15).fill(null));
 same('a key is shown as a capital, a name or a symbol', ['e', 'tab', 'f2', '?', null].map(keyLabel), ['E', 'Tab', 'F2', '?', '']);
-same('a few words say why a key cannot be used', [whyNot('e'), whyNot('Escape'), whyNot(' '), whyNot('Shift'), whyNot('F5')], ['', 'Escape cancels.', 'Enter and Space press buttons.', 'Press a key on its own.', 'The browser keeps that key.']);
+same('a few words say why a key cannot be used', [whyNot('e'), whyNot('Escape'), whyNot(' '), whyNot('Shift'), whyNot('F5')], ['', 'Escape empties a key.', 'Enter and Space press buttons.', 'Press a key on its own.', 'The browser keeps that key.']);
 
 // ---- the defaults are what the game had before keys could be changed
 const defaults = defaultBinds();
@@ -31,7 +31,7 @@ same('a second key can be added to an action with one', r.binds.flip, ['f', 'z']
 r = bindKey(defaults, 'pictureLeft', 0, 'e');
 same('a key used in the other group is not a conflict (E taps and turns the picture right); within the picture group E swaps (picture right gets Q)', [r.binds.pictureLeft, r.binds.pictureRight, r.binds.tap], [['e', null], ['q', null], ['e', 'q']]);
 r = bindKey(defaults, 'draw', 0, 'Escape');
-same('a key that cannot be used changes nothing and says why', [r.ok, r.binds === defaults, r.reason], [false, true, 'Escape cancels.']);
+same('a key that cannot be used changes nothing and says why', [r.ok, r.binds === defaults, r.reason], [false, true, 'Escape empties a key.']);
 same('a slot or an action that does not exist changes nothing', [bindKey(defaults, 'nope', 0, 'x').ok, bindKey(defaults, 'draw', 2, 'x').ok, bindKey(defaults, 'draw', -1, 'x').ok], [false, false, false]);
 same('binding the key a slot already has changes nothing', bindKey(defaults, 'draw', 0, 'd').binds.draw, ['d', null]);
 same('clearing the first slot moves the second up; clearing the only key leaves none', [clearKey(defaults, 'tap', 0).tap, clearKey(defaults, 'flip', 0).flip], [['q', null], [null, null]]);

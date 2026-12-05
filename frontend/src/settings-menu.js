@@ -6,7 +6,7 @@ import { keybinds } from './keybinds.js';
 export function mountSettingsMenu({ button, panel }) {
   if (!button || !panel) return { close() {}, show() {} };
   const isOpen = () => !panel.hidden;
-  // A key is being chosen in the Keybinds page: that page hears every key press itself (Escape cancels, Tab can be chosen), so nothing here may act on it.
+  // A key is being chosen in the Keybinds page: that page hears every key press itself (Escape empties the key, Tab can be chosen), so nothing here may act on it.
   const choosingKey = () => panel.querySelector('[data-listening="1"]') !== null;
 
   // ---- the tabs: a click or the arrow keys (Up and Down, or Left and Right, Home and End) choose a page; only the chosen tab is in the tab order

@@ -1,18 +1,15 @@
-// The key held to drag the Shared view's table around (List 9, Kevin's decision of 2026-12-05, log entries 399 and 405): Ctrl and a drag on the empty table by default, with
-// Space still working, since Ctrl and a click is a right-click on a Mac. A choice in Settings > Keybinds, kept in this browser. The middle button always drags too.
-export const PAN_KEY = 'overloaded.panKey';
-export const PAN_CHOICES = [['both', 'Ctrl or Space'], ['ctrl', 'Ctrl'], ['space', 'Space']];
-const DEFAULT = 'both';
+// The keys held to drag the Shared view's table (List 9; Kevin's decisions of 2026-12-05, log entries 399, 405 and 422): two slots, Ctrl and Space by default, chosen in Settings > Keybinds
+// and kept in this browser. The logic is in shared/pan-keys.mjs. The middle button always drags too.
+import { PAN_DEFAULT, readPanKeys, setPanSlot } from '../../shared/pan-keys.mjs';
+const LIST = 'overloaded.panKeys';
+const OLD_CHOICE = 'overloaded.panKey'; // (entry 405's choice: 'both', 'ctrl' or 'space'; read once, as the starting keys)
 
-export function panKeyNow() {
-  try {
-    const saved = localStorage.getItem(PAN_KEY);
-    return PAN_CHOICES.some(([value]) => value === saved) ? saved : DEFAULT;
-  } catch { return DEFAULT; }
+export function panKeysNow() {
+  try { return readPanKeys(localStorage.getItem(LIST), localStorage.getItem(OLD_CHOICE)); } catch { return [...PAN_DEFAULT]; }
 }
-export function setPanKey(value) {
-  if (!PAN_CHOICES.some(([choice]) => choice === value)) return;
-  try { localStorage.setItem(PAN_KEY, value); } catch { /* (blocked storage: the default stays) */ }
+function save(keys) {
+  try { localStorage.setItem(LIST, JSON.stringify(keys)); localStorage.removeItem(OLD_CHOICE); } catch { /* (blocked storage: the default stays) */ }
 }
-// Whether 'ctrl' or 'space' drags the table now.
-export const panAllows = (key) => { const now = panKeyNow(); return now === 'both' || now === key; };
+export function setPanKey(slot, key) { save(setPanSlot(panKeysNow(), slot, key)); }
+export function resetPanKeys() { save([...PAN_DEFAULT]); }
+export const panIsDefault = () => JSON.stringify(panKeysNow()) === JSON.stringify(PAN_DEFAULT);
