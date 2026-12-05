@@ -9233,6 +9233,23 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 **Decisions**
 - Claude opened the six windows by calling their own code in the page instead of going through every menu, since their menus have checks of their own. Its first try passed a data loader of the wrong shape to card details and read G's name from a path the page cannot load; both were mistakes in the check, fixed before it counted.
 
+## 415. G puts the picked cards on one spot (2026-12-05)
+
+**What I asked for**
+- My friends wrote that G "groups them all together, not as a "pile" necessarily but in the same spot", and I added that all the cards should be on top of each other. Claude asked whether exactly over each other or with a small offset so every name shows; I chose exactly over each other.
+
+**What changed**
+- G puts every picked card on the spot of the picked card under the pointer (or the first one, top to bottom then left to right), exactly over one another, with that card on top. It used to line them up in a row, which was Claude's reading, not my friends' words. The cards stay picked, so they can be dragged on together, and Undo puts them back.
+- The status line says "Put 4 cards on one spot." and the hint in Settings > Keybinds says "On one spot, under the one at the pointer."
+
+**What I checked**
+- The zone tests (299), the G page check (9 of 9: four scattered cards, picked with a rectangle, G, all four at the same place on screen and the first one on top, Undo) and a screenshot showing one card where four were. With the old code the three new G steps fail.
+- The two-browser Shared view check, 44 of 44: Alice presses G with two cards picked and both show on one spot on her screen and on Bob's.
+- The unit suites, 110 of 110.
+
+**Decisions**
+- Exactly over each other, my choice; Claude recommended a small offset so every name shows. Only the top card can be seen until the cards are moved apart again.
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-03, entry 371) From entry 339 on, Claude added my own notes to the feedback page as Lists 6 to 20, as if they were feedback from playtesters. I never said they were.
 - (2026-11-24, entry 277) Claude told me the tool docks remembered their layout (entries 273 and 276) when the code stored "[object Object]"; the audit for the spec found it.
