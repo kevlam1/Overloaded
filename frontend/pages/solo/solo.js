@@ -22,6 +22,7 @@ import { drawPause } from '../../../shared/draw-pace.mjs';
 import { mountSettingsMenu } from '../../src/settings-menu.js';
 import { keybinds } from '../../src/keybinds.js';
 import { mountKeybindSettings } from '../../src/keybind-settings.js';
+import { mountRailSlim } from '../../src/rail-slim.js';
 import { createHandSort } from '../../src/hand-sort-ui.js';
 import { sortHand, anySortOn, applyPins } from '../../../shared/hand-sort.mjs';
 import { mountPileStack } from '../../src/pile-stack.js';
@@ -892,6 +893,7 @@ for (const zone of ['library', 'graveyard', 'exile', 'sideboard']) {
 }
 const settings = mountSettingsMenu({ button: $('settings-button'), panel: $('settings-menu') });
 mountKeybindSettings($('keybind-settings'), { keybinds, page: 'solo' });
+mountRailSlim({ store }); // the tab that folds the right column to names, life and icons (List 9, entry 409)
 // your console (your life and the action buttons) is in the rail; drag it out by its grip to float it, and back onto the rail (src/floating-bar.js, src/tool-dock.js)
 floatingBars.push(mountFloatingBar({ bar: document.querySelector('.actions-panel'), grip: $('bar-grip'), store, key: 'overloaded.soloConsole', defaultPlace: { dock: 'bottom', fx: 0, fy: 1 }, room: railRoom, docking: toolDocks.dockingFor('bar') }));
 floatingBars.push(mountManaPool({ parent: document.querySelector('main.table'), store, room: railRoom }).bar); // (the mana pool, 2026-12-03 feedback: src/mana-pool.js)

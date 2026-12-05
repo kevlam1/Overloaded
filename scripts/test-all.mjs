@@ -137,6 +137,7 @@ if (!quick) {
   suites.push({ name: 'the command zone: only commanders, one to a slot (needs the card list)', cmd: node, args: ['scripts/check-command-zone-ui.mjs'] });
   suites.push({ name: 'Ctrl+C, Ctrl+V and copies of picked cards (needs the card list)', cmd: node, args: ['scripts/check-copy-paste-ui.mjs'] });
   suites.push({ name: 'G puts the picked cards side by side (needs the card list)', cmd: node, args: ['scripts/check-gather-ui.mjs'] });
+  suites.push({ name: 'folding the right column (needs the card list)', cmd: node, args: ['scripts/check-rail-slim-ui.mjs'] });
   suites.push({ name: 'Play face down and its 2/2 list in headless Chrome (needs the card list)', cmd: node, args: ['scripts/check-face-down-ui.mjs'] });
   suites.push({ name: 'the first-time help of a view in headless Chrome (needs the card list)', cmd: node, args: ['scripts/check-view-help-ui.mjs'] });
   suites.push({ name: 'effects in headless Chrome: the commander burst and the hand hop (needs the card list)', cmd: node, args: ['scripts/check-effects-ui.mjs'] });

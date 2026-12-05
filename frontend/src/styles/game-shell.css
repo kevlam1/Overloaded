@@ -588,3 +588,21 @@ body.playing .mana-pool .mana-empty { padding: 0.2rem 0.5rem; font-size: 0.75rem
 body.playing:is(.solo, .seats) .mana-pool.dragging { transition: none; } /* (held by the pointer it follows at once: the glide made dragging it lag, 2026-12-03 feedback) */
 @media (prefers-reduced-motion: reduce) { body.playing:is(.solo, .seats) .mana-pool { transition: none; } }
 body:not(.playing) .mana-pool { display: none; } /* (only during a game) */
+
+/* ---- the folded right column (List 9, 2026-12-05, log entry 409; src/rail-slim.js): a tab on its left edge folds it to names, life and the control bar's icons, and opens it again ---- */
+.rail-toggle { display: none; }
+body.playing:is(.solo, .seats).rail-on .rail-toggle { position: fixed; z-index: 13; top: calc(var(--bar-h) + 8px); right: var(--rail-w); display: grid; place-items: center; width: 16px; height: 40px; min-height: 0; padding: 0; border: 1px solid var(--line); border-right: 0; border-radius: 6px 0 0 6px; background: var(--surface-2); color: var(--muted); cursor: pointer; }
+body.playing:is(.solo, .seats).rail-on .rail-toggle:hover, body.playing:is(.solo, .seats).rail-on .rail-toggle:focus-visible { background: var(--surface-3); color: var(--text); }
+body.playing:is(.solo, .seats).rail-slim .rail-toggle svg { rotate: 180deg; }
+body.playing:is(.solo, .seats).rail-on.rail-slim { --rail-w: 108px; }
+body.playing:is(.solo, .seats).rail-slim .tool-dock > :is(.history-panel, .stack-window).tool-docked { display: none !important; }
+body.playing:is(.solo, .seats).rail-slim .tool-dock .pp-row { padding: 6px 6px 6px 11px; }
+body.playing:is(.solo, .seats).rail-slim .tool-dock :is(.pp-sub, .pp-chips, .pp-summary, .pp-tag, .pp-status) { display: none !important; }
+body.playing:is(.solo, .seats).rail-slim .tool-dock .pp-top { flex-wrap: wrap; gap: 0 4px; }
+body.playing:is(.solo, .seats).rail-slim .tool-dock .pp-name { flex: 1 1 100%; font-size: var(--text-xs); }
+body.playing:is(.solo, .seats).rail-slim .tool-dock > .actions-panel.tool-docked { justify-content: center; gap: 6px; padding: 8px 6px 10px; }
+body.playing:is(.solo, .seats).rail-slim .tool-dock > .actions-panel.tool-docked #life-area { flex: 1 1 100%; flex-wrap: wrap; justify-content: center; }
+body.playing:is(.solo, .seats).rail-slim .tool-dock > .actions-panel.tool-docked .act-icon { display: block; }
+body.playing:is(.solo, .seats).rail-slim .tool-dock > .actions-panel.tool-docked .act-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+body.playing:is(.solo, .seats).rail-slim .tool-dock > .actions-panel.tool-docked .actions { justify-content: center; gap: 6px; }
+body.playing:is(.solo, .seats).rail-slim .tool-dock > .actions-panel.tool-docked .actions button { flex: none; display: grid; place-items: center; width: 2.3rem; height: 2.3rem; min-height: 0; padding: 0; }

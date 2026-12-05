@@ -26,6 +26,7 @@ import { mountPileViewer } from '../../src/pile-viewer.js';
 import { mountSettingsMenu } from '../../src/settings-menu.js';
 import { keybinds } from '../../src/keybinds.js';
 import { mountKeybindSettings } from '../../src/keybind-settings.js';
+import { mountRailSlim } from '../../src/rail-slim.js';
 import { mountPileStack } from '../../src/pile-stack.js';
 import { mountCommandZone, drawEmblemCounts, drawOtherSlots } from '../../src/command-zone.js';
 import { autoTax, taxAction, taxEntries, otherCommandSlots, COMMANDER_TAX_PUBLISHED, TAX_PER_CAST } from '../../../shared/commander-zone.mjs';
@@ -2195,6 +2196,7 @@ mountHandSizeSetting($('hand-rest-settings'), { onChange: () => handView.arrange
 mountAltModeSetting($('alt-mode-settings'));
 mountHelpSettings($('help-settings'), { views: ['shared', 'sidebar', 'grid'] });
 mountKeybindSettings($('keybind-settings'), { keybinds, page: 'table' });
+mountRailSlim({ store }); // the tab that folds the right column to names, life and icons (List 9, entry 409)
 $('pile-sideboard').addEventListener('click', () => settings.close()); // the viewer opens over the table; the Settings panel would only be in the way
 
 // Two clicks close together in time and place tap or untap the card under the second one. This is counted here rather than taken from the browser's own double click event, which fires only for

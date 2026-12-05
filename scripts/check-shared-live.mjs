@@ -392,6 +392,12 @@ try {
     } else aimed = { added, note, target };
   }
   record("Bob aims a stack arrow at a card of Alice's on the shared table: on both pages it ends at her card", aimed?.onBob?.out <= 30 && aimed?.onAlice?.out <= 30, JSON.stringify(aimed));
+  // Folding the right column (List 9, entry 409): Alice's tab folds it; the Players section keeps each player's name and life and nothing else, and the column is narrow
+  await alice.eval("document.querySelector('.rail-toggle').click()"); await sleep(600);
+  const folded = await alice.eval(`(() => { const rail = document.querySelector('.tool-dock[data-dock="rail"]'); const rows = [...document.querySelectorAll('.tool-dock .pp-row')].map((row) => ({ name: row.querySelector('.pp-name').textContent, life: row.querySelector('.pp-life').textContent, shown: [...row.querySelectorAll('.pp-name, .pp-life, .pp-sub, .pp-chips, .pp-tag')].filter((e) => e.getBoundingClientRect().width > 0).map((e) => e.className.split(' ')[0]) })); return { rail: Math.round(rail.getBoundingClientRect().width), rows }; })()`);
+  if (process.argv.includes('--screenshot')) await alice.screenshot('scratch-shared-folded.png');
+  await alice.eval("document.querySelector('.rail-toggle').click()"); await sleep(400);
+  record("Alice folds the right column: it is narrow, and each player's row shows only the name and life", folded.rail <= 120 && folded.rows.length === SEATS && folded.rows.every((row) => row.name && /^[0-9]+$/.test(row.life) && JSON.stringify(row.shown) === '["pp-name","pp-life"]'), JSON.stringify(folded));
   // Cascade on the plane (Kevin, 2026-12-02): drawn ON the table, in Alice's pile column, the card found above the library and the others in a pile to its right
   await alice.eval(`document.querySelector('.plane-button[aria-label="Go to your area"]')?.click()`); await sleep(500);
   await alice.eval(`(() => { const p = document.getElementById('pile-library'); const r = p.getBoundingClientRect(); p.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: r.x + r.width / 2, clientY: r.y + r.height / 2 })); })()`); await sleep(300);
