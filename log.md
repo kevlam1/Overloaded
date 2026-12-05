@@ -9361,6 +9361,26 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 **Decisions**
 - The three-player check is an option, not part of every run, because it opens a whole extra table; it is there to run when the table's layout changes.
 
+## 422. The camera keys in Settings as [Ctrl] [Space], and Escape empties a key (2026-12-05)
+
+**What I asked for**
+- My friends' point: "Be able to change 'space' as a keybind to move the camera in shared view (players would hold a button and left click to drag around the screen still). Lets have it be ctrl OR space as default." Settings only had a choice of Ctrl or Space, Ctrl, or Space.
+- My decision: "have keybinds show [Ctrl] or [Space] and if a user didnt want one of them to exist then they could just press escape while editing one of them to remove it. escape is to remove that key in keybinds." Claude read the last sentence as a rule for every row, not only the camera's, and said so before building.
+
+**What changed**
+- "Drag the table while holding" in Settings > Keybinds is a key row like the others: [Ctrl] [Space], any key in either slot, and its own reset. Ctrl, Shift and Alt can be chosen on their own there, since they are held with a drag; Escape, Command, Enter and Tab can't.
+- On every row, Escape while setting a key now empties it (it used to cancel). A click somewhere else still cancels.
+- Whatever I had picked in the old choice becomes my starting keys.
+
+**What I checked**
+- A new unit test of the key logic, 16 of 16, and the unit suites, 111 of 111.
+- The Settings page check, 23 of 23; with the old code its Escape step fails (Escape kept F instead of emptying it).
+- The two-browser Shared view check, 48 of 48: Ctrl and Space each move the table, the row reads Ctrl and Space, and after Escape on Ctrl it reads Add key and Space and Ctrl no longer moves the table. A screenshot shows the row with the two keys.
+- Mistakes on Claude's side: the first live run didn't start because of a quoting slip in the check, and the second stopped because the check typed Escape as text; both fixed in the check. The Bonesplitter step failed once more on the way (the flaky step in docs/todo.md). The full run then passed 137 of 138: the solo check failed Shuffle hand and Discard hand (its status said a mulligan had happened instead), and passed 468 of 468 on its own; noted in docs/todo.md.
+
+**Decisions**
+- Escape empties on every row, since that's how I read "escape is to remove that key in keybinds".
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-03, entry 371) From entry 339 on, Claude added my own notes to the feedback page as Lists 6 to 20, as if they were feedback from playtesters. I never said they were.
 - (2026-11-24, entry 277) Claude told me the tool docks remembered their layout (entries 273 and 276) when the code stored "[object Object]"; the audit for the spec found it.
