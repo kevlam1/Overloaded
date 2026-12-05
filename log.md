@@ -9344,6 +9344,23 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 **Decisions**
 - Another player's note neither taps nor opens on a double click, since only its maker can write on it.
 
+## 421. Two of my friends' points checked at live tables (2026-12-05)
+
+**What I asked for**
+- To go on with the list from entry 413. Two points were built but not checked the way my friends play: "Moving multiple highlighted cards into graveyard, exile, or library should also bring them all into that zone similar to hand." (only the graveyard had been checked at a live table) and "Commander zones should always be the same size, some are 1 dot wider because the commander started there." (checked with two players only, and my friends played with three).
+
+**What changed**
+- Nothing on the site: both work. The checks are new.
+- The two-browser Shared view check now also picks Alice's two cards with a rectangle and drags them onto her exile, then onto her library: both cards go each time and Bob's page shows both in that pile; Undo brings them back.
+- The Seats check has a `--shared3` option: a three-player table in the Shared view, where it measures every command slot on Alice's screen.
+
+**What I checked**
+- The Shared view check, 48 of 48 (exile: 2 cards, Bob sees 2; library: 23 to 25 on both pages).
+- `--shared3`: all six command slots (Alice's two and the two of each other player, a commander in some, empty in others) measure 26.9 by 37.7 pixels, and a screenshot shows the three command zones the same size.
+
+**Decisions**
+- The three-player check is an option, not part of every run, because it opens a whole extra table; it is there to run when the table's layout changes.
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-03, entry 371) From entry 339 on, Claude added my own notes to the feedback page as Lists 6 to 20, as if they were feedback from playtesters. I never said they were.
 - (2026-11-24, entry 277) Claude told me the tool docks remembered their layout (entries 273 and 276) when the code stored "[object Object]"; the audit for the spec found it.

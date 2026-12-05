@@ -204,7 +204,7 @@ My friends' thirty-one points exactly as they sent them, each followed by what i
 - "My creature has trample so i do see the trample tooltip when i hold alt, but my opponents have different keywords and it only shows trample's tooltip which I believe is from my own commander's." **Done** (entry 397).
 - "Modify menu: "Amount" should be a bit more clear; "Number of counters" maybe." **Kept as "Amount"**, my decision (entry 399).
 - "Bug: another player dragged my card to my graveyard but it didn't work, instead it was stuck beneath the graveyard area and i had to drag it out using other cards; they weren't able to drag the card out either." **Partly** (entry 390): the card no longer gets stuck, but the drop is refused; letting another player put my card in my graveyard needs the inbox (a rules change).
-- "Commander zones should always be the same size, some are 1 dot wider because the commander started there." **Done** (entry 401), checked with two players only.
+- "Commander zones should always be the same size, some are 1 dot wider because the commander started there." **Done** (entry 401), checked with three players in entry 421: every command slot on the table is the same size, full or empty.
 - "Allow players to "Create Notepad" like how they can create a token or emblem; players can type it in whatever they want, it is on the battlefield for all to see." **Done** (entries 411 and 419). A note faces the one who made it, as I decided; the others read it turned, like that player's cards. Since entry 419 it is written big in the middle of the screen, on the note itself, as a card, half or quarter high, with five sizes of words; long words in a small note are still cut off on the table.
 - "When toggle alt is on, pressing e or q to tap my cards don't work as it rotates the enlarged image instead." **Done** (entry 396).
 - "My own menu goes away when another user uses their menu to add counters for example." **Done** (entry 393).
@@ -216,7 +216,7 @@ My friends' thirty-one points exactly as they sent them, each followed by what i
 - "Be able to highlight multiple cards and copy." **Done** (entry 403).
 - "Highlighting multiple cards and pressing G groups them all together, not as a "pile" necessarily but in the same spot." **Done** (entry 415): every picked card goes exactly on top of the first one, as I chose ("all the cards should be on top of each other"). Entries 407 to 414 put them in a row, and it did nothing in the Shared view until entry 412.
 - "Clicking or highlightning multiple cards, ctrl + c and ctrl + v to copy and paste those selected cards." **Done** (entry 403), checked in the Shared view in entry 418; since then the copies go where the pointer is, as I asked.
-- "Moving multiple highlighted cards into graveyard, exile, or library should also bring  them all into that zone similar to hand." **Done** (entry 398); only the graveyard was checked at a live table.
+- "Moving multiple highlighted cards into graveyard, exile, or library should also bring  them all into that zone similar to hand." **Done** (entry 398), checked at a live table for the graveyard, the exile and the library in entry 421.
 - "Only commander cards can go into the command zone; lands are able to go in there for example which they shouldn't." **Done** (entry 402).
 - "Be able to select multiple cards of other players." **Open.**
 - "Only 1 card per command zone." **Done** (entry 402).
