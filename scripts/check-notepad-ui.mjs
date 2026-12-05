@@ -45,30 +45,48 @@ try {
   const menuLabels = () => ev("[...document.querySelectorAll('.card-menu [role=\"menuitem\"]')].map((x) => x.textContent.trim())");
   const pickLine = (label) => ev(`(() => { const m = [...document.querySelectorAll('.card-menu [role="menuitem"]')].find((x) => x.textContent.trim() === ${JSON.stringify(label)}); if (!m) return false; m.click(); return true; })()`);
   const enter = async () => { await browser.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13, text: String.fromCharCode(13) }); await browser.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 }); await sleep(300); };
-  const note = () => ev("(() => { const c = document.querySelector('#battlefield > .card.notepad'); if (!c) return null; const r = c.getBoundingClientRect(); return { text: c.querySelector('.fallback').textContent, shown: getComputedStyle(c.querySelector('.fallback')).display !== 'none', img: Boolean(c.querySelector('img')), label: c.getAttribute('aria-label'), x: r.x + r.width / 2, y: r.y + r.height / 2, tapped: c.classList.contains('tapped') }; })()");
+  const note = () => ev("(() => { const c = document.querySelector('#battlefield > .card.notepad'); if (!c) return null; const r = c.getBoundingClientRect(); return { text: c.querySelector('.fallback').textContent, shown: getComputedStyle(c.querySelector('.fallback')).display !== 'none', img: Boolean(c.querySelector('img')), label: c.getAttribute('aria-label'), x: r.x + r.width / 2, y: r.y + r.height / 2, w: r.width, h: r.height, font: parseFloat(getComputedStyle(c.querySelector('.fallback')).fontSize), tapped: c.classList.contains('tapped') }; })()");
+  const editor = () => ev("(() => { const p = document.querySelector('.note-editor-paper'); if (!p) return null; const r = p.getBoundingClientRect(); return { focused: document.activeElement === p, value: p.value, shape: p.dataset.shape, size: p.dataset.size, w: r.width, h: r.height, cx: r.x + r.width / 2, cy: r.y + r.height / 2, help: document.querySelector('.note-editor-help')?.textContent }; })()");
+  const press = (selector) => ev(`document.querySelector(${JSON.stringify(selector)})?.click()`);
   const board = await ev("(() => { const r = document.getElementById('battlefield').getBoundingClientRect(); return { x: r.x + r.width * 0.4, y: r.y + r.height * 0.4 }; })()");
 
   // a friend right-clicks the empty table, picks Create note..., types and presses Enter
   await mouse('mouseMoved', board.x, board.y); await mouse('mousePressed', board.x, board.y, 'right', 2); await mouse('mouseReleased', board.x, board.y, 'right', 0); await sleep(250);
   check('the battlefield menu offers Create note... after Create emblem...', JSON.stringify((await menuLabels()).slice(0, 3)) === JSON.stringify(['Create token...', 'Create emblem...', 'Create note...']), JSON.stringify(await menuLabels()));
   await pickLine('Create note...'); await sleep(250);
-  check('...it asks for the words in a small box with the typing place ready', (await ev("document.activeElement?.closest('.text-box')?.querySelector('.number-box-title')?.textContent")) === 'New note');
+  // (log entry 419) a blank note shows big in the middle of the screen, ready to type on, with Card, Half and Quarter and two text sizes
+  const blank = await editor();
+  check('...it shows a blank note big in the middle of the screen, ready to type on', blank && blank.focused && blank.value === '' && blank.shape === 'card' && blank.w > 250 && Math.abs(blank.cx - 640) < 60 && !(await ev("Boolean(document.querySelector('.text-box'))")), JSON.stringify(blank));
+  if (process.argv.includes('--screenshot')) await browser.screenshot('scratch-notepad-editor.png');
   await enter();
-  check('an empty note is refused with a reason, and the box stays', (await ev("document.querySelector('.text-box .number-box-note')?.textContent")) === 'Type the note first.' && (await ev("document.querySelectorAll('#battlefield > .card').length")) === 0);
+  check('an empty note is refused with a reason, and the note stays open', (await editor())?.help === 'Type the note first.' && (await ev("document.querySelectorAll('#battlefield > .card').length")) === 0, JSON.stringify(await editor()));
+  await press('.note-editor-shape[data-shape="half"]'); await sleep(100);
+  const halfBig = await editor();
+  check('Half makes the big note half as high', halfBig && Math.abs(halfBig.h / blank.h - 0.5) < 0.03 && halfBig.focused, JSON.stringify({ blank, halfBig }));
   await browser.send('Input.insertText', { text: WORDS }); await enter();
   const made = await note();
+  const cardSize = await ev("(() => { const c = document.querySelector('#battlefield > .card:not(.notepad)') ?? document.querySelector('#hand > .card'); const r = c.getBoundingClientRect(); return { w: r.width, h: r.height }; })()");
+  check('...and the note on the table is half a card high', made && Math.abs(made.h / made.w - (cardSize.h / cardSize.w) / 2) < 0.06, JSON.stringify({ made, cardSize }));
   check('Enter puts a note on the battlefield with the words on it, and no picture', made?.text === WORDS && made.shown && !made.img && (await status()) === 'Made a note.', JSON.stringify({ made, status: await status() }));
   check('...near where the menu was opened', made && Math.abs(made.x - board.x) < 120 && Math.abs(made.y - board.y) < 160, JSON.stringify({ made, board }));
-  if (process.argv.includes('--screenshot')) await browser.screenshot('scratch-notepad.png');
 
   // its own menu: Edit note..., Tap, Delete, and nothing a real card has
   await mouse('mouseMoved', made.x, made.y); await mouse('mousePressed', made.x, made.y, 'right', 2); await mouse('mouseReleased', made.x, made.y, 'right', 0); await sleep(250);
   check("a note's menu is Edit note..., Tap and Delete", JSON.stringify(await menuLabels()) === JSON.stringify(['Edit note...', 'Tap', 'Delete']), JSON.stringify(await menuLabels()));
   await pickLine('Edit note...'); await sleep(250);
-  check('...Edit note... starts with its words', (await ev("document.querySelector('.text-box input')?.value")) === WORDS);
-  await ev("(() => { const f = document.querySelector('.text-box input'); f.select(); })()");
-  await browser.send('Input.insertText', { text: 'Swing next turn' }); await enter();
-  check('...and the new words show on the note', (await note())?.text === 'Swing next turn' && /Swing next turn/.test((await note()).label), JSON.stringify(await note()));
+  const opened = await editor();
+  check('...Edit note... shows the note big with its words and its shape, to type on', opened?.value === WORDS && opened.shape === 'half' && opened.focused, JSON.stringify(opened));
+  await ev("document.querySelector('.note-editor-paper').select()");
+  await browser.send('Input.insertText', { text: 'Swing next turn' });
+  await press('.note-editor-shape[data-shape="quarter"]'); await press('.note-editor-size[aria-label="Bigger words"]'); await press('.note-editor-size[aria-label="Bigger words"]'); await sleep(100);
+  if (process.argv.includes('--screenshot')) await browser.screenshot('scratch-notepad-edit.png');
+  const quarterBig = await editor();
+  check('Quarter makes the big note a quarter as high, and A+ makes its words bigger', quarterBig && Math.abs(quarterBig.h / blank.h - 0.25) < 0.03 && quarterBig.size === '5', JSON.stringify({ blank, quarterBig }));
+  const fontBefore = (await note()).font;
+  await enter();
+  const changed = await note();
+  check('...and the new words, Quarter and bigger words show on the note', changed?.text === 'Swing next turn' && /Swing next turn/.test(changed.label) && Math.abs(changed.h / changed.w - (cardSize.h / cardSize.w) / 4) < 0.06 && changed.font > fontBefore, JSON.stringify({ changed, fontBefore }));
+  if (process.argv.includes('--screenshot')) await browser.screenshot('scratch-notepad.png');
 
   // the Alt picture shows nothing for a note (it has no picture)
   const at = await note();
@@ -94,7 +112,7 @@ try {
   const copyUid = await ev("[...document.querySelectorAll('#battlefield > .card')].map((c) => c.dataset.uid).pop()");
   await ev("document.getElementById('undo').click()"); await sleep(300);
   await mouse('mouseMoved', board.x + 200, board.y + 100); await mouse('mousePressed', board.x + 200, board.y + 100, 'right', 2); await mouse('mouseReleased', board.x + 200, board.y + 100, 'right', 0); await sleep(250);
-  await pickLine('Create note...'); await sleep(250);
+  await pickLine('Create note...'); await sleep(300);
   await browser.send('Input.insertText', { text: 'After an undo' }); await enter();
   const reused = await ev("(() => { const c = document.querySelector('#battlefield > .card.notepad'); return c ? { uid: c.dataset.uid, img: Boolean(c.querySelector('img')), shown: getComputedStyle(c.querySelector('.fallback')).display !== 'none', text: c.querySelector('.fallback').textContent } : null; })()");
   check("a note that gets the number of a card taken back with Undo shows its words, not that card's picture", reused?.uid === copyUid && !reused.img && reused.shown && reused.text === 'After an undo', JSON.stringify({ copyUid, reused }));

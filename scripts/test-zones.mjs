@@ -433,6 +433,20 @@ check('a word that only contains Land does not count',!isLandCard({ t: 'Creature
   check('no deck: the game as it was', withDeckCommanders(forgotten, null) === forgotten);
 }
 
+// a note's shape and text size (log entry 419), kept in its type line so the database rules need no change
+{
+  const { noteLook, noteType, createNotepad, editNotepad } = await import('../shared/zones.mjs');
+  same('a plain note is a card-sized note with the middle size, and its type line stays "Note"', [noteLook({ t: 'Note' }), noteType({})], [{ shape: 'card', size: 3 }, 'Note']);
+  same('half and quarter notes and sizes 1 to 5 go into the type line and come back out', ['half', 'quarter'].flatMap((shape) => [1, 5].map((size) => noteLook({ t: noteType({ shape, size }) }))), [{ shape: 'half', size: 1 }, { shape: 'half', size: 5 }, { shape: 'quarter', size: 1 }, { shape: 'quarter', size: 5 }]);
+  same('...a shape or size that does not exist falls back to the card and the middle size', [noteType({ shape: 'round', size: 9 }), noteLook({ t: 'Note big 7' })], ['Note', { shape: 'card', size: 3 }]);
+  same('...and the longest type line fits what the database takes for a token (60 characters)', noteType({ shape: 'quarter', size: 5 }).length <= 60, true);
+  const base = { life: 40, turn: 1, nextUid: 5, zones: Object.fromEntries(ZONES.map((zone) => [zone, []])) };
+  const made = createNotepad(base, 'Hi', { look: { shape: 'half', size: 4 } });
+  const madeCard = made.game.zones.battlefield[0];
+  same('createNotepad keeps the shape and size chosen', noteLook(madeCard), { shape: 'half', size: 4 });
+  same('editNotepad changes the words and the shape, and keeps the size when only the shape is given', noteLook(editNotepad(made.game, made.uid, 'Bye', { shape: 'quarter' }).zones.battlefield[0]), { shape: 'quarter', size: 4 });
+  same('...and with no look given it keeps both', noteLook(editNotepad(made.game, made.uid, 'Bye').zones.battlefield[0]), { shape: 'half', size: 4 });
+}
 // G: the picked cards on one spot, exactly over each other (List 9, 2026-12-05, log entries 407 and 415)
 {
   const card = (uid, px, py, extra = {}) => ({ uid, i: 'x', n: uid, t: 'Creature', m: '', k: [], tapped: false, turnEntered: 1, px, py, ...extra });

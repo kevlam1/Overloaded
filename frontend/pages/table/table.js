@@ -107,6 +107,7 @@ import { makeRulesLoader } from '../../src/card-rules.js';
 import { makeRulingsLoader } from '../../src/card-rulings.js';
 import { friendlyMessage } from '../../../shared/friendly-error.mjs';
 import { askText, askTag } from '../../src/text-box.js';
+import { openNoteEditor } from '../../src/note-editor.js';
 // "Add counter" (flying, stun, a typed name) on the live table: on once Kevin has pasted backend/database.rules.json with named counters (2026-11-29) and check-live-rules confirms it;
 // before that the database refuses a named counter, and a refused save can lose the whole battlefield write.
 const NAMED_COUNTERS_LIVE = true; // (Kevin pasted the rules 2026-11-29: check-live-rules 148 of 148)
@@ -115,7 +116,7 @@ import { showLife, lifeMenuItems, lifeChanges, lifeWords } from '../../../shared
 import { makeAsk, readAsks, makeShown, makeRefusal, readShown } from '../../../shared/peek.mjs';
 import { showPeek } from '../../src/peek-window.js';
 import { parseLife } from '../../../shared/life-input.mjs';
-import { createNotepad, editNotepad, MAX_NOTEPAD_TEXT, gatherCards, mayEnterCommand, NOT_A_COMMANDER, NOT_A_COMMANDER_TOAST, withDeckCommanders, MAX_LIFE, rotateCard, reorderZone, canDelete, deleteCard, setNote, changeCounter, addCard, changeCommanderDamage, setFaceDown, makeGame, draw, moveCard, shuffleLibrary, setTapped, turnOver, untapAll, beginTurn, adjustLife, boardCells, settleBoard, isLandCard, placeCard, placeStack, placeGroup, arrangeBoard, zoneCounts, reorderHand, createToken, createEmblem } from '../../../shared/zones.mjs';
+import { noteLook, createNotepad, editNotepad, MAX_NOTEPAD_TEXT, gatherCards, mayEnterCommand, NOT_A_COMMANDER, NOT_A_COMMANDER_TOAST, withDeckCommanders, MAX_LIFE, rotateCard, reorderZone, canDelete, deleteCard, setNote, changeCounter, addCard, changeCommanderDamage, setFaceDown, makeGame, draw, moveCard, shuffleLibrary, setTapped, turnOver, untapAll, beginTurn, adjustLife, boardCells, settleBoard, isLandCard, placeCard, placeStack, placeGroup, arrangeBoard, zoneCounts, reorderHand, createToken, createEmblem } from '../../../shared/zones.mjs';
 import { gameWrites, joinGame, readPublic, SERVER_TIME, taxToStore } from '../../../shared/game-sync.mjs';
 import { placeAll, stepFrom, setBoardSize, anchorAtPoint, BOARD_ROWS, CARD_COLS, CARD_ROWS } from '../../../shared/board-grid.mjs';
 import { openCounterPicker } from '../../src/counter-picker.js';
@@ -682,9 +683,9 @@ function pickFromMenu(uid, id, amount) {
   if (!found) return;
   if (id === 'notepad-edit') { // (List 9, entry 411) new words for a note on the battlefield
     const element = document.querySelector(`.card[data-uid="${uid}"]`);
-    const box = element?.getBoundingClientRect();
-    askText({ title: 'Edit note', x: box ? box.left : 100, y: box ? box.top : 100, value: found.card.n, maxLength: MAX_NOTEPAD_TEXT, check: (text) => (text.trim() ? { ok: true, value: text } : { ok: false, message: 'Type the note first.' }), returnFocus: element })
-      .then((text) => { if (text === null || !findCard(uid)) return; apply(() => editNotepad(game, uid, text), 'Note changed.'); });
+    // (log entry 419) the note shown big in the middle of my screen, typed on directly, with its shape and size
+    openNoteEditor({ title: 'Edit note', text: found.card.n, look: noteLook(found.card), maxLength: MAX_NOTEPAD_TEXT, returnFocus: element })
+      .then((got) => { if (!got || !findCard(uid)) return; apply(() => editNotepad(game, uid, got.text, got.look), 'Note changed.'); });
     return;
   }
   if (id === 'tag') { // (Kevin, 2026-11-29) a tag on a card in a graveyard or exile: why it is there
@@ -2492,11 +2493,11 @@ async function openTokens(returnFocus, kind = 'token') {
 }
 // Create note (List 9, 2026-12-05, log entry 411): a note on the battlefield with any words, for everyone to see, where the menu was opened.
 function makeNotepad() {
-  const point = menuPoint ?? { x: 200, y: 200 };
   const near = menuCell(false);
   menuPoint = null;
-  askText({ title: 'New note', x: point.x, y: point.y, hint: 'Everyone sees it.', maxLength: MAX_NOTEPAD_TEXT, check: (text) => (text.trim() ? { ok: true, value: text } : { ok: false, message: 'Type the note first.' }), returnFocus: $('battlefield') })
-    .then((text) => { if (text === null || !game) return; const before = game; if (apply(() => createNotepad(game, text, { near: sharedOn ? null : near }).game, 'Made a note.')) { placeMade(before, near); } });
+  // (log entry 419) a blank note big in the middle of the screen, typed on directly, then put where the menu was opened
+  openNoteEditor({ title: 'New note', maxLength: MAX_NOTEPAD_TEXT, returnFocus: $('battlefield') })
+    .then((got) => { if (!got || !game) return; const before = game; if (apply(() => createNotepad(game, got.text, { near: sharedOn ? null : near, look: got.look }).game, 'Made a note.')) { placeMade(before, near); } });
 }
 $('battlefield').addEventListener('contextmenu', (event) => {
   if (event.defaultPrevented || event.target.closest('.card, [data-mark], [data-badge]') || !game) return;

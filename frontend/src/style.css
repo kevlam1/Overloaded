@@ -2273,6 +2273,35 @@ body.playing.seats #spotlight .spot-picture { width: 100%; height: auto; max-hei
 :is(body.plane-on #battlefield:not([data-facing="2"]) > .plane-layer[data-facing="2"], body.plane-on #battlefield[data-facing="2"] > .plane-layer:not([data-facing="2"]), body[data-facing="turned"].playing.seats:not([data-view="sidebar"]):not([data-view="shared"]) .opponent:not([data-corner^="b"]) .opp-field > .battlefield, body[data-facing="turned-all"].playing.seats:not([data-view="sidebar"]):not([data-view="shared"]) .opponent.seat-area:not([data-corner^="b"]) .battlefield) > .card .stack-count { rotate: 180deg; }
 .card .d69 { text-decoration: underline; text-decoration-thickness: 0.09em; text-underline-offset: 0.12em; } /* (a 6 or a 9 on a card: a short line under it) */
 
+/* Writing a note (log entry 419, src/note-editor.js): the note big in the middle of the writer's screen, typed on directly; card, half or quarter high, five sizes of words
+   (the table's sizes times about 2.4, so it looks like the note on the table, bigger) */
+.note-editor-layer { position: fixed; inset: 0; z-index: 46; display: grid; place-items: center; padding: 1rem; background: rgba(0, 0, 0, 0.55); }
+.note-editor { display: flex; flex-direction: column; align-items: center; gap: 0.6rem; }
+.note-editor-tools { display: flex; gap: 0.8rem; align-items: center; }
+.note-editor-shapes, .note-editor-sizes { display: flex; gap: 0.25rem; padding: 0.2rem; border: 1px solid var(--line); border-radius: 0.5rem; background: var(--panel, var(--bg)); }
+.note-editor-shape, .note-editor-size { min-height: 0; padding: 0.3rem 0.7rem; border: 0; border-radius: 0.35rem; background: none; color: var(--muted); font-weight: 600; }
+.note-editor-shape[aria-pressed="true"] { background: var(--gold); color: var(--gold-ink); }
+.note-editor-size:disabled { opacity: 0.35; }
+.note-editor-paper { display: block; width: 18rem; height: 25.1rem; min-height: 0; /* (every textarea has min-height 12rem, which kept a Quarter note half high) */ padding: 0.8rem 0.85rem; border: 0; border-radius: 0.9rem; background: #f4e9b8; color: #2b2615; font: inherit; font-size: 1.5rem; line-height: 1.25; resize: none; box-shadow: 0 0.8rem 2rem rgba(0, 0, 0, 0.5); }
+.note-editor-paper:focus { outline: 2px solid var(--gold); outline-offset: 3px; }
+.note-editor-paper::placeholder { color: rgba(43, 38, 21, 0.45); }
+.note-editor-paper[data-shape="half"] { height: 12.55rem; }
+.note-editor-paper[data-shape="quarter"] { height: 6.3rem; }
+.note-editor-paper[data-size="1"] { font-size: 1rem; }
+.note-editor-paper[data-size="2"] { font-size: 1.25rem; }
+.note-editor-paper[data-size="4"] { font-size: 1.87rem; }
+.note-editor-paper[data-size="5"] { font-size: 2.28rem; }
+.note-editor-foot { display: flex; gap: 0.8rem; align-items: center; justify-content: space-between; width: 18rem; }
+.note-editor-help { margin: 0; color: var(--muted); font-size: var(--text-xs, 0.75rem); }
+.note-editor-help.bad { color: var(--bad, #d9534f); }
+.card.notepad[data-note-size="1"] { --note-text: 0.42rem; }
+.card.notepad[data-note-size="2"] { --note-text: 0.52rem; }
+.card.notepad[data-note-size="4"] { --note-text: 0.78rem; }
+.card.notepad[data-note-size="5"] { --note-text: 0.95rem; }
 /* A notepad on the battlefield (List 9, 2026-12-05, log entry 411): a card-sized slip of paper with its words, for everyone to see. The paper is on .face (never on .card). */
 .card.notepad .face { background: #f4e9b8; border-radius: inherit; }
-.card.notepad .fallback, body.playing .card.notepad .fallback { color: #2b2615; font-size: 0.62rem; line-height: 1.25; align-items: flex-start; justify-content: flex-start; text-align: left; padding: 0.3rem 0.35rem; overflow: hidden; white-space: pre-wrap; }
+/* (log entry 419) a half or quarter note keeps the top of its place and is shorter; its words come in five sizes */
+.battlefield > .card.notepad:is(.note-half, .note-quarter) { align-self: start; }
+.battlefield > .card.notepad.note-half { height: 50%; }
+.battlefield > .card.notepad.note-quarter { height: 25%; }
+.card.notepad .fallback, body.playing .card.notepad .fallback { color: #2b2615; font-size: var(--note-text, 0.62rem); line-height: 1.25; align-items: flex-start; justify-content: flex-start; text-align: left; padding: 0.3rem 0.35rem; overflow: hidden; white-space: pre-wrap; }

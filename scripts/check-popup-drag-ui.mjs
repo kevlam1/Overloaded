@@ -63,15 +63,13 @@ try {
   const after = await rect('#marks');
   check('...and stays where it was put when its Add button is used', after && after.x === dragged.x && after.y === dragged.y, JSON.stringify({ dragged, after }));
 
-  // the text box of Create note...
+  // the small text box (a tag, a custom counter: since log entry 419 Create note opens the big note instead), opened by its own code in the page
   await ev("document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))"); await sleep(200);
-  const spot = await ev("(() => { const r = document.getElementById('battlefield').getBoundingClientRect(); return { x: r.x + r.width * 0.6, y: r.y + r.height * 0.3 }; })()");
-  await mouse('mouseMoved', spot.x, spot.y); await mouse('mousePressed', spot.x, spot.y, 'right', 2); await mouse('mouseReleased', spot.x, spot.y, 'right', 0); await sleep(250);
-  await pickLine('Create note...'); await sleep(300);
+  await ev("import('/src/text-box.js').then((m) => { m.askText({ title: 'Tag', x: 500, y: 300 }); })"); await sleep(300);
   const box = await rect('.text-box');
   await drag('.text-box .number-box-title', -160, 90);
   const moved = await rect('.text-box');
-  check('the text box (Create note...) moves with its title', box && moved && Math.abs(moved.x - (box.x - 160)) <= 2 && Math.abs(moved.y - (box.y + 90)) <= 2, JSON.stringify({ box, moved }));
+  check('the small text box (Tag) moves with its title', box && moved && Math.abs(moved.x - (box.x - 160)) <= 2 && Math.abs(moved.y - (box.y + 90)) <= 2, JSON.stringify({ box, moved }));
   await ev("document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))"); await sleep(200);
 
   // the other small windows (entry 414): each opened by its own function in the page (their menus have their own checks), then dragged by its title like a player would
