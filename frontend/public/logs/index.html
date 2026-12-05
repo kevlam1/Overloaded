@@ -13,8 +13,8 @@
 <header class="top">
   <div class="wrap">
     <p class="crumb"><a href="/">Overloaded</a> / build log</p>
-    <h1>Build log <span class="version">Version 0.419</span></h1>
-    <p class="lede">419 entries, Oct 25 to Dec 5, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
+    <h1>Build log <span class="version">Version 0.420</span></h1>
+    <p class="lede">420 entries, Oct 25 to Dec 5, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
   </div>
 </header>
 
@@ -26,7 +26,7 @@
 <a class="week-link" href="#week-1" data-target="week-1"><span class="wl-name">Week 1</span><span class="wl-range">Nov 9 to Nov 15</span><span class="wl-count">103</span></a>
 <a class="week-link" href="#week-2" data-target="week-2"><span class="wl-name">Week 2</span><span class="wl-range">Nov 16 to Nov 22</span><span class="wl-count">56</span></a>
 <a class="week-link" href="#week-3" data-target="week-3"><span class="wl-name">Week 3</span><span class="wl-range">Nov 23 to Nov 29</span><span class="wl-count">60</span></a>
-<a class="week-link" href="#week-4" data-target="week-4"><span class="wl-name">Week 4</span><span class="wl-range">Nov 30 to Dec 6</span><span class="wl-count">90</span></a>
+<a class="week-link" href="#week-4" data-target="week-4"><span class="wl-name">Week 4</span><span class="wl-range">Nov 30 to Dec 6</span><span class="wl-count">91</span></a>
 <a class="week-link" href="#reflection" data-target="reflection"><span class="wl-name">Reflection</span><span class="wl-range">misreads and decisions</span></a>
 <a class="week-link" href="#feedback" data-target="feedback"><span class="wl-name">Feedback</span><span class="wl-range">180 things friends asked for</span></a>
 <a class="week-link" href="#todo" data-target="todo"><span class="wl-name">To-do list</span><span class="wl-range">36 open, 89 done</span></a>
@@ -5592,7 +5592,7 @@
 </div>
 </section>
 <section class="week collapsed" id="week-4" aria-labelledby="week-4-title">
-<h2 class="week-head" id="week-4-title"><button type="button" aria-expanded="false" aria-controls="week-4-days"><span class="wname">Week 4</span><span class="range">Nov 30 to Dec 6</span><span class="week-count">90 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
+<h2 class="week-head" id="week-4-title"><button type="button" aria-expanded="false" aria-controls="week-4-days"><span class="wname">Week 4</span><span class="range">Nov 30 to Dec 6</span><span class="week-count">91 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
 <div class="days" id="week-4-days">
 <div class="day">
 <h3 class="day-title">Tuesday 1 December <span class="day-count">10</span></h3>
@@ -6631,7 +6631,7 @@
 </div>
 </div>
 <div class="day">
-<h3 class="day-title">Saturday 5 December <span class="day-count">30</span></h3>
+<h3 class="day-title">Saturday 5 December <span class="day-count">31</span></h3>
 <div class="entries">
 <article class="entry" id="entry-390" data-n="390">
   <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-390-body">
@@ -7141,6 +7141,23 @@
 <ul><li>The note page check, 16 of 16: the blank note opens big and focused in the middle, a blank one is refused with a reason, Half makes it half as high, the note on the table is half a card high, Edit note opens it with its words and shape, Quarter and two A+ make the big note a quarter as high and the words on the table bigger. Screenshots of a new note, of the edit, and of the table. With the old code 6 steps fail.</li><li>The unit checks of the shapes and sizes, 7 (the zone tests, 306 of 306).</li><li>The two-browser Shared view check, 46 of 46: Alice makes a Half note and Bob sees its words and its shape. Close-up screenshots: Bob sees it upside down (facing Alice across the table).</li></ul>
 <p class="sub"><strong>Decisions</strong></p>
 <ul><li>The shape and size are kept in the note's type line (&quot;Note half 4&quot;), which the database already stores for a token, so there is no rules change to paste. Claude asked before choosing this; the other way was new fields and a rules change.</li><li>A half or quarter note still takes a whole card's room when cards are placed around it; only how it looks is shorter.</li><li>Claude's mistake: the big Quarter note was as high as Half, because every text box on the site has a minimum height of 12rem. A screenshot showed it; the fix and a check for it came before this entry. The full test run then failed one suite: the window-drag check opened the small text box through Create note, which now opens the big note; it opens the small box (still used for tags and custom counters) directly now, 11 of 11, and the other 136 suites passed.</li></ul>
+  </div></div></div>
+</article>
+<article class="entry" id="entry-420" data-n="420">
+  <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-420-body">
+    <span class="num">420</span>
+    <span class="head-text"><span class="title">A double click on a note opens it to write on</span><span class="sum">&quot;double clicking notes doesn't tap/untap it but it allows you to edit the note.&quot; Claude read it as how it should work, not as a bug report: a double click opened nothing before, it tapped the note like any card.</span></span>
+    <span class="caret" aria-hidden="true"></span>
+  </button></h4>
+  <div class="body" id="entry-420-body"><div class="body-in"><div class="body-pad">
+<p class="sub"><strong>What I asked for</strong></p>
+<ul><li>&quot;double clicking notes doesn't tap/untap it but it allows you to edit the note.&quot; Claude read it as how it should work, not as a bug report: a double click opened nothing before, it tapped the note like any card.</li></ul>
+<p class="sub"><strong>What changed</strong></p>
+<ul><li>Two quick clicks on my own note open it big in the middle of the screen, the same as Edit note..., instead of tapping it. Tap is still in the note's menu, and E and Q still tap it.</li><li>In the Shared view a double click on another player's note does nothing; it used to tap it.</li></ul>
+<p class="sub"><strong>What I checked</strong></p>
+<ul><li>The note page check, 18 of 18, with two new steps: a double click opens the note with its words and leaves it untapped, and Esc closes it unchanged. With the old page the note was tapped instead and three steps fail. Checked on the solo page only; the table page has the same code.</li></ul>
+<p class="sub"><strong>Decisions</strong></p>
+<ul><li>Another player's note neither taps nor opens on a double click, since only its maker can write on it.</li></ul>
   </div></div></div>
 </article>
 </div>

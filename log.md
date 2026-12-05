@@ -9329,6 +9329,21 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - A half or quarter note still takes a whole card's room when cards are placed around it; only how it looks is shorter.
 - Claude's mistake: the big Quarter note was as high as Half, because every text box on the site has a minimum height of 12rem. A screenshot showed it; the fix and a check for it came before this entry. The full test run then failed one suite: the window-drag check opened the small text box through Create note, which now opens the big note; it opens the small box (still used for tags and custom counters) directly now, 11 of 11, and the other 136 suites passed.
 
+## 420. A double click on a note opens it to write on (2026-12-05)
+
+**What I asked for**
+- "double clicking notes doesn't tap/untap it but it allows you to edit the note." Claude read it as how it should work, not as a bug report: a double click opened nothing before, it tapped the note like any card.
+
+**What changed**
+- Two quick clicks on my own note open it big in the middle of the screen, the same as Edit note..., instead of tapping it. Tap is still in the note's menu, and E and Q still tap it.
+- In the Shared view a double click on another player's note does nothing; it used to tap it.
+
+**What I checked**
+- The note page check, 18 of 18, with two new steps: a double click opens the note with its words and leaves it untapped, and Esc closes it unchanged. With the old page the note was tapped instead and three steps fail. Checked on the solo page only; the table page has the same code.
+
+**Decisions**
+- Another player's note neither taps nor opens on a double click, since only its maker can write on it.
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-03, entry 371) From entry 339 on, Claude added my own notes to the feedback page as Lists 6 to 20, as if they were feedback from playtesters. I never said they were.
 - (2026-11-24, entry 277) Claude told me the tool docks remembered their layout (entries 273 and 276) when the code stored "[object Object]"; the audit for the spec found it.
