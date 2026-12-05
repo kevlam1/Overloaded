@@ -235,8 +235,8 @@ try {
 
   // The start page of someone who is at a table offers the way back; the deck page's back link goes to the table too.
   await bob.goto(START);
-  const resume = await waitFor(async () => (await shown(bob, 'resume')) ? true : null, 20000, 200);
-  record("Bob's start page says he is at a table, and the header's Lobby link (which appears for someone at a table) goes to it (it does not push him into it: he may want to make another)", Boolean(resume) && (await text(bob, 'resume-code')) === code && (await bob.eval(`document.getElementById('site-lobby').getAttribute('href')`)) === `/lobby/${code}` && (await bob.eval(`document.getElementById('resume-link')`)) === null && (await shown(bob, 'make-section')));
+  const resume = await waitFor(async () => (await bob.eval(`document.getElementById('site-lobby')?.getAttribute('href')`)) === `/lobby/${code}` ? true : null, 20000, 200);
+  record("Bob's start page has no line about his table (taken off, 2026-12-04), and the header's Lobby link goes to it (it does not push him into it: he may want to make another)", Boolean(resume) && (await bob.eval(`document.getElementById('resume')`)) === null && (await bob.eval(`document.getElementById('site-lobby').getAttribute('href')`)) === `/lobby/${code}` && (await bob.eval(`document.getElementById('resume-link')`)) === null && (await shown(bob, 'make-section')));
   await bob.goto(`${ORIGIN}/pages/deck/index.html`);
   record("the deck page's header Lobby link goes to /lobby/CODE (not the start page) while he is at the table", (await bob.eval(`document.getElementById('site-lobby').getAttribute('href')`)) === `/lobby/${code}`);
   await bob.goto(`${ORIGIN}/lobby/${code}`);
@@ -248,7 +248,8 @@ try {
   const seatFree = await waitFor(async () => { const m = await members(code, cleanup.alice.token); return !(cleanup.bob.uid in m) ? true : null; }, 20000, 250);
   record('Bob leaves: his browser goes to the start page and his entry is gone from the table', Boolean(seatFree) && (await pathOf(bob)) === '/');
   record('...and in the lobby his seat is freed for someone else (seat 2 is empty)', (await rest('GET', `tables/${code}/seats/2`, cleanup.alice.token)).json === null);
-  record("...and his start page no longer says he is at a table", !(await shown(bob, 'resume')) || Boolean(await waitFor(async () => !(await shown(bob, 'resume')) ? true : null, 8000, 200)));
+  await bob.goto(START);
+  record("...and on his start page the header's Lobby link no longer goes to that table", Boolean(await waitFor(async () => (await bob.eval(`document.getElementById('site-lobby')?.getAttribute('href') ?? ''`)) !== `/lobby/${code}` ? true : null, 8000, 200)));
   record('no page errors on any page', ![alice, bob, carol, dave].some((b) => b.logs.some((l) => /^exception:/.test(l))), [alice, bob, carol, dave].flatMap((b) => b.logs).filter((l) => /^exception:/.test(l)).join(' | '));
 
   // The Lobby link of a table that has closed: Alice's table is deleted (as if it had expired). Opening its address shows the closed window (2026-11-26; it used to

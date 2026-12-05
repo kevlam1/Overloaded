@@ -1112,19 +1112,15 @@ window.addEventListener('popstate', () => location.reload());
 mountSiteHeader();
 nameInput.value = store.get(NAME_KEY) ?? '';
 
-// The start page: if this browser is at a table, say so and link to it (no redirect: you may want to make or join another).
+// The start page: if this browser remembers a table it is no longer at, forget it, so the header's Lobby link stops going there (no redirect: you may want to make or join another;
+// the line "You are at table X" was taken off the page, 2026-12-04).
 async function startStart() {
   setScreen('start');
   const last = store.get(TABLE_KEY);
   if (!last) return;
   try {
     const table = await rejoinTable(last);
-    if (table) {
-      $('resume-code').textContent = table.code;
-      $('resume').hidden = false;
-    } else {
-      store.remove(TABLE_KEY);
-    }
+    if (!table) store.remove(TABLE_KEY);
   } catch {
     say('Can’t reach the server. Check your connection.', true);
   }
