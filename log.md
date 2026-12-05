@@ -8655,6 +8655,23 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - `main` is fast-forwarded to `development`, so everything since entry 378 goes live.
 - Mistake of mine: the first comparison script was too greedy and swallowed the icon names, and a heredoc then ate the backslashes of the second one. Nothing was written until a third script, made with the editor, compared correctly.
 
+## 383. No "You are at table" line on the home page (2026-12-04)
+
+**What I asked for**
+- Remove "You are at table XT2LNT. The Lobby link above goes back to it." from the home page.
+
+**What changed**
+- The line (`#resume`) is gone from `frontend/pages/lobby/index.html`.
+- `lobby.js` still asks the database whether this browser is at the table it remembers, and forgets it if not, so the header's Lobby link never leads to a table I have left.
+- `check-lobby-ui` checks that the line is not on the page. `check-room-live` checks that Bob's start page has no line and that its Lobby link goes to his table, then that it no longer does once he has left.
+
+**What I checked**
+- `check-lobby-ui` 66 of 66, `check-room-live` 64 of 64 (four real browsers against the real project).
+- The first run of `check-room-live` was with `--screenshot` and failed two checks about the enlarged deck list, which run before anything I changed. They passed without screenshots, on the old code and on the new, so the screenshots' timing is the cause. Not fixed.
+
+**Decisions**
+- Pushed to `development` only.
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-03, entry 371) From entry 339 on, Claude added my own notes to the feedback page as Lists 6 to 20, as if they were feedback from playtesters. I never said they were.
 - (2026-11-24, entry 277) Claude told me the tool docks remembered their layout (entries 273 and 276) when the code stored "[object Object]"; the audit for the spec found it.

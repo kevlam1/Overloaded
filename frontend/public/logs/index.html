@@ -13,8 +13,8 @@
 <header class="top">
   <div class="wrap">
     <p class="crumb"><a href="/">Overloaded</a> / build log</p>
-    <h1>Build log <span class="version">Version 0.382</span></h1>
-    <p class="lede">382 entries, Oct 25 to Dec 4, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
+    <h1>Build log <span class="version">Version 0.383</span></h1>
+    <p class="lede">383 entries, Oct 25 to Dec 4, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
   </div>
 </header>
 
@@ -26,7 +26,7 @@
 <a class="week-link" href="#week-1" data-target="week-1"><span class="wl-name">Week 1</span><span class="wl-range">Nov 9 to Nov 15</span><span class="wl-count">103</span></a>
 <a class="week-link" href="#week-2" data-target="week-2"><span class="wl-name">Week 2</span><span class="wl-range">Nov 16 to Nov 22</span><span class="wl-count">56</span></a>
 <a class="week-link" href="#week-3" data-target="week-3"><span class="wl-name">Week 3</span><span class="wl-range">Nov 23 to Nov 29</span><span class="wl-count">60</span></a>
-<a class="week-link" href="#week-4" data-target="week-4"><span class="wl-name">Week 4</span><span class="wl-range">Nov 30 to Dec 6</span><span class="wl-count">53</span></a>
+<a class="week-link" href="#week-4" data-target="week-4"><span class="wl-name">Week 4</span><span class="wl-range">Nov 30 to Dec 6</span><span class="wl-count">54</span></a>
 <a class="week-link" href="#reflection" data-target="reflection"><span class="wl-name">Reflection</span><span class="wl-range">misreads and decisions</span></a>
 <a class="week-link" href="#feedback" data-target="feedback"><span class="wl-name">Feedback</span><span class="wl-range">117 things friends asked for</span></a>
 <a class="week-link" href="#todo" data-target="todo"><span class="wl-name">To-do list</span><span class="wl-range">30 open, 85 done</span></a>
@@ -5592,7 +5592,7 @@
 </div>
 </section>
 <section class="week collapsed" id="week-4" aria-labelledby="week-4-title">
-<h2 class="week-head" id="week-4-title"><button type="button" aria-expanded="false" aria-controls="week-4-days"><span class="wname">Week 4</span><span class="range">Nov 30 to Dec 6</span><span class="week-count">53 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
+<h2 class="week-head" id="week-4-title"><button type="button" aria-expanded="false" aria-controls="week-4-days"><span class="wname">Week 4</span><span class="range">Nov 30 to Dec 6</span><span class="week-count">54 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
 <div class="days" id="week-4-days">
 <div class="day">
 <h3 class="day-title">Tuesday 1 December <span class="day-count">10</span></h3>
@@ -6473,7 +6473,7 @@
 </div>
 </div>
 <div class="day">
-<h3 class="day-title">Friday 4 December <span class="day-count">2</span></h3>
+<h3 class="day-title">Friday 4 December <span class="day-count">3</span></h3>
 <div class="entries">
 <article class="entry" id="entry-381" data-n="381">
   <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-381-body">
@@ -6507,6 +6507,23 @@
 <ul><li>A script compared my file with the glossary afterwards: the same 328 keywords, every note and icon the same.</li><li><code>npm run test:quick</code>: 110 suites.</li><li>A screenshot of Bloodbraid Elf's notes: the longer Cascade note wraps beside the card and fits.</li></ul>
 <p class="sub"><strong>Decisions</strong></p>
 <ul><li><code>main</code> is fast-forwarded to <code>development</code>, so everything since entry 378 goes live.</li><li>Mistake of mine: the first comparison script was too greedy and swallowed the icon names, and a heredoc then ate the backslashes of the second one. Nothing was written until a third script, made with the editor, compared correctly.</li></ul>
+  </div></div></div>
+</article>
+<article class="entry" id="entry-383" data-n="383">
+  <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-383-body">
+    <span class="num">383</span>
+    <span class="head-text"><span class="title">No &quot;You are at table&quot; line on the home page</span><span class="sum">Remove &quot;You are at table XT2LNT.</span></span>
+    <span class="caret" aria-hidden="true"></span>
+  </button></h4>
+  <div class="body" id="entry-383-body"><div class="body-in"><div class="body-pad">
+<p class="sub"><strong>What I asked for</strong></p>
+<ul><li>Remove &quot;You are at table XT2LNT. The Lobby link above goes back to it.&quot; from the home page.</li></ul>
+<p class="sub"><strong>What changed</strong></p>
+<ul><li>The line (<code>#resume</code>) is gone from <code>frontend/pages/lobby/index.html</code>.</li><li><code>lobby.js</code> still asks the database whether this browser is at the table it remembers, and forgets it if not, so the header's Lobby link never leads to a table I have left.</li><li><code>check-lobby-ui</code> checks that the line is not on the page. <code>check-room-live</code> checks that Bob's start page has no line and that its Lobby link goes to his table, then that it no longer does once he has left.</li></ul>
+<p class="sub"><strong>What I checked</strong></p>
+<ul><li><code>check-lobby-ui</code> 66 of 66, <code>check-room-live</code> 64 of 64 (four real browsers against the real project).</li><li>The first run of <code>check-room-live</code> was with <code>--screenshot</code> and failed two checks about the enlarged deck list, which run before anything I changed. They passed without screenshots, on the old code and on the new, so the screenshots' timing is the cause. Not fixed.</li></ul>
+<p class="sub"><strong>Decisions</strong></p>
+<ul><li>Pushed to <code>development</code> only.</li></ul>
   </div></div></div>
 </article>
 </div>
