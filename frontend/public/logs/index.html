@@ -13,8 +13,8 @@
 <header class="top">
   <div class="wrap">
     <p class="crumb"><a href="/">Overloaded</a> / build log</p>
-    <h1>Build log <span class="version">Version 0.385</span></h1>
-    <p class="lede">385 entries, Oct 25 to Dec 4, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
+    <h1>Build log <span class="version">Version 0.386</span></h1>
+    <p class="lede">386 entries, Oct 25 to Dec 4, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
   </div>
 </header>
 
@@ -26,7 +26,7 @@
 <a class="week-link" href="#week-1" data-target="week-1"><span class="wl-name">Week 1</span><span class="wl-range">Nov 9 to Nov 15</span><span class="wl-count">103</span></a>
 <a class="week-link" href="#week-2" data-target="week-2"><span class="wl-name">Week 2</span><span class="wl-range">Nov 16 to Nov 22</span><span class="wl-count">56</span></a>
 <a class="week-link" href="#week-3" data-target="week-3"><span class="wl-name">Week 3</span><span class="wl-range">Nov 23 to Nov 29</span><span class="wl-count">60</span></a>
-<a class="week-link" href="#week-4" data-target="week-4"><span class="wl-name">Week 4</span><span class="wl-range">Nov 30 to Dec 6</span><span class="wl-count">56</span></a>
+<a class="week-link" href="#week-4" data-target="week-4"><span class="wl-name">Week 4</span><span class="wl-range">Nov 30 to Dec 6</span><span class="wl-count">57</span></a>
 <a class="week-link" href="#reflection" data-target="reflection"><span class="wl-name">Reflection</span><span class="wl-range">misreads and decisions</span></a>
 <a class="week-link" href="#feedback" data-target="feedback"><span class="wl-name">Feedback</span><span class="wl-range">117 things friends asked for</span></a>
 <a class="week-link" href="#todo" data-target="todo"><span class="wl-name">To-do list</span><span class="wl-range">30 open, 85 done</span></a>
@@ -5592,7 +5592,7 @@
 </div>
 </section>
 <section class="week collapsed" id="week-4" aria-labelledby="week-4-title">
-<h2 class="week-head" id="week-4-title"><button type="button" aria-expanded="false" aria-controls="week-4-days"><span class="wname">Week 4</span><span class="range">Nov 30 to Dec 6</span><span class="week-count">56 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
+<h2 class="week-head" id="week-4-title"><button type="button" aria-expanded="false" aria-controls="week-4-days"><span class="wname">Week 4</span><span class="range">Nov 30 to Dec 6</span><span class="week-count">57 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
 <div class="days" id="week-4-days">
 <div class="day">
 <h3 class="day-title">Tuesday 1 December <span class="day-count">10</span></h3>
@@ -6473,7 +6473,7 @@
 </div>
 </div>
 <div class="day">
-<h3 class="day-title">Friday 4 December <span class="day-count">5</span></h3>
+<h3 class="day-title">Friday 4 December <span class="day-count">6</span></h3>
 <div class="entries">
 <article class="entry" id="entry-381" data-n="381">
   <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-381-body">
@@ -6558,6 +6558,23 @@
 <ul><li><code>scripts/test-face-down.mjs</code> 19 checks, and four deliberately broken copies of the new code were all caught.</li><li>The rule tests in the emulator: batch 3 (31 checks, 4 new) and the game rules (2,409), and the whole backend suite.</li><li>A new small browser check, <code>scripts/check-face-down-ui.mjs</code> (3 checks): a click on Play face down shows no numbers, pointing shows the five, Morph shows 2/2. I looked at a screenshot of both cards.</li><li><code>npm run test:quick</code>. Not checked: the live table with two browsers, because the rules are not pasted yet.</li></ul>
 <p class="sub"><strong>Decisions</strong></p>
 <ul><li>Claude added Megamorph, Manifest and Cloak next to Morph and Disguise. Manifest dread is left out because it is not played from the hand.</li><li>Not pushed until I paste the rules.</li><li>Claude's mistake: it wrote this entry through a shell command with backticks inside double quotes, which the shell ran, and the file and field names dropped out. It saw that and put them back.</li></ul>
+  </div></div></div>
+</article>
+<article class="entry" id="entry-386" data-n="386">
+  <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-386-body">
+    <span class="num">386</span>
+    <span class="head-text"><span class="title">Other players' commander art in the lobby</span><span class="sum">In the lobby, other players' seats did not show the art they chose.</span></span>
+    <span class="caret" aria-hidden="true"></span>
+  </button></h4>
+  <div class="body" id="entry-386-body"><div class="body-in"><div class="body-pad">
+<p class="sub"><strong>What I asked for</strong></p>
+<ul><li>In the lobby, other players' seats did not show the art they chose. My opponent picked a Trostani deck with alternate art and I saw the original Trostani art.</li></ul>
+<p class="sub"><strong>What changed</strong></p>
+<ul><li>The table only knew a player's commander by name, so every other screen looked the name up and showed the default printing. Only my own seat used my deck's printing.</li><li>Now the deck also sends the printing of the first commander, stored as <code>art</code> (a Scryfall printing id) on the player's member entry (<code>deckFieldsOf</code> in <code>shared/lobby-deck.mjs</code>, <code>setDeck</code> in <code>shared/table-ops.mjs</code>). Other seats show that art (<code>seatArtId</code>, <code>seatArt</code> in <code>lobby.js</code>). A deck with no printing named, or no commander, sends none and shows the default art as before.</li><li>The art is its own write, so a new printing of the same commander does not take back the ready mark. Until I paste the rules, only that write is refused and the lobby works as before.</li><li><code>backend/database.rules.json</code> accepts <code>art</code> on a member entry: a printing id, only next to a commander.</li></ul>
+<p class="sub"><strong>What I checked</strong></p>
+<ul><li><code>test-deck-fields</code> (70) and <code>test-lobby-deck</code> (51) with new checks, and two deliberately broken copies were both caught.</li><li>In the emulator: <code>test-table-ops</code> (287, two new: the art is stored and keeps the ready mark, a deck with no commander takes it away), the batch 3 rule tests (35, four new) and the basic rule tests (578).</li><li><code>npm run test:quick</code> and <code>check-lobby-ui</code> (66).</li><li>Not checked: two real browsers seeing each other's art, because the rules are not pasted yet.</li></ul>
+<p class="sub"><strong>Decisions</strong></p>
+<ul><li>Only the first commander's art is shown, as before; a partner's printing is not sent.</li><li>Committed, not pushed, until I paste the rules (with the <code>fk</code> change from entry 385).</li></ul>
   </div></div></div>
 </article>
 </div>

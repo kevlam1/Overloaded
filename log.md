@@ -8713,6 +8713,27 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - Not pushed until I paste the rules.
 - Claude's mistake: it wrote this entry through a shell command with backticks inside double quotes, which the shell ran, and the file and field names dropped out. It saw that and put them back.
 
+## 386. Other players' commander art in the lobby (2026-12-04)
+
+**What I asked for**
+- In the lobby, other players' seats did not show the art they chose. My opponent picked a Trostani deck with alternate art and I saw the original Trostani art.
+
+**What changed**
+- The table only knew a player's commander by name, so every other screen looked the name up and showed the default printing. Only my own seat used my deck's printing.
+- Now the deck also sends the printing of the first commander, stored as `art` (a Scryfall printing id) on the player's member entry (`deckFieldsOf` in `shared/lobby-deck.mjs`, `setDeck` in `shared/table-ops.mjs`). Other seats show that art (`seatArtId`, `seatArt` in `lobby.js`). A deck with no printing named, or no commander, sends none and shows the default art as before.
+- The art is its own write, so a new printing of the same commander does not take back the ready mark. Until I paste the rules, only that write is refused and the lobby works as before.
+- `backend/database.rules.json` accepts `art` on a member entry: a printing id, only next to a commander.
+
+**What I checked**
+- `test-deck-fields` (70) and `test-lobby-deck` (51) with new checks, and two deliberately broken copies were both caught.
+- In the emulator: `test-table-ops` (287, two new: the art is stored and keeps the ready mark, a deck with no commander takes it away), the batch 3 rule tests (35, four new) and the basic rule tests (578).
+- `npm run test:quick` and `check-lobby-ui` (66).
+- Not checked: two real browsers seeing each other's art, because the rules are not pasted yet.
+
+**Decisions**
+- Only the first commander's art is shown, as before; a partner's printing is not sent.
+- Committed, not pushed, until I paste the rules (with the `fk` change from entry 385).
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-03, entry 371) From entry 339 on, Claude added my own notes to the feedback page as Lists 6 to 20, as if they were feedback from playtesters. I never said they were.
 - (2026-11-24, entry 277) Claude told me the tool docks remembered their layout (entries 273 and 276) when the code stored "[object Object]"; the audit for the spec found it.
