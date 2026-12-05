@@ -1007,7 +1007,7 @@ Legend: **MP** MUST PRESERVE, **PI** PRESERVE INTENT (implementation flexible), 
 | Mill / Move top X | MP | To graveyard one at a time (deepest ends on top), exile, exile face down (solo) | | `pile-menu.mjs` |
 | Command zone slots | PI | Two outlined slots; drag between slots (not saved) | | `command-zone.js` |
 | Commander tax | MP | By hand; click/right-click; live own write; others see bubble | Rules paste pending; stale tax across matches (NI); `cmd` rebuild (NI) | `commander-zone.mjs`, `game-sync.mjs`, `table.js saveTax` |
-| Stack window | MP | Copies, notes, arrows, undo 30, limits; live shared, last write wins; pinned in Grid docks | Arrow targets need owner uid live | `stack-window.js`, `stack.mjs`, `stack-sync.mjs` |
+| Stack window | MP | Copies, notes, arrows, undo 30, limits; live shared, last write wins; pinned in Grid docks | Arrow targets need owner uid live; in the Shared view the owner comes from the card's layer (fixed 2026-12-05, entry 406) | `stack-window.js`, `stack.mjs`, `stack-sync.mjs` |
 | Game history (solo) | PI | 200 entries, Moves/Messages | | `history-bar.js`, `game-history.mjs` |
 | Floating bar | PI | Grip drag, edge/middle/corner snap, column icons, keys, positions per page | Labels must change via `.act-label` (else icons vanish) | `floating-bar.js`, `bar-place.mjs` |
 | Tool docks | PI | Layout per seat count; drag in/out; floated list | **Persistence broken** (NI); no tests | `tool-dock.js` |

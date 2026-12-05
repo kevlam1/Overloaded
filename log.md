@@ -9073,6 +9073,22 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - Ctrl and a drag only works on the empty table, not on a card, as I said: players just should not press on cards.
 - The flaky Bonesplitter step (entry 404) failed once more this round and passed in the next two runs.
 
+## 406. Stack arrows at another player's card in the Shared view (2026-12-05)
+
+**What I asked for**
+- The stack-arrows bug from `docs/todo.md`, with a live check first. Claude found it by reading the code in entry 397: in the Shared view an arrow aimed at another player's card might be tied to my card with the same number.
+
+**What changed**
+- The live check showed what really happened: when Bob aimed an arrow at one of my cards on the shared table, his page drew it, but mine drew it nowhere. The stack window took a card's owner only from the player panels, and in the Shared view other players' cards are on the table instead, so every target was saved as Bob's own card. It now asks the same helper the rest of the page uses for whose card it is, and finds the card on the table or in a panel.
+
+**What I checked**
+- A new step in the Shared live check, done the way a player would: Bob right-clicks a card in his hand, picks Add to the stack, right-clicks it in the stack, picks Aim arrow..., and clicks a card of mine on the table. On both pages the arrow ends at my card. With the old table page it failed (my page: "drawn nowhere"); with the fix the run was 40 of 40.
+- A desktop screenshot of my page with the arrow from the stack to my card. `npm run test:quick` passes.
+
+**Decisions**
+- The step aims at any card of mine on the table, not the Grizzly Bears, because the Bonesplitter step that plays the Bears is still flaky (entry 404): in one run it left no Bears, and the new step had nothing to aim at.
+- In the screenshot the stack card the arrow starts from looked blank on my page, likely because its picture had not loaded yet. Claude did not look into it.
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-03, entry 371) From entry 339 on, Claude added my own notes to the feedback page as Lists 6 to 20, as if they were feedback from playtesters. I never said they were.
 - (2026-11-24, entry 277) Claude told me the tool docks remembered their layout (entries 273 and 276) when the code stored "[object Object]"; the audit for the spec found it.
