@@ -27,8 +27,10 @@ This is how I am planning Overloaded. The open work comes first, then what I dro
 
 - [ ] **Notes (log entry 411), two questions for Kevin:** a note faces its owner like their cards, so in the Shared view the others read it sideways or upside down; should notes turn to face each reader? And a long note (up to 200 characters) is cut off on its card-sized slip; should Alt (or a click) show the whole text?
 
-- [ ] **Drag more small windows by their title (log entry 412):** Modify and the text box move now (src/drag-title.js). Still fixed in place: the counter list, dice, Scry, Peek, the order window, card details and the reveal window. Claude recommends the same helper for each, with a drag check.
-- [ ] **G's name in Settings (log entry 412):** it is listed under Cards as "Picked cards side by side", which Kevin could not find; maybe "Gather picked cards". Kevin to decide.
+- [x] **Drag more small windows by their title (log entry 412).** Done in log entry 414: the counter list, dice, Scry, Peek, the order window and card details. The reveal window is left as it is: it follows its cards on the table every frame.
+- [x] **G's name in Settings (log entry 412).** Kevin agreed; it is "Gather picked cards" since log entry 414.
+
+- [ ] **A flaky step (log entry 414):** "a foil card carried by the pointer is still foil" in check-history-and-select-ui failed once in a full run while a live check ran at the same time, then passed 48 of 48 twice alone. Watch for it.
 
 ## Next, before the Dec 7 show and tell (proposed, not agreed)
 - [x] **Stack window, step 2: arrows.** Shift and drag from a stack card to another stack card or to a card on the battlefield, or use "Point an arrow at..." in the card's menu. The arrows follow the cards, go with the card they belong to, and are covered by Undo (log entry 227).

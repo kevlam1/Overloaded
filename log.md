@@ -9216,6 +9216,23 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - Claude's mistake, the cause of both: in entry 388 it shortened each point to one line and kept only its summaries, then built from them. It also put the stack arrows it found itself in a list of my friends' points to test, as if they had asked for them.
 - The gaps get fixed one at a time, each shown to me with my friends' words first; the points that need a rules change stay last.
 
+## 414. Every small window drags by its title, and G's name (2026-12-05)
+
+**What I asked for**
+- Yes to both of Claude's follow-ups from entry 412: let the other small windows be dragged by their title too, and give G a clearer name in Settings.
+
+**What changed**
+- The counter list (More... in Add counter), the dice window, Scry, the Peek window (Top X cards), the order window (Put on top or bottom of the library) and card details now move by their titles, like the number box, Modify and the text box. A window that sits in the middle of a dark layer is lifted where it is at the first press and then follows the pointer.
+- The reveal window (Cascade and Reveal on the table) still cannot be dragged: it follows its cards every frame as the table pans and zooms, and a drag would fight that.
+- G is "Gather picked cards" in Settings > Keybinds, with the hint "Side by side, from the one under the pointer."
+
+**What I checked**
+- The drag check now opens each of the six windows in the page and drags it by its title with the mouse, and reads G's name: 11 of 11. With the old code all seven new steps fail.
+- Screenshots of the counter list, the dice window, card details and Scry after a drag: each moved and kept its layout.
+
+**Decisions**
+- Claude opened the six windows by calling their own code in the page instead of going through every menu, since their menus have checks of their own. Its first try passed a data loader of the wrong shape to card details and read G's name from a path the page cannot load; both were mistakes in the check, fixed before it counted.
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-03, entry 371) From entry 339 on, Claude added my own notes to the feedback page as Lists 6 to 20, as if they were feedback from playtesters. I never said they were.
 - (2026-11-24, entry 277) Claude told me the tool docks remembered their layout (entries 273 and 276) when the code stored "[object Object]"; the audit for the spec found it.
