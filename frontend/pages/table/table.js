@@ -1423,6 +1423,7 @@ function placePlanePiles(key, element, seat, seats) {
   let entry = planePileWraps.get(key);
   if (!entry) {
     const wrap = make('div', `plane-piles plane-keep${key === 'me' ? ' mine' : ''}`);
+    if (key !== 'me') wrap.dataset.owner = key; // (whose piles these are: every player's cards are numbered from c1, see ownerOf)
     entry = { wrap, element, parent: element.parentElement, next: element.nextSibling };
     planePileWraps.set(key, entry);
   }
@@ -2409,11 +2410,16 @@ $('command-zone').addEventListener('contextmenu', (event) => {
   openCardMenu({ title: 'Command zone', items: [{ id: 'emblem', label: 'Create emblem...' }], x: event.clientX, y: event.clientY, returnFocus: $('command-zone'), onPick: (id) => { if (id === 'emblem') openTokens($('command-zone'), 'emblem'); } });
 });
 
+// Whose card a card element is (List 9, 2026-12-05). Every player's cards are numbered from c1, so a card is found in its owner's game: another player's are in their panel
+// (.opponent), their layer on the Shared view's table (.plane-layer) or their pile column there (.plane-piles, which has no panel round it); anything else is yours.
+function ownerOf(element) {
+  return element?.closest?.('.opponent')?.dataset.uid ?? element?.closest?.('.plane-layer, .plane-piles')?.dataset.owner ?? myUid;
+}
 mountCardHover(document, { notesFor: (button) => { // a larger picture of any card the pointer is on while Alt is held, with what its keywords, counters and state mean
   const uid = button.dataset.uid;
   if (!uid) return null;
-  const owner = button.closest('.opponent')?.dataset.uid ?? button.closest('.plane-layer')?.dataset.owner; // (every player's cards are numbered from c1: another player's card is found in their own zones)
-  if (owner) { const view = opponents.get(owner)?.view; const card = view ? Object.values(view.zones).flat().find((c) => c.uid === uid) : null; return card ? cardNotes(card) : null; }
+  const owner = ownerOf(button); // (every player's cards are numbered from c1: another player's card is found in their own zones; their commander showed MY commander's notes, List 9)
+  if (owner && owner !== myUid) { const view = opponents.get(owner)?.view; const card = view ? Object.values(view.zones).flat().find((c) => c.uid === uid) : null; return card ? cardNotes(card) : null; }
   const found = game ? findCard(uid) : null;
   return found ? cardNotes(found.card) : null;
 } });

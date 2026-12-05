@@ -160,6 +160,18 @@ try {
     for (let n = 0; n < 2; n++) { await alice.eval(`document.getElementById('undo').click()`); await sleep(700); }
     record('Undo twice puts the commander and the card back', Boolean(await waitFor(async () => (await alice.eval(`Boolean(document.querySelector('#command .card[data-uid="${cmd?.uid}"]')) && !document.querySelector('#battlefield > .card[data-uid="${landed?.uid}"]')`)) || null, 10000, 250).catch(() => null)));
   }
+  // (List 9, 2026-12-05) Alt over another player's commander explains ITS keywords, not mine: every player's cards are numbered from c1, and Bob's command zone sits in his
+  // pile column on the table, outside his panel, so the page took his c1 for Alice's (Krenko, no keywords; Bob's Ezuri has Regenerate in the card list)
+  {
+    const theirs = await alice.eval(`(() => { const c = document.querySelector('#battlefield .plane-piles:not(.mine) .opp-command .card'); if (!c) return null; const r = c.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2, uid: c.dataset.uid }; })()`);
+    const altKey = (type) => alice.send('Input.dispatchKeyEvent', { type, key: 'Alt', code: 'AltLeft', windowsVirtualKeyCode: 18, modifiers: type === 'keyUp' ? 0 : 1 });
+    await mouse(alice, 'mouseMoved', 5, 5); await sleep(100); await altKey('rawKeyDown'); await sleep(100);
+    if (theirs) await mouse(alice, 'mouseMoved', theirs.x, theirs.y);
+    await sleep(400);
+    const notes = await alice.eval(`(() => { const n = document.getElementById('card-hover-notes'); return n && !n.hidden ? n.textContent : ''; })()`);
+    await altKey('keyUp'); await mouse(alice, 'mouseMoved', 5, 5); await sleep(200);
+    record("Alt over Bob's commander (in his pile column) explains its keyword, Regenerate", /Regenerate/.test(notes), JSON.stringify({ theirs, notes: notes.slice(0, 160) }));
+  }
   await bob.eval(`document.querySelector('.plane-button[aria-label="See the whole table"]').click()`); await sleep(500);
   const from = await cardCentre(bob, `#battlefield .plane-layer > .card[data-uid="${aliceCard}"]`);
   // Bob carries it (pressed, moving, not yet let go): Alice's page shows it lifted and moving with Bob's name, and will not let her pick it up meanwhile
