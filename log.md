@@ -9126,6 +9126,23 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - Claude kept the parts the spec says to keep: the two sections, a click on a tile makes the token, "Art (N)", the window staying open, and the search.
 - Claude's slips: its first hint read "Click a emblem", caught in the screenshot. Its first check that the Art buttons line up looked at the common tokens, which already lined up before (their names are short), so it could not fail; it now looks at the emblems, where they did not.
 
+## 409. Folding the right column (2026-12-05)
+
+**What I asked for**
+- From my friends' List 9: collapse the right dock column entirely, leaving a smaller version of the players' names and life and of the control bar.
+
+**What changed**
+- A small tab with an arrow sits on the left edge of the right column, on both tables. A click folds the column to a narrow strip about 108 pixels wide, and the table gets the room. Folded, the Players section shows each player's name and life and nothing else, and the control bar shows only its icons (the same look it has when it is snapped to the side of the screen) with my life above them. The game history and the stack are hidden until I open the column again with the same tab. The page remembers the choice.
+- Tools I dragged out of the column to float stay as they are.
+
+**What I checked**
+- A new solo page check, done the way a player would: the tab folds the column, the board gets wider, the history and stack are gone, the Draw icon still draws, it stays folded after a reload, and the tab opens it again with everything back. 7 of 7; on the old page it fails at once (no tab).
+- A new step in the Shared live check: Alice folds her column, and each player's row shows only the name and life. 41 of 41.
+- Desktop screenshots of the folded column on the solo table and the live table.
+
+**Decisions**
+- Claude chose to hide the history and the stack while folded, since a column about a sixth as wide has no room to show them usefully, and the tab brings them back in one click. If my friends want them while folded, they can drag them out to float first.
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-03, entry 371) From entry 339 on, Claude added my own notes to the feedback page as Lists 6 to 20, as if they were feedback from playtesters. I never said they were.
 - (2026-11-24, entry 277) Claude told me the tool docks remembered their layout (entries 273 and 276) when the code stored "[object Object]"; the audit for the spec found it.
