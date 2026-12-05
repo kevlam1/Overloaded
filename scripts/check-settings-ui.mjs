@@ -38,7 +38,7 @@ try {
     await waitFor(async () => (await ev("!document.getElementById('game').hidden")) || null, 15000, 50);
     await sleep(300);
   };
-  const KEYS = { x: ['x', 'KeyX', 88], d: ['d', 'KeyD', 68], f: ['f', 'KeyF', 70], g: ['g', 'KeyG', 71], m: ['m', 'KeyM', 77], h: ['h', 'KeyH', 72], Tab: ['Tab', 'Tab', 9], Escape: ['Escape', 'Escape', 27] };
+  const KEYS = { x: ['x', 'KeyX', 88], d: ['d', 'KeyD', 68], f: ['f', 'KeyF', 70], g: ['g', 'KeyG', 71], m: ['m', 'KeyM', 77], h: ['h', 'KeyH', 72], j: ['j', 'KeyJ', 74], Tab: ['Tab', 'Tab', 9], Escape: ['Escape', 'Escape', 27] };
   const press = async (name) => { const [key, code, vk] = KEYS[name]; const text = key.length === 1 ? key : undefined; await browser.send('Input.dispatchKeyEvent', { type: 'rawKeyDown', key, code, windowsVirtualKeyCode: vk, ...(text ? { text } : {}) }); await browser.send('Input.dispatchKeyEvent', { type: 'keyUp', key, code, windowsVirtualKeyCode: vk }); await sleep(150); };
   const hand = () => ev("document.querySelectorAll('#hand > .card').length");
   const open = () => ev("!document.getElementById('settings-menu').hidden");
@@ -87,16 +87,16 @@ try {
 
   await ev("document.getElementById('settings-button').click()");
   await ev("document.getElementById('tab-keys').click()");
-  await choose('settings', 'g');
+  await choose('settings', 'j');
   await press('Escape');
   await press('Tab');
   const tabOpens = await open();
-  await press('g');
-  check('the Settings key can be changed: G opens Settings and Tab does not', (await open()) && !tabOpens);
+  await press('j');
+  check('the Settings key can be changed: J opens Settings and Tab does not', (await open()) && !tabOpens);
 
   const holdBtn = async (selector, ms) => { const [x, y] = await ev("(() => { document.querySelector('" + selector + "').scrollIntoView({ block: 'center' }); const b = document.querySelector('" + selector + "').getBoundingClientRect(); return [b.x + b.width / 2, b.y + b.height / 2]; })()"); await browser.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y }); await browser.send('Input.dispatchMouseEvent', { type: 'mousePressed', x, y, button: 'left', clickCount: 1 }); await sleep(ms); await browser.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x, y, button: 'left', clickCount: 1 }); await sleep(150); };
   await holdBtn('#kb-reset-all', 500);
-  check('a short press on Reset all does nothing', (await keyOf('settings')) === 'G');
+  check('a short press on Reset all does nothing', (await keyOf('settings')) === 'J');
   await holdBtn('#kb-reset-all', 1300); // (1 second since 2026-11-26: a 1.3 s hold would not have been enough before)
   check('Reset all keybinds brings every default key back after a 1 second hold', (await keyOf('draw')) === 'D' && (await keyOf('settings')) === 'Tab' && (await keyOf('tap', 1)) === 'Q', await keyOf('draw') + await keyOf('settings') + await keyOf('tap', 1));
 

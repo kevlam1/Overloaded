@@ -728,6 +728,38 @@ export function placeGroup(game, uids, anchorUid, col, row) {
   return { game: { ...settled, zones: { ...settled.zones, battlefield } }, moved: group.length };
 }
 
+// G (List 9, 2026-12-05, log entry 407): the picked cards of the battlefield put side by side in a row, starting at the cell of `startUid` (the picked card under the pointer) or else of the
+// first picked card in reading order (top to bottom by rows of cards, then left to right), and keeping that order. A place another card covers is skipped (the next free one to the right is taken);
+// at the right edge the row goes on a card lower, at the start column (or the left edge when the start is too far right). A tapped card takes the room of its landscape shape. A card with no free
+// place left stays where it is. Fewer than two picked cards on the battlefield change nothing. Returns a NEW game.
+export function gatherCards(game, uids, startUid = null) {
+  const settled = settleBoard(game);
+  const list = settled.zones.battlefield;
+  const wanted = new Set(Array.isArray(uids) ? uids : []);
+  const band = (card) => Math.round(card.py / CARD_ROWS);
+  const picked = list.filter((card) => wanted.has(card.uid)).sort((a, b) => band(a) - band(b) || a.px - b.px || a.py - b.py);
+  if (picked.length < 2) return settled;
+  const start = cellOf(picked.find((card) => card.uid === startUid) ?? picked[0]);
+  const taken = list.filter((card) => !wanted.has(card.uid)).map(cellOf).filter(Boolean);
+  const places = new Map();
+  let col = start.col; let row = start.row;
+  for (const card of picked) {
+    const width = card.tapped ? CARD_ROWS : CARD_COLS;
+    let spot = null;
+    while (!spot && row <= MAX_ROW) {
+      if (col + width > BOARD_COLS) { col = start.col + width > BOARD_COLS ? 0 : start.col; row += CARD_ROWS; continue; }
+      const here = { col, row };
+      if (taken.some((cell) => overlaps(here, cell))) col += 1; else spot = here;
+    }
+    if (!spot) { taken.push(cellOf(card)); continue; }
+    places.set(card.uid, spot);
+    taken.push(spot);
+    col = spot.col + width;
+  }
+  const battlefield = list.map((card) => { const at = places.get(card.uid); return at && (at.col !== card.px || at.row !== card.py) ? { ...card, px: at.col, py: at.row } : card; });
+  return { ...settled, zones: { ...settled.zones, battlefield } };
+}
+
 // Tidies the battlefield: every card placed again, lands from the bottom-left and the rest from the top-left, cards of the same name side by side.
 export function arrangeBoard(game) {
   const cells = arrangeAll(game.zones.battlefield, isLandCard, stackKey); // cards of one stack stay together

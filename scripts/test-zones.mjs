@@ -1,7 +1,7 @@
 // Tests for shared/zones.mjs: the zones of one player's game and every move between them. The important properties:
 // no card is ever lost or copied, nothing is changed in place (the games are deep-frozen), the shuffle is fair, and each
 // move leaves the cards where the rules of a paper table say. No browser, no network. Run: node scripts/test-zones.mjs
-import { ZONES, HAND_SIZE, DEFAULT_LIFE, COMMANDER_LIFE, MAX_DRAW, MAX_LIFE_STEP, MAX_LIFE, secureRandom, seededRandom, shuffled, isLandCard, makeGame, moveCard, draw, shuffleLibrary, mulligan, setTapped, untapAll, adjustLife, nextTurn, battlefieldRows, zoneCounts, checkGame, createEmblem, removeEmblem, isEmblem, emblemCount, mayEnterCommand, NOT_A_COMMANDER, withDeckCommanders, commanderUids } from '../shared/zones.mjs';
+import { ZONES, HAND_SIZE, DEFAULT_LIFE, COMMANDER_LIFE, MAX_DRAW, MAX_LIFE_STEP, MAX_LIFE, secureRandom, seededRandom, shuffled, isLandCard, makeGame, moveCard, draw, shuffleLibrary, mulligan, setTapped, untapAll, adjustLife, nextTurn, battlefieldRows, zoneCounts, checkGame, createEmblem, removeEmblem, isEmblem, emblemCount, mayEnterCommand, NOT_A_COMMANDER, withDeckCommanders, commanderUids, gatherCards } from '../shared/zones.mjs';
 
 let checks = 0;
 function check(label, condition, detail = '') {
@@ -431,6 +431,22 @@ check('a word that only contains Land does not count',!isLandCard({ t: 'Creature
   const dealt = fresh(9); const otherDeck = { ...dealt, zones: { ...dealt.zones, command: dealt.zones.command.map((card) => ({ ...card, i: 'another-card' })) } }; // (the saved deck was changed after the game began)
   check('a deck whose commander is a different card now is not used', withDeckCommanders(forgotten, otherDeck) === forgotten);
   check('no deck: the game as it was', withDeckCommanders(forgotten, null) === forgotten);
+}
+
+// G: the picked cards side by side (List 9, 2026-12-05, log entry 407)
+{
+  const card = (uid, px, py, extra = {}) => ({ uid, i: 'x', n: uid, t: 'Creature', m: '', k: [], tapped: false, turnEntered: 1, px, py, ...extra });
+  const base = { life: 40, zones: Object.fromEntries(ZONES.map((zone) => [zone, []])) };
+  const withField = (cards) => ({ ...base, zones: { ...base.zones, battlefield: cards } });
+  const at = (game) => Object.fromEntries(game.zones.battlefield.map((c) => [c.uid, [c.px, c.py]]));
+  const spread = withField([card('c1', 50, 30), card('c2', 7, 0), card('c3', 70, 10), card('c4', 14, 0)]);
+  same('picked cards go side by side from the first in reading order, keeping that order, round a card not picked', at(gatherCards(spread, ['c1', 'c2', 'c3'])), { c1: [28, 0], c2: [7, 0], c3: [21, 0], c4: [14, 0] });
+  same('...a place another card covers is skipped', at(gatherCards(withField([card('c1', 0, 0), card('c2', 60, 20), card('c9', 7, 0)]), ['c1', 'c2'])), { c1: [0, 0], c2: [14, 0], c9: [7, 0] });
+  same('...from the picked card under the pointer when there is one', at(gatherCards(spread, ['c1', 'c2'], 'c1')), { c1: [57, 30], c2: [50, 30], c3: [70, 10], c4: [14, 0] });
+  same('...a tapped card takes its landscape room', at(gatherCards(withField([card('c1', 0, 0, { tapped: true }), card('c2', 40, 20)]), ['c1', 'c2'])), { c1: [0, 0], c2: [10, 0] });
+  same('...at the right edge the row goes on a card lower, at the start column', at(gatherCards(withField([card('c1', 98, 0), card('c2', 0, 40), card('c3', 30, 30)]), ['c1', 'c2', 'c3'])).c2, [98, 10]);
+  const one = withField([card('c1', 50, 30), card('c2', 7, 0)]);
+  same('one picked card, or none on the battlefield, changes nothing', [at(gatherCards(one, ['c1'])), at(gatherCards(one, ['h5', 'h6']))], [at(one), at(one)]);
 }
 
 console.log(`All ${checks} zone checks passed.`);

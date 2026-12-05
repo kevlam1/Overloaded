@@ -113,7 +113,7 @@ import { showLife, lifeMenuItems, lifeChanges, lifeWords } from '../../../shared
 import { makeAsk, readAsks, makeShown, makeRefusal, readShown } from '../../../shared/peek.mjs';
 import { showPeek } from '../../src/peek-window.js';
 import { parseLife } from '../../../shared/life-input.mjs';
-import { mayEnterCommand, NOT_A_COMMANDER, NOT_A_COMMANDER_TOAST, withDeckCommanders, MAX_LIFE, rotateCard, reorderZone, canDelete, deleteCard, setNote, changeCounter, addCard, changeCommanderDamage, setFaceDown, makeGame, draw, moveCard, shuffleLibrary, setTapped, turnOver, untapAll, beginTurn, adjustLife, boardCells, settleBoard, isLandCard, placeCard, placeStack, placeGroup, arrangeBoard, zoneCounts, reorderHand, createToken, createEmblem } from '../../../shared/zones.mjs';
+import { gatherCards, mayEnterCommand, NOT_A_COMMANDER, NOT_A_COMMANDER_TOAST, withDeckCommanders, MAX_LIFE, rotateCard, reorderZone, canDelete, deleteCard, setNote, changeCounter, addCard, changeCommanderDamage, setFaceDown, makeGame, draw, moveCard, shuffleLibrary, setTapped, turnOver, untapAll, beginTurn, adjustLife, boardCells, settleBoard, isLandCard, placeCard, placeStack, placeGroup, arrangeBoard, zoneCounts, reorderHand, createToken, createEmblem } from '../../../shared/zones.mjs';
 import { gameWrites, joinGame, readPublic, SERVER_TIME, taxToStore } from '../../../shared/game-sync.mjs';
 import { placeAll, stepFrom, setBoardSize, anchorAtPoint, BOARD_ROWS, CARD_COLS, CARD_ROWS } from '../../../shared/board-grid.mjs';
 import { openCounterPicker } from '../../src/counter-picker.js';
@@ -2324,6 +2324,14 @@ document.addEventListener('keydown', (event) => {
     if (!card || card.zone === 'command') return;
     event.preventDefault();
     apply(() => moveCard(game, card.card.uid, 'command', {}), `${card.card.n} to the command zone.`);
+    return;
+  }
+  if (action === 'gather') { // G (List 9, 2026-12-05, log entry 407): the picked cards of your battlefield side by side, from the picked one under the pointer, else the first (shared/zones.mjs gatherCards)
+    const picked = game ? [...multi].filter((uid) => game.zones.battlefield.some((card) => card.uid === uid)) : [];
+    if (picked.length < 2) return;
+    event.preventDefault();
+    const under = cardUnderPointer()?.dataset.uid;
+    apply(() => carryAttachments(game, gatherCards(game, picked, picked.includes(under) ? under : null), attachable), `Put ${picked.length} cards side by side.`);
     return;
   }
   // F on a card of the hand flips it there; V shows the details of your card under the pointer, or opens the pile under it (2026-12-03 feedback)
