@@ -9308,6 +9308,27 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - The live G step now accepts two cards of the same name drawn a little apart: same-name cards on one spot are drawn as a pile with a small offset and a count, which is the pile look from before, not G going wrong. Different cards sit exactly over each other.
 - Claude's first live steps aimed the paste at a dark spot off the table (where no place exists) and expected two cards Alice could reach when she had one; both were mistakes in the check. The Bonesplitter step failed twice and passed once with the same code; it is the step the check already called flaky, and it is in the to-do list.
 
+## 419. Notes are written big, on the note itself, in three shapes (2026-12-05)
+
+**What I asked for**
+- "notes should face the creator, create note should allow the player to choose various shapes like half the width of the normal card size. editing note should have the entire card appear on the writer's screen instead of another ui, the text editing is on the item itself."
+- Claude asked me which shapes, how the editing should look, and whether creating works the same way. My answers: Card, half a card's height and a quarter of a card's height, and the player may change the size of the words; a big note in the middle of the screen; and yes, Create note the same way.
+
+**What changed**
+- Create note and Edit note show the note big in the middle of my screen, and I type on the note itself. Above it: Card, Half and Quarter, and A- and A+ for the size of the words (five sizes). Enter or Save keeps it, a click outside keeps it too (or cancels a blank one), and Esc cancels. Only I see it big; the others see the note change on the table.
+- On the table a half or a quarter note is that much shorter, and its words are the size I chose.
+- Facing: a note sits in its maker's area like their cards, so it already faces them; the others see it turned, like that player's cards. Nothing changed there.
+
+**What I checked**
+- The note page check, 16 of 16: the blank note opens big and focused in the middle, a blank one is refused with a reason, Half makes it half as high, the note on the table is half a card high, Edit note opens it with its words and shape, Quarter and two A+ make the big note a quarter as high and the words on the table bigger. Screenshots of a new note, of the edit, and of the table. With the old code 6 steps fail.
+- The unit checks of the shapes and sizes, 7 (the zone tests, 306 of 306).
+- The two-browser Shared view check, 46 of 46: Alice makes a Half note and Bob sees its words and its shape. Close-up screenshots: Bob sees it upside down (facing Alice across the table).
+
+**Decisions**
+- The shape and size are kept in the note's type line ("Note half 4"), which the database already stores for a token, so there is no rules change to paste. Claude asked before choosing this; the other way was new fields and a rules change.
+- A half or quarter note still takes a whole card's room when cards are placed around it; only how it looks is shorter.
+- Claude's mistake: the big Quarter note was as high as Half, because every text box on the site has a minimum height of 12rem. A screenshot showed it; the fix and a check for it came before this entry. The full test run then failed one suite: the window-drag check opened the small text box through Create note, which now opens the big note; it opens the small box (still used for tags and custom counters) directly now, 11 of 11, and the other 136 suites passed.
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-03, entry 371) From entry 339 on, Claude added my own notes to the feedback page as Lists 6 to 20, as if they were feedback from playtesters. I never said they were.
 - (2026-11-24, entry 277) Claude told me the tool docks remembered their layout (entries 273 and 276) when the code stored "[object Object]"; the audit for the spec found it.
