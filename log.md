@@ -9607,6 +9607,27 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 **Decisions**
 - Not option 2 (move the chips only when a name would really wrap): it needs code that measures text, for a rare case.
 
+## 437. The review's open questions (2026-12-06)
+
+**What I asked for**
+- I asked what was wrong with the lobby's seat numbering. Nothing: the seats read 1 2 / 4 3 because they go clockwise in turn order, which I chose on 2026-11-28. Claude had missed my note and listed it as an open question in entry 434; I said not to touch it. Then I asked Claude to expand on each of the other review questions, and chose: make the name box clearer, put a short line above the paste box, add the version to the deck page's footer, fix the solo table's way home, and hide the stack hint while the stack is empty.
+
+**What changed**
+- Start page: the name box had a "Your name" heading with a "Name" label right under it. The label stays (it lines the box up with Seats and Table code, 2026-12-02) but now says "Shown to other players" in a quieter color, and the box takes its name from the heading.
+- Deck page: a short "Paste your list here" line right above the paste box, so the grey "1 Sol Ring / 1 Lightning Bolt" below it reads as an example. The footer shows "Version", linking to the build log, like the start page's.
+- Solo table: Home and My decks moved from the last card of the General tab to the top of the menu, beside "Settings", so they show on every tab. They are quiet buttons, not gold ones. The live table's menu is unchanged.
+- Stack: "Drag to reorder. Shift+drag to aim." is hidden while the stack is empty and shows once a card is on it.
+
+**What I checked**
+- One new check per change: the start page (68 of 68), the deck page (10 of 10, two new), the solo table (469 of 469) and the stack (30 of 30, three new). Each new check fails on the old files.
+- Desktop screenshots of the start page, the deck page, the solo menu and an empty stack. The first round of screenshots showed three problems, fixed before the second round: the "Name" label was visible (Claude had told me it was only for screen readers), the paste line sat tight under the line above it, and Home and My decks were loud gold buttons.
+- The unit suites (112) and the hidden-character check pass.
+- Claude's mistakes: it listed the seat order as an open question although my decision was in the code; it told me the solo table had no way home, but Home was in the menu all along (it was hard to find, which is what got fixed); it told me the "Name" label was hidden; one check it wrote lost its backslashes and failed until fixed with the Edit tool; and while proving the checks on the old files, it saved both pages' `index.html` under the same name, so the deck page got the start page's contents. It saw this at once, restored the deck page from git and made its one-line change again, and checked that both page diffs held only the intended lines.
+
+**Decisions**
+- The seat numbering stays as it is.
+- The live table's menu keeps Home at the bottom for now; leaving a live game should not be the first thing in its menu without my say.
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-03, entry 371) From entry 339 on, Claude added my own notes to the feedback page as Lists 6 to 20, as if they were feedback from playtesters. I never said they were.
 - (2026-11-24, entry 277) Claude told me the tool docks remembered their layout (entries 273 and 276) when the code stored "[object Object]"; the audit for the spec found it.
