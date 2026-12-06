@@ -9639,6 +9639,27 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 **What I checked**
 - The effects test now names Boom as the default (15 of 15); with the old file it fails, getting Random. A screenshot of Settings in a fresh browser shows "Commander sound: Boom". The unit suites pass.
 
+## 439. Target arrows fixed after use, and a picked group follows the pointer (2026-12-06)
+
+**What I asked for**
+- I asked whether everything from my friends' feedback was finished. Claude went through their 31 points word for word: all built except three small parts, and the feedback file's status lines were out of date. Of the three parts, I wanted only the third worked on: when you drag a group of another player's picked cards, only the card under the pointer followed it.
+- I also asked for fixes to the target arrows after using them: "should point to the center of target card; clear arrows show also appear on the card that has arrows coming from it which clears all arrows it has going elsewhere. moving a card with an arrow should have whatever relevant end or start of the arrow to move with it."
+
+**What changed**
+- An arrow at a card ends at the middle of the card, not its edge. An arrow at a player still stops at the edge of their pill or row (`src/target-arrows.js`).
+- "Clear arrows" in the right-click menu of my battlefield card that has arrows going out: it takes away every arrow from that card, in one write (`shared/card-menu.mjs`, `frontend/pages/table/table.js`).
+- While a card is dragged, it is hidden and a copy follows the pointer; the arrow's start or end on that card now follows the copy. On the other players' screens the carried card itself already moved, and so did its arrows.
+- While I drag one of another player's picked cards, the other picked cards follow the pointer too (`src/plane-drag.js`, the same way my own picked cards already did).
+
+**What I checked**
+- Four new steps in the Shared view live check, with two real browsers: the arrow at one of Bob's cards ends within 3 pixels of its middle; while Alice drags her card, the arrow starts at the carried copy; Clear arrows is in her card's menu and takes the arrow away on Bob's page; while Bob carries one of Alice's two picked cards, the other moves by the same 72 by 36 pixels. 66 of 66 pass. With the old files all four fail, and the files were put back and their hashes checked.
+- Screenshots of the arrow ending at the middle of Bob's card, and of it following Alice's card while carried. Two new menu checks (255 of 255), and the unit suites pass.
+- Claude's mistake: its first script to add the live steps put backticks inside a template string, and Node refused to run it (nothing had been changed); it wrote the steps with the Write tool instead.
+
+**Decisions**
+- The other two open parts (dropping another player's card into their hand or onto your own piles, and arrows from another player's card) stay open, as I said.
+- Arrows at a player still end at the edge: "the center of target card" was about cards, and a head in the middle of a small life pill would hide the number.
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-03, entry 371) From entry 339 on, Claude added my own notes to the feedback page as Lists 6 to 20, as if they were feedback from playtesters. I never said they were.
 - (2026-11-24, entry 277) Claude told me the tool docks remembered their layout (entries 273 and 276) when the code stored "[object Object]"; the audit for the spec found it.
