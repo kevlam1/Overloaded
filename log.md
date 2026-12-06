@@ -9528,6 +9528,22 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 **Decisions**
 - "Your name" over a "Name" label says the same word twice, but the label is there on purpose so the three boxes line up (an earlier entry). Left as it is and put on the to-do list as a question for me.
 
+## 432. Review of the deck page (2026-12-05)
+
+**What I asked for**
+- Round 2 of the review: the deck page.
+
+**What changed**
+- With no saved deck, the deck page opens on the paste box, and its only button was Add deck. Since I took out "Try a sample deck" for the precons (2026-12-02), there was no way from there to the precons (the My decks and Preconstructed tabs only show once you have a deck). A quiet **Browse precons** button now sits beside Add deck. It opens the Preconstructed tab, and it shows only on the deck page with no deck of yours, so the lobby's import window is unchanged.
+
+**What I checked**
+- Desktop screenshots of the empty page, the precon list, and the page after the change. The precon list read well and I changed nothing there.
+- A new step in the precon page check (`scripts/check-precons-ui.mjs`): with no deck, Browse precons is shown and opens more than 100 precons on the Preconstructed tab. 7 of 7, and with the old importer it fails, so it catches this.
+- Claude's first two tries at adding that step failed on the script's own matching (the file has Windows line endings, and the line it looked for was in it twice); nothing in the page was wrong.
+
+**Decisions**
+- Two calls left for me in the to-do list: the example in the empty paste box ("1 Sol Ring") is light enough to look like a real list, and the deck page's footer still has no version number (the spec calls it inconsistent).
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-03, entry 371) From entry 339 on, Claude added my own notes to the feedback page as Lists 6 to 20, as if they were feedback from playtesters. I never said they were.
 - (2026-11-24, entry 277) Claude told me the tool docks remembered their layout (entries 273 and 276) when the code stored "[object Object]"; the audit for the spec found it.
