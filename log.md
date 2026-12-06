@@ -9513,6 +9513,21 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - Only the card under the pointer follows it during the drag; the others jump into place when it is let go. That is on the to-do list.
 - Only in the Shared view: in the Seats view other players' cards are on their own boards and are not moved there.
 
+## 431. Review of the start page (2026-12-05)
+
+**What I asked for**
+- The last item of my list: a clarity, UX and UI review of the whole site, one page per round (start, deck, solo table, lobby, live table), fixing only clear problems, each with a check, nothing on the must-preserve list changed, bigger judgment calls listed in the to-do list instead, and committed without pushing.
+
+**What changed**
+- The three short lines under the start page's buttons (Any deck, Up to four, Three views) wrapped as two on the first line and one alone on the second. They are one per line now, lined up on the left.
+
+**What I checked**
+- A desktop screenshot before and after. The words of the page read clearly, and nothing else looked wrong.
+- A new step in the start page check (`scripts/check-lobby-ui.mjs`): the three lines share one left edge, each below the last. 67 of 67, and with the old style it fails (two on one line), so the check catches it.
+
+**Decisions**
+- "Your name" over a "Name" label says the same word twice, but the label is there on purpose so the three boxes line up (an earlier entry). Left as it is and put on the to-do list as a question for me.
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-03, entry 371) From entry 339 on, Claude added my own notes to the feedback page as Lists 6 to 20, as if they were feedback from playtesters. I never said they were.
 - (2026-11-24, entry 277) Claude told me the tool docks remembered their layout (entries 273 and 276) when the code stored "[object Object]"; the audit for the spec found it.
