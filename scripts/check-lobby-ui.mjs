@@ -155,6 +155,9 @@ try {
   const hero = await browser.eval(`(() => { const r = (id) => document.getElementById(id).getBoundingClientRect(); const solo = document.getElementById('play-solo'); return { href: solo.getAttribute('href'), precon: document.getElementById('play-precon').getAttribute('href'), importHref: document.getElementById('import-deck').getAttribute('href'), soloTop: r('play-solo').top, makeTop: r('make-section').top, soloHeight: r('play-solo').height, createHeight: r('create').height, soloAboveName: r('play-solo').bottom <= r('who').top, title: document.getElementById('page-title').textContent, titleSize: parseFloat(getComputedStyle(document.getElementById('page-title')).fontSize) }; })()`);
   check('the start page leads with Play solo: a link to /solo above the name, make and join boxes, taller than the Make table button, with the precon and import links beside it and a title larger than 28 px', hero.href === '/solo' && hero.precon === '/deck?precons' && hero.importHref === '/deck' && hero.soloAboveName && hero.soloTop < hero.makeTop && hero.soloHeight > hero.createHeight && hero.titleSize > 28 && hero.title === 'Welcome to Overloaded', JSON.stringify(hero));
 
+  const points = await browser.eval("[...document.querySelectorAll('.hero-points li')].map((li) => { const r = li.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top)]; })");
+  check('the three lines under the buttons are one per line, lined up on the left (not two and one)', points.length === 3 && new Set(points.map((p) => p[0])).size === 1 && points[0][1] < points[1][1] && points[1][1] < points[2][1], JSON.stringify(points));
+
   // ---- browser storage blocked (some privacy settings make it throw): the page must still load and work ----
   // Added in the 2026-10-28 edge-case pass: before this, reading the stored name threw at load and stopped the script.
   const blocked = await openBrowser('lobby-nostorage', { width: 1280, height: 800 });

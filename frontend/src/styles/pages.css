@@ -242,7 +242,7 @@ body[data-screen="start"] .hero-actions .button-link { transition: background-co
 body[data-screen="start"] .hero-actions .button-link:hover { translate: 0 -1px; }
 body[data-screen="start"] .hero-actions .button-link.quiet { color: var(--text); }
 /* the points: one quiet row, a bold lead-in each, no boxes */
-body[data-screen="start"] .hero-points { display: flex; flex-wrap: wrap; gap: 0.5rem 1.6rem; margin: 0; padding: 0; list-style: none; }
+body[data-screen="start"] .hero-points { display: flex; flex-direction: column; align-items: flex-start; gap: 0.45rem; /* one per line: wrapped, two sat on the first line and one alone on the second (review, log entry 431) */ margin: 0; padding: 0; list-style: none; }
 body[data-screen="start"] .hero-points li { position: static; padding: 0 0 0 14px; border: 0; border-left: 2px solid color-mix(in srgb, var(--gold) 55%, transparent); border-radius: 0; background: none; box-shadow: none; color: var(--muted); font-size: 0.92rem; line-height: 1.4; }
 body[data-screen="start"] .hero-points strong { display: inline; margin: 0 0.2rem 0 0; color: var(--text); font-size: inherit; }
 body:not([data-screen="start"]) .hero-points { display: none; }
