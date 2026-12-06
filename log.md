@@ -9544,6 +9544,22 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 **Decisions**
 - Two calls left for me in the to-do list: the example in the empty paste box ("1 Sol Ring") is light enough to look like a real list, and the deck page's footer still has no version number (the spec calls it inconsistent).
 
+## 433. Review of the solo table (2026-12-05)
+
+**What I asked for**
+- Round 3 of the review: the solo table.
+
+**What changed**
+- With no deck, the page said so three times: "No deck." under the title, "Nothing to play yet", and "You have no deck yet." The line under the title is empty now in that case; the box still says it once.
+- The stack's view button said only "Text" (or "Pictures"), right under Add note, so it read like a way to add text. It says **Show as text** or **Show as pictures** now. It is the same button and works the same way.
+
+**What I checked**
+- Desktop screenshots of the empty table and of a precon dealt, before and after.
+- New steps: the precon check sees the empty line under the title and the box saying "no deck yet" (8 of 8); the stack check clicks the view button and reads "Show as text", then "Show as pictures" (27 of 27). With the old code each of them fails.
+
+**Decisions**
+- Left for me in the to-do list: the solo table has no link back to the start page (no header, my choice in entry 144), and "Drag to reorder. Shift+drag to aim." shows while the stack is empty.
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-03, entry 371) From entry 339 on, Claude added my own notes to the feedback page as Lists 6 to 20, as if they were feedback from playtesters. I never said they were.
 - (2026-11-24, entry 277) Claude told me the tool docks remembered their layout (entries 273 and 276) when the code stored "[object Object]"; the audit for the spec found it.
