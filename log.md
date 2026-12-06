@@ -9381,6 +9381,98 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 **Decisions**
 - Escape empties on every row, since that's how I read "escape is to remove that key in keybinds".
 
+## 423. Every player counter on the live table, and the mutation run fixed (2026-12-05)
+
+**What I asked for**
+- To go on with the rules items. My friends' point: "Add ring counter." The Ring, rad, ticket and speed, and the monarch, initiative and city's blessing marks, worked on the solo table but were hidden on the live one because the rules only took poison, energy and experience.
+
+**What changed**
+- The rules accept all of them under `public/{uid}/pc` (the marks only as 1), and the live table offers them all. This is part of rules batch 4, committed but not pushed: I have to paste the rules first.
+- `backend/mutate-rules.mjs` had been broken since rules batch 3: two mutations still looked for the old life rules (the counters' limit, and "only in the Shared view"), and the run stopped at the first one. Claude pointed them at the rules as they are.
+
+**What I checked**
+- Rule tests for the new counters and marks (a mark of 2 or `true` is refused); all backend suites pass.
+- The full mutation run before batch 4's other rules: 404 killed, 43 equivalent, 0 survived, rules file restored. It took 2 hours 55 minutes.
+- The live counters panel lists every counter and mark (screenshot). On the real site they would be refused until I paste.
+
+**Decisions**
+- All the counters go in one paste with the other rules items, so I paste once.
+
+## 424. Mark as dead (2026-12-05)
+
+**What I asked for**
+- My friends' point: "If a player's life is 0, they are considered dead and turns should not go to them. For other ways of losing, other players and yourself may mark yourself as dead by rightclicking your health pill or in the player's section." My decision in entry 389: 0 life doesn't kill on its own.
+
+**What changed**
+- Mark as dead / Not dead in the right-click menu of another player's life pill on the table, of their Players row, and of my own Players row. (My own pill's right click still opens my counters.)
+- The mark is the match number in `members/{uid}/dead`, so it ends with the match. Any player at the table may set it or take it away. Turns skip a dead player the same way they skip one who conceded. The pill is dimmed with the life struck through, and the row says Dead.
+
+**What I checked**
+- Rule tests: any player can mark anyone at the table, not in the lobby, not past 8 hours, only this match, not someone who isn't there. Unit checks for the mark. The live check sees Mark as dead in the menus; the mark itself waits for the paste (`--batch4`).
+
+**Decisions**
+- My own row, not my own pill, for marking myself, so the pill keeps opening my counters.
+
+## 425. Counters from the Players section, and other players change mine (2026-12-05)
+
+**What I asked for**
+- My friends' point: "Player's section should also allow player counters to be added or removed too." Claude asked whether other players may change my counters; I said "Other people can change my counters yes".
+
+**What changed**
+- Counters... in the right-click menu of my own Players row opens my counters panel. In another player's menu (their pill or their row) it opens the same panel for them.
+- Their counters are written straight to their public branch (any view, like life), and their page takes the change in, the same way it takes commander damage.
+
+**What I checked**
+- The live check: my row's menu has Counters... and it opens the panel (screenshot). Rule tests: another player may change them during a match, nobody outside the table, not in the lobby. Changing another player's counters on the real site waits for the paste.
+
+**Decisions**
+- No commander damage in the panel for another player: that has its own chips on their pill.
+
+## 426. Dropping another player's card on their pile sends it to them (2026-12-05)
+
+**What I asked for**
+- My friends' bug: "another player dragged my card to my graveyard but it didn't work". Entry 390 stopped the card getting stuck but refused the drop; entry 392 chose design B, an inbox.
+
+**What changed**
+- In the Shared view, another player's card let go over one of their own piles (graveyard, exile, library) is sent to `inbox/{them}/{me}/{card}`, which only they can read. Their page moves it at once, with a history line ("Bob put Llanowar Elves in your graveyard.") and Undo, then deletes it. A move from an older match, or for a card no longer on the table, is only deleted.
+
+**What I checked**
+- Rule tests: only the owner reads or deletes, a mover writes only in their own name and not to themselves, only those piles, only this match, nothing else in a move, not in the lobby or past 8 hours. The page builds and the unit suites pass. Not checked: the move between two pages, because the real site doesn't have the rules yet.
+
+**Decisions**
+- Only a drop on their piles for now; their hand and a Move to line on their card are on the to-do list.
+
+## 427. Poke (2026-12-05)
+
+**What I asked for**
+- My friends' point: "Button to "poke" a player in case they aren't paying attention, use negative.wav sound file." I said it goes in the same menu as Mark as dead.
+
+**What changed**
+- Poke in another player's right-click menu. Their page plays negative.wav and says "Alice poked you."
+- Claude measured negative.wav the same way as the other sounds (whole-file average -24.8 dBFS, peak -3.1), so its gain is 0.181 and it plays at the same level. The same measurement gave ding.wav 0.6107, which is its stored gain, so the method agrees. The file is in `frontend/public/sfx/credits.md` with its source not recorded, like the others.
+
+**What I checked**
+- Rule tests: only the poked player reads, only in your own name, not yourself, not someone not at the table, a time not text, not far in the future. Sound unit test 58 of 58. Hearing it on a poked page waits for the paste.
+
+**Decisions**
+- Its own small path, `poke`, rather than the lobby's "Ready?" nudge, which stays the host's.
+
+## 428. Target arrows (2026-12-05)
+
+**What I asked for**
+- My friends' point: "Players can right click a card and "Choose Target", an arrow would come out of it and follow your cursor. The health pills on the table would glow but cards can also be targets too. "Block Target" would exist too and arrow color would correspond to their player color, option to clear your arrows when they're out or next turn clears them." I said go ahead.
+
+**What changed**
+- Choose Target and Block Target in a live table's battlefield card menu. The arrow follows the pointer from the card; the life pills and Players rows glow (pulsing only when motion is allowed); the card or player under the pointer is outlined; a click ends it, and Escape or a right click cancels.
+- Arrows are in my colour, and Block is dashed. They are kept in `public/{me}/ar` (12 at most) and everyone's page draws them. Clear my arrows is in my Players row, the battlefield menu and an arrow's own right click (with Remove); the next turn clears mine, and so does the card leaving the battlefield.
+
+**What I checked**
+- Unit test of the arrow logic, 13 of 13. The live check: Choose Target, the glow, Bob's pill outlined under the pointer, the curve drawn, the click ending the aim (screenshot: a gold curve from my card to Bob's pill). Rule tests for the arrows. Bob seeing my arrow waits for the paste.
+- Mistakes on Claude's side: the first version re-added its listeners while removing them, and let the click that ends the aim reach the table; both fixed before any check ran.
+
+**Decisions**
+- Arrows aren't a move of the game, so Undo doesn't touch them. Only from my own cards for now.
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-03, entry 371) From entry 339 on, Claude added my own notes to the feedback page as Lists 6 to 20, as if they were feedback from playtesters. I never said they were.
 - (2026-11-24, entry 277) Claude told me the tool docks remembered their layout (entries 273 and 276) when the code stored "[object Object]"; the audit for the spec found it.
