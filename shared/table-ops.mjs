@@ -446,6 +446,36 @@ export function createTableOps({ sdk, db, getUid, makeCode = makeTableCode }) {
     if (!uid || owner === uid) refuse('Ask another player.');
     await update(ref(db), { [`tables/${code}/ask/${owner}/${uid}`]: ask });
   }
+  // Moving another player's card into one of their piles (List 9; Kevin's decision of 2026-12-05, log entry 392, design B; built in log entry 426): the mover writes a small move,
+  // inbox/{owner}/{mover}/{card} = { z: the pile, m: the match }, that only the owner reads; the owner's page carries it out and deletes it. Only the owner's page ever writes their zones.
+  const INBOX_ZONES = ['graveyard', 'exile', 'hand', 'library', 'bottom'];
+  async function sendMove(code, owner, card, zone) {
+    const { uid, meta, mine } = await look(code);
+    if (!meta || !mine) refuse('You are not at that table.');
+    if (meta.status !== 'playing') refuse('There is no match now.');
+    if (owner === uid) refuse('That card is yours.');
+    if (!INBOX_ZONES.includes(zone) || !/^c[1-9][0-9]{0,5}$/.test(String(card))) refuse('That move cannot be sent.');
+    await update(ref(db), { [`tables/${code}/inbox/${owner}/${uid}/${card}`]: { z: zone, m: meta.match } });
+  }
+  // Poke a player who is not paying attention (List 9, log entry 427): poke/{them}/{me} = the time; their page plays negative.wav and says who. Any player, during a match.
+  async function poke(code, who) {
+    const { uid, meta, mine } = await look(code);
+    if (!meta || !mine) refuse('You are not at that table.');
+    if (meta.status !== 'playing') refuse('There is no match now.');
+    if (who === uid) refuse('Poke another player.');
+    await update(ref(db), { [`tables/${code}/poke/${who}/${uid}`]: Date.now() });
+  }
+  // onPoke(from) for each NEW poke (not those already there when the page opened)
+  function watchPokes(code, uid, onPoke) {
+    let seen = null;
+    return onValue(ref(db, `tables/${code}/poke/${uid}`), (snapshot) => {
+      const value = snapshot.val() && typeof snapshot.val() === 'object' ? snapshot.val() : {};
+      if (seen) for (const [from, at] of Object.entries(value)) if (Number.isInteger(at) && at !== seen[from]) onPoke(from);
+      seen = value;
+    }, () => {});
+  }
+  const watchInbox = (code, uid, onChange) => onValue(ref(db, `tables/${code}/inbox/${uid}`), (snapshot) => onChange(snapshot.val()), () => {});
+  async function clearMove(code, from, card) { const uid = await getUid(); await update(ref(db), { [`tables/${code}/inbox/${uid}/${from}/${card}`]: null }); }
   const watchAsks = (code, uid, onChange) => onValue(ref(db, `tables/${code}/ask/${uid}`), (snapshot) => onChange(snapshot.val()), () => {});
   async function answerAsk(code, asker, record) {
     const uid = await getUid();
@@ -493,6 +523,15 @@ export function createTableOps({ sdk, db, getUid, makeCode = makeTableCode }) {
     if (!meta || !mine) refuse('You are not at that table.');
     if (meta.status !== 'playing') refuse('There is no match to concede.');
     await update(ref(db), { [`tables/${code}/members/${uid}/conceded`]: meta.match });
+  }
+
+  // Any player marks a player at the table dead for this match, themselves included, or takes the mark away (log entry 424). The rules let any member write members/{uid}/dead
+  // during a match, and only as this match's number.
+  async function markDead(code, who, dead) {
+    const { meta, mine } = await look(code);
+    if (!meta || !mine) refuse('You are not at that table.');
+    if (meta.status !== 'playing') refuse('There is no match now.');
+    await update(ref(db), { [`tables/${code}/members/${who}/dead`]: dead ? meta.match : null });
   }
 
   // The host ends the match for everyone and the table goes back to the lobby for another one.
@@ -768,5 +807,5 @@ export function createTableOps({ sdk, db, getUid, makeCode = makeTableCode }) {
     );
   }
 
-  return { askToSee, watchAsks, answerAsk, watchShown, closeShown, findMyTable, createTable, closeIfExpired, rejoinTable, joinTable, watchMembers, setReady, clearReady, setName, setColor, setFormat, setView, setFirst, setMulligan, moveSeat, placePlayer, removePlayer, askReady, watchAsked, wasRemoved, writeShared, setBracketLimit, setDeck, startMatch, concede, endMatch, freeEmptySeats, endTable, leaveTable, passHost, takeOverHost, claimHostSlot, heartbeat, watchActivity, watchMeta, watchServerOffset, watchConnection, startPresence, watchPresence, saveGame, loadGame, watchPublic, saveStack, watchStack, savePlaneMove, clearPlaneEntries, watchPlane, setCarry, armCarry, watchCarry };
+  return { poke, watchPokes, sendMove, watchInbox, clearMove, markDead, askToSee, watchAsks, answerAsk, watchShown, closeShown, findMyTable, createTable, closeIfExpired, rejoinTable, joinTable, watchMembers, setReady, clearReady, setName, setColor, setFormat, setView, setFirst, setMulligan, moveSeat, placePlayer, removePlayer, askReady, watchAsked, wasRemoved, writeShared, setBracketLimit, setDeck, startMatch, concede, endMatch, freeEmptySeats, endTable, leaveTable, passHost, takeOverHost, claimHostSlot, heartbeat, watchActivity, watchMeta, watchServerOffset, watchConnection, startPresence, watchPresence, saveGame, loadGame, watchPublic, saveStack, watchStack, savePlaneMove, clearPlaneEntries, watchPlane, setCarry, armCarry, watchCarry };
 }

@@ -41,6 +41,9 @@ export const isReady = (member, meta) => Number.isInteger(meta?.match) && member
 
 // Conceded THIS match: the member's mark is the match number, so a mark from an earlier match does not count (like isReady).
 export const hasConceded = (member, meta) => Number.isInteger(meta?.match) && member?.conceded === meta.match;
+// Marked as dead THIS match (List 9; Kevin, 2026-12-04, log entry 389: 0 life does not kill, any player may mark a player dead, and it can be undone; log entry 424). Like a concede, the
+// mark is the match number, and turns skip the player.
+export const isMarkedDead = (member, meta) => Number.isInteger(meta?.match) && member?.dead === meta.match;
 
 // What a seat shows beside the name: the commander(s) and the bracket (with "guess" when the table guessed it), or '' when
 // the player has told the table nothing about a deck.

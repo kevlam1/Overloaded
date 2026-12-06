@@ -3,7 +3,7 @@
 export const SOUND_KEY = 'overloaded.sound';
 export const DEFAULT_SOUND = { on: true, volume: 1, mix: { game: 1, turn: 1, commander: 1 } }; // sound is on by default and the slider starts at 100% (Kevin, 2026-11-06)
 // The sounds the pages know. The files are in frontend/public/sfx/ and served at /sfx/NAME.mp3 (credits.md there says where each came from).
-export const SOUND_FILES = { draw: '/sfx/draw.mp3', shuffle: '/sfx/shuffle.mp3', tap: '/sfx/tap.wav', yourturn: '/sfx/yourturn.mp3', ding: '/sfx/ding.wav', tick: '/sfx/tick.wav',
+export const SOUND_FILES = { draw: '/sfx/draw.mp3', shuffle: '/sfx/shuffle.mp3', tap: '/sfx/tap.wav', yourturn: '/sfx/yourturn.mp3', ding: '/sfx/ding.wav', tick: '/sfx/tick.wav', poke: '/sfx/negative.wav',
   'commander-boom': '/sfx/commander-play-impact-bass-boom.mp3', 'commander-piano': '/sfx/commander-play-piano-hit.mp3', 'commander-smash': '/sfx/commander-play-smash.mp3' };
 // How loud each sound is at a slider of 100% (an audio element's volume, 0 to 1). The files differ a lot in loudness, so each has its own gain, chosen so that all
 // four have the SAME average level, and quiet: about -51.6 dBFS at a slider of 100% (Kevin, 2026-11-06: even them out and lower them all, draw was still loud).
@@ -19,8 +19,9 @@ export const SOUND_FILES = { draw: '/sfx/draw.mp3', shuffle: '/sfx/shuffle.mp3',
 // NEW TAP AND THE DING (Kevin, 2026-12-02; tap.wav replaces tap.mp3, ding.wav is the first-player win): measured in a browser the same way, tap -27.1 average and -6.1 peak, ding -35.3 and -8.8,
 // so tap 10 ^ ((-39.6 + 27.1) / 20) = 0.237 and ding 0.610.
 // THE TICK (2026-12-02): made by Claude for the who-goes-first spin (two sines with a fast decay), written at -39.6 average so its gain is 1; peak -23.6.
-export const SOUND_GAIN = { draw: 0.389, shuffle: 0.38, tap: 0.237, yourturn: 0.184, ding: 0.61, tick: 1, 'commander-boom': 0.0457, 'commander-piano': 0.0646, 'commander-smash': 0.0955 };
-export const SOUND_PEAK_DB = { draw: -0.5, shuffle: -5.7, tap: -6.1, yourturn: -4.1, ding: -8.8, tick: -23.6, 'commander-boom': -3, 'commander-piano': -0.1, 'commander-smash': -3.9 };
+// poke (negative.wav, Kevin's file, log entry 427) measured 2026-12-05 the same way (average of the whole file): -24.8 dBFS, peak -3.1, so 0.181 (the same method gives ding 0.6107).
+export const SOUND_GAIN = { draw: 0.389, shuffle: 0.38, tap: 0.237, yourturn: 0.184, ding: 0.61, tick: 1, poke: 0.181, 'commander-boom': 0.0457, 'commander-piano': 0.0646, 'commander-smash': 0.0955 };
+export const SOUND_PEAK_DB = { draw: -0.5, shuffle: -5.7, tap: -6.1, yourturn: -4.1, ding: -8.8, tick: -23.6, poke: -3.1, 'commander-boom': -3, 'commander-piano': -0.1, 'commander-smash': -3.9 };
 
 const cleanVolume = (value) => (typeof value === 'number' && Number.isFinite(value) ? Math.round(Math.min(1, Math.max(0, value)) * 100) / 100 : DEFAULT_SOUND.volume);
 

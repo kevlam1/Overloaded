@@ -321,6 +321,62 @@ try {
   await sleep(600);
   const seenTwice = await bobSees();
   record("...Bob's own page shows it on her pill too (1), and a second click makes it 2 on both pages", /\b1\b/.test(seenOnce) && Boolean(twice) && /\b2\b/.test(seenTwice), JSON.stringify({ seenOnce, twice, seenTwice }));
+  // Mark as dead (List 9, log entry 424) and Counters... in your own Players row (log entry 425). A right click on Alice's pill on Bob's page offers Mark as dead with the two asks; a
+  // right click on Alice's own row offers Counters... (it opens the counters panel) and Mark as dead. The write itself needs the rules of entry 424 pasted: --batch4 runs it.
+  const lines = (page) => page.eval("[...document.querySelectorAll('[role=menuitem]')].map((b) => b.textContent.trim())");
+  const pickMenuLine = (page, label) => page.eval(`[...document.querySelectorAll('[role=menuitem]')].find((b) => b.textContent.trim() === ${JSON.stringify(label)})?.click()`);
+  const escape = async (page) => { for (const type of ['rawKeyDown', 'keyUp']) await page.send('Input.dispatchKeyEvent', { type, key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 }); await sleep(200); };
+  const rightAt = async (page, at) => { await mouse(page, 'mouseMoved', at.x, at.y); await sleep(150); await page.send('Input.dispatchMouseEvent', { type: 'mousePressed', x: at.x, y: at.y, button: 'right', buttons: 2, clickCount: 1 }); await page.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: at.x, y: at.y, button: 'right', buttons: 0, clickCount: 1 }); await sleep(300); };
+  const plate = await bob.eval(`(() => { const r = document.querySelector('${pillSel} .plate-dot').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()`);
+  await rightAt(bob, plate);
+  const onPill = await lines(bob);
+  record("Bob right-clicks Alice's pill: Poke, the two asks, Counters... and Mark as dead", JSON.stringify(onPill) === '["Poke","Ask to see library","Ask to see hand","Counters...","Mark as dead"]', JSON.stringify(onPill));
+  if (process.argv.includes('--batch4')) {
+    await pickMenuLine(bob, 'Mark as dead');
+    const deadSeen = await waitFor(async () => (await alice.eval("document.querySelector('.pp-row[data-uid] .pp-status:not([hidden])')?.textContent === 'Dead'")) || null, 15000, 250).catch(() => null);
+    const pillDead = await bob.eval(`document.querySelector('${pillSel}').dataset.dead`);
+    record("...he marks her dead: her own Players row says Dead, and her pill on his page is dimmed", Boolean(deadSeen) && pillDead === 'true', JSON.stringify({ deadSeen, pillDead }));
+    await rightAt(bob, plate); await pickMenuLine(bob, 'Not dead');
+    const alive = await waitFor(async () => (await bob.eval(`document.querySelector('${pillSel}').dataset.dead === 'false'`)) || null, 15000, 250).catch(() => null);
+    record('...and Not dead takes the mark away', Boolean(alive));
+  } else await escape(bob);
+  const myRow = await alice.eval("(() => { const row = document.querySelector('#players-panel .pp-row.mine, #players-panel .pp-row[data-mine=\"true\"]') ?? [...document.querySelectorAll('#players-panel .pp-row')].find((r) => r.querySelector('.pp-name')?.textContent === 'Alice'); if (!row) return null; row.scrollIntoView({ block: 'center' }); const b = row.querySelector('.pp-name').getBoundingClientRect(); return { x: b.left + 4, y: b.top + b.height / 2 }; })()");
+  if (myRow) await rightAt(alice, myRow);
+  const onRow = myRow ? await lines(alice) : null;
+  if (myRow) await pickMenuLine(alice, 'Counters...');
+  await sleep(300);
+  const panelOpen = await alice.eval("Boolean(document.querySelector('.counter-panel') && getComputedStyle(document.querySelector('.counter-panel')).display !== 'none' && !document.querySelector('.counter-panel').hidden)");
+  if (process.argv.includes('--screenshot')) await alice.screenshot('scratch-shared-rowcounters.png');
+  await escape(alice);
+  record('Alice right-clicks her own Players row: Counters... and Mark as dead; Counters... opens the counters panel', JSON.stringify(onRow) === '["Counters...","Mark as dead"]' && panelOpen, JSON.stringify({ myRow, onRow, panelOpen }));
+  // Target arrows (List 9, log entry 428): Alice picks Choose Target on one of her cards, the pills glow, Bob's pill is outlined under her pointer, and a click ends the aim. With the
+  // rules of batch 4 pasted (--batch4) the arrow is stored and Bob's page draws it in Alice's colour; then Alice pokes Bob and his page says so.
+  const myCard = await alice.eval("(() => { for (const c of document.querySelectorAll('#battlefield > .card')) { const r = c.getBoundingClientRect(); const x = r.left + r.width / 2, y = r.top + r.height / 2; if (document.elementFromPoint(x, y)?.closest('.card') === c) return { uid: c.dataset.uid, x, y }; } return null; })()");
+  let aimSteps = null;
+  if (myCard) {
+    await rightAt(alice, myCard); await pickMenuLine(alice, 'Choose Target'); await sleep(200);
+    const bobPill = await alice.eval("(() => { const r = document.querySelector('#battlefield .plane-pill[data-name=\"Bob\"] .plate-dot')?.getBoundingClientRect(); return r ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : null; })()");
+    if (bobPill) { for (let n = 1; n <= 8; n++) { await mouse(alice, 'mouseMoved', myCard.x + ((bobPill.x - myCard.x) * n) / 8, myCard.y + ((bobPill.y - myCard.y) * n) / 8); await sleep(30); } await sleep(200); }
+    const during = await alice.eval("({ aiming: document.body.classList.contains('target-aiming'), hover: document.querySelector('.target-hover')?.dataset.name ?? null, draft: Boolean(document.querySelector('.target-arrows .target-draft .target-arrow-line')?.getAttribute('d')) })");
+    if (process.argv.includes('--screenshot')) await alice.screenshot('scratch-shared-aim.png');
+    if (bobPill) { await alice.send('Input.dispatchMouseEvent', { type: 'mousePressed', x: bobPill.x, y: bobPill.y, button: 'left', buttons: 1, clickCount: 1 }); await alice.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: bobPill.x, y: bobPill.y, button: 'left', buttons: 0, clickCount: 1 }); await sleep(600); }
+    const after = await alice.eval("({ aiming: document.body.classList.contains('target-aiming'), status: document.getElementById('status').textContent })");
+    aimSteps = { myCard, bobPill, during, after };
+  }
+  record("Alice picks Choose Target on her card: the pills glow, Bob's pill is outlined under her pointer, the arrow follows it, and a click on it ends the aim", Boolean(aimSteps) && aimSteps.during.aiming && aimSteps.during.hover === 'Bob' && aimSteps.during.draft && !aimSteps.after.aiming, JSON.stringify(aimSteps));
+  if (process.argv.includes('--batch4') && aimSteps) {
+    const aliceUid = await alice.eval('window.__overloadedUid ?? null') ?? await bob.eval("document.querySelector('#battlefield .plane-pill[data-name=\"Alice\"]')?.dataset.owner ?? null");
+    const drawn = await waitFor(async () => (await bob.eval(`(() => { const g = document.querySelector('.target-arrows g.target-arrow[data-owner="${aliceUid}"]'); return g && !g.classList.contains('arrow-gone') && g.querySelector('.target-arrow-line')?.getAttribute('d') ? getComputedStyle(g).color : null; })()`)) || null, 15000, 250).catch(() => null);
+    const aliceColor = await bob.eval("getComputedStyle(document.querySelector('#battlefield .plane-pill[data-name=\"Alice\"] .plate-dot')).backgroundColor");
+    record("...her arrow is stored and Bob's page draws it, in her colour", Boolean(drawn) && drawn === aliceColor, JSON.stringify({ status: aimSteps.after.status, drawn, aliceColor }));
+    const bobPlate = await alice.eval("(() => { const r = document.querySelector('#battlefield .plane-pill[data-name=\"Bob\"] .plate-dot').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()");
+    await rightAt(alice, bobPlate); await pickMenuLine(alice, 'Poke');
+    const poked = await waitFor(async () => ((await bob.eval("document.getElementById('status').textContent")) === 'Alice poked you.' ? true : null), 15000, 250).catch(() => null);
+    record('Alice pokes Bob from the same menu: his page says so', Boolean(poked));
+    await rightAt(alice, myRow ?? bobPlate); await pickMenuLine(alice, 'Clear my arrows');
+    const cleared = await waitFor(async () => ((await bob.eval("document.querySelectorAll('.target-arrows g.target-arrow').length")) === 0 ? true : null), 15000, 250).catch(() => null);
+    record('...and Clear my arrows takes her arrow away on his page', Boolean(cleared));
+  } else await escape(alice);
   if (SEATS >= 3) { // a bot has no page of its own: Alice clicks a chip on Bot 3's pill and it must stay at 1
     const botSel = '#battlefield .plane-pill[data-name="Bot 3"]';
     await alice.eval(`document.querySelector('${botSel} .plane-cd').click()`);

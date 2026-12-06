@@ -12,8 +12,8 @@ const same = (label, actual, expected) => {
 
 same('the key', SOUND_KEY, 'overloaded.sound');
 same('sound is on by default at a volume of 1', ov(DEFAULT_SOUND), { on: true, volume: 1 });
-same('the sounds and their files', SOUND_FILES, { draw: '/sfx/draw.mp3', shuffle: '/sfx/shuffle.mp3', tap: '/sfx/tap.wav', yourturn: '/sfx/yourturn.mp3', ding: '/sfx/ding.wav', tick: '/sfx/tick.wav', 'commander-boom': '/sfx/commander-play-impact-bass-boom.mp3', 'commander-piano': '/sfx/commander-play-piano-hit.mp3', 'commander-smash': '/sfx/commander-play-smash.mp3' });
-same('the gain of each sound (chosen so all have the same average level, see the note in sound-settings.mjs)', SOUND_GAIN, { draw: 0.389, shuffle: 0.38, tap: 0.237, yourturn: 0.184, ding: 0.61, tick: 1, 'commander-boom': 0.0457, 'commander-piano': 0.0646, 'commander-smash': 0.0955 });
+same('the sounds and their files', SOUND_FILES, { draw: '/sfx/draw.mp3', shuffle: '/sfx/shuffle.mp3', tap: '/sfx/tap.wav', yourturn: '/sfx/yourturn.mp3', ding: '/sfx/ding.wav', tick: '/sfx/tick.wav', poke: '/sfx/negative.wav', 'commander-boom': '/sfx/commander-play-impact-bass-boom.mp3', 'commander-piano': '/sfx/commander-play-piano-hit.mp3', 'commander-smash': '/sfx/commander-play-smash.mp3' });
+same('the gain of each sound (chosen so all have the same average level, see the note in sound-settings.mjs)', SOUND_GAIN, { draw: 0.389, shuffle: 0.38, tap: 0.237, yourturn: 0.184, ding: 0.61, tick: 1, poke: 0.181, 'commander-boom': 0.0457, 'commander-piano': 0.0646, 'commander-smash': 0.0955 });
 same('no sound clips at 100%: every peak stays under -3 dBFS', Object.keys(SOUND_PEAK_DB).every((name) => SOUND_PEAK_DB[name] + 20 * Math.log10(SOUND_GAIN[name]) < -3), true);
 // the files' measured average levels in dBFS (decoded in a browser on 2026-11-06): with each gain the four come out within half a dB of each other
 const AVERAGE_DB = { draw: -31.4, shuffle: -31.2, tap: -27.1, yourturn: -24.9, ding: -35.3, tick: -39.6, 'commander-boom': -12.8, 'commander-piano': -15.8, 'commander-smash': -19.2 }; // (the commander sounds measured 2026-11-26)
@@ -58,7 +58,7 @@ same('on at volume 0 plays at 0', soundVolume({ on: true, volume: 0 }), 0);
 
 // how loud a named sound plays: the slider times the sound's own gain
 same('at the default slider (100%) a sound plays at its gain', soundLevel(DEFAULT_SOUND, 'draw'), 0.389);
-same('every sound plays at its own gain at the default', Object.keys(SOUND_FILES).map((name) => soundLevel(DEFAULT_SOUND, name)), [0.389, 0.38, 0.237, 0.184, 0.61, 1, 0.0457, 0.0646, 0.0955]);
+same('every sound plays at its own gain at the default', Object.keys(SOUND_FILES).map((name) => soundLevel(DEFAULT_SOUND, name)), [0.389, 0.38, 0.237, 0.184, 0.61, 1, 0.181, 0.0457, 0.0646, 0.0955]);
 same('a slider at 50% plays a sound at half its gain', soundLevel({ on: true, volume: 0.5 }, 'tap'), 0.1185);
 same('a slider at 0 plays nothing', soundLevel({ on: true, volume: 0 }, 'tap'), 0);
 same('Sound off plays nothing at any slider', soundLevel({ on: false, volume: 1 }, 'yourturn'), 0);

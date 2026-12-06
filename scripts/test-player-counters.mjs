@@ -151,7 +151,7 @@ check('names are kept as text exactly (they are put in the page as text, never m
 // ---- the new counters, the chips and the menu of the life total ----
 {
   const live = offeredCounters({ live: true });
-  same('the live table offers only what the published rules accept', [live, PUBLISHED_COUNTERS], [['poison', 'energy', 'experience'], ['poison', 'energy', 'experience']]);
+  same('the live table offers only what the published rules accept', [live, PUBLISHED_COUNTERS], [PLAYER_COUNTERS, PLAYER_COUNTERS]); // (every counter and mark since log entry 423)
   same('a solo table offers everything', offeredCounters({ live: false }), PLAYER_COUNTERS);
   same('a mark is on or off: an entry of 7 monarchs is 1', [counterEntry('monarch', { monarch: 7 }).count, counterEntry('monarch', { monarch: 7 }).flag, counterEntry('poison', {}).flag], [1, true, false]);
   same('rad is a count and never lethal', [counterEntry('rad', { rad: 50 }).lethal, counterEntry('rad', { rad: 50 }).lethalAt], [false, null]);
@@ -162,7 +162,7 @@ check('names are kept as text exactly (they are put in the page as text, never m
   const game = fresh();
   const solo = playerMenuItems(game);
   same('the solo menu has one entry for each of the nine, counts opening Add and Remove, marks being one choice', solo.map((i) => [i.id, i.items ? i.items.map((x) => x.id.split(':').pop()) : null]), PLAYER_COUNTERS.map((kind) => [kind === 'monarch' || kind === 'initiative' || kind === 'blessing' ? `flag:${kind}` : `counter:${kind}`, kind === 'monarch' || kind === 'initiative' || kind === 'blessing' ? null : ['+1', '+5']]));
-  same('the live menu has only the published counters', playerMenuItems(game, { live: true }).map((i) => i.id), ['counter:poison', 'counter:energy', 'counter:experience']);
+  same('the live menu has every counter and mark, like the solo table (log entry 423)', playerMenuItems(game, { live: true }).map((i) => i.id), playerMenuItems(game, { live: false }).map((i) => i.id));
   same('with something to take off, Remove appears; with more than one, Remove all or Remove 5', playerMenuItems({ pc: { poison: 1, energy: 3, experience: 9 } }).slice(0, 3).map((i) => i.items.map((x) => x.label)), [['Add 1', 'Add 5', 'Remove 1'], ['Add 1', 'Add 5', 'Remove 1', 'Remove all'], ['Add 1', 'Add 5', 'Remove 1', 'Remove 5']]);
   same('the labels show what is on now', [playerMenuItems({ pc: { poison: 4, monarch: 1 } }).filter((i) => ['counter:poison', 'flag:monarch', 'flag:initiative'].includes(i.id)).map((i) => i.label)], [['Poison: 4', 'Monarch: on', 'Initiative: off']]);
   const withSeats = playerMenuItems({ cd: { 2: 3 } }, { live: true, seats: [{ seat: '1', name: 'Alice' }, { seat: '2', name: 'Bob' }] });
@@ -173,7 +173,7 @@ check('names are kept as text exactly (they are put in the page as text, never m
   same('and says so', act('counter:rad:+5').message, 'Rad 5.');
   same('a mark toggles and says so', [act('flag:monarch').run(game).pc, act('flag:monarch').message, act('flag:monarch', { ...game, pc: { monarch: 1 } }).message, 'pc' in act('flag:monarch', { ...game, pc: { monarch: 1 } }).run({ ...game, pc: { monarch: 1 } })], [{ monarch: 1 }, 'Monarch: on.', 'Monarch: off.', false]);
   same('commander damage by menu', [act('damage:2:+5', game, { names: { 2: 'Bob' } }).run(game).cd, act('damage:2:+5', game, { names: { 2: 'Bob' } }).message], [{ 2: 5 }, 'Commander damage from Bob: 5.']);
-  same('on the live table a counter the rules do not accept is refused, a published one is fine', [act('counter:rad:+1', game, { live: true }), act('flag:monarch', game, { live: true }), act('counter:poison:+1', game, { live: true }) !== null], [null, null, true]);
+  same('on the live table rad, the monarch and poison all work now (log entry 423)', [act('counter:rad:+1', game, { live: true }) !== null, act('flag:monarch', game, { live: true }) !== null, act('counter:poison:+1', game, { live: true }) !== null], [true, true, true]);
   same('ids that are not choices give nothing', ['', 'counter', 'counter:poison', 'counter:poison:+x', 'counter:loyalty:+1', 'counter:monarch:+1', 'flag:poison', 'flag:rad', 'damage:5:+1', 'damage:2', 7, null, undefined, 'counter:poison:+1; drop'].map((x) => act(x)), Array(14).fill(null));
   check('a random walk of menu choices keeps the game consistent', (() => {
     const random = seededRandom(5);

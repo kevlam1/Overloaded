@@ -1,0 +1,120 @@
+// Target arrows on the table (List 9, log entry 428; the logic and the stored shape are in shared/target-arrows.mjs). One SVG layer over the page, drawn again every animation frame
+// while there is an arrow or one is being aimed, so an arrow follows its cards when they move, the camera pans or a panel scrolls. Each arrow is its maker's colour; a Block arrow is
+// dashed. While aiming, the life pills and the Players rows glow (body.target-aiming) and the thing under the pointer is outlined; a click on a card or a player ends it, Escape or a
+// right click cancels. A right click on one of your own arrows offers Remove.
+// mountTargetArrows({ arrows, cardEl, playerEl, colorOf, targetAt, onAim, onRemove, me }):
+//   arrows()            [{ owner, slot, f, t, k }] for every player, as stored;
+//   cardEl(owner, uid)  the element of a card on the table, or null;
+//   playerEl(owner)     the element that stands for a player (their life pill on the table, else their Players row), or null;
+//   colorOf(owner)      a CSS colour;
+//   targetAt(element)   { owner, card? } for the thing under the pointer, or null;
+//   onAim({ from, target, kind })  an arrow was aimed; onRemove(slot)  one of mine is to go; me()  my uid.
+import { curvePath, readTarget } from '../../shared/target-arrows.mjs';
+
+const NS = 'http://www.w3.org/2000/svg';
+const svgEl = (tag, attrs = {}) => { const element = document.createElementNS(NS, tag); for (const [name, value] of Object.entries(attrs)) element.setAttribute(name, String(value)); return element; };
+const HEAD = 'M -11 -6 L 0 0 L -11 6 L -8 0 Z';
+
+export function mountTargetArrows({ arrows, cardEl, playerEl, colorOf, targetAt, onAim, onRemove, onMenu = null, me }) {
+  const layer = svgEl('svg', { class: 'target-arrows', width: window.innerWidth, height: window.innerHeight, fill: 'none', 'aria-hidden': 'true' });
+  document.body.append(layer);
+  window.addEventListener('resize', () => { layer.setAttribute('width', String(window.innerWidth)); layer.setAttribute('height', String(window.innerHeight)); });
+  const drawn = new Map(); // owner/slot -> { g, line, head, hit }
+  let draft = null; // { from, kind, x, y, line, head, onEnd }
+  let marked = null;
+  let frameId = 0;
+
+  const boxOf = (element) => { if (!element?.isConnected) return null; const r = element.getBoundingClientRect(); return r.width > 0 && r.height > 0 ? r : null; };
+  const endOf = (t) => { const target = readTarget(t); if (!target) return null; return target.card ? cardEl(target.owner, target.card) : playerEl(target.owner); };
+  function place(parts, path) {
+    parts.g.classList.toggle('arrow-gone', !path);
+    if (!path) return;
+    parts.line.setAttribute('d', path.d);
+    parts.hit?.setAttribute('d', path.d);
+    parts.head.setAttribute('transform', `translate(${path.end.x} ${path.end.y}) rotate(${path.angle})`);
+  }
+  function frame() {
+    frameId = 0;
+    const list = arrows();
+    for (const arrow of list) {
+      const parts = drawn.get(`${arrow.owner}/${arrow.slot}`);
+      if (parts) place(parts, curvePath(boxOf(cardEl(arrow.owner, arrow.f)), boxOf(endOf(arrow.t))));
+    }
+    if (draft) place(draft, curvePath(boxOf(cardEl(me(), draft.from)), { x: draft.x, y: draft.y }));
+    if (list.length || draft) frameId = requestAnimationFrame(frame);
+  }
+  const schedule = () => { if (!frameId) frameId = requestAnimationFrame(frame); };
+  function parts(color, kind, removable) {
+    const g = svgEl('g', { class: `target-arrow${kind === 'b' ? ' target-block' : ''}` });
+    g.style.color = color;
+    const line = svgEl('path', { class: 'target-arrow-line', fill: 'none', stroke: 'currentColor' });
+    const head = svgEl('path', { class: 'target-arrow-head', d: HEAD, fill: 'currentColor' });
+    const hit = removable ? svgEl('path', { class: 'target-arrow-hit', fill: 'none' }) : null;
+    g.append(line, head, ...(hit ? [hit] : []));
+    return { g, line, head, hit };
+  }
+  // Draws the arrows as they are stored now (called by the page when anyone's arrows change).
+  function sync() {
+    const list = arrows();
+    const wanted = new Map(list.map((arrow) => [`${arrow.owner}/${arrow.slot}`, arrow]));
+    for (const [key, entry] of drawn) if (!wanted.has(key) || entry.sig !== `${wanted.get(key).f}|${wanted.get(key).t}|${wanted.get(key).k}|${colorOf(wanted.get(key).owner)}`) { entry.g.remove(); drawn.delete(key); }
+    for (const [key, arrow] of wanted) {
+      if (drawn.has(key)) continue;
+      const mine = arrow.owner === me();
+      const entry = { ...parts(colorOf(arrow.owner), arrow.k, mine), sig: `${arrow.f}|${arrow.t}|${arrow.k}|${colorOf(arrow.owner)}` };
+      entry.g.dataset.owner = arrow.owner; entry.g.dataset.slot = arrow.slot; entry.g.dataset.kind = arrow.k;
+      if (entry.hit) entry.hit.addEventListener('contextmenu', (event) => { event.preventDefault(); event.stopPropagation(); onMenu?.(arrow.slot, event); });
+      layer.insertBefore(entry.g, draft?.g ?? null);
+      drawn.set(key, entry);
+    }
+    schedule();
+  }
+
+  const mark = (element) => { if (marked === element) return; marked?.classList.remove('target-hover'); marked = element; marked?.classList.add('target-hover'); };
+  function under(x, y) {
+    for (const element of document.elementsFromPoint(x, y)) {
+      if (element.closest?.('.target-arrows')) continue;
+      const found = targetAt(element);
+      if (found) return found;
+    }
+    return null;
+  }
+  function stop() {
+    if (!draft) return;
+    const ended = draft;
+    draft = null;
+    ended.g.remove();
+    mark(null);
+    document.body.classList.remove('target-aiming');
+    for (const [type, handler] of ended.handlers) window.removeEventListener(type, handler, true);
+  }
+  // Starts aiming from one of my cards (kind 't' or 'b'), from the pointer at (x, y).
+  function start(from, kind, x, y) {
+    stop();
+    const built = parts(colorOf(me()), kind, false);
+    built.g.classList.add('target-draft');
+    layer.append(built.g);
+    const mine = { ...built, from, kind, x, y, handlers: [] };
+    draft = mine;
+    document.body.classList.add('target-aiming');
+    const move = (event) => { if (draft !== mine) return; mine.x = event.clientX; mine.y = event.clientY; mark(under(event.clientX, event.clientY)?.element ?? null); schedule(); };
+    const down = (event) => {
+      if (draft !== mine) return;
+      event.preventDefault(); event.stopImmediatePropagation();
+      if (event.button !== 0) { stop(); return; } // (a right click cancels)
+      const found = under(event.clientX, event.clientY);
+      stop();
+      // the mouseup and click of this press must not also act on the table (a tap, a pick): eaten once, for a moment
+      const eat = (later) => { later.preventDefault(); later.stopImmediatePropagation(); };
+      for (const type of ['pointerup', 'mouseup', 'click', 'dblclick', 'contextmenu']) window.addEventListener(type, eat, { capture: true, once: true });
+      setTimeout(() => { for (const type of ['pointerup', 'mouseup', 'click', 'dblclick', 'contextmenu']) window.removeEventListener(type, eat, true); }, 500);
+      if (found) onAim({ from, kind, target: found.target });
+    };
+    const swallow = (event) => { if (draft === mine) { event.preventDefault(); event.stopImmediatePropagation(); } };
+    const key = (event) => { if (draft === mine && event.key === 'Escape') { event.preventDefault(); event.stopImmediatePropagation(); stop(); } };
+    mine.handlers = [['pointermove', move], ['pointerdown', down], ['mousedown', swallow], ['contextmenu', swallow], ['keydown', key]];
+    for (const [type, handler] of mine.handlers) window.addEventListener(type, handler, true); // (on the window: it hears a press before the card drag and the camera, which listen on the document)
+    schedule();
+  }
+  return { sync, start, stop, aiming: () => Boolean(draft) };
+}

@@ -1,6 +1,6 @@
 // Tests for shared/lobby-deck.mjs: what the lobby sends for a saved deck, which deck it offers, and what a seat shows.
 import { emptyLibrary, addDeck } from '../shared/deck-library.mjs';
-import { deckFieldsOf, defaultDeckFor, deckChoiceLabel, isReady, hasConceded, seatDeckText, seatCommander, seatArtId, seatBracket, bracketLimitOf, overBracketLimit, BRACKET_LIMITS } from '../shared/lobby-deck.mjs';
+import { deckFieldsOf, defaultDeckFor, deckChoiceLabel, isReady, hasConceded, isMarkedDead, seatDeckText, seatCommander, seatArtId, seatBracket, bracketLimitOf, overBracketLimit, BRACKET_LIMITS } from '../shared/lobby-deck.mjs';
 
 let checks = 0;
 const fail = (label, detail) => { console.log(`FAILED CHECK: ${label}: ${detail}`); process.exit(1); };
@@ -69,6 +69,11 @@ same('a mark of true is not ready', isReady({ ready: true }, { match: 1 }), fals
 same('a text mark is not ready', isReady({ ready: '1' }, { match: 1 }), false);
 same('without the table\'s match number nobody is ready', [isReady({ ready: 1 }, {}), isReady({ ready: 1 }, null), isReady({ ready: undefined }, { match: undefined })], [false, false, false]);
 same('no member is not ready', [isReady(null, { match: 1 }), isReady(undefined, { match: 1 })], [false, false]);
+
+// ---- isMarkedDead (log entry 424) ----
+same('marked dead this match', isMarkedDead({ dead: 2 }, { match: 2 }), true);
+same('a mark from the last match is not dead now', isMarkedDead({ dead: 1 }, { match: 2 }), false);
+same('no mark, no match: not dead', [isMarkedDead({}, { match: 2 }), isMarkedDead({ dead: 2 }, {})], [false, false]);
 
 // ---- hasConceded ----
 same('conceded this match', hasConceded({ conceded: 2 }, { match: 2 }), true);

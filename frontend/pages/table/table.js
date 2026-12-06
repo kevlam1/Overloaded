@@ -11,11 +11,13 @@ import { setMyColor } from '../../src/accent.js';
 import { commanderBurst, sortHop, mountEffectSettings } from '../../src/vfx.js';
 import { commanderArrivals } from '../../../shared/effects.mjs';
 import { askConfirm } from '../../src/confirm-box.js';
-import { askToSee, watchAsks, answerAsk, watchShown, closeShown, rejoinTable, watchMembers, watchMeta, watchPresence, watchServerOffset, watchConnection, startPresence, heartbeat, watchActivity, saveGame, writeShared, loadGame, watchPublic, saveStack, watchStack, savePlaneMove, clearPlaneEntries, watchPlane, setCarry, armCarry, watchCarry, concede, endMatch, leaveTable, takeOverHost } from '../../src/db.js';
+import { poke, watchPokes, sendMove, watchInbox, clearMove, markDead, askToSee, watchAsks, answerAsk, watchShown, closeShown, rejoinTable, watchMembers, watchMeta, watchPresence, watchServerOffset, watchConnection, startPresence, heartbeat, watchActivity, saveGame, writeShared, loadGame, watchPublic, saveStack, watchStack, savePlaneMove, clearPlaneEntries, watchPlane, setCarry, armCarry, watchCarry, concede, endMatch, leaveTable, takeOverHost } from '../../src/db.js';
 import { startKeepAlive } from '../../src/keep-alive.js';
 import { makeSafeStore } from '../../src/safe-store.js';
 import { cardBackUrl } from '../../../shared/card-image.mjs';
 import { play, mountSoundSettings } from '../../src/sound.js';
+import { mountTargetArrows } from '../../src/target-arrows.js';
+import { readArrows, addArrow, readTarget } from '../../../shared/target-arrows.mjs';
 import { mountTurnClock } from '../../src/turn-clock.js';
 import { mountPileStyle } from '../../src/pile-style.js';
 import { mountPtSetting } from '../../src/pt-setting.js';
@@ -99,7 +101,7 @@ import { nextSeatAfter, currentTurn, passAction, takeBackAction, canTakeBack, tu
 import { chipEntries, stepAction, commanderDamageSeatsFor, counterPanelRows, damageHitsLife, lifeForDamage } from '../../../shared/player-counters.mjs';
 import { presenceStatus, presenceText, ownConnectionText, hostIsGone } from '../../../shared/presence.mjs';
 import { tableCodeFromPath } from '../../../shared/lobby-link.mjs';
-import { seatDeckText, defaultDeckFor, hasConceded } from '../../../shared/lobby-deck.mjs';
+import { seatDeckText, defaultDeckFor, hasConceded, isMarkedDead } from '../../../shared/lobby-deck.mjs';
 import { LIBRARY_KEY, LEGACY_KEY, readLibrary } from '../../../shared/deck-library.mjs';
 import { makeLookup } from '../../../shared/card-lookup.mjs';
 import { openCardDetails } from '../../src/card-details.js';
@@ -204,6 +206,7 @@ let takeOverSaid = false;
 // Short words for another player's state: conceded first, then their connection (the full sentence is the tooltip)
 function statusWords(uid, now = serverOffset === null ? null : Date.now() + serverOffset) {
   if (hasConceded(members[uid], meta)) return { short: 'Conceded', long: 'Conceded this match' };
+  if (isMarkedDead(members[uid], meta)) return { short: 'Dead', long: 'Marked as dead: turns skip them' }; // (log entry 424)
   const status = presenceStatus(presence[uid], now);
   if (status.state === 'reconnecting') return { short: 'Reconnecting...', long: presenceText(status) };
   if (status.state === 'disconnected') return { short: `Away ${status.minutes} min`, long: presenceText(status) };
@@ -247,6 +250,23 @@ const counterPanel = createCounterPanel({
   anchor: $('life-counters'),
   groups: () => (game ? counterPanelRows(game, { live: true, seats: damageSeats(), me: myUid, flags: true }) : []),
   onStep: stepCounter,
+});
+// Another player's counters, changed by me (List 9; Kevin, 2026-12-05: "Other people can change my counters yes", log entry 425): the same panel, built from what their page stored,
+// without commander damage (that has its own chips). A change writes their counters; their page takes it in (adoptRemoteChanges).
+let theirCounters = null; // the uid whose counters the panel shows
+const theirPc = () => { const stored = theirCounters ? publicAll[theirCounters]?.pc : null; return stored && typeof stored === 'object' ? Object.fromEntries(Object.entries(stored).filter(([, v]) => Number.isSafeInteger(v) && v > 0)) : {}; };
+const otherCounterPanel = createCounterPanel({
+  anchor: null,
+  groups: () => (theirCounters ? counterPanelRows({ pc: theirPc(), cd: {}, life: 0, zones: {} }, { live: true, seats: [], me: theirCounters, flags: true }).filter((group) => group.rows.length) : []),
+  onStep: (id, delta) => {
+    const uid = theirCounters;
+    if (!uid || !tableCode) return;
+    const action = stepAction(id, delta, { pc: theirPc(), cd: {}, life: 0, zones: {} }, { live: true });
+    if (!action) return;
+    const pc = action.run({ pc: theirPc(), cd: {}, life: 0, zones: {} }).pc ?? null;
+    writeShared(tableCode, { [`public/${uid}/pc`]: pc && Object.keys(pc).length ? pc : null }).then(() => { say(`${members[uid]?.name ?? 'Their'}: ${action.message}`); otherCounterPanel.update(); }).catch((error) => say(`Not changed (${friendlyMessage(error)}).`, true));
+  },
+  onClose: () => { theirCounters = null; },
 });
 $('life-area').addEventListener('contextmenu', (event) => openCountersMenu(event));
 // (also from your own pill in the Shared view, where the life piece is hidden: 2026-12-03 feedback)
@@ -391,7 +411,7 @@ function findCard(uid) {
 function renderCounters() {
   if (!game) return;
   lifeChips.update(chipEntries(game.pc, game.cd, commanderDamageSeatsFor(members, game.cd, meta?.format)));
-  if (counterPanel.isOpen()) counterPanel.update();
+  if (counterPanel.isOpen()) counterPanel.update(); if (otherCounterPanel.isOpen()) otherCounterPanel.update(); // (another player's counters as they are stored now)
   renderPlayersPanel();
 }
 
@@ -521,7 +541,7 @@ function sync() {
       const writes = gameWrites(myUid, lastSaved, target);
       const first = lastSaved === null;
       // which match this game belongs to; a new match starts an empty history and no commander tax (Kevin's friends, 2026-11-26: the last match's tax was still there)
-      if (first) { writes[`public/${myUid}/match`] = meta.match; writes[`public/${myUid}/log`] = null; writes[`public/${myUid}/tax`] = null; }
+      if (first) { writes[`public/${myUid}/match`] = meta.match; writes[`public/${myUid}/log`] = null; writes[`public/${myUid}/tax`] = null; writes[`public/${myUid}/ar`] = null; } // (ar: last match's arrows, log entry 428)
       await saveGame(tableCode, writes);
       if (first) savedTax = 'null';
       lastSaved = target;
@@ -717,6 +737,7 @@ function pickFromMenu(uid, id, amount) {
   }
   if (id === 'modify') { delete $('marks').dataset.moved; modifyOpen = true; render(); $('marks-amount').focus(); return; }
   if (id === 'ping') { sendPing(found.card, found.zone); return; }
+  if (id === 'aim' || id === 'block') { const at = menuPoint ?? centerOf(cardElement(myUid, uid)); menuPoint = null; targetArrows.start(uid, id === 'aim' ? 't' : 'b', at.x, at.y); say(id === 'aim' ? 'Click a card or a player to target. Esc cancels.' : 'Click a card or a player to block. Esc cancels.'); return; }
   if (id === 'details') { openCardDetails({ card: found.card, info: lookup?.(found.card) ?? null, loader: rulesLoader, rulingsLoader, returnFocus: document.activeElement instanceof HTMLElement ? document.activeElement : null }); return; }
   // (Kevin, 2026-12-02) with several cards picked, a menu line for one of them is for all of them (Move to, Tap, Flip, Rotate, Delete, the counters, the marks)
   if (multi.size > 1 && multi.has(uid) && (id === 'copy' || id === 'copy-exact') && found.zone === 'battlefield') { pasteCopies([...multi].filter((each) => findCard(each)?.zone === 'battlefield'), id); return; } // a copy of every picked card (List 9, entry 403)
@@ -824,7 +845,7 @@ function currentTurnInfo() {
   }
   return currentTurn(byUid, members, meta?.opener ?? null);
 }
-const conceded = (uid) => hasConceded(members[uid], meta);
+const conceded = (uid) => hasConceded(members[uid], meta) || isMarkedDead(members[uid], meta); // (out of the turn order: conceded, or marked dead, log entry 424)
 const baseTitle = document.title;
 let turnNote = ''; // what starting my turn did, for the banner
 let lastStartTried = null; // the turn my page last tried to start, so a refused start is not tried again in a loop
@@ -1076,6 +1097,7 @@ const opponents = new Map(); // uid -> the panel for that player, kept so card p
 function otherPile(uid, zone, label) {
   const button = make('button', 'opp-pile');
   button.type = 'button';
+  button.dataset.owner = uid; button.dataset.zone = zone; // (a card of theirs dropped here is sent to them: log entry 426)
   const stack = mountPileStack(button, { zone, label });
   if (zone === 'library') { button.title = 'Ask to see library'; button.addEventListener('click', () => askFor(uid, 'library')); button.addEventListener('contextmenu', (event) => askMenu(uid, event)); } // (hidden: its owner is asked first, 2026-12-02)
   else button.addEventListener('click', () => openOtherPile(uid, zone));
@@ -1374,6 +1396,7 @@ let storedLifeSeen = null; // the last life total of mine read from the database
 // ...and, the same way, my commander damage and the tapped state of my cards as last read: only a value that CHANGED in the database is someone else's. Taking any value that differed
 // from my screen took back my own taps and damage clicks before my save had gone out, so fast clicks bounced back (2026-12-03 feedback).
 let storedCdSeen = null;
+let storedPcSeen = null; // (log entry 425)
 const storedTapSeen = new Map(); // uid -> tapped, as last read
 function adoptRemoteChanges() {
   if (!game || !myUid) return;
@@ -1384,6 +1407,12 @@ function adoptRemoteChanges() {
   // (in every view: the life options write other players' life, 2026-12-02). Only a CHANGE of the stored total is someone else's: right after my own move the stored total is
   // still the old one until my save goes out, and taking that in put my life back (found by the live check: Bob drained 3 and stayed at 40).
   if (Number.isSafeInteger(mine.life) && mine.life !== storedLifeSeen) { const first = storedLifeSeen === null; storedLifeSeen = mine.life; if (!first && mine.life !== game.life) { next = { ...next, life: mine.life }; changed = true; } }
+  // (counters someone else changed for me, in every view: log entry 425; only a CHANGE of what is stored, as for life)
+  const storedPc = mine.pc && typeof mine.pc === 'object' ? Object.fromEntries(Object.entries(mine.pc).filter(([, v]) => Number.isSafeInteger(v) && v > 0)) : {};
+  const pcKey = JSON.stringify(Object.fromEntries(Object.entries(storedPc).sort()));
+  const pcMine = JSON.stringify(Object.fromEntries(Object.entries(next.pc ?? {}).filter(([, v]) => v > 0).sort()));
+  if (storedPcSeen !== null && pcKey !== storedPcSeen && pcKey !== pcMine) { if (Object.keys(storedPc).length) next = { ...next, pc: storedPc }; else { const { pc: _gone, ...rest } = next; next = rest; } changed = true; }
+  storedPcSeen = pcKey;
   if (!sharedOn) { if (changed) { game = next; render(); } return; }
   // commander damage someone else set for me (stored as { seat: damage }, none for 0)
   const storedCd = mine.cd && typeof mine.cd === 'object' ? mine.cd : {};
@@ -1496,13 +1525,56 @@ function askFor(uid, zone) {
   const name = members[uid]?.name ?? 'That player';
   askToSee(tableCode, uid, makeAsk(zone, meta.match)).then(() => say(`Asked ${name} to see their ${ZONE_WORD[zone]}.`)).catch((error) => say(`Not asked (${friendlyMessage(error)}).`, true));
 }
+// A right click on a player's row in Players, or on another player's life pill: ask to see their library or hand, and mark them dead or not (List 9, log entry 424: "other players and
+// yourself may mark yourself as dead by rightclicking your health pill or in the player's section"). Your own row has Counters... ("Player's section should also allow player counters to be
+// added or removed too", log entry 425: the panel the life pill opens) and the dead line.
 function askMenu(uid, event) {
-  if (uid === myUid || !members[uid]) return;
+  if (!members[uid]) return;
   event.preventDefault();
-  openCardMenu({ title: members[uid].name, items: [{ id: 'library', label: 'Ask to see library' }, { id: 'hand', label: 'Ask to see hand' }], x: event.clientX, y: event.clientY, onPick: (id) => askFor(uid, id) });
+  const playing = meta?.status === 'playing';
+  const dead = isMarkedDead(members[uid], meta);
+  const deadLine = playing ? [{ id: 'dead', label: dead ? 'Not dead' : 'Mark as dead' }] : [];
+  const counterLine = playing ? [{ id: 'counters', label: 'Counters...' }] : [];
+  const pokeLine = playing ? [{ id: 'poke', label: 'Poke' }] : []; // (log entry 427: "Poke should be the same yes", the same menu as Mark as dead)
+  const arrowLine = uid === myUid && myArrows().length ? [{ id: 'clear-arrows', label: 'Clear my arrows' }] : [];
+  const items = uid === myUid ? [...(game ? counterLine : []), ...arrowLine, ...deadLine] : [...pokeLine, { id: 'library', label: 'Ask to see library' }, { id: 'hand', label: 'Ask to see hand' }, ...counterLine, ...deadLine];
+  if (!items.length) return;
+  const anchor = event.currentTarget instanceof Element ? event.currentTarget : null;
+  const at = { x: event.clientX, y: event.clientY };
+  openCardMenu({ title: members[uid].name, items, x: event.clientX, y: event.clientY, onPick: (id) => {
+    if (id === 'clear-arrows') { clearMyArrows(); return; }
+    if (id === 'poke') { act(async () => { await poke(tableCode, uid); say(`Poked ${members[uid]?.name ?? 'them'}.`); }); return; }
+    if (id === 'counters' && uid === myUid) { counterPanel.openAt(at.x, at.y, anchor); return; }
+    if (id === 'counters') { theirCounters = uid; otherCounterPanel.openAt(at.x, at.y, anchor); return; }
+    if (id !== 'dead') { askFor(uid, id); return; }
+    act(async () => { await markDead(tableCode, uid, !dead); say(dead ? `${members[uid]?.name ?? 'They'} is not dead.` : `${members[uid]?.name ?? 'They'} is marked as dead.`); });
+  } });
 }
 let asksStored = null;
 const asksAnswered = new Set(); // from:k of the requests already put to me on this page
+// Moves other players sent me (log entry 426, design B of log entry 392): a card of mine they dropped on one of my piles. My page carries each out at once, with a history line and Undo,
+// and deletes it from the inbox. A move from an earlier match, or for a card that is no longer out on the table, is only deleted.
+let inboxStored = null;
+const inboxTaken = new Set(); // from:card:z already carried out on this page
+const INBOX_FROM = ['battlefield', 'graveyard', 'exile', 'command'];
+function takeInbox() {
+  if (!game || !tableCode || meta?.status !== 'playing' || !inboxStored || typeof inboxStored !== 'object') return;
+  for (const [from, moves] of Object.entries(inboxStored)) {
+    if (!moves || typeof moves !== 'object') continue;
+    for (const [card, move] of Object.entries(moves)) {
+      const key = `${from}:${card}:${move?.z}:${move?.m}`;
+      if (inboxTaken.has(key)) continue;
+      inboxTaken.add(key);
+      const found = findCard(card);
+      const to = move?.z === 'bottom' ? 'library' : move?.z;
+      if (move?.m === meta.match && found && INBOX_FROM.includes(found.zone) && ZONE_WORDS[to] && found.zone !== to) {
+        const who = members[from]?.name ?? 'Another player';
+        apply(() => moveCard(game, card, to, { position: move.z === 'bottom' ? 'bottom' : 'top' }), `${who} put ${found.card.n} in ${ZONE_WORDS[to]}.`);
+      }
+      clearMove(tableCode, from, card).catch(() => {});
+    }
+  }
+}
 function answerAsks() {
   if (!game || !tableCode || meta?.status !== 'playing') return;
   for (const ask of readAsks(asksStored, meta.match)) {
@@ -1563,13 +1635,15 @@ function planePill(uid, member, home, seats) {
     holdToType(number, (event) => askLife(uid, event), HOLD_LIFE_MS);
     const chipBox = make('span', 'plane-cds');
     const counterBox = make('span', 'plane-counters'); // (poison, energy, the monarch and the rest: 2026-12-03 feedback, the Shared view had none)
-    if (uid === myUid) pill.addEventListener('contextmenu', (event) => openCountersMenu(event));
+    pill.addEventListener('contextmenu', (event) => (uid === myUid ? openCountersMenu(event) : askMenu(uid, event))); // (another player's pill: ask, and Mark as dead, log entry 424)
     pill.append(make('span', 'plate-dot'), lifeBox, counterBox, chipBox);
     entry = { pill, number, chipBox, counterChips: mountCounterChips(counterBox, uid === myUid ? { onStep: stepCounter } : {}), counterBox, chips: new Map() };
     planePills.set(uid, entry);
   }
   const { pill, number, chipBox } = entry;
   pill.dataset.name = member.name;
+  pill.dataset.owner = uid; // (an arrow can point at this player: log entry 428)
+  pill.dataset.dead = String(isMarkedDead(member, meta));
   pill.style.setProperty('--seat-color', playerColor(uid));
   const facing = facingOf(String(member.seat), seats);
   const right = home.x + HOME_COLS / 2 > PLANE_COLS / 2 + 1; const left = home.x + HOME_COLS / 2 < PLANE_COLS / 2 - 1;
@@ -1966,9 +2040,11 @@ async function start() {
     renderTurn();
     renderOpponents();
   });
-  watchPublic(tableCode, (value) => { publicAll = value && typeof value === 'object' ? value : {}; publicSeen = true; adoptRemoteChanges(); dealBots(); processPings(); answerAsks(); renderTurn(); renderOpponents(); });
+  watchPublic(tableCode, (value) => { publicAll = value && typeof value === 'object' ? value : {}; publicSeen = true; adoptRemoteChanges(); dealBots(); processPings(); answerAsks(); takeInbox(); syncArrows(); renderTurn(); renderOpponents(); });
   watchStack(tableCode, (value) => { storedStack = value; showStoredStack(); }); // the table's one stack: any player's change shows on every page
   watchAsks(tableCode, myUid, (value) => { asksStored = value; answerAsks(); });
+  watchInbox(tableCode, myUid, (value) => { inboxStored = value; takeInbox(); });
+  watchPokes(tableCode, myUid, (from) => { play('poke'); say(`${members[from]?.name ?? 'Someone'} poked you.`, true); });
   watchShown(tableCode, myUid, (value) => showWhatWasShown(value));
   watchPresence(tableCode, (value) => { if (value) { presence = value; renderPlayers(); } });
   watchServerOffset((offset) => { serverOffset = offset; renderPlayers(); });
@@ -2184,7 +2260,7 @@ function renderPlayersPanel() {
   const sidebar = document.body.dataset.view === 'sidebar';
   const jump = sidebar || sharedOn; // (a click on a seat card: Sidebar shows that area large, Shared glides the camera to it)
   const rows = [];
-  if (members[myUid]) rows.push({ uid: myUid, seat: members[myUid].seat, color: playerColor(myUid), mine: true, name: members[myUid].name, life: game?.life, active: turnNow?.uid === myUid, next: turnNow?.uid !== myUid && members[myUid].seat === nextSeat, clickable: jump, focused: sidebar && !sharedOn && focusUid === null, chips: game ? damageColored(chipEntries(game.pc, game.cd, commanderDamageSeatsFor(members, game.cd, meta?.format))) : [],
+  if (members[myUid]) rows.push({ uid: myUid, seat: members[myUid].seat, color: playerColor(myUid), mine: true, name: members[myUid].name, status: isMarkedDead(members[myUid], meta) ? { short: 'Dead', long: 'Marked as dead: turns skip you' } : undefined, life: game?.life, active: turnNow?.uid === myUid, next: turnNow?.uid !== myUid && members[myUid].seat === nextSeat, clickable: jump, focused: sidebar && !sharedOn && focusUid === null, chips: game ? damageColored(chipEntries(game.pc, game.cd, commanderDamageSeatsFor(members, game.cd, meta?.format))) : [],
     commanders: game ? taxEntries(game).map((entry) => ({ name: entry.name, tax: entry.tax })) : [] });
   for (const uid of othersInOrder()) {
     const member = members[uid]; const view = opponents.get(uid)?.view;
@@ -2505,7 +2581,7 @@ $('battlefield').addEventListener('contextmenu', (event) => {
   if (event.defaultPrevented || event.target.closest('.card, [data-mark], [data-badge]') || !game) return;
   event.preventDefault();
   menuPoint = { x: event.clientX, y: event.clientY };
-  openCardMenu({ title: 'Battlefield', items: [{ id: 'token', label: 'Create token...' }, { id: 'emblem', label: 'Create emblem...' }, { id: 'notepad', label: 'Create note...' }, { id: 'card', label: 'Add a card...' }, { id: 'dice', label: 'Roll dice / Flip coin...' }, ...lifeMenuItems({ live: true, players: [...opponents.keys()].filter((uid) => Number.isSafeInteger(lifeOf(uid))).map((uid) => ({ uid, name: members[uid]?.name ?? 'A player' })) })], x: event.clientX, y: event.clientY, returnFocus: $('battlefield'), onPick: (id, x) => { if (id === 'token' || id === 'emblem') openTokens($('battlefield'), id); else if (id === 'notepad') makeNotepad(); else if (id === 'card') openAdder(); else if (id === 'dice') rollOnTable(); else if (id.startsWith('life:')) lifeMove(id, x); } });
+  openCardMenu({ title: 'Battlefield', items: [{ id: 'token', label: 'Create token...' }, { id: 'emblem', label: 'Create emblem...' }, { id: 'notepad', label: 'Create note...' }, { id: 'card', label: 'Add a card...' }, { id: 'dice', label: 'Roll dice / Flip coin...' }, ...(myArrows().length ? [{ id: 'clear-arrows', label: 'Clear my arrows' }] : []), ...lifeMenuItems({ live: true, players: [...opponents.keys()].filter((uid) => Number.isSafeInteger(lifeOf(uid))).map((uid) => ({ uid, name: members[uid]?.name ?? 'A player' })) })], x: event.clientX, y: event.clientY, returnFocus: $('battlefield'), onPick: (id, x) => { if (id === 'token' || id === 'emblem') openTokens($('battlefield'), id); else if (id === 'notepad') makeNotepad(); else if (id === 'card') openAdder(); else if (id === 'dice') rollOnTable(); else if (id === 'clear-arrows') clearMyArrows(); else if (id.startsWith('life:')) lifeMove(id, x); } });
 });
 // A right click on the command zone (not on a card) offers an emblem too.
 $('command-zone').addEventListener('contextmenu', (event) => {
@@ -2773,7 +2849,72 @@ document.addEventListener('pointerdown', (event) => { // (before the drags: a ca
   event.preventDefault(); event.stopImmediatePropagation();
   say(`${members[carrier]?.name ?? 'Someone'} is moving that card.`);
 }, true);
-mountPlaneDrag({ plane: () => $('battlefield'), isActive: () => sharedOn && Boolean(game), flatten: planeFlatten, flatRect: planeFlatRect, canDrop: (cell) => !underPiles(cell, seatList()), onRefused: () => say('Only its owner can put it in a pile.'), onCarry: (info) => { if (!info) { sendCarry(null, null, null); return; } const member = members[info.owner]; if (member) sendCarry(member.seat, info.uid, info.cell); }, onMove: ({ owner, uid, cell }) => { const member = members[owner]; if (!member) return; movePlane(String(member.seat), uid, cell); say(`Moved ${member.name}'s card.`); } });
+// Another player's card let go over one of THEIR piles is sent to them (log entry 426); over anything else under the piles it goes back, as before.
+// ---- Target arrows (List 9, log entry 428; shared/target-arrows.mjs, src/target-arrows.js). Mine are in public/{me}/ar, written straight away (not a move of the game: no Undo);
+// everyone's are drawn from what is stored. The next turn clears mine, and so does Clear my arrows (a right click on my life pill's Players row, an arrow, or the battlefield).
+const centerOf = (element) => { const r = element?.getBoundingClientRect(); return r ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : { x: innerWidth / 2, y: innerHeight / 2 }; };
+const myArrows = () => readArrows(publicAll[myUid]?.ar);
+function allArrows() {
+  const list = [];
+  for (const uid of Object.keys(members)) if (publicAll[uid]?.match === meta?.match) for (const arrow of readArrows(publicAll[uid]?.ar)) list.push({ owner: uid, ...arrow });
+  return list;
+}
+function playerElement(owner) {
+  const candidates = [document.querySelector(`#battlefield .plane-pill[data-owner="${owner}"]`), owner === myUid ? $('life-area') : document.querySelector(`.opponent[data-uid="${owner}"] .opp-life-box`), document.querySelector(`#players-panel .pp-row[data-uid="${owner}"]`)];
+  return candidates.find((element) => element?.isConnected && element.getClientRects().length && element.getBoundingClientRect().width > 0) ?? null;
+}
+function arrowTargetAt(element) {
+  const card = element.closest?.('.card[data-uid]');
+  if (card) { const owner = ownerOf(card); return cardElement(owner, card.dataset.uid) === card ? { target: { owner, card: card.dataset.uid }, element: card } : null; }
+  const pill = element.closest?.('.plane-pill[data-owner]');
+  if (pill) return { target: { owner: pill.dataset.owner }, element: pill };
+  const row = element.closest?.('#players-panel .pp-row[data-uid]');
+  if (row) return { target: { owner: row.dataset.uid }, element: row };
+  const life = element.closest?.('#life-area, .opponent .opp-life-box');
+  if (life) { const owner = life.id === 'life-area' ? myUid : life.closest('.opponent')?.dataset.uid; return owner ? { target: { owner }, element: life } : null; }
+  return null;
+}
+const arrowWords = (t) => { const target = readTarget(t); if (!target) return 'it'; const name = members[target.owner]?.name ?? 'a player'; if (!target.card) return target.owner === myUid ? 'you' : name; const view = target.owner === myUid ? game : opponents.get(target.owner)?.view; const card = view?.zones.battlefield.find((each) => each.uid === target.card); return card ? (target.owner === myUid ? card.n : `${name}'s ${card.n}`) : 'a card'; };
+function writeArrows(writes, message) {
+  if (!tableCode || !myUid) return;
+  saveGame(tableCode, writes).then(() => { if (message) say(message); }).catch((error) => say(`Not changed (${friendlyMessage(error)}).`, true));
+}
+function clearMyArrows() { if (myArrows().length) writeArrows({ [`public/${myUid}/ar`]: null }, 'Cleared your arrows.'); }
+const targetArrows = mountTargetArrows({
+  arrows: allArrows,
+  cardEl: (owner, uid) => cardElement(owner, uid),
+  playerEl: playerElement,
+  colorOf: (owner) => playerColor(owner) || 'var(--accent)',
+  targetAt: arrowTargetAt,
+  me: () => myUid,
+  onAim: ({ from, kind, target }) => {
+    const added = addArrow(myArrows(), { from, target, kind, me: myUid });
+    if (added.error) { say(added.error, true); return; }
+    const card = game?.zones.battlefield.find((each) => each.uid === from);
+    writeArrows({ [`public/${myUid}/ar/${added.slot}`]: added.value }, `${card?.n ?? 'Your card'} ${kind === 'b' ? 'blocks' : 'targets'} ${arrowWords(added.value.t)}.`);
+  },
+  onMenu: (slot, event) => openCardMenu({ title: 'Arrow', items: [{ id: 'remove', label: 'Remove' }, { id: 'clear', label: 'Clear my arrows' }], x: event.clientX, y: event.clientY, onPick: (id) => (id === 'clear' ? clearMyArrows() : writeArrows({ [`public/${myUid}/ar/${slot}`]: null }, 'Arrow removed.')) }),
+});
+let arrowTurnSeen = null;
+function syncArrows() {
+  targetArrows.sync();
+  if (!game || !myUid || meta?.status !== 'playing') return;
+  const mine = myArrows();
+  // the next turn clears my arrows (log entry 428: "next turn clears them")
+  const turn = currentTurnInfo().turn;
+  if (arrowTurnSeen !== null && turn !== arrowTurnSeen && mine.length) { arrowTurnSeen = turn; writeArrows({ [`public/${myUid}/ar`]: null }, ''); return; }
+  arrowTurnSeen = turn;
+  // an arrow from a card that left my battlefield goes too
+  const gone = mine.filter((arrow) => !game.zones.battlefield.some((card) => card.uid === arrow.f)).map((arrow) => arrow.slot);
+  if (gone.length) writeArrows(Object.fromEntries(gone.map((slot) => [`public/${myUid}/ar/${slot}`, null])), '');
+}
+function sendToOwner({ owner, uid, x, y } = {}) {
+  const pile = Number.isFinite(x) ? document.elementsFromPoint(x, y).map((element) => element.closest?.('.opp-pile')).find(Boolean) : null;
+  if (!pile || !owner || pile.dataset.owner !== owner || !['graveyard', 'exile', 'library'].includes(pile.dataset.zone)) { say('Only its owner can put it in a pile.'); return; }
+  const name = members[owner]?.name ?? 'their';
+  act(async () => { await sendMove(tableCode, owner, uid, pile.dataset.zone); say(`Sent to ${name}'s ${pile.dataset.zone}.`); });
+}
+mountPlaneDrag({ plane: () => $('battlefield'), isActive: () => sharedOn && Boolean(game), flatten: planeFlatten, flatRect: planeFlatRect, canDrop: (cell) => !underPiles(cell, seatList()), onRefused: (drop) => sendToOwner(drop), onCarry: (info) => { if (!info) { sendCarry(null, null, null); return; } const member = members[info.owner]; if (member) sendCarry(member.seat, info.uid, info.cell); }, onMove: ({ owner, uid, cell }) => { const member = members[owner]; if (!member) return; movePlane(String(member.seat), uid, cell); say(`Moved ${member.name}'s card.`); } });
 mountViewerReorder({ root: $('viewer'), isEnabled: () => Boolean(game) && !viewingOther, onMove: (uid, target, after) => { // (Kevin, 2026-12-02) a card dragged within a pile window changes its place in the pile
   const found = findCard(uid); const other = findCard(target);
   if (!found || !other || found.zone !== other.zone || found.zone === 'hand') return;

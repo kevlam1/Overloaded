@@ -17,7 +17,7 @@ export const COUNTER_LABELS = { poison: 'Poison', energy: 'Energy', experience: 
 const LETHAL_AT = { poison: POISON_LETHAL };
 // The counters the PUBLISHED database rules accept under public/{uid}/pc. The live table offers only these until the rules are changed to take the rest
 // (the whole public branch of a player is refused if one key is not allowed). Change this, and only this, when the new rules are pasted.
-export const PUBLISHED_COUNTERS = ['poison', 'energy', 'experience'];
+export const PUBLISHED_COUNTERS = [...PLAYER_COUNTERS]; // (all of them since log entry 423: rad, ticket, speed, the Ring and the three marks were added to the rules)
 export const offeredCounters = ({ live = false } = {}) => (live ? PLAYER_COUNTERS.filter((kind) => PUBLISHED_COUNTERS.includes(kind)) : [...PLAYER_COUNTERS]);
 export const COUNTER_STEPS = [-1, 1]; // the buttons of a player counter
 export const DAMAGE_STEPS = [-5, -1, 1, 5]; // the buttons of commander damage, like the life buttons
