@@ -3,7 +3,7 @@
 // The settings are kept in this browser only, never sent: each player chooses what THEY see and hear.
 export const EFFECTS_KEY = 'overloaded.effects';
 export const COMMANDER_SOUNDS = { random: 'Random', boom: 'Boom', piano: 'Piano', smash: 'Smash', off: 'None' };
-export const DEFAULT_EFFECTS = { on: true, commanderSound: 'random' };
+export const DEFAULT_EFFECTS = { on: true, commanderSound: 'boom' }; // (Boom by default: Kevin, 2026-12-06; it was Random)
 
 // Settings from the text kept in the browser, or from nothing: always a complete { on, commanderSound }; a damaged field falls back to its default.
 export function readEffects(text) {

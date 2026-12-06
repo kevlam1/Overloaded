@@ -9,9 +9,9 @@ const same = (label, actual, expected) => {
 };
 
 same('the key', EFFECTS_KEY, 'overloaded.effects');
-same('nothing kept: the defaults (on, a random commander sound)', readEffects(null), DEFAULT_EFFECTS);
+same('nothing kept: the defaults (on, the Boom commander sound; Kevin, 2026-12-06)', readEffects(null), { on: true, commanderSound: 'boom' });
 same('damaged text: the defaults', readEffects('{nope'), DEFAULT_EFFECTS);
-same('a bad field falls back alone', readEffects('{"on":false,"commanderSound":"loud"}'), { on: false, commanderSound: 'random' });
+same('a bad field falls back alone', readEffects('{"on":false,"commanderSound":"loud"}'), { on: false, commanderSound: 'boom' });
 same('written and read back', readEffects(writeEffects({ on: false, commanderSound: 'piano', extra: 1 })), { on: false, commanderSound: 'piano' });
 
 same('None plays no sound', commanderSoundFor({ commanderSound: 'off' }), null);
