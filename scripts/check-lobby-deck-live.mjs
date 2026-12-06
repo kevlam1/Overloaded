@@ -456,7 +456,7 @@ try {
   await alice.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: cardAt.x, y: cardAt.y, button: 'right', buttons: 0, clickCount: 1 });
   await sleep(150);
   const aliceMenu = await menuOf(alice);
-  record("a right click on Alice's card opens its menu on the table page (Modify, Tap, Flip, Rotate 90, the two marks, the counters, Create copy, Add to the stack, View details, Ping card, Move to)", Boolean(aliceMenu) && JSON.stringify(aliceMenu.items) === JSON.stringify(['Modify...', 'Tap', 'Flip', 'Rotate 90°', "Doesn't untap", 'Summoning sick', '+1/+1 counter', '+1/+1 counters X...', 'Add counter', 'Create copy', 'Add to the stack', 'View details', 'Ping card', 'Move to']), JSON.stringify(aliceMenu));
+  record("a right click on Alice's card opens its menu on the table page (Modify, Tap, Flip, Rotate 90, the two marks, the counters, Create copy, Add to the stack, View details, Ping card, Choose Target, Block Target, Move to: log entry 428)", Boolean(aliceMenu) && JSON.stringify(aliceMenu.items) === JSON.stringify(['Modify...', 'Tap', 'Flip', 'Rotate 90°', "Doesn't untap", 'Summoning sick', '+1/+1 counter', '+1/+1 counters X...', 'Add counter', 'Create copy', 'Add to the stack', 'View details', 'Ping card', 'Choose Target', 'Block Target', 'Move to']), JSON.stringify(aliceMenu));
   await clickMenuText(alice, 'Tap');
   record('Tap from the menu is saved: the card is tapped in the database that Bob can read', Boolean(await waitFor(async () => (await tappedInDb()) === true ? true : null, 15000, 250)));
   record("...and Bob's page shows Alice's card tapped, without a refresh", Boolean(await waitFor(async () => (await bob.eval(`Array.from(document.querySelectorAll('#opponent-list .opponent')).some((p) => p.querySelector('h3').textContent.includes('Alice') && p.querySelector('.card.tapped'))`)) ? true : null, 20000, 250)));
@@ -630,7 +630,7 @@ try {
     await sleep(300);
   };
   await rightClickEmpty(alice);
-  record('a right click on empty battlefield offers Create token, Create emblem and Add a card first on the table page', JSON.stringify((await alice.eval(`[...document.querySelectorAll('.card-menu [role=menuitem]')].map((x) => x.textContent)`)).slice(0, 3)) === '["Create token...","Create emblem...","Add a card..."]');
+  record('a right click on empty battlefield offers Create token, Create emblem and Add a card first on the table page', JSON.stringify((await alice.eval(`[...document.querySelectorAll('.card-menu [role=menuitem]')].map((x) => x.textContent)`)).slice(0, 4)) === '["Create token...","Create emblem...","Create note...","Add a card..."]');
   await alice.eval(`document.querySelector('.card-menu [role=menuitem]').click()`);
   await waitFor(async () => ((await alice.eval(`document.querySelectorAll('.token-tile').length`)) > 0) || null, 10000, 100);
   await alice.eval(`[...document.querySelectorAll('.token-section')].flatMap((section) => [...section.querySelectorAll('.token-tile')]).find((tile) => tile.querySelector('strong').textContent === 'Goblin' && /1\\/1, red/.test(tile.textContent)).click()`);
@@ -658,7 +658,7 @@ try {
     await sleep(200);
   };
   await rightClickEmpty(alice);
-  record('the empty-battlefield menu on the table page offers Create token, Create emblem and Add a card first', JSON.stringify((await alice.eval(`[...document.querySelectorAll('.card-menu [role=menuitem]')].map((x) => x.textContent)`)).slice(0, 3)) === '["Create token...","Create emblem...","Add a card..."]');
+  record('the empty-battlefield menu on the table page offers Create token, Create emblem and Add a card first', JSON.stringify((await alice.eval(`[...document.querySelectorAll('.card-menu [role=menuitem]')].map((x) => x.textContent)`)).slice(0, 4)) === '["Create token...","Create emblem...","Create note...","Add a card..."]');
   await alice.send('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
   await alice.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
   await makeEmblem();
@@ -717,7 +717,8 @@ try {
   await rightClickLife(alice);
   const aliceLifeMenu = await countersOf(alice);
   await closeAnyMenu(alice);
-  record('Alice has no counters section any more; a right-click on her life opens the counters panel: commander damage from Bob, then the counters the database accepts', JSON.stringify(aliceLifeMenu) === JSON.stringify(['damage:2=0', 'counter:poison=0', 'counter:energy=0', 'counter:experience=0']) && (await count(alice, '#counters, #player-counters, #commander-damage-block')) === 0, JSON.stringify(aliceLifeMenu));
+  const EVERY_COUNTER = ['poison', 'energy', 'experience', 'rad', 'ticket', 'speed', 'ring'].map((k) => `counter:${k}=0`).concat(['monarch', 'initiative', 'blessing'].map((k) => `counter:${k}=Off`)); // (every counter and mark since rules batch 4, log entry 423)
+  record('Alice has no counters section any more; a right-click on her life opens the counters panel: commander damage from Bob, then the counters the database accepts', JSON.stringify(aliceLifeMenu) === JSON.stringify(['damage:2=0', ...EVERY_COUNTER]) && (await count(alice, '#counters, #player-counters, #commander-damage-block')) === 0, JSON.stringify(aliceLifeMenu));
   const zonesFacts = await alice.eval(`({ stacks: ['library', 'graveyard', 'exile'].map((z) => document.getElementById('pile-' + z).classList.contains('pile-stack')), libraryBack: document.querySelector('#pile-library .stack-face').classList.contains('back'), slots: document.querySelectorAll('#command .cmd-slot').length, taxShown: [...document.querySelectorAll('#command .tax')].filter((t) => !t.hidden).length, sideboardInSettings: Boolean(document.querySelector('#settings-menu #pile-sideboard')) })`);
   record('on the live table the piles are stacks, the command zone has its two outlined slots, each slot shows its commander tax (stored as its own write since 2026-11-23), and the sideboard is in Settings', zonesFacts.stacks.every(Boolean) && zonesFacts.libraryBack && zonesFacts.slots === 2 && zonesFacts.taxShown === 2 && zonesFacts.sideboardInSettings, JSON.stringify(zonesFacts));
   // ---- commander tax as the others see it (Kevin's friends, 2026-11-26): each commander its own slot and tax, also once it is out ----
@@ -752,7 +753,7 @@ try {
   await rightClickLife(bob);
   const bobLifeMenu = await countersOf(bob);
   await closeAnyMenu(bob);
-  record("Bob's own life area is separate: no chips, and his panel has the same counters and the damage from Alice", bobOwnChips && bobOwnChips.length === 0 && JSON.stringify(bobLifeMenu) === JSON.stringify(['damage:1=0', 'counter:poison=0', 'counter:energy=0', 'counter:experience=0']), JSON.stringify({ bobOwnChips, bobLifeMenu }));
+  record("Bob's own life area is separate: no chips, and his panel has the same counters and the damage from Alice", bobOwnChips && bobOwnChips.length === 0 && JSON.stringify(bobLifeMenu) === JSON.stringify(['damage:1=0', ...EVERY_COUNTER]), JSON.stringify({ bobOwnChips, bobLifeMenu }));
   const damage = (n) => `Commander damage from Seat 2: Bob: ${n}`;
   await lifeMenuPick(alice, 'damage:2', [{ shift: true }, { shift: true }, {}, {}, {}, {}]);
   const lethalSaved = await waitFor(async () => (await rest('GET', pathOf('public/cd/2'), cleanup.bob.token)).json === 21 ? true : null, 15000, 250);
