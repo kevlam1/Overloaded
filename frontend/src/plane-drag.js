@@ -8,7 +8,8 @@ import { cellAtPoint, shiftedAnchor } from '../../shared/board-grid.mjs';
 
 const DRAG_PX = 6;
 
-export function mountPlaneDrag({ plane, isActive, onMove, canDrop = () => true, onRefused = () => {}, onCarry = () => {}, flatten = (x, y) => ({ x, y }), flatRect = null }) { // flatten, flatRect: the camera's, for a turned table // onCarry({ owner, uid, cell } | null): where the card is being carried, for the other players
+// followersOf(button): the other cards that go with this one (the picked cards of other players, log entry 430); they follow the pointer while it is carried (Kevin, 2026-12-06).
+export function mountPlaneDrag({ plane, isActive, onMove, canDrop = () => true, onRefused = () => {}, onCarry = () => {}, flatten = (x, y) => ({ x, y }), flatRect = null, followersOf = () => [] }) { // flatten, flatRect: the camera's, for a turned table // onCarry({ owner, uid, cell } | null): where the card is being carried, for the other players
   let press = null;
   let drag = null;
 
@@ -34,7 +35,9 @@ export function mountPlaneDrag({ plane, isActive, onMove, canDrop = () => true, 
     outline.className = 'plane-target';
     plane().append(outline);
     const startCell = { col: Math.max(0, Number(press.button.style.gridColumnStart) - 1 || 0), row: Math.max(0, Number(press.button.style.gridRowStart) - 1 || 0) };
-    drag = { button: press.button, ghost, outline, dx: press.x - box.left, dy: press.y - box.top, startCell, startFlat: flatten(press.x, press.y) };
+    const followers = (followersOf(press.button) ?? []).filter((each) => each && each !== press.button);
+    for (const each of followers) each.classList.add('following');
+    drag = { button: press.button, ghost, outline, followers, dx: press.x - box.left, dy: press.y - box.top, startCell, startFlat: flatten(press.x, press.y) };
     press.button.classList.add('plane-lifted');
     document.body.classList.add('dragging-card');
     move(event);
@@ -47,12 +50,19 @@ export function mountPlaneDrag({ plane, isActive, onMove, canDrop = () => true, 
     drag.outline.hidden = !cell;
     if (cell) { drag.outline.style.gridColumnStart = String(cell.col + 1); drag.outline.style.gridRowStart = String(cell.row + 1); }
     drag.outline.classList.toggle('refused', Boolean(cell) && !canDrop(cell));
+    if (drag.followers.length) { // (in the table's own pixels, as src/board-drag.js moves your own: the Shared view's table is zoomed and may be turned)
+      const rect = flatRect?.() ?? plane().getBoundingClientRect();
+      const scale = plane().offsetWidth ? rect.width / plane().offsetWidth : 1;
+      const now = flatten(event.clientX, event.clientY);
+      for (const each of drag.followers) each.style.translate = `${(now.x - drag.startFlat.x) / scale}px ${(now.y - drag.startFlat.y) / scale}px`;
+    }
     onCarry({ owner: drag.button.closest('.plane-layer').dataset.owner, uid: drag.button.dataset.uid, cell });
   }
   function end(commit) {
     if (!drag) { press = null; return; }
-    const { button, ghost, outline, cell, x, y, startCell } = drag;
+    const { button, ghost, outline, cell, x, y, startCell, followers } = drag;
     ghost.remove(); outline.remove();
+    for (const each of followers) { each.style.translate = ''; each.classList.remove('following'); }
     button.classList.remove('plane-lifted');
     document.body.classList.remove('dragging-card');
     drag = null; press = null;

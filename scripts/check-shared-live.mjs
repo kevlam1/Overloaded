@@ -376,6 +376,46 @@ try {
     await rightAt(alice, myRow ?? bobPlate); await pickMenuLine(alice, 'Clear my arrows');
     const cleared = await waitFor(async () => ((await bob.eval("document.querySelectorAll('.target-arrows g.target-arrow').length")) === 0 ? true : null), 15000, 250).catch(() => null);
     record('...and Clear my arrows takes her arrow away on his page', Boolean(cleared));
+    // (Kevin, 2026-12-06) an arrow at a card points at its middle; while its card is dragged the arrow's start follows it; Clear arrows on that card takes away every arrow from it
+    const pathEnds = (page, owner) => page.eval(`(() => { const d = document.querySelector('.target-arrows g.target-arrow[data-owner="${owner}"]:not(.arrow-gone) .target-arrow-line')?.getAttribute('d'); if (!d) return null; const n = d.split(/[ MQ]+/).filter(Boolean).map(Number); return { start: { x: n[0], y: n[1] }, end: { x: n[n.length - 2], y: n[n.length - 1] } }; })()`);
+    const near = (a, b, px) => Boolean(a && b) && Math.hypot(a.x - b.x, a.y - b.y) <= px;
+    const fresh = await alice.eval("(() => { for (const c of document.querySelectorAll('#battlefield > .card')) { const r = c.getBoundingClientRect(); const x = r.left + r.width / 2, y = r.top + r.height / 2; if (document.elementFromPoint(x, y)?.closest('.card') === c) return { uid: c.dataset.uid, x, y }; } return null; })()");
+    const bobsCard = await alice.eval("(() => { for (const c of document.querySelectorAll('#battlefield .plane-layer:not(.mine) > .card')) { if (c.classList.contains('notepad')) continue; const r = c.getBoundingClientRect(); const x = r.left + r.width / 2, y = r.top + r.height / 2; if (r.width > 10 && document.elementFromPoint(x, y)?.closest('.card') === c) return { uid: c.dataset.uid, owner: c.closest('.plane-layer').dataset.owner, x, y }; } return null; })()");
+    let atCard = null;
+    if (fresh && bobsCard) {
+      await rightAt(alice, fresh); await pickMenuLine(alice, 'Choose Target'); await sleep(200);
+      for (let n = 1; n <= 6; n++) { await mouse(alice, 'mouseMoved', fresh.x + ((bobsCard.x - fresh.x) * n) / 6, fresh.y + ((bobsCard.y - fresh.y) * n) / 6); await sleep(30); }
+      await alice.send('Input.dispatchMouseEvent', { type: 'mousePressed', x: bobsCard.x, y: bobsCard.y, button: 'left', buttons: 1, clickCount: 1 }); await alice.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: bobsCard.x, y: bobsCard.y, button: 'left', buttons: 0, clickCount: 1 });
+      const ends = await waitFor(async () => (await pathEnds(alice, aliceUid)) || null, 15000, 250).catch(() => null);
+      const middle = await cardCentre(alice, `#battlefield .plane-layer[data-owner="${bobsCard.owner}"] > .card[data-uid="${bobsCard.uid}"]`);
+      if (process.argv.includes('--screenshot')) await alice.screenshot('scratch-shared-arrow-centre.png');
+      atCard = { ends, middle, status: await alice.eval("document.getElementById('status').textContent") };
+    }
+    record("Alice aims an arrow at one of Bob's cards: it ends at the middle of his card", near(atCard?.ends?.end, atCard?.middle, 3), JSON.stringify({ fresh, bobsCard, atCard }));
+    let carried = null;
+    if (atCard?.ends) {
+      await mouse(alice, 'mouseMoved', fresh.x, fresh.y); await sleep(60); await mouse(alice, 'mousePressed', fresh.x, fresh.y, 1);
+      for (let n = 1; n <= 10; n++) { await mouse(alice, 'mouseMoved', fresh.x + 9 * n, fresh.y - 4 * n, 1); await sleep(25); }
+      await sleep(150);
+      const ends = await pathEnds(alice, aliceUid);
+      const ghost = await cardCentre(alice, '.drag-ghost');
+      if (process.argv.includes('--screenshot')) await alice.screenshot('scratch-shared-arrow-drag.png');
+      for (let n = 9; n >= 0; n--) { await mouse(alice, 'mouseMoved', fresh.x + 9 * n, fresh.y - 4 * n, 1); await sleep(20); }
+      await mouse(alice, 'mouseReleased', fresh.x, fresh.y); await sleep(400);
+      carried = { ends, ghost };
+    }
+    record("...she drags her card: the arrow's start goes with it while it is carried", near(carried?.ends?.start, carried?.ghost, 3) && !near(carried?.ends?.start, fresh, 20), JSON.stringify(carried));
+    let fromCard = null;
+    if (atCard?.ends) {
+      const at = await cardCentre(alice, `#battlefield > .card[data-uid="${fresh.uid}"]`);
+      await rightAt(alice, at ?? fresh);
+      const offered = (await lines(alice)).includes('Clear arrows');
+      await pickMenuLine(alice, 'Clear arrows');
+      const gone = await waitFor(async () => ((await bob.eval("document.querySelectorAll('.target-arrows g.target-arrow').length")) === 0 ? true : null), 15000, 250).catch(() => null);
+      if (!gone) await escape(alice);
+      fromCard = { offered, gone: Boolean(gone) };
+    }
+    record("...and Clear arrows in her card's own menu takes its arrows away on Bob's page", Boolean(fromCard?.offered && fromCard.gone), JSON.stringify(fromCard));
   } else await escape(alice);
   if (SEATS >= 3) { // a bot has no page of its own: Alice clicks a chip on Bot 3's pill and it must stay at 1
     const botSel = '#battlefield .plane-pill[data-name="Bot 3"]';
@@ -572,7 +612,12 @@ try {
     const cellsOf = () => alice.eval(`${uids}.map((u) => { const c = document.querySelector('#battlefield > .card[data-uid="' + u + '"]'); return c ? [Number(c.dataset.col), Number(c.dataset.row)] : null; })`);
     const before = await cellsOf();
     const from = await cardCentre(bob, `#battlefield .plane-layer:not(.mine) > .card[data-uid="${hers[0]?.uid}"]`);
-    if (from) { await mouse(bob, 'mouseMoved', from.x, from.y); await sleep(60); await mouse(bob, 'mousePressed', from.x, from.y, 1); for (let n = 1; n <= 12; n++) { await mouse(bob, 'mouseMoved', from.x - 6 * n, from.y + 3 * n, 1); await sleep(20); } await sleep(150); await mouse(bob, 'mouseReleased', from.x - 72, from.y + 36); }
+    const otherSel = `#battlefield .plane-layer:not(.mine) > .card[data-uid="${hers[1]?.uid}"]`;
+    const otherFrom = await cardCentre(bob, otherSel);
+    let otherDuring = null;
+    if (from) { await mouse(bob, 'mouseMoved', from.x, from.y); await sleep(60); await mouse(bob, 'mousePressed', from.x, from.y, 1); for (let n = 1; n <= 12; n++) { await mouse(bob, 'mouseMoved', from.x - 6 * n, from.y + 3 * n, 1); await sleep(20); } await sleep(150); otherDuring = await cardCentre(bob, otherSel); await mouse(bob, 'mouseReleased', from.x - 72, from.y + 36); }
+    // (Kevin, 2026-12-06, the open part of log entry 430) while he carries one, the other picked card follows the pointer on his page, by as much
+    record('...while he carries one, the other picked card follows the pointer on his page', Boolean(otherFrom && otherDuring) && Math.abs(otherDuring.x - otherFrom.x + 72) <= 4 && Math.abs(otherDuring.y - otherFrom.y - 36) <= 4, JSON.stringify({ otherFrom, otherDuring }));
     const after = await waitFor(async () => { const now = await cellsOf(); return now.every((c, i) => c && before[i] && (c[0] !== before[i][0] || c[1] !== before[i][1])) ? now : null; }, 15000, 250).catch(() => null);
     const same = after && before.every(Boolean) && after[0][0] - before[0][0] === after[1][0] - before[1][0] && after[0][1] - before[0][1] === after[1][1] - before[1][1];
     record("...he drags one of them: both move, by the same number of cells, on Alice's page", Boolean(same), JSON.stringify({ before, after: after ?? await cellsOf(), bob: await bob.eval("document.getElementById('status').textContent") }));

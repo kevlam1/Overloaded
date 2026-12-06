@@ -24,8 +24,12 @@ export function mountTargetArrows({ arrows, cardEl, playerEl, colorOf, targetAt,
   let marked = null;
   let frameId = 0;
 
-  const boxOf = (element) => { if (!element?.isConnected) return null; const r = element.getBoundingClientRect(); return r.width > 0 && r.height > 0 ? r : null; };
-  const endOf = (t) => { const target = readTarget(t); if (!target) return null; return target.card ? cardEl(target.owner, target.card) : playerEl(target.owner); };
+  // a card being dragged is hidden and a copy of it follows the pointer: the arrow's end that is on that card follows the copy (Kevin, 2026-12-06: "moving a card with an arrow should
+  // have whatever relevant end or start of the arrow to move with it"). Your own card's copy is .drag-ghost (src/board-drag.js), another player's .plane-ghost (src/plane-drag.js).
+  const carriedCopy = (element) => (element?.classList.contains('dragging') ? document.querySelector('.drag-ghost') : element?.classList.contains('plane-lifted') ? document.querySelector('.plane-ghost') : null);
+  const boxOf = (element) => { const shown = carriedCopy(element) ?? element; if (!shown?.isConnected) return null; const r = shown.getBoundingClientRect(); return r.width > 0 && r.height > 0 ? r : null; };
+  // an arrow at a card points at the middle of the card (Kevin, 2026-12-06: "should point to the center of target card"); at a player it stops at the edge of their pill or row
+  const endOf = (t) => { const target = readTarget(t); if (!target) return null; if (!target.card) return boxOf(playerEl(target.owner)); const box = boxOf(cardEl(target.owner, target.card)); return box ? { x: box.left + box.width / 2, y: box.top + box.height / 2 } : null; };
   function place(parts, path) {
     parts.g.classList.toggle('arrow-gone', !path);
     if (!path) return;
@@ -38,7 +42,7 @@ export function mountTargetArrows({ arrows, cardEl, playerEl, colorOf, targetAt,
     const list = arrows();
     for (const arrow of list) {
       const parts = drawn.get(`${arrow.owner}/${arrow.slot}`);
-      if (parts) place(parts, curvePath(boxOf(cardEl(arrow.owner, arrow.f)), boxOf(endOf(arrow.t))));
+      if (parts) place(parts, curvePath(boxOf(cardEl(arrow.owner, arrow.f)), endOf(arrow.t)));
     }
     if (draft) place(draft, curvePath(boxOf(cardEl(me(), draft.from)), { x: draft.x, y: draft.y }));
     if (list.length || draft) frameId = requestAnimationFrame(frame);

@@ -17,7 +17,7 @@ import { makeSafeStore } from '../../src/safe-store.js';
 import { cardBackUrl } from '../../../shared/card-image.mjs';
 import { play, mountSoundSettings } from '../../src/sound.js';
 import { mountTargetArrows } from '../../src/target-arrows.js';
-import { readArrows, addArrow, readTarget } from '../../../shared/target-arrows.mjs';
+import { readArrows, addArrow, readTarget, arrowsFrom } from '../../../shared/target-arrows.mjs';
 import { mountTurnClock } from '../../src/turn-clock.js';
 import { mountPileStyle } from '../../src/pile-style.js';
 import { mountPtSetting } from '../../src/pt-setting.js';
@@ -672,7 +672,7 @@ function openMenuFor(uid, where) {
   if (found.zone === 'hand' && multi.size > 1 && multi.has(uid)) { openGroupMenu(where); return; } // (several cards of the hand picked: the menu is for all of them)
   select(uid);
   menuPoint = Number.isFinite(where?.x) && Number.isFinite(where?.y) ? { x: where.x, y: where.y } : null;
-  openCardMenu({ title: found.card.n, items: menuItems(found.card, found.zone, { deletable: canDelete(found.card, deckEnd), live: true, details: true, peek: true, stack: true, counters: NAMED_COUNTERS_LIVE }), x: where.x, y: where.y, returnFocus: where.element, onPick: (id, amount) => pickFromMenu(uid, id, amount) });
+  openCardMenu({ title: found.card.n, items: menuItems(found.card, found.zone, { deletable: canDelete(found.card, deckEnd), live: true, details: true, peek: true, stack: true, counters: NAMED_COUNTERS_LIVE, arrows: found.zone === 'battlefield' ? arrowsFrom(myArrows(), found.card.uid).length : 0 }), x: where.x, y: where.y, returnFocus: where.element, onPick: (id, amount) => pickFromMenu(uid, id, amount) });
 }
 
 // The menu of the picked cards of the hand (shared/group-menu.mjs): Play, Discard, Exile, Top and Bottom of library (each asks for the order first) and Move to. The cards go in the order they have in the hand.
@@ -744,6 +744,7 @@ function pickFromMenu(uid, id, amount) {
   }
   if (id === 'modify') { delete $('marks').dataset.moved; modifyOpen = true; render(); $('marks-amount').focus(); return; }
   if (id === 'ping') { sendPing(found.card, found.zone); return; }
+  if (id === 'clear-card-arrows') { const slots = arrowsFrom(myArrows(), uid); if (slots.length) writeArrows(Object.fromEntries(slots.map((slot) => [`public/${myUid}/ar/${slot}`, null])), `Cleared the arrows from ${found.card.n}.`); return; } // (Kevin, 2026-12-06: on the card the arrows come from)
   if (id === 'aim' || id === 'block') { const at = menuPoint ?? centerOf(cardElement(myUid, uid)); menuPoint = null; targetArrows.start(uid, id === 'aim' ? 't' : 'b', at.x, at.y); say(id === 'aim' ? 'Click a card or a player to target. Esc cancels.' : 'Click a card or a player to block. Esc cancels.'); return; }
   if (id === 'details') { openCardDetails({ card: found.card, info: lookup?.(found.card) ?? null, loader: rulesLoader, rulingsLoader, returnFocus: document.activeElement instanceof HTMLElement ? document.activeElement : null }); return; }
   // (Kevin, 2026-12-02) with several cards picked, a menu line for one of them is for all of them (Move to, Tap, Flip, Rotate, Delete, the counters, the marks)
@@ -2994,7 +2995,7 @@ function moveTheirs({ owner, uid, cell, from }) {
   if (game) render();
   say(`Moved ${moved} of their cards.`);
 }
-mountPlaneDrag({ plane: () => $('battlefield'), isActive: () => sharedOn && Boolean(game), flatten: planeFlatten, flatRect: planeFlatRect, canDrop: (cell) => !underPiles(cell, seatList()), onRefused: (drop) => sendToOwner(drop), onCarry: (info) => { if (!info) { sendCarry(null, null, null); return; } const member = members[info.owner]; if (member) sendCarry(member.seat, info.uid, info.cell); }, onMove: (drop) => moveTheirs(drop) });
+mountPlaneDrag({ plane: () => $('battlefield'), isActive: () => sharedOn && Boolean(game), flatten: planeFlatten, flatRect: planeFlatRect, followersOf: (button) => { const owner = button.closest('.plane-layer')?.dataset.owner; return owner && theirPicked.has(pickKey(owner, button.dataset.uid)) && theirPicked.size > 1 ? theirPickedCards().map((each) => theirButton(each.owner, each.uid)) : []; }, canDrop: (cell) => !underPiles(cell, seatList()), onRefused: (drop) => sendToOwner(drop), onCarry: (info) => { if (!info) { sendCarry(null, null, null); return; } const member = members[info.owner]; if (member) sendCarry(member.seat, info.uid, info.cell); }, onMove: (drop) => moveTheirs(drop) });
 mountViewerReorder({ root: $('viewer'), isEnabled: () => Boolean(game) && !viewingOther, onMove: (uid, target, after) => { // (Kevin, 2026-12-02) a card dragged within a pile window changes its place in the pile
   const found = findCard(uid); const other = findCard(target);
   if (!found || !other || found.zone !== other.zone || found.zone === 'hand') return;
