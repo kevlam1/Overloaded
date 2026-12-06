@@ -9491,6 +9491,28 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 **Decisions**
 - Not pushed yet: I still have to add negative.wav to the repo and say push.
 
+## 430. Picking several of another player's cards (2026-12-05)
+
+**What I asked for**
+- My friends' point: "Be able to select multiple cards of other players." When Claude asked whether picked cards of another player could only be tapped, I said "Moving okay too." I also said to go on with the next item and gave permission to delete `tap archived.mp3`, which Claude did.
+
+**What changed**
+- In the Shared view, Ctrl-click (Command on a Mac) on another player's card picks it, and the rectangle picks their cards as well as mine. They get the same thin ring as my own picked cards.
+- E or Q taps all of them at once (or untaps them all, if the first one is tapped). The hint says only "E or Q taps them", because F and R still work only on my own cards.
+- Dragging one of them moves all of them by the same number of cells, and dropping one on their pile sends all of that player's picked cards there.
+- A click on empty space or Escape lets them go.
+- The plan in the to-do list said to make the picked set hold the owner. Claude made a second set for other players' cards instead (owner and card number), so nothing that acts on my own picked cards (Delete, G, copy, the group menu) can reach theirs.
+
+**What I checked**
+- A new step in the Shared view live check, done the way a friend would: Bob Ctrl-clicks two of Alice's cards (both ringed), presses E (both change on Alice's own page), drags one (both move by the same cells on her page), and Escape lets them go. 55 of 55.
+- With the old page code the same check fails all three steps, so it does catch this.
+- A close-up screenshot of a picked card of Alice's on Bob's page shows the ring.
+- Claude's first run of the step failed because it only looked for untapped cards and found one; that was the check's fault. It also showed the hint "F flips them", which was wrong for another player's cards; fixed.
+
+**Decisions**
+- Only the card under the pointer follows it during the drag; the others jump into place when it is let go. That is on the to-do list.
+- Only in the Shared view: in the Seats view other players' cards are on their own boards and are not moved there.
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-03, entry 371) From entry 339 on, Claude added my own notes to the feedback page as Lists 6 to 20, as if they were feedback from playtesters. I never said they were.
 - (2026-11-24, entry 277) Claude told me the tool docks remembered their layout (entries 273 and 276) when the code stored "[object Object]"; the audit for the spec found it.
