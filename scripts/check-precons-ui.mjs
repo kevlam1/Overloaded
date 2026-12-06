@@ -25,6 +25,13 @@ try {
   const link = await waitFor(async () => (await ev(`!document.getElementById('blocked').hidden && document.getElementById('blocked-sample').getAttribute('href')`)) || null, 15000, 100).catch(() => null);
   check('with no deck the solo table offers the precons', link === '/deck?precons', String(link));
 
+  // (review, log entry 432) /deck with no deck of yours opens on the paste box: Browse precons there leads to them
+  await browser.goto(`${ORIGIN}/deck`);
+  const browse = await waitFor(async () => (await ev(`(() => { const b = document.getElementById('paste-precons'); return Boolean(b && !b.hidden && b.offsetParent !== null); })()`)) || null, 15000, 100).catch(() => null);
+  if (browse) await ev(`document.getElementById('paste-precons').click()`);
+  const browsed = await waitFor(async () => (await ev(`document.querySelectorAll('#saved-precons .precon-choice').length`)) || null, 20000, 200).catch(() => 0);
+  check('with no deck the deck page shows Browse precons beside Add deck, and it opens the precons', Boolean(browse) && browsed > 100 && (await ev(`document.getElementById('saved-tab-precons').getAttribute('aria-selected') === 'true' && document.getElementById('paste').hidden`)), String(browsed));
+
   await browser.goto(`${ORIGIN}/deck?precons`);
   const tiles = await waitFor(async () => (await ev(`document.querySelectorAll('#saved-precons .precon-choice').length`)) || null, 20000, 200).catch(() => 0);
   check('/deck?precons opens on the Preconstructed tab, with no sample button', tiles > 100 && (await ev(`document.getElementById('saved-tab-precons').getAttribute('aria-selected') === 'true' && document.getElementById('sample') === null`)), String(tiles));

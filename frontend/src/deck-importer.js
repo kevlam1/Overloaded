@@ -179,7 +179,7 @@ function build() {
   const pasteActions = make('div', 'actions');
   const check = button('check', 'Add deck'); // ("Update deck" while a saved deck's list is being changed: showScreen)
   check.disabled = true;
-  pasteActions.append(check, button('cancel-paste', 'Cancel', 'secondary')); // (no "Try a sample deck" since the precons: Kevin, 2026-12-02)
+  pasteActions.append(check, button('cancel-paste', 'Cancel', 'secondary'), button('paste-precons', 'Browse precons', 'secondary')); // (no "Try a sample deck" since the precons: Kevin, 2026-12-02; Browse precons: with no saved deck the deck page had no way to them, review, log entry 432)
   const listState = make('p', 'hint', 'Loading the card list...');
   listState.id = 'list-state';
   const retry = button('retry', 'Try again', 'secondary');
@@ -292,6 +292,7 @@ function showScreen(name) {
   else if (name === 'deck') $('preview-heading').focus();
   $('cancel-paste').hidden = !solo || !(preview || library.decks.length > 0 || libraryRead.source === 'damaged'); // (in the lobby the window's top-right button cancels: Kevin, 2026-12-02)
   $('deck-add-precon')?.toggleAttribute('hidden', !borrowing);
+  $('paste-precons').hidden = !solo || Boolean(currentId) || library.decks.length > 0; // (the deck page with no deck of yours: the tabs are not shown until there is one)
 }
 
 // ---- the card list ----
@@ -865,6 +866,7 @@ export function mountDeckImporter({ root: container, sampleId, autoPlay = false,
   $('edit-list').addEventListener('click', () => { say(''); showScreen('paste'); });
   $('saved-tab-mine')?.addEventListener('click', () => { savedTab = 'mine'; drawSavedTab(); });
   $('saved-tab-precons')?.addEventListener('click', () => { savedTab = 'precons'; drawSavedTab({ retry: true }); });
+  $('paste-precons').addEventListener('click', () => { say(''); savedTab = 'precons'; drawSavedTab({ retry: true }); showScreen('list'); });
   $('saved-precon-search')?.addEventListener('input', () => { preconQuery = $('saved-precon-search').value; drawSavedTab(); });
   $('deck-add-precon')?.addEventListener('click', () => { if (saveNow()) { say(''); $('deck-add-precon').hidden = true; renderSaved(); } });
   $('deck-play-solo')?.addEventListener('click', () => {
