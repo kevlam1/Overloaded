@@ -163,6 +163,8 @@ M.push(
 // same writes. Each reason was checked by reading the rules (and, for the first, by a test run).
 // A mutation listed here that survives is reported as "equivalent"; any other survivor fails the run.
 const EQUIVALENT = {
+  'batch4 dead: for a seat no one has': 'a member entry must have a name and a seat (members/$uid .validate), so a dead mark alone for someone not at the table is refused anyway',
+  'batch4 poke: any text': 'the rest of the rule does arithmetic on the value (% 1, >= 1), which fails for text, so text is refused anyway',
   'batch2 seat: the host changes a seat that does not exist yet': 'a seat written for someone not at the table makes a member entry with no name, and a member entry needs both a name and a seat (the test for Dave is refused with it)',
   'batch2 ack: may be text': 'the arithmetic checks after it fail on text, so text is still refused',
   'batch2 shared life: may be text': 'the arithmetic checks after it fail on text, so text is still refused',
@@ -324,6 +326,7 @@ for (const n of ['1', '2', '3', '4']) {
   const whole = (low, high) => `newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= ${low} && newData.val() <= ${high}`;
   const cardPath = (branch, zone, ...rest) => ['rules', 'tables', '$code', branch, '$uid', zone, '$i', ...rest];
   const K = 1000000000000;
+  const LIFE = 9000000000000000; // (rules: life from -9e15 to 9e15)
   const on = (branch, zone) => {
     const tag = `${zone}`;
     const f = (field) => cardPath(branch, zone, field, '.validate');
@@ -420,8 +423,9 @@ for (const n of ['1', '2', '3', '4']) {
     ['game private: the branch may be a single value', prv(), 'newData.hasChildren()', 'true'],
     ['game private: any other key allowed', prv('$other'), 'false', 'true'],
     ['game public: life may be a fraction', pub('life'), '% 1 === 0', '% 1 >= 0'],
-    ['game public: life over the limit', pub('life'), `<= ${K}`, `<= ${K + 1}`],
-    ['game public: life under minus the limit', pub('life'), `>= -${K}`, `>= -${K + 1}`],
+    // (life's limit is 9e15 since rules batch 3, commit 6112fa3; these two still used the counters' limit and stopped the whole run)
+    ['game public: life over the limit', pub('life'), `<= ${LIFE}`, `<= ${LIFE + 1}`],
+    ['game public: life under minus the limit', pub('life'), `>= -${LIFE}`, `>= -${LIFE + 1}`],
     ['game public: life need not be a number', pub('life'), 'newData.isNumber() && ', ''],
     ['game public: turn may be 0', pub('turn'), '>= 1', '>= 0'],
     ['game public: turn over 100000', pub('turn'), '<= 100000', '<= 100001'],
@@ -512,7 +516,7 @@ for (const n of ['1', '2', '3', '4']) {
     ['batch2 nudge: anyone may ask', at('nudge', '$uid', '.write'), "root.child('tables').child($code).child('meta').child('host').val() === auth.uid && ", ''],
     ['batch2 nudge: for someone not at the table', at('nudge', '$uid', '.write'), " && root.child('tables').child($code).child('members').child($uid).exists()", ''],
     ['batch2 nudge: a stranger reads it', at('nudge', '.read'), member.slice(0, -4), 'true'],
-    ['batch2 shared life: in any view', at('public', '$uid', 'life', '.write'), "=== 'shared'", "!== 'none'"],
+    ['batch3 life: another player changes it outside a match', at('public', '$uid', 'life', '.write'), "=== 'playing'", "!== 'none'"], // (was 'in any view': batch 3 lets any view change another's life)
     ['batch2 shared life: a stranger may change it', at('public', '$uid', 'life', '.write'), member, ''],
     ['batch2 shared life: may be text', at('public', '$uid', 'life', '.validate'), 'newData.isNumber() && ', ''],
     ['batch2 shared tap: in any view', card('x', '.write'), "=== 'shared'", "!== 'none'"],
@@ -543,6 +547,46 @@ function mutate([name, path, from, to, nth = 1]) {
 
 for (const m of M) mutate(m); // dry run: every mutation must apply, before the slow part starts
 console.log(`${M.length} mutations apply cleanly`);
+// The fourth batched rules change (2026-12-05, log entries 423 to 428): the dead mark, the inbox, other players' counters, Poke and target arrows, each condition broken on its own.
+// Run them alone, against their own tests: ONLY_TESTS=test-rules-batch4.mjs node mutate-rules.mjs batch4
+{
+  const member = "root.child('tables').child($code).child('members').child(auth.uid).exists() && ";
+  const match = "newData.val() === root.child('tables').child($code).child('meta').child('match').val()";
+  const move = (...p) => at('inbox', '$owner', '$from', '$card', ...p);
+  const arrow = (...p) => at('public', '$uid', 'ar', '$slot', ...p);
+  M.push(
+    ['batch4 dead: in the lobby too', at('members', '$uid', 'dead', '.write'), "=== 'playing'", "!== 'none'"],
+    ['batch4 dead: by a stranger', at('members', '$uid', 'dead', '.write'), member, ''],
+    ['batch4 dead: for a seat no one has', at('members', '$uid', 'dead', '.write'), "root.child('tables').child($code).child('members').child($uid).exists() && ", ''],
+    ['batch4 dead: any match', at('members', '$uid', 'dead', '.validate'), match, 'true'],
+    ['batch4 dead: past the 8 hours', at('members', '$uid', 'dead', '.write'), '+ 28800000 > now', '+ 288000000 > now'],
+    ['batch4 inbox: anyone reads it', at('inbox', '$owner', '.read'), 'auth.uid === $owner && ', ''],
+    ['batch4 inbox: in another name', move('.write'), 'auth.uid === $from && ', ''],
+    ['batch4 inbox: to yourself', move('.write'), '$from !== $owner && ', ''],
+    ['batch4 inbox: the owner writes moves', move('.write'), '(auth.uid === $owner && !newData.exists())', '(auth.uid === $owner)'],
+    ['batch4 inbox: to someone not there', move('.write'), "root.child('tables').child($code).child('members').child($owner).exists() && ", ''],
+    ['batch4 inbox: in the lobby too', move('.write'), "=== 'playing'", "!== 'none'"],
+    ['batch4 inbox: the sideboard too', move('z', '.validate'), "|| newData.val() === 'bottom')", "|| newData.val() === 'bottom' || newData.val() === 'sideboard')"],
+    ['batch4 inbox: any match', move('m', '.validate'), match, 'true'],
+    ['batch4 inbox: any card name', move('.validate'), '$card.matches(/^c[1-9][0-9]{0,5}$/) && ', ''],
+    ['batch4 inbox: a move without its match', move('.validate'), "newData.hasChildren(['z', 'm'])", "newData.hasChildren(['z'])"],
+    ['batch4 counters: another player in the lobby', at('public', '$uid', 'pc', '.write'), "=== 'playing'", "!== 'none'"],
+    ['batch4 counters: a stranger', at('public', '$uid', 'pc', '.write'), member, ''],
+    ['batch4 poke: anyone reads them', at('poke', '$owner', '.read'), 'auth.uid === $owner && ', ''],
+    ['batch4 poke: in another name', at('poke', '$owner', '$from', '.write'), 'auth.uid === $from && ', ''],
+    ['batch4 poke: yourself', at('poke', '$owner', '$from', '.write'), '$from !== $owner && ', ''],
+    ['batch4 poke: someone not there', at('poke', '$owner', '$from', '.write'), "root.child('tables').child($code).child('members').child($owner).exists() && ", ''],
+    ['batch4 poke: a stranger pokes', at('poke', '$owner', '$from', '.write'), member, ''],
+    ['batch4 poke: in the lobby too', at('poke', '$owner', '$from', '.write'), "=== 'playing'", "!== 'none'"],
+    ['batch4 poke: any text', at('poke', '$owner', '$from', '.validate'), 'newData.isNumber() && ', ''],
+    ['batch4 poke: far in the future', at('poke', '$owner', '$from', '.validate'), '<= now + 600000', '<= now + 600000000'],
+    ['batch4 arrows: slot a12', arrow('.validate'), '1[01]', '1[0-9]'],
+    ['batch4 arrows: any kind', arrow('k', '.validate'), "|| newData.val() === 'b')", "|| newData.val() === 'b' || newData.val() === 'x')"],
+    ['batch4 arrows: from anything', arrow('f', '.validate'), "newData.val().matches(/^c[1-9][0-9]{0,5}$/)", 'true'],
+    ['batch4 arrows: at anything', arrow('t', '.validate'), "newData.val().matches(/^[A-Za-z0-9]{1,128}(:c[1-9][0-9]{0,5})?$/)", 'true'],
+  );
+}
+
 const only = process.argv[2]; // optional: run only mutations whose name contains this text (an empty text means all)
 const skip = Number(process.argv[3] ?? 0); // optional: skip this many mutations from the start of the list, to finish a run that was stopped (the log says how far it got)
 let position = 0;

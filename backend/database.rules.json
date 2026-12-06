@@ -117,6 +117,10 @@
             "art": {
               ".validate": "newData.isString() && newData.val().matches(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/) && newData.parent().child('commander').exists()"
             },
+            "dead": {
+              ".write": "auth != null && root.child('tables').child($code).child('members').child(auth.uid).exists() && root.child('tables').child($code).child('members').child($uid).exists() && root.child('tables').child($code).child('meta').child('status').val() === 'playing' && root.child('tables').child($code).child('meta').child('createdAt').val() + 28800000 > now && root.child('tables').child($code).child('activity').child('lastActive').val() + root.child('tables').child($code).child('meta').child('idleLimit').val() > now",
+              ".validate": "newData.isNumber() && newData.val() === root.child('tables').child($code).child('meta').child('match').val()"
+            },
             "$other": {
               ".validate": false
             }
@@ -157,8 +161,27 @@
                 ".validate": false
               }
             },
+            "ar": {
+              ".validate": "newData.hasChildren()",
+              "$slot": {
+                ".validate": "$slot.matches(/^a([0-9]|1[01])$/) && newData.hasChildren(['f', 't', 'k'])",
+                "f": {
+                  ".validate": "newData.isString() && newData.val().matches(/^c[1-9][0-9]{0,5}$/)"
+                },
+                "t": {
+                  ".validate": "newData.isString() && newData.val().matches(/^[A-Za-z0-9]{1,128}(:c[1-9][0-9]{0,5})?$/)"
+                },
+                "k": {
+                  ".validate": "newData.isString() && (newData.val() === 't' || newData.val() === 'b')"
+                },
+                "$other": {
+                  ".validate": false
+                }
+              }
+            },
             "pc": {
               ".validate": "newData.hasChildren()",
+              ".write": "auth != null && auth.uid !== $uid && root.child('tables').child($code).child('members').child(auth.uid).exists() && root.child('tables').child($code).child('meta').child('status').val() === 'playing' && root.child('tables').child($code).child('meta').child('createdAt').val() + 28800000 > now && root.child('tables').child($code).child('activity').child('lastActive').val() + root.child('tables').child($code).child('meta').child('idleLimit').val() > now",
               "poison": {
                 ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 1 && newData.val() <= 1000000000000"
               },
@@ -167,6 +190,27 @@
               },
               "experience": {
                 ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 1 && newData.val() <= 1000000000000"
+              },
+              "rad": {
+                ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 1 && newData.val() <= 1000000000000"
+              },
+              "ticket": {
+                ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 1 && newData.val() <= 1000000000000"
+              },
+              "speed": {
+                ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 1 && newData.val() <= 1000000000000"
+              },
+              "ring": {
+                ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 1 && newData.val() <= 1000000000000"
+              },
+              "monarch": {
+                ".validate": "newData.isNumber() && newData.val() === 1"
+              },
+              "initiative": {
+                ".validate": "newData.isNumber() && newData.val() === 1"
+              },
+              "blessing": {
+                ".validate": "newData.isNumber() && newData.val() === 1"
               },
               "$other": {
                 ".validate": false
@@ -1367,6 +1411,35 @@
           "$uid": {
             ".write": "auth != null && root.child('tables').child($code).child('meta').child('host').val() === auth.uid && root.child('tables').child($code).child('meta').child('status').val() === 'lobby' && root.child('tables').child($code).child('meta').child('createdAt').val() + 28800000 > now && root.child('tables').child($code).child('activity').child('lastActive').val() + root.child('tables').child($code).child('meta').child('idleLimit').val() > now && root.child('tables').child($code).child('members').child($uid).exists()",
             ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 1 && newData.val() <= 10000000000000"
+          }
+        },
+        "poke": {
+          "$owner": {
+            ".read": "auth != null && auth.uid === $owner && root.child('tables').child($code).child('members').child(auth.uid).exists()",
+            "$from": {
+              ".write": "auth != null && auth.uid === $from && $from !== $owner && root.child('tables').child($code).child('members').child(auth.uid).exists() && root.child('tables').child($code).child('members').child($owner).exists() && root.child('tables').child($code).child('meta').child('status').val() === 'playing' && root.child('tables').child($code).child('meta').child('createdAt').val() + 28800000 > now && root.child('tables').child($code).child('activity').child('lastActive').val() + root.child('tables').child($code).child('meta').child('idleLimit').val() > now",
+              ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 1 && newData.val() <= now + 600000"
+            }
+          }
+        },
+        "inbox": {
+          "$owner": {
+            ".read": "auth != null && auth.uid === $owner && root.child('tables').child($code).child('members').child(auth.uid).exists()",
+            "$from": {
+              "$card": {
+                ".write": "auth != null && root.child('tables').child($code).child('members').child(auth.uid).exists() && ((auth.uid === $from && $from !== $owner && root.child('tables').child($code).child('members').child($owner).exists() && root.child('tables').child($code).child('meta').child('status').val() === 'playing' && root.child('tables').child($code).child('meta').child('createdAt').val() + 28800000 > now && root.child('tables').child($code).child('activity').child('lastActive').val() + root.child('tables').child($code).child('meta').child('idleLimit').val() > now) || (auth.uid === $owner && !newData.exists()))",
+                ".validate": "$card.matches(/^c[1-9][0-9]{0,5}$/) && newData.hasChildren(['z', 'm'])",
+                "z": {
+                  ".validate": "newData.isString() && (newData.val() === 'graveyard' || newData.val() === 'exile' || newData.val() === 'hand' || newData.val() === 'library' || newData.val() === 'bottom')"
+                },
+                "m": {
+                  ".validate": "newData.isNumber() && newData.val() === root.child('tables').child($code).child('meta').child('match').val()"
+                },
+                "$other": {
+                  ".validate": false
+                }
+              }
+            }
           }
         },
         "ask": {

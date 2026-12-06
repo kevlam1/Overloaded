@@ -81,7 +81,7 @@ const structureChecks = () => {
   check('the seven list rules are identical, but for the Shared view tap on the battlefield', blocks.every((block) => block === blocks[0]));
   check('...which only the battlefield has', ALL_LISTS.filter((zone) => rules[branchOf(zone)].$uid[zone].$i?.x?.['.write']).join() === 'battlefield');
   check('a list has only its own object check and the card rule (so nothing else can hide in one)', Object.keys(JSON.parse(blocks[0])).join() === '.validate,$i' && JSON.parse(blocks[0])['.validate'] === 'newData.hasChildren()');
-  check('the public branch has exactly the keys the pages write', Object.keys(rules.public.$uid).filter((key) => !key.startsWith('.') && key !== '$other').sort().join() === 'ack,battlefield,cd,command,counts,exile,graveyard,life,log,match,mulligans,next,pass,pc,phase,ping,tax,turn');
+  check('the public branch has exactly the keys the pages write', Object.keys(rules.public.$uid).filter((key) => !key.startsWith('.') && key !== '$other').sort().join() === 'ack,ar,battlefield,cd,command,counts,exile,graveyard,life,log,match,mulligans,next,pass,pc,phase,ping,tax,turn'); // (ar: the target arrows, log entry 428)
   check('the private branch has exactly the three hidden lists', Object.keys(rules.private.$uid).filter((key) => !key.startsWith('.') && key !== '$other').sort().join() === 'hand,library,sideboard');
   const listCard = { ...JSON.parse(blocks[0]).$i }; delete listCard['.validate'];
   const pingCard = { ...rules.public.$uid.ping.card }; delete pingCard['.validate'];
@@ -197,7 +197,8 @@ const PUBLIC_CASES = [
   ['pc.energy: the limit', 'pc/energy', 1e12, true], ['pc.energy: over the limit', 'pc/energy', 1e12 + 1, false], ['pc.experience: over the limit', 'pc/experience', 1e12 + 1, false], ['pc.experience: 0', 'pc/experience', 0, false],
   ['cd seat 4: over the limit', 'cd/4', 1e12 + 1, false], ['cd seat 1: 0', 'cd/1', 0, false], ['cd seat 2: 0', 'cd/2', 0, false], ['cd seat 4: 0', 'cd/4', 0, false], ['cd seat 3: the limit', 'cd/3', 1e12, true], ['cd seat 3: over the limit', 'cd/3', 1e12 + 1, false],
   ['cd seat 1: 1.5', 'cd/1', 1.5, false],
-  ['pc: an unknown counter', 'pc/rad', 1, false], ['pc: as a number', 'pc', 5, false],
+  ['pc: an unknown counter', 'pc/storm', 1, false], ['pc.rad: 3', 'pc/rad', 3, true], ['pc.ticket: 0', 'pc/ticket', 0, false], ['pc.speed: 4', 'pc/speed', 4, true], ['pc.ring: 2', 'pc/ring', 2, true], ['pc.ring: over the limit', 'pc/ring', 1e12 + 1, false],
+  ['pc.monarch: on', 'pc/monarch', 1, true], ['pc.monarch: 2', 'pc/monarch', 2, false], ['pc.initiative: on', 'pc/initiative', 1, true], ['pc.blessing: on', 'pc/blessing', 1, true], ['pc.blessing: true', 'pc/blessing', true, false], ['pc: as a number', 'pc', 5, false],
   ['tax: a commander cast twice', 'tax/c3', 2, true], ['tax: 99', 'tax/c3', 99, true], ['tax: 100', 'tax/c3', 100, false], ['tax: 0', 'tax/c3', 0, false], ['tax: 1.5', 'tax/c3', 1.5, false], ['tax: not a card id', 'tax/x1', 1, false], ['tax: c0', 'tax/c0', 1, false], ['tax: as a number', 'tax', 2, false], // the commander tax (2026-11-23)
   ['cd seat 1: 21', 'cd/1', 21, true], ['cd seat 4: 1', 'cd/4', 1, true], ['cd seat 2: the limit', 'cd/2', 1e12, true], ['cd seat 3: 0', 'cd/3', 0, false], ['cd seat 1: over the limit', 'cd/1', 1e12 + 1, false],
   ['cd: seat 5', 'cd/5', 1, false], ['cd: seat 0', 'cd/0', 1, false], ['cd: as a number', 'cd', 5, false],
