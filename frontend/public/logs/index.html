@@ -13,8 +13,8 @@
 <header class="top">
   <div class="wrap">
     <p class="crumb"><a href="/">Overloaded</a> / build log</p>
-    <h1>Build log <span class="version">Version 0.437</span></h1>
-    <p class="lede">437 entries, Oct 25 to Dec 6, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
+    <h1>Build log <span class="version">Version 0.438</span></h1>
+    <p class="lede">438 entries, Oct 25 to Dec 6, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
   </div>
 </header>
 
@@ -26,7 +26,7 @@
 <a class="week-link" href="#week-1" data-target="week-1"><span class="wl-name">Week 1</span><span class="wl-range">Nov 9 to Nov 15</span><span class="wl-count">103</span></a>
 <a class="week-link" href="#week-2" data-target="week-2"><span class="wl-name">Week 2</span><span class="wl-range">Nov 16 to Nov 22</span><span class="wl-count">56</span></a>
 <a class="week-link" href="#week-3" data-target="week-3"><span class="wl-name">Week 3</span><span class="wl-range">Nov 23 to Nov 29</span><span class="wl-count">60</span></a>
-<a class="week-link" href="#week-4" data-target="week-4"><span class="wl-name">Week 4</span><span class="wl-range">Nov 30 to Dec 6</span><span class="wl-count">108</span></a>
+<a class="week-link" href="#week-4" data-target="week-4"><span class="wl-name">Week 4</span><span class="wl-range">Nov 30 to Dec 6</span><span class="wl-count">109</span></a>
 <a class="week-link" href="#reflection" data-target="reflection"><span class="wl-name">Reflection</span><span class="wl-range">misreads and decisions</span></a>
 <a class="week-link" href="#feedback" data-target="feedback"><span class="wl-name">Feedback</span><span class="wl-range">180 things friends asked for</span></a>
 <a class="week-link" href="#todo" data-target="todo"><span class="wl-name">To-do list</span><span class="wl-range">38 open, 93 done</span></a>
@@ -5592,7 +5592,7 @@
 </div>
 </section>
 <section class="week collapsed" id="week-4" aria-labelledby="week-4-title">
-<h2 class="week-head" id="week-4-title"><button type="button" aria-expanded="false" aria-controls="week-4-days"><span class="wname">Week 4</span><span class="range">Nov 30 to Dec 6</span><span class="week-count">108 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
+<h2 class="week-head" id="week-4-title"><button type="button" aria-expanded="false" aria-controls="week-4-days"><span class="wname">Week 4</span><span class="range">Nov 30 to Dec 6</span><span class="week-count">109 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
 <div class="days" id="week-4-days">
 <div class="day">
 <h3 class="day-title">Tuesday 1 December <span class="day-count">10</span></h3>
@@ -7435,7 +7435,7 @@
 </div>
 </div>
 <div class="day">
-<h3 class="day-title">Sunday 6 December <span class="day-count">1</span></h3>
+<h3 class="day-title">Sunday 6 December <span class="day-count">2</span></h3>
 <div class="entries">
 <article class="entry" id="entry-437" data-n="437">
   <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-437-body">
@@ -7452,6 +7452,21 @@
 <ul><li>One new check per change: the start page (68 of 68), the deck page (10 of 10, two new), the solo table (469 of 469) and the stack (30 of 30, three new). Each new check fails on the old files.</li><li>Desktop screenshots of the start page, the deck page, the solo menu and an empty stack. The first round of screenshots showed three problems, fixed before the second round: the &quot;Name&quot; label was visible (Claude had told me it was only for screen readers), the paste line sat tight under the line above it, and Home and My decks were loud gold buttons.</li><li>The unit suites (112) and the hidden-character check pass.</li><li>Claude's mistakes: it listed the seat order as an open question although my decision was in the code; it told me the solo table had no way home, but Home was in the menu all along (it was hard to find, which is what got fixed); it told me the &quot;Name&quot; label was hidden; one check it wrote lost its backslashes and failed until fixed with the Edit tool; and while proving the checks on the old files, it saved both pages' <code>index.html</code> under the same name, so the deck page got the start page's contents. It saw this at once, restored the deck page from git and made its one-line change again, and checked that both page diffs held only the intended lines.</li></ul>
 <p class="sub"><strong>Decisions</strong></p>
 <ul><li>The seat numbering stays as it is.</li><li>The live table's menu keeps Home at the bottom for now; leaving a live game should not be the first thing in its menu without my say.</li></ul>
+  </div></div></div>
+</article>
+<article class="entry" id="entry-438" data-n="438">
+  <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-438-body">
+    <span class="num">438</span>
+    <span class="head-text"><span class="title">Boom is the default commander sound</span><span class="sum">Make the Boom commander sound the default.</span></span>
+    <span class="caret" aria-hidden="true"></span>
+  </button></h4>
+  <div class="body" id="entry-438-body"><div class="body-in"><div class="body-pad">
+<p class="sub"><strong>What I asked for</strong></p>
+<ul><li>Make the Boom commander sound the default.</li></ul>
+<p class="sub"><strong>What changed</strong></p>
+<ul><li>The Commander sound setting (Settings &gt; General &gt; Look) starts on Boom instead of Random (<code>DEFAULT_EFFECTS</code> in <code>shared/effects.mjs</code>). A browser that already saved a choice keeps it; a damaged saved choice falls back to Boom.</li></ul>
+<p class="sub"><strong>What I checked</strong></p>
+<ul><li>The effects test now names Boom as the default (15 of 15); with the old file it fails, getting Random. A screenshot of Settings in a fresh browser shows &quot;Commander sound: Boom&quot;. The unit suites pass.</li></ul>
   </div></div></div>
 </article>
 </div>

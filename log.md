@@ -9628,6 +9628,17 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - The seat numbering stays as it is.
 - The live table's menu keeps Home at the bottom for now; leaving a live game should not be the first thing in its menu without my say.
 
+## 438. Boom is the default commander sound (2026-12-06)
+
+**What I asked for**
+- Make the Boom commander sound the default.
+
+**What changed**
+- The Commander sound setting (Settings > General > Look) starts on Boom instead of Random (`DEFAULT_EFFECTS` in `shared/effects.mjs`). A browser that already saved a choice keeps it; a damaged saved choice falls back to Boom.
+
+**What I checked**
+- The effects test now names Boom as the default (15 of 15); with the old file it fails, getting Random. A screenshot of Settings in a fresh browser shows "Commander sound: Boom". The unit suites pass.
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-03, entry 371) From entry 339 on, Claude added my own notes to the feedback page as Lists 6 to 20, as if they were feedback from playtesters. I never said they were.
 - (2026-11-24, entry 277) Claude told me the tool docks remembered their layout (entries 273 and 276) when the code stored "[object Object]"; the audit for the spec found it.
