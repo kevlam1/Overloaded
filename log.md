@@ -9473,6 +9473,24 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 **Decisions**
 - Arrows aren't a move of the game, so Undo doesn't touch them. Only from my own cards for now.
 
+## 429. Rules batch 4 pasted and checked between two browsers (2026-12-05)
+
+**What I asked for**
+- I pasted rules batch 4 into the Firebase console.
+
+**What changed**
+- A bug the two-browser check found: Counters... for another player was refused by the page itself before it reached the database, because the page only allows a life total, a tap or commander damage to be written for another player. Counters are allowed now (`SHARED_PATH` in `shared/table-ops.mjs`).
+- Two live checks still expected the old menus and counters (Choose Target and Block Target in the card menu, every counter in the panels), and one expected the empty-battlefield menu from before Create note (entry 411). Claude should have updated them with those changes; they are now.
+- The Shared view check got two more `--batch4` steps: Bob drags Alice's card onto her graveyard, and Bob gives her a poison counter.
+
+**What I checked**
+- `npm run test:live`: the published rules match the file (159 of 159).
+- The lobby check 203 of 203, the Seats check 62 of 62.
+- The Shared view check with `--batch4`, 57 of 58 (the flaky Bonesplitter step failed, see docs/todo.md): Bob marks Alice dead and her row says Dead, Not dead takes it away; her arrow is drawn on Bob's page in her colour; Bob's page says "Alice poked you."; Clear my arrows takes it away on his page; Bob drags her card onto her graveyard and her page puts it there ("Bob put Bonesplitter in your graveyard."); Bob gives her a poison counter and her pill shows it.
+
+**Decisions**
+- Not pushed yet: I still have to add negative.wav to the repo and say push.
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-03, entry 371) From entry 339 on, Claude added my own notes to the feedback page as Lists 6 to 20, as if they were feedback from playtesters. I never said they were.
 - (2026-11-24, entry 277) Claude told me the tool docks remembered their layout (entries 273 and 276) when the code stored "[object Object]"; the audit for the spec found it.
