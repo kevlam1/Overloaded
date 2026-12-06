@@ -29,6 +29,10 @@ try {
   // (review, log entry 432) /deck with no deck of yours opens on the paste box: Browse precons there leads to them
   await browser.goto(`${ORIGIN}/deck`);
   const browse = await waitFor(async () => (await ev(`(() => { const b = document.getElementById('paste-precons'); return Boolean(b && !b.hidden && b.offsetParent !== null); })()`)) || null, 15000, 100).catch(() => null);
+  const pasteLabel = await ev(`(() => { const l = document.querySelector('label[for="deck-text"]'); const box = l.getBoundingClientRect(); const area = document.getElementById('deck-text').getBoundingClientRect(); return { words: l.textContent, seen: box.height > 0 && box.width > 1, above: box.bottom <= area.top + 1 }; })()`);
+  check('(review, 2026-12-06) a short line right above the paste box says to paste the list there', pasteLabel.words === 'Paste your list here' && pasteLabel.seen && pasteLabel.above, JSON.stringify(pasteLabel));
+  const version = await ev(`document.getElementById('site-version')?.textContent ?? ''`);
+  check('(review, 2026-12-06) the deck page footer shows the version, like the start page', /^Version \d+\.\d+/.test(version), version);
   if (browse) await ev(`document.getElementById('paste-precons').click()`);
   const browsed = await waitFor(async () => (await ev(`document.querySelectorAll('#saved-precons .precon-choice').length`)) || null, 20000, 200).catch(() => 0);
   check('with no deck the deck page shows Browse precons beside Add deck, and it opens the precons', Boolean(browse) && browsed > 100 && (await ev(`document.getElementById('saved-tab-precons').getAttribute('aria-selected') === 'true' && document.getElementById('paste').hidden`)), String(browsed));

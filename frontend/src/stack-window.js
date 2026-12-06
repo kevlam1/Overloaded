@@ -82,9 +82,11 @@ export function mountStackWindow({ root, printedStats = () => null, say = () => 
     root.dataset.folded = String(folded);
     grip.setAttribute('aria-expanded', String(!folded));
     buttons.hidden = folded; list.hidden = folded;
-    for (const hint of head.querySelectorAll('.stack-hint')) hint.hidden = folded;
+    showHint();
     store?.set(FOLD_KEY, folded ? '1' : '0');
   }
+  // the hint shows only when there is a card to drag (review, Kevin 2026-12-06: it showed while the stack was empty)
+  function showHint() { for (const hint of head.querySelectorAll('.stack-hint')) hint.hidden = folded || stack.items.length === 0; }
   grip.addEventListener('click', () => { if (pinned) setFolded(!folded); });
 
   // ---- the arrows (Kevin, 2026-11-17): one SVG layer over the page, drawn again every animation frame while there is an arrow (or one is being drawn) and the window is out, so an arrow follows its cards
@@ -376,6 +378,7 @@ export function mountStackWindow({ root, printedStats = () => null, say = () => 
     const items = stack.items.map((item) => (item.kind === 'card' ? cardItem(item, topId) : textItem(item)));
     if (items.length === 0) items.push(make('li', 'stack-empty', 'Right-click a card to add it.'));
     list.replaceChildren(...items);
+    showHint();
     const count = cardCount(stack);
     tabCount.textContent = String(count);
     tabCount.hidden = count === 0;

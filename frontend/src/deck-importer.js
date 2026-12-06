@@ -187,8 +187,8 @@ function build() {
   const storageHint = make('p', 'hint', 'Your browser is not letting this page save anything, so a deck cannot be kept after you leave.');
   storageHint.id = 'storage-hint';
   storageHint.hidden = true;
-  const textField = field('deck-text', 'Decklist', textarea);
-  textField.firstChild.className = 'sr-only';
+  const textField = field('deck-text', 'Paste your list here', textarea); // (shown, so the grey example below it reads as an example: review, Kevin 2026-12-06)
+  textField.firstChild.className = 'paste-label';
   paste.append(pasteHeading, lede, textField, pasteActions, listState, retry, storageHint);
 
   // screen 3: one checked deck

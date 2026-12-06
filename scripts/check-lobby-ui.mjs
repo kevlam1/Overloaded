@@ -62,6 +62,8 @@ try {
   check('the table warning banner is empty and hidden until there is something to warn about', facts.bannerHiddenAtStart);
   check('the table warning banner is a polite live region (a screen reader hears it without being interrupted)', facts.bannerIsLive);
   check('the name field stops at the 30-character rule', facts.nameMax === 30, String(facts.nameMax));
+  const nameNote = await browser.eval("(() => { const box = document.getElementById('name'); const note = document.querySelector('label[for=name]'); return { note: note.textContent, seen: note.getBoundingClientRect().height > 1, named: document.getElementById(box.getAttribute('aria-labelledby'))?.textContent }; })()");
+  check('(review, 2026-12-06) the line over the name box says who sees the name, and the box is named Your name', nameNote.note === 'Shown to other players' && nameNote.seen && nameNote.named === 'Your name', JSON.stringify(nameNote));
   check('four seats is the default', facts.seatOptions.includes('4:true') && facts.seatOptions.length === 3, facts.seatOptions.join(' '));
   check('the format choice offers exactly Commander (selected) and Standard', facts.formatOptions.join(' ') === 'commander=Commander:true standard=Standard:false', facts.formatOptions.join(' '));
   check('the Fan Content disclaimer is visible', facts.disclaimerVisible);

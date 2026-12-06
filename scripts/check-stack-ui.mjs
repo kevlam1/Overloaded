@@ -61,10 +61,12 @@ try {
 
   // ---- adding a card ----
   check('the stack is in the rail on the right, always open, with no tab (the redesign, 2026-11-25)', await ev(`(() => { const w = document.getElementById('stack-window'); const rail = document.querySelector('.tool-dock[data-dock="rail"]'); return rail.contains(w) && w.dataset.pinned === 'true' && w.dataset.open === 'true' && !w.querySelector('.stack-panel').inert && getComputedStyle(w.querySelector('.stack-tab')).display === 'none'; })()`));
+  check('(review, 2026-12-06) the drag hint is hidden while the stack is empty', !(await ev(`(() => { const h = document.querySelector('#stack-window .stack-hint'); return !h.hidden && h.getBoundingClientRect().height > 0; })()`)));
   const handBefore = await count('#hand > .card');
   await menuOfHandCard(); await sleep(150);
   check('a card of the hand has "Add to the stack" in its menu', (await labels()).includes('Add to the stack'));
   await pick('Add to the stack');
+  check('(review, 2026-12-06) the drag hint shows once a card is on the stack', (await ev(`(() => { const h = document.querySelector('#stack-window .stack-hint'); return !h.hidden && h.getBoundingClientRect().height > 0; })()`)));
   check('it puts a copy on the stack, opens the window, counts it, and leaves the card in the hand', (await count('#stack-window .stack-card')) === 1 && (await ev("document.getElementById('stack-window').dataset.open")) === 'true' && (await ev("document.querySelector('.stack-tab-count').textContent")) === '1' && (await count('#hand > .card')) === handBefore);
   check('the card is fully visible and sharp (opaque, the normal size of the picture) and is the only thing in its item', await ev(`(() => { const li = document.querySelector('#stack-window .stack-card'); const c = li.querySelector('.card'); return li.children.length === 1 && getComputedStyle(c).opacity === '1' && c.querySelector('img').getAttribute('src').includes('/normal/'); })()`));
 
@@ -122,6 +124,7 @@ try {
   await button('Undo'); await sleep(100);
   check('Undo brings it back', (await count('#stack-window .stack-card')) === 2);
   await button('Clear'); await sleep(100);
+  check('(review, 2026-12-06) the drag hint is hidden again once the stack is cleared', !(await ev(`(() => { const h = document.querySelector('#stack-window .stack-hint'); return !h.hidden && h.getBoundingClientRect().height > 0; })()`)));
   check('Clear empties it and shows a short line', (await count('#stack-window .stack-card')) === 0 && /Right-click/.test(await ev("document.querySelector('#stack-window .stack-empty').textContent")));
 
   // ---- arrows ----

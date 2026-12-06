@@ -398,3 +398,7 @@ body.dragging-card #viewer { opacity: 0; pointer-events: none; transition: opaci
 /* A title that drags its window (src/drag-title.js, entry 412) */
 .drag-title { cursor: grab; user-select: none; touch-action: none; }
 .drag-title:active { cursor: grabbing; }
+/* Home and My decks at the top of the solo table's menu, on every tab (review, Kevin 2026-12-06: they were the last card of General, hard to find) */
+.settings-menu .settings-head .settings-go { margin-left: 14px; gap: 6px; }
+.settings-menu .settings-head .settings-go .button-link { min-height: 30px; padding: 4px 12px; font-size: var(--text-sm, 0.85rem); border-color: var(--line); background: transparent; color: var(--text); }
+.settings-menu .settings-head .settings-go .button-link:hover { border-color: var(--accent); }

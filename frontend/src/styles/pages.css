@@ -345,3 +345,7 @@ body[data-screen] main #room-wait[hidden] { display: none; }
 .precon-colors:has([aria-pressed="true"]) .precon-color[aria-pressed="false"] { opacity: 0.45; }
 .precon-color[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
 .precon-color:hover, .precon-color:focus-visible { opacity: 1; }
+/* the paste box label, shown (review, Kevin 2026-12-06) */
+#paste .paste-label { display: block; margin: 0.9rem 0 0.35rem; font-weight: 600; }
+/* the line over the name box says who sees it instead of repeating "Name" under "Your name" (review, Kevin 2026-12-06); the box is named by the heading */
+body[data-screen="start"] #who label.name-note { color: var(--muted); font-weight: 400; }
