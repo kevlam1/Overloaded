@@ -9590,6 +9590,23 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - Left for me in the to-do list: in my own Players box, two long commander names beside the counter chips break over four lines ("Tymna the / Weaver / Thrasios, / Triton Hero"). The chips sit beside the names on purpose (my decision on 2026-12-03, to keep the box short), so Claude did not move them. One idea: put the chips on their own line only when there are two commanders.
 - The review is done: five rounds, three small fixes (entries 431 to 433), everything else on the to-do list for me.
 
+## 436. Two commanders in the Players box (2026-12-05)
+
+**What I asked for**
+- I asked Claude for ways to fix what entry 435 found: in my own Players box, two long commander names beside the counter chips broke over four lines. Claude gave four options and recommended one: the chips go on a line of their own only when there are two commanders. It also saw in the same screenshots that my box and Bob's box of me listed my commanders in a different order. I said to do what it recommended and the extra step.
+
+**What changed**
+- With two commanders, the chips move to a line of their own under the names, and each name fits on one line. With one commander nothing changes: the chips stay beside the name, as I chose on 2026-12-03, so the box stays short. It is one CSS rule in `frontend/src/styles/game-shell.css`.
+- The order: my own box lists my commanders in deck order (their card numbers), but other players' boxes listed them in the order they sat in my command zone, so moving one out and back swapped them. Other players' boxes now use card-number order too (`frontend/pages/table/table.js`).
+
+**What I checked**
+- Two new steps in the lobby live check, at the point where Alice has her two commanders and counters: in her own box each name is one line and the chips are below them, and Bob's box of her lists the same order. 205 of 205. With the old code both fail: the names took 2 lines each with the chips beside them, and Bob's page listed Thrasios first while Alice's listed Tymna first.
+- Screenshots of both views after the change. The Shared view check (55 of 55), the Seats check (62 of 62) and the unit suites pass.
+- Claude's mistake: its first edit put a `//` comment in the middle of a line, which hid the rest of it, and the page stopped building. The live check failed at once and Claude fixed it before anything was committed.
+
+**Decisions**
+- Not option 2 (move the chips only when a name would really wrap): it needs code that measures text, for a rare case.
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-03, entry 371) From entry 339 on, Claude added my own notes to the feedback page as Lists 6 to 20, as if they were feedback from playtesters. I never said they were.
 - (2026-11-24, entry 277) Claude told me the tool docks remembered their layout (entries 273 and 276) when the code stored "[object Object]"; the audit for the spec found it.
