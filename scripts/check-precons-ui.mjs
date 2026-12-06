@@ -24,6 +24,7 @@ try {
   await browser.goto(`${ORIGIN}/solo`);
   const link = await waitFor(async () => (await ev(`!document.getElementById('blocked').hidden && document.getElementById('blocked-sample').getAttribute('href')`)) || null, 15000, 100).catch(() => null);
   check('with no deck the solo table offers the precons', link === '/deck?precons', String(link));
+  check('...and says it has no deck once, in that box (not also under the title)', (await ev(`document.getElementById('deck-line').textContent.trim()`)) === '' && /no deck yet/.test(await ev(`document.getElementById('blocked').textContent`)));
 
   // (review, log entry 432) /deck with no deck of yours opens on the paste box: Browse precons there leads to them
   await browser.goto(`${ORIGIN}/deck`);

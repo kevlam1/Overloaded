@@ -89,6 +89,12 @@ try {
   await rightClick('#stack-window .stack-text', 0); await pick('Remove');
   check('a note is removed from its menu', (await count('#stack-window .stack-text')) === 0);
   check('there are no buttons beside the cards, only the five at the top (Text or Pictures is the fifth)', (await ev(`document.querySelectorAll('#stack-window .stack-list button:not(.card)').length`)) === 0 && (await count('#stack-window .stack-head .stack-button')) === 5);
+  // (review, log entry 433) the view button says what it does: "Show as text", then "Show as pictures"
+  const viewWords = [await ev(`document.querySelector('#stack-window .stack-view').textContent`)];
+  await ev(`document.querySelector('#stack-window .stack-view').click()`);
+  viewWords.push(await ev(`document.querySelector('#stack-window .stack-view').textContent`));
+  await ev(`document.querySelector('#stack-window .stack-view').click()`);
+  check('the view button says "Show as text", and after a click "Show as pictures"', JSON.stringify(viewWords) === JSON.stringify(['Show as text', 'Show as pictures']), JSON.stringify(viewWords));
 
   // a real mouse drag: the item follows, the others slide aside, and the order changes
   const before = await ids();

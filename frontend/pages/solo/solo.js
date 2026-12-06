@@ -652,7 +652,7 @@ async function start() {
   const precon = new URLSearchParams(location.search).has('precon') ? readSavedDeck(store.get(SOLO_PRECON_KEY) ?? '') : null;
   deck = precon ?? selectedEntry(saved.library)?.deck ?? null;
   if (!deck) {
-    $('deck-line').textContent = 'No deck.';
+    $('deck-line').textContent = ''; // (it said "No deck." above a box that says so too: review, log entry 433)
     showBlocked(saved.source === 'damaged' || saved.skipped > 0 ? 'Your saved deck could not be read, so it was ignored. Import it again.' : 'You have no deck yet. Play a precon, or import your own.');
     return;
   }

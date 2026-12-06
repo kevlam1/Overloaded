@@ -61,8 +61,8 @@ export function mountStackWindow({ root, printedStats = () => null, say = () => 
   // Pictures or Text (Kevin, 2026-12-02): text shows one line per card; Alt still shows the big picture of either. Kept in the browser.
   const VIEW_KEY = 'overloaded.stackView';
   let textView = store?.get(VIEW_KEY) === 'text';
-  const viewButton = button('', 'Show the cards as pictures or as text', () => { textView = !textView; store?.set(VIEW_KEY, textView ? 'text' : 'pictures'); viewButton.textContent = textView ? 'Pictures' : 'Text'; draw(); });
-  viewButton.textContent = textView ? 'Pictures' : 'Text';
+  const viewButton = button('', 'Show the cards as pictures or as text', () => { textView = !textView; store?.set(VIEW_KEY, textView ? 'text' : 'pictures'); viewButton.textContent = textView ? 'Show as pictures' : 'Show as text'; draw(); });
+  viewButton.textContent = textView ? 'Show as pictures' : 'Show as text'; // (it said only "Text" or "Pictures": review, log entry 433)
   viewButton.classList.add('stack-view');
   buttons.append(resolveButton, undoButton, textButton, clearButton, viewButton);
   head.append(buttons, make('p', 'stack-hint', 'Drag to reorder. Shift+drag to aim.'));
