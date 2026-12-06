@@ -9560,6 +9560,36 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 **Decisions**
 - Left for me in the to-do list: the solo table has no link back to the start page (no header, my choice in entry 144), and "Drag to reorder. Shift+drag to aim." shows while the stack is empty.
 
+## 434. Review of the lobby (2026-12-05)
+
+**What I asked for**
+- Round 4 of the review: the lobby.
+
+**What changed**
+- Nothing. Claude found no clear problem to fix.
+
+**What I checked**
+- The lobby live check with screenshots, 203 of 203: Bob's view on joining, the import window, Alice's view with both players ready, and the deck list. The words are short and the next step is always clear ("Everyone is ready. Press Start.").
+- Two things that looked odd at first were on purpose: the white diagonal line on the Partners deck is the divider between its two commanders' pictures (the test's stand-in pictures are plain red), and Ready with no deck opens the deck picker instead of failing.
+
+**Decisions**
+- Left for me in the to-do list: the four seats read 1 and 2 on top, then 4 and 3 below (around the table, I think on purpose, but a new player may read it as a mistake).
+
+## 435. Review of the live table (2026-12-05)
+
+**What I asked for**
+- Round 5, the last of the review: the live table.
+
+**What changed**
+- Nothing. Claude found no clear problem to fix.
+
+**What I checked**
+- Screenshots from the same live run: Alice's turn with counters and commander damage, and Bob's view of Alice's turn. Earlier today Claude also looked at the Shared view while building entries 428 and 430.
+
+**Decisions**
+- Left for me in the to-do list: in my own Players box, two long commander names beside the counter chips break over four lines ("Tymna the / Weaver / Thrasios, / Triton Hero"). The chips sit beside the names on purpose (my decision on 2026-12-03, to keep the box short), so Claude did not move them. One idea: put the chips on their own line only when there are two commanders.
+- The review is done: five rounds, three small fixes (entries 431 to 433), everything else on the to-do list for me.
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-03, entry 371) From entry 339 on, Claude added my own notes to the feedback page as Lists 6 to 20, as if they were feedback from playtesters. I never said they were.
 - (2026-11-24, entry 277) Claude told me the tool docks remembered their layout (entries 273 and 276) when the code stored "[object Object]"; the audit for the spec found it.
