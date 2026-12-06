@@ -1,7 +1,7 @@
 // Dragging ANOTHER player's card on the Shared view's plane (Kevin, 2026-11-25: anyone moves anything). Your own cards keep the usual drag (src/board-drag.js), which
 // only takes cards that are direct children of your battlefield; another player's cards are in their own layer (.plane-layer[data-owner]) and are moved here.
 // A press and a move of more than 6 px picks the card up; a copy of it follows the pointer at its size on screen (so the zoom is respected), the place it would land is
-// outlined, and letting go on the plane calls onMove({ owner, uid, cell }) with the cell of the card's top left. Escape, or letting go off the plane, puts it back.
+// outlined, and letting go on the plane calls onMove({ owner, uid, cell, from }) with the cell of the card's top left (and the one it started from). Escape, or letting go off the plane, puts it back.
 // Only the card's place changes: tapping, counters and moving it to a pile stay with its owner. canDrop(cell) false (a cell under a pile column, List 9): the outline
 // shows it is refused and letting go puts the card back, calling onRefused({ owner, uid, x, y }) with where it was let go (log entry 426: over its owner's pile it is sent to them).
 import { cellAtPoint, shiftedAnchor } from '../../shared/board-grid.mjs';
@@ -51,14 +51,14 @@ export function mountPlaneDrag({ plane, isActive, onMove, canDrop = () => true, 
   }
   function end(commit) {
     if (!drag) { press = null; return; }
-    const { button, ghost, outline, cell, x, y } = drag;
+    const { button, ghost, outline, cell, x, y, startCell } = drag;
     ghost.remove(); outline.remove();
     button.classList.remove('plane-lifted');
     document.body.classList.remove('dragging-card');
     drag = null; press = null;
     onCarry(null);
     if (commit && cell && !canDrop(cell)) { onRefused({ owner: button.closest('.plane-layer')?.dataset.owner, uid: button.dataset.uid, x, y }); return; }
-    if (commit && cell) onMove({ owner: button.closest('.plane-layer').dataset.owner, uid: button.dataset.uid, cell });
+    if (commit && cell) onMove({ owner: button.closest('.plane-layer').dataset.owner, uid: button.dataset.uid, cell, from: startCell }); // (from: the cell it was picked up from, so a group moves by as much: log entry 430)
   }
 
   document.addEventListener('pointerdown', (event) => {

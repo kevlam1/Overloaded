@@ -552,6 +552,34 @@ try {
   if (process.argv.includes('--screenshot')) await alice.screenshot('scratch-shared-cascade.png');
   await alice.eval(`document.querySelector('.reveal-spread-controls .reveal-choice.no')?.click()`); await sleep(900);
   record('Cascade in the Shared view is drawn on the table in my pile column: the card found above the library, the others to its right', Boolean(cascade?.onTable && cascade.aboveLibrary && cascade.pileRight && cascade.controls) && !(await alice.eval("Boolean(document.querySelector('.reveal-spread'))")), JSON.stringify(cascade));
+  // (List 9: "Be able to select multiple cards of other players"; Kevin: "Moving okay too", log entry 430) Bob Ctrl-clicks two of Alice's cards, presses E: both are tapped on
+  // her page; then he drags one of them and both move by the same number of cells on her page
+  {
+    await bob.eval(`document.querySelector('.plane-button[aria-label="See the whole table"]').click()`); await sleep(600);
+    const hers = await bob.eval("(() => { const out = []; for (const c of document.querySelectorAll('#battlefield .plane-layer:not(.mine) > .card')) { if (c.classList.contains('notepad')) continue; const r = c.getBoundingClientRect(); const x = r.left + r.width / 2, y = r.top + r.height / 2; if (document.elementFromPoint(x, y)?.closest('.card') === c ) out.push({ uid: c.dataset.uid, x, y, tapped: c.classList.contains('tapped') }); } return out.slice(0, 2); })()");
+    const ctrlClick = async (at) => { await mouse(bob, 'mouseMoved', at.x, at.y); for (const type of ['mousePressed', 'mouseReleased']) await bob.send('Input.dispatchMouseEvent', { type, x: at.x, y: at.y, button: 'left', buttons: type === 'mousePressed' ? 1 : 0, clickCount: 1, modifiers: 2 }); await sleep(150); };
+    for (const at of hers) await ctrlClick(at);
+    const pickedOnBob = await bob.eval("document.querySelectorAll('#battlefield .plane-layer:not(.mine) > .card.selected').length");
+    const ring = await bob.eval("(() => { const c = document.querySelector('#battlefield .plane-layer:not(.mine) > .card.selected'); return c ? getComputedStyle(c).boxShadow : 'none'; })()");
+    if (process.argv.includes('--screenshot') && hers[0]) { const shot = await bob.send('Page.captureScreenshot', { format: 'png', clip: { x: hers[0].x - 60, y: hers[0].y - 60, width: 120, height: 120, scale: 4 } }); (await import('node:fs')).writeFileSync('scratch-shared-their-picked.png', Buffer.from(shot.data, 'base64')); }
+    record("Bob Ctrl-clicks two of Alice's cards: both are shown picked on his page, with the picked ring", hers.length === 2 && pickedOnBob === 2 && ring !== 'none', JSON.stringify({ hers, pickedOnBob, ring, status: await bob.eval("document.getElementById('status').textContent") }));
+    await mouse(bob, 'mouseMoved', hers[0]?.x ?? 0, hers[0]?.y ?? 0); await sleep(100);
+    await bob.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'e', code: 'KeyE', windowsVirtualKeyCode: 69, text: 'e' }); await bob.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'e', code: 'KeyE', windowsVirtualKeyCode: 69 });
+    const uids = JSON.stringify(hers.map((h) => h.uid));
+    const want = !hers[0]?.tapped; // (both end the opposite way from the first)
+    const bothTapped = await waitFor(async () => (await alice.eval(`${uids}.every((u) => document.querySelector('#battlefield > .card[data-uid="' + u + '"]')?.classList.contains('tapped') === ${want})`)) || null, 15000, 250).catch(() => null);
+    record("...he presses E: both are tapped (or both untapped, the opposite of the first) on Alice's own page", Boolean(bothTapped), JSON.stringify({ bob: await bob.eval("document.getElementById('status').textContent") }));
+    const cellsOf = () => alice.eval(`${uids}.map((u) => { const c = document.querySelector('#battlefield > .card[data-uid="' + u + '"]'); return c ? [Number(c.dataset.col), Number(c.dataset.row)] : null; })`);
+    const before = await cellsOf();
+    const from = await cardCentre(bob, `#battlefield .plane-layer:not(.mine) > .card[data-uid="${hers[0]?.uid}"]`);
+    if (from) { await mouse(bob, 'mouseMoved', from.x, from.y); await sleep(60); await mouse(bob, 'mousePressed', from.x, from.y, 1); for (let n = 1; n <= 12; n++) { await mouse(bob, 'mouseMoved', from.x - 6 * n, from.y + 3 * n, 1); await sleep(20); } await sleep(150); await mouse(bob, 'mouseReleased', from.x - 72, from.y + 36); }
+    const after = await waitFor(async () => { const now = await cellsOf(); return now.every((c, i) => c && before[i] && (c[0] !== before[i][0] || c[1] !== before[i][1])) ? now : null; }, 15000, 250).catch(() => null);
+    const same = after && before.every(Boolean) && after[0][0] - before[0][0] === after[1][0] - before[1][0] && after[0][1] - before[0][1] === after[1][1] - before[1][1];
+    record("...he drags one of them: both move, by the same number of cells, on Alice's page", Boolean(same), JSON.stringify({ before, after: after ?? await cellsOf(), bob: await bob.eval("document.getElementById('status').textContent") }));
+    if (process.argv.includes('--screenshot')) await bob.screenshot('scratch-shared-their-group.png');
+    await bob.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 }); await bob.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 }); await sleep(200);
+    record('...and Escape lets the group go', (await bob.eval("document.querySelectorAll('#battlefield .plane-layer > .card.selected').length")) === 0);
+  }
   if (process.argv.includes('--batch4')) {
     // (log entry 426, List 9: "another player dragged my card to my graveyard but it didn't work") Bob drags one of Alice's cards onto HER graveyard: it goes there on her page
     await bob.eval(`document.querySelector('.plane-button[aria-label="See the whole table"]').click()`); await sleep(600);

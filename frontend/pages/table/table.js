@@ -235,6 +235,13 @@ let viewBottom = false; // the cards shown are the bottom few of the library, no
 let viewTop = null; // when only the top few cards of the library are being looked at: how many
 let viewReveal = false; // the cards in the viewer are the top cards of the library being revealed (Reveal top X): the window says so (only you see them: a reveal to the table is not built)
 let multiZone = null; // the zone the picked cards are in ('battlefield' for a rectangle, 'hand' for Shift and a click), as on the solo table
+// Other players' cards picked in the Shared view (List 9: "Be able to select multiple cards of other players"; Kevin: "Moving okay too", log entry 430), as owner|uid: every
+// player's cards are numbered from c1, so the owner comes first. Kept apart from multi (your own cards), so nothing that acts on your cards can reach theirs. E or Q taps them
+// all, dragging one moves them all, and a drop on their owner's pile sends them all there.
+const theirPicked = new Set();
+const pickKey = (owner, uid) => `${owner}|${uid}`;
+const theirPickedCards = () => [...theirPicked].map((key) => { const at = key.indexOf('|'); return { owner: key.slice(0, at), uid: key.slice(at + 1) }; });
+const theirButton = (owner, uid) => document.querySelector(`.plane-layer[data-owner="${owner}"] > .card[data-uid="${uid}"]`);
 const multi = new Set(); // the uids of the picked cards (E, Q and F act on all of them; a right-click on picked hand cards opens the group menu; dragging one carries all)
 const peeking = new Set(); // uids of two-sided cards in the hand shown on their back face (only a look, for you: nothing changes in the game)
 let topRevealed = false; // "Play with top revealed": the top card of your library is shown face up on YOUR pile (only for you: the others see a library, not its top card)
@@ -1741,15 +1748,48 @@ function renderPlane() {
     entry.layer.style.setProperty('--seat-color', playerColor(uid));
     entry.layer.dataset.facing = String(facingOf(seat, seats)); // (their cards face them: 2026-11-26 feedback)
     entry.nodes.place(entry.layer, byPlaneZ(view.zones.battlefield, seat), { battlefield: true, cells, sharp: 'large' });
-    for (const button of entry.layer.children) { button.disabled = false; button.tabIndex = -1; button.title = `${member.name}'s. Drag to move it, double-click to tap it.`; } // (another player's card: it can be moved and tapped, nothing else)
+    for (const button of entry.layer.children) { button.disabled = false; button.tabIndex = -1; button.title = `${member.name}'s. Drag to move it, double-click to tap it.`; button.classList.toggle('selected', theirPicked.has(pickKey(uid, button.dataset.uid))); } // (another player's card: it can be moved and tapped, nothing else)
   }
   for (const [uid, entry] of planeLayers) if (!opponents.has(uid)) { entry.layer.remove(); planeLayers.delete(uid); }
+  for (const { owner, uid } of theirPickedCards()) if (!theirButton(owner, uid)) theirPicked.delete(pickKey(owner, uid)); // (a picked card that left the battlefield, or a player who left)
   for (const [key, entry] of planePileWraps) if (key !== 'me' && !opponents.has(key)) { entry.wrap.remove(); planePileWraps.delete(key); } // (a player who left: their piles go too, List 9, 2026-12-05)
   // the entries of your cards that left the battlefield are cleared (only by you, the owner)
   const mine = planeRaw?.[mySeatNow()] ?? {};
   const gone = Object.keys(mine).filter((uid) => !game?.zones.battlefield.some((card) => card.uid === uid));
   if (gone.length) { planeRaw = { ...planeRaw, [mySeatNow()]: Object.fromEntries(Object.entries(mine).filter(([uid]) => !gone.includes(uid))) }; clearPlaneEntries(tableCode, mySeatNow(), gone).catch(() => {}); }
   renderCarries();
+}
+$('battlefield').addEventListener('click', (event) => {
+  if (!sharedOn || !game) return;
+  const button = event.target.closest?.('.plane-layer > .card');
+  const owner = button?.closest('.plane-layer')?.dataset.owner;
+  if (!button || !owner) return;
+  const key = pickKey(owner, button.dataset.uid);
+  if (!pickClick(event, MAC_PICK)) { if (theirPicked.size && !theirPicked.has(key)) { theirPicked.clear(); render(); } return; }
+  event.stopPropagation();
+  if (theirPicked.has(key)) theirPicked.delete(key); else theirPicked.add(key);
+  button.classList.toggle('selected', theirPicked.has(key));
+  say(theirPicked.size ? `${theirPicked.size} of their cards picked.${theirKeyHint()}` : '');
+}, true);
+const theirKeyHint = () => { const keys = keybinds.labels('tap'); return keys.length ? ` ${keys.join(' or ')} taps them.` : ''; }; // (only tapping: F and R are for your own cards)
+// E or Q with other players' cards picked taps them all, or untaps them all if the first is tapped (in one write: shared/table-ops.mjs writeShared)
+function tapTheirPicked() {
+  const writes = {};
+  let want = null;
+  let count = 0;
+  for (const { owner, uid } of theirPickedCards()) {
+    const list = publicAll[owner]?.battlefield;
+    const key = list && typeof list === 'object' ? Object.keys(list).find((k) => list[k]?.u === uid) : undefined;
+    if (key === undefined) continue;
+    if (want === null) want = list[key].x !== 1;
+    writes[`public/${owner}/battlefield/${key}/x`] = want ? 1 : null;
+    stepOutOnPlane(owner, uid, want);
+    count++;
+  }
+  if (!count) return false;
+  play('tap');
+  writeShared(tableCode, writes).then(() => say(`${want ? 'Tapped' : 'Untapped'} ${count} of their cards.`)).catch((error) => say(`Not tapped (${friendlyMessage(error)}).`, true));
+  return true;
 }
 // a double click on another player's card taps or untaps it (2026-11-26 feedback)
 $('battlefield').addEventListener('dblclick', (event) => {
@@ -1768,7 +1808,7 @@ function setShared(on) {
   document.body.classList.toggle('plane-on', on);
   if (on && !planeWatching && tableCode) { planeWatching = true; watchPlane(tableCode, (value) => { planeRaw = value && typeof value === 'object' ? value : {}; if (sharedOn && game) render(); }); watchCarry(tableCode, (value) => { carryRaw = value && typeof value === 'object' ? value : {}; if (sharedOn) renderCarries(); }); }
   if (on && !carryArmed && tableCode) { carryArmed = true; armCarry(tableCode).catch(() => { carryArmed = false; }); }
-  if (!on) { returnPlanePiles(); for (const element of $('battlefield').querySelectorAll(':scope > .plane-keep')) element.remove(); planeLayers.clear(); planePills.clear(); delete $('battlefield').dataset.facing; }
+  if (!on) { theirPicked.clear(); returnPlanePiles(); for (const element of $('battlefield').querySelectorAll(':scope > .plane-keep')) element.remove(); planeLayers.clear(); planePills.clear(); delete $('battlefield').dataset.facing; }
   fitBoard($('battlefield'), true);
   planeCamera?.setActive(on);
   if (game) render();
@@ -2462,6 +2502,11 @@ document.addEventListener('keydown', (event) => {
   }
   const hovered = cardUnderPointer();
   const found = hovered && game ? findCard(hovered.dataset.uid) : null;
+  if (game && sharedOn && theirPicked.size > 0 && action !== 'flip' && action !== 'rotate') { // (other players' picked cards can be tapped, nothing else: log entry 430)
+    const theirs = pointerAt ? document.elementFromPoint(pointerAt.x, pointerAt.y)?.closest('.plane-layer > .card') : null;
+    const onPicked = theirs ? theirPicked.has(pickKey(theirs.closest('.plane-layer').dataset.owner, theirs.dataset.uid)) : !found || multi.has(found.card.uid);
+    if (onPicked) { event.preventDefault(); tapTheirPicked(); if (multi.size > 0) toggleTapped(null); return; }
+  }
   if (!game || (!found && multi.size === 0)) return;
   if (found && found.zone !== 'battlefield') return;
   event.preventDefault();
@@ -2493,7 +2538,7 @@ $('seat-me').addEventListener('pointerdown', (event) => {
   if (!game || event.button !== 0 || event.pointerType === 'touch' || (!handCard && event.target.closest('.card, button, .stack-hold-ring, .seat-head, .side-panels'))) return;
   const zone = handCard || handView.over(event.clientX, event.clientY) ? 'hand' : event.target.closest('#battlefield') ? 'battlefield' : null;
   if (!zone) return;
-  marquee = { x: event.clientX, y: event.clientY, box: null, zone, hits: new Set(), more: event.shiftKey && multiZone === zone ? new Set(multi) : new Set() };
+  marquee = { x: event.clientX, y: event.clientY, box: null, zone, hits: new Set(), more: event.shiftKey && multiZone === zone ? new Set(multi) : new Set(), theirs: new Set(), theirsMore: event.shiftKey ? new Set(theirPicked) : new Set() };
 });
 document.addEventListener('pointermove', (event) => {
   if (!marquee) return;
@@ -2512,6 +2557,13 @@ document.addEventListener('pointermove', (event) => {
     if (r.width > 0 && r.left < right && r.right > left && r.top < bottom && r.bottom > top) marquee.hits.add(card.dataset.uid);
     card.classList.toggle('selected', marquee.hits.has(card.dataset.uid)); // (shown at once; the page draws them again when the rectangle is let go)
   }
+  marquee.theirs = new Set(marquee.theirsMore);
+  if (sharedOn && marquee.zone === 'battlefield') for (const card of $('battlefield').querySelectorAll('.plane-layer > .card')) { // (other players' cards: log entry 430)
+    const r = card.getBoundingClientRect();
+    const key = pickKey(card.closest('.plane-layer').dataset.owner, card.dataset.uid);
+    if (r.width > 0 && r.left < right && r.right > left && r.top < bottom && r.bottom > top) marquee.theirs.add(key);
+    card.classList.toggle('selected', marquee.theirs.has(key));
+  }
 });
 document.addEventListener('pointerup', () => {
   if (!marquee) return;
@@ -2525,12 +2577,15 @@ document.addEventListener('pointerup', () => {
   multiZone = done.zone;
   for (const uid of done.zone === 'battlefield' ? withWholePiles(done.hits) : done.hits) multi.add(uid);
   selected = null;
+  theirPicked.clear();
+  for (const key of done.theirs) theirPicked.add(key);
+  if (theirPicked.size) { say(`${multi.size ? `${multi.size} of yours and ` : ''}${theirPicked.size} of theirs picked.${theirKeyHint()}`); if (game) render(); return; }
   say(multi.size > 1 ? (done.zone === 'hand' ? `${multi.size} cards picked.` : `${multi.size} cards picked.${keyHint()}`) : '');
   if (game) render();
 });
 document.addEventListener('click', (event) => {
   if (marqueeEnded) return;
-  if (multi.size > 0 && game && event.target.isConnected && !event.target.closest('.card, button, a, input, select, textarea, summary, label, details, .side-panels, .card-menu, .spotlight, .marks-popover, .counter-panel')) { multi.clear(); render(); }
+  if ((multi.size > 0 || theirPicked.size > 0) && game && event.target.isConnected && !event.target.closest('.card, button, a, input, select, textarea, summary, label, details, .side-panels, .card-menu, .spotlight, .marks-popover, .counter-panel')) { multi.clear(); theirPicked.clear(); render(); }
   if (!selected || !game || !event.target.isConnected) return;
   if (event.target.closest('.card, button, a, input, select, textarea, summary, label, details, .side-panels, .card-menu, .spotlight, .marks-popover')) return;
   selected = null;
@@ -2912,9 +2967,34 @@ function sendToOwner({ owner, uid, x, y } = {}) {
   const pile = Number.isFinite(x) ? document.elementsFromPoint(x, y).map((element) => element.closest?.('.opp-pile')).find(Boolean) : null;
   if (!pile || !owner || pile.dataset.owner !== owner || !['graveyard', 'exile', 'library'].includes(pile.dataset.zone)) { say('Only its owner can put it in a pile.'); return; }
   const name = members[owner]?.name ?? 'their';
-  act(async () => { await sendMove(tableCode, owner, uid, pile.dataset.zone); say(`Sent to ${name}'s ${pile.dataset.zone}.`); });
+  const group = theirPicked.has(pickKey(owner, uid)) ? theirPickedCards().filter((each) => each.owner === owner).map((each) => each.uid) : [uid]; // (picked: all of that player's picked cards, log entry 430)
+  act(async () => { for (const each of group) await sendMove(tableCode, owner, each, pile.dataset.zone); say(group.length > 1 ? `Sent ${group.length} cards to ${name}'s ${pile.dataset.zone}.` : `Sent to ${name}'s ${pile.dataset.zone}.`); });
 }
-mountPlaneDrag({ plane: () => $('battlefield'), isActive: () => sharedOn && Boolean(game), flatten: planeFlatten, flatRect: planeFlatRect, canDrop: (cell) => !underPiles(cell, seatList()), onRefused: (drop) => sendToOwner(drop), onCarry: (info) => { if (!info) { sendCarry(null, null, null); return; } const member = members[info.owner]; if (member) sendCarry(member.seat, info.uid, info.cell); }, onMove: ({ owner, uid, cell }) => { const member = members[owner]; if (!member) return; movePlane(String(member.seat), uid, cell); say(`Moved ${member.name}'s card.`); } });
+// Another player's card let go on the plane: it moves there. One of their picked cards (log entry 430): all the picked cards move by as many cells, each kept on the table and out
+// from under the pile columns (one that would land there stays where it is).
+function moveTheirs({ owner, uid, cell, from }) {
+  const member = members[owner];
+  if (!member) return;
+  if (!theirPicked.has(pickKey(owner, uid)) || theirPicked.size < 2 || !from) { movePlane(String(member.seat), uid, cell); say(`Moved ${member.name}'s card.`); return; }
+  const dc = cell.col - from.col;
+  const dr = cell.row - from.row;
+  let moved = 0;
+  for (const each of theirPickedCards()) {
+    const seat = members[each.owner]?.seat;
+    const button = theirButton(each.owner, each.uid);
+    if (seat === undefined || !button) continue;
+    const at = each.owner === owner && each.uid === uid ? cell : {
+      col: Math.min(Math.max((Number(button.style.gridColumnStart) - 1 || 0) + dc, 0), PLANE_COLS - CARD_COLS),
+      row: Math.min(Math.max((Number(button.style.gridRowStart) - 1 || 0) + dr, 0), PLANE_ROWS - CARD_ROWS),
+    };
+    if (underPiles(at, seatList())) continue;
+    movePlane(String(seat), each.uid, at, { draw: false });
+    moved++;
+  }
+  if (game) render();
+  say(`Moved ${moved} of their cards.`);
+}
+mountPlaneDrag({ plane: () => $('battlefield'), isActive: () => sharedOn && Boolean(game), flatten: planeFlatten, flatRect: planeFlatRect, canDrop: (cell) => !underPiles(cell, seatList()), onRefused: (drop) => sendToOwner(drop), onCarry: (info) => { if (!info) { sendCarry(null, null, null); return; } const member = members[info.owner]; if (member) sendCarry(member.seat, info.uid, info.cell); }, onMove: (drop) => moveTheirs(drop) });
 mountViewerReorder({ root: $('viewer'), isEnabled: () => Boolean(game) && !viewingOther, onMove: (uid, target, after) => { // (Kevin, 2026-12-02) a card dragged within a pile window changes its place in the pile
   const found = findCard(uid); const other = findCard(target);
   if (!found || !other || found.zone !== other.zone || found.zone === 'hand') return;
@@ -2933,6 +3013,6 @@ mountLifeControl({ button: $('life'), say, onDelta: (delta) => { if (game) apply
 // the View library key and the keyboard still do. A mouse click has a click count in event.detail; a key's or a script's click has 0.)
 for (const zone of ['library', 'graveyard', 'exile', 'sideboard']) $(`pile-${zone}`).addEventListener('click', (event) => { if (!game) return; if (zone === 'library' && event.detail > 0 && viewing !== 'library') return; if (viewing === zone && !viewTop) viewer.close(); else openPile(zone); });
 $('retry').addEventListener('click', () => { if (meta?.status === 'playing' && !begun) beginGame(); });
-document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && (selected || multi.size > 0) && game) { selected = null; multi.clear(); render(); } });
+document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && (selected || multi.size > 0 || theirPicked.size > 0) && game) { selected = null; multi.clear(); theirPicked.clear(); render(); } });
 
 start();
