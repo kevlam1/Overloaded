@@ -2309,7 +2309,7 @@ function renderPlayersPanel() {
     for (const zone of ['battlefield', 'graveyard', 'exile']) for (const card of view.zones[zone]) if (view.tax[card.uid] && !named.has(card.uid)) named.set(card.uid, card.n);
     rows.push({ uid, seat: member.seat, color: playerColor(uid), name: member.name, status: statusWords(uid), life: view.life, active: turnNow?.uid === uid, next: turnNow?.uid !== uid && member.seat === nextSeat,
       clickable: jump, focused: !sharedOn && focusUid === uid, hand: view.counts.hand, library: view.counts.library,
-      commanders: [...named].map(([uid2, name]) => ({ name, tax: (view.tax[uid2] ?? 0) * TAX_PER_CAST })), chips: damageColored(chipEntries(view.pc, view.cd, commanderDamageSeatsFor(members, view.cd, meta?.format))), summary: summarizeBoard(view.zones.battlefield) });
+      commanders: [...named].sort(([a], [b]) => Number(a.slice(1)) - Number(b.slice(1))).map(([uid2, name]) => ({ name, tax: (view.tax[uid2] ?? 0) * TAX_PER_CAST })) /* (in card-number order, the deck's, as your own box lists yours: they were in command zone order, so the two boxes could disagree, log entry 436) */, chips: damageColored(chipEntries(view.pc, view.cd, commanderDamageSeatsFor(members, view.cd, meta?.format))), summary: summarizeBoard(view.zones.battlefield) });
   }
   playersPanel.update(rows);
 }

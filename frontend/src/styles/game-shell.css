@@ -565,6 +565,10 @@ body.playing:is(.solo, .seats) .tool-dock[data-dock="rail"] > .stack-window.tool
 .pp-row > .pp-chips { grid-column: 2; grid-row: 2; margin: 8px 0 0; max-width: 11rem; justify-content: flex-end; align-self: end; }
 .pp-row > .pp-chips .counter-chip { height: 18px; min-height: 0; padding: 0 5px; font-size: 0.68rem; line-height: 1; }
 .pp-row:has(> .pp-chips:not([hidden]):not(:empty)) > .pp-sub > span { white-space: normal; overflow-wrap: anywhere; } /* (beside the chips, a long commander name wraps instead of being cut) */
+/* (log entry 436) two commanders: the chips go on a line of their own under the names, which get the whole width and one line each (beside the chips, two long names broke over four lines) */
+.pp-row:has(> .pp-sub > .pp-cmd + .pp-cmd) > .pp-chips { grid-column: 1 / -1; grid-row: 3; max-width: none; margin-top: 5px; justify-content: flex-start; align-self: start; }
+.pp-row:has(> .pp-sub > .pp-cmd + .pp-cmd) > .pp-sub { grid-column: 1 / -1; }
+.pp-row:has(> .pp-sub > .pp-cmd + .pp-cmd) > .pp-sub > span { white-space: nowrap; overflow-wrap: normal; }
 
 /* A player's counters on their pill in the Shared view (2026-12-03 feedback), between the life and the commander damage chips */
 .plane-counters { display: inline-flex; align-items: center; gap: 4px; }
