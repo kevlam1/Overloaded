@@ -26,22 +26,34 @@ function audioContext() {
   try { context = new Context(); } catch { context = null; }
   return context;
 }
+// Each sound has a few players of its own (up to VOICES, so quick draws still overlap), each wired to its gain once and used again (Kevin, 2026-12-07: drawing fast with D lagged). Every play used
+// to copy the audio element, which loaded the file again, and wire the copy into Web Audio, and nothing ever unwired it: a long game kept hundreds of dead players in the sound graph.
+const VOICES = 4;
+const voices = {}; // name: { list: [{ sound, gain }], next }
+function voiceFor(name, base, ctx) {
+  const pool = (voices[name] ??= { list: [], next: 0 });
+  let voice = pool.list.find((v) => v.sound.paused || v.sound.ended);
+  if (!voice && pool.list.length < VOICES) {
+    const sound = base.cloneNode();
+    let gain = null;
+    if (ctx) { gain = ctx.createGain(); ctx.createMediaElementSource(sound).connect(gain).connect(ctx.destination); }
+    voice = { sound, gain };
+    pool.list.push(voice);
+  }
+  if (!voice) { voice = pool.list[pool.next % pool.list.length]; pool.next++; } // (all busy: the oldest starts again)
+  return voice;
+}
 export function play(name) {
   const level = soundLevel(settings, name);
   if (level === 0) return;
   try {
     const base = audioFor(name);
     if (!base) return;
-    const sound = base.cloneNode();
     const ctx = audioContext();
-    if (ctx) {
-      if (ctx.state === 'suspended') ctx.resume().catch(() => {});
-      const gain = ctx.createGain();
-      gain.gain.value = level;
-      ctx.createMediaElementSource(sound).connect(gain).connect(ctx.destination);
-    } else {
-      sound.volume = Math.min(1, level);
-    }
+    if (ctx?.state === 'suspended') ctx.resume().catch(() => {});
+    const { sound, gain } = voiceFor(name, base, ctx);
+    if (gain) gain.gain.value = level; else sound.volume = Math.min(1, level);
+    if (!sound.paused || sound.currentTime > 0) sound.currentTime = 0;
     const started = sound.play();
     if (started && typeof started.catch === 'function') started.catch(() => {});
   } catch { /* silent */ }

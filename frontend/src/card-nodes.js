@@ -351,10 +351,24 @@ export function makeCardNodes({ onSelect = () => {}, isSelected = () => false, r
         }
         return button;
       })];
-      // the cards are taken out and put back as before (a focused card loses its focus, as it always has), but the kept elements are never touched: taking one out and back in
-      // loses the pointer's hover, and a life pill in the Shared view collapsed under a click (2026-11-28)
-      for (const child of [...container.children]) if (!kept.includes(child)) child.remove();
-      container.append(...wanted.slice(kept.length));
+      // the kept elements are never touched: taking one out and back in loses the pointer's hover, and a life pill in the Shared view collapsed under a click (2026-11-28).
+      // Only the cards that are not already in their place are moved (Kevin, 2026-12-07: drawing fast with D lagged): every card used to be taken out and put back at every render, so the
+      // browser worked out the style of the whole hand, and of the whole battlefield, again for each draw. A card that stays where it is keeps its focus and the pointer's hover now.
+      const cardsWanted = wanted.slice(kept.length);
+      const keepSet = new Set(cardsWanted);
+      for (const child of [...container.children]) if (!kept.includes(child) && !keepSet.has(child)) child.remove();
+      const children = [...container.children];
+      const lastKept = Math.max(-1, ...kept.map((k) => children.indexOf(k)));
+      const firstCard = children.findIndex((child) => !kept.includes(child));
+      const staying = children.filter((child) => !kept.includes(child));
+      const sameOrder = cardsWanted.filter((node) => node.parentElement === container).every((node, index) => node === staying[index]);
+      // a kept layer has come after the cards, or cards that stay change their order (the hand sorted or a card dragged along it, which relies on every card being put back): all of them are taken out and put back above the kept ones, as before
+      if (!sameOrder || (firstCard !== -1 && lastKept > firstCard)) { for (const node of staying) node.remove(); container.append(...cardsWanted); return; }
+      let cursor = firstCard === -1 ? null : children[firstCard];
+      for (const node of cardsWanted) {
+        if (node === cursor) { cursor = cursor.nextElementSibling; continue; }
+        container.insertBefore(node, cursor);
+      }
     },
     clear: () => nodes.clear(),
   };

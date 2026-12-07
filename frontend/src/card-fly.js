@@ -143,6 +143,34 @@ export async function gatherIntoPile(handNodes, handBox, pile, backUrl) {
 // A card of the hand that has just been put there (by a draw or a deal) comes out of the library: it starts as a card back at the size of the pile, flies to its place in the hand,
 // and turns face up on the way. `node` is its card button (already placed in the hand, and hidden here until it lands); `pile` the library; the picture follows the card as the hand
 // lays itself out again (each frame it is read from the screen), so it lands exactly on it.
+// Every card in flight moves in ONE frame loop: first the place of each card in the hand is read, then every picture is moved (Kevin, 2026-12-07: "drawing cards fast via 'D', makes the game lag
+// a bit"). Each flight used to read its card and then move its picture in a loop of its own, so with several draws in the air the page was laid out again once per card in every frame: a second
+// of the 2.6 s of 25 fast draws went to that.
+const flights = new Set();
+let flightFrame = 0;
+function flightTick(now) {
+  flightFrame = 0;
+  const all = [...flights];
+  const read = all.map((f) => { // (all the reads first ...)
+    if (!f.node.isConnected) return null;
+    const transform = getComputedStyle(f.node).transform;
+    return { rect: f.node.getBoundingClientRect(), m: new DOMMatrixReadOnly(transform === 'none' ? undefined : transform) };
+  });
+  all.forEach((f, i) => { // (... then all the writes)
+    const p = easeOut(clamp01((now - f.begin) / f.duration));
+    if (read[i]) {
+      const { rect, m } = read[i];
+      const to = centreOf(rect);
+      const a = (Math.atan2(m.b, m.a) * 180) / Math.PI;
+      const s = Math.hypot(m.a, m.b) || 1;
+      // 'p' is already eased; the card turns over in the middle of the way: back (1) until a quarter, face (0) from three quarters
+      f.copy.set({ x: f.from.x + (to.x - f.from.x) * p, y: f.from.y + (to.y - f.from.y) * p - Math.sin(Math.PI * p) * f.target.height * 0.35, a: a * p, s: f.start + (s - f.start) * p, flip: 1 - smooth(clamp01((p - 0.25) / 0.5)) });
+    }
+    if (p >= 1) { flights.delete(f); f.done(); }
+  });
+  if (flights.size) flightFrame = requestAnimationFrame(flightTick);
+}
+
 export async function flyDraw(node, pile, backUrl, { duration = 520 } = {}) {
   if (!node || !pile || reducedMotion() || typeof requestAnimationFrame !== 'function') return;
   const target = (pile.querySelector?.('.stack-face') ?? pile).getBoundingClientRect();
@@ -152,16 +180,10 @@ export async function flyDraw(node, pile, backUrl, { duration = 520 } = {}) {
   const start = target.width / Math.max(1, copy.w);
   node.style.visibility = 'hidden';
   try {
-    await tween(duration, (p) => {
-      if (!node.isConnected) return;
-      const rect = node.getBoundingClientRect();
-      const m = new DOMMatrixReadOnly(getComputedStyle(node).transform === 'none' ? undefined : getComputedStyle(node).transform);
-      const to = centreOf(rect);
-      const a = (Math.atan2(m.b, m.a) * 180) / Math.PI;
-      const s = Math.hypot(m.a, m.b) || 1;
-      // 'p' is already eased; the card turns over in the middle of the way: back (1) until a quarter, face (0) from three quarters
-      copy.set({ x: from.x + (to.x - from.x) * p, y: from.y + (to.y - from.y) * p - Math.sin(Math.PI * p) * target.height * 0.35, a: a * p, s: start + (s - start) * p, flip: 1 - smooth(clamp01((p - 0.25) / 0.5)) });
-    }, easeOut);
+    await new Promise((done) => {
+      flights.add({ node, copy, from, start, target, duration, begin: performance.now(), done });
+      if (!flightFrame) flightFrame = requestAnimationFrame(flightTick);
+    });
   } finally {
     copy.remove();
     node.style.visibility = '';
