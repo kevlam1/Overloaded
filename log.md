@@ -9769,7 +9769,28 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 **Decisions**
 - At 170% with four players in Grid view, in a 1366 by 768 window, my hand box is only about two cards wide, so my 7 cards almost cover each other. The wider spread helps at smaller sizes and on bigger screens. Claude flagged this; the default is my call.
 
+## 445. A wider four-player hand for real, a correct resting hand, and Grid at 150% (2026-12-06)
+
+**What I asked for**
+- With a screenshot of my four-player Grid table, where I marked the room from the edge of my area to just before my library: "looks like you didnt do what i requested for 4 player grid hand widths, the cards are still smooshed and there's still empty space that could be used. i dont even know what you did but let me say this again, i wanted the hand width to spread out wider since its cramped and can still be cramped but less as cramped."
+- "ensure that the resting hand scale is still accurate for all views."
+- "make default card size for grid view to be 150%"
+
+**What changed**
+- Four players in Grid view: my hand now uses the room I marked. The margin at each end of the hand is 4 pixels instead of about a fifth of a card, and the hand's box reaches to just before my library instead of stopping 35 pixels short. In a 1549 by 943 window with 7 cards at 150%, the cards went from 20 to 24 pixels apart, and the last one ends 14 pixels before my library. Still cramped, but less. The other players' face-down hands reach their piles the same way.
+- The resting hand: the Resting hand setting is exact again in every view. Entry 444 made a big resting hand show more than the setting (70% of a card at 170% when I had set 50%). The real problem was that the area that raises the hand was worked out from the box's height, which a big card outgrows, so that is what changed now.
+- Grid view's card size starts at 150% (it was 170%).
+
+**What I checked**
+- Unit checks for the card sizes (7) and the solo page check (476), with a new step that sets 150% and measures how much of a resting card shows against the setting.
+- The Grid view live check with 2, 3 and 4 players at my window size, 1549 by 943 (66 of 66): the resting share is 50% when the setting is 50% in all three, the cards are 150%, and my last card ends 14 pixels before my library. Claude also ran the old code at that size: it showed 70% and 61% of a resting card. The same check at its default size (66 of 66), the Shared view live check (70 of 70, the resting share right at 130%), and all 141 suites of `npm test`. A screenshot of the four-player table. No new accounts.
+- The Shift-click step of the live check failed at my window size, with the old code as well. It pressed where the next card, or an already-picked card that had risen, covered the one it meant, so it now presses a point where that card is on top.
+
+**Decisions**
+- Claude's mistakes: in entry 444 it removed the 7-card cap but never measured how far my hand reached, while the box and its margins were the real limit, so nothing I could see changed. Its fix for the unraisable big hand in entry 444 made the Resting hand setting wrong above 100%; the checks only looked at whether the hand could be raised, not at how much of it showed.
+
 ## Where AI misread me, or I had to correct course
+- (2026-12-06, entry 445) Claude reported my four-player hand as wider in entry 444 without measuring the space up to my library, so nothing visible changed, and its fix for big resting hands broke the Resting hand setting; I had to send the screenshot again.
 - (2026-12-03, entry 371) From entry 339 on, Claude added my own notes to the feedback page as Lists 6 to 20, as if they were feedback from playtesters. I never said they were.
 - (2026-11-24, entry 277) Claude told me the tool docks remembered their layout (entries 273 and 276) when the code stored "[object Object]"; the audit for the spec found it.
 - (2026-11-23, entry 273) I said "commit and push after every big change" and meant every big prompt; Claude pushed after each of three changes.
