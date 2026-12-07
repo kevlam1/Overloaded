@@ -9789,6 +9789,48 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 **Decisions**
 - Claude's mistakes: in entry 444 it removed the 7-card cap but never measured how far my hand reached, while the box and its margins were the real limit, so nothing I could see changed. Its fix for the unraisable big hand in entry 444 made the Resting hand setting wrong above 100%; the checks only looked at whether the hand could be raised, not at how much of it showed.
 
+## 446. Four-player Grid view: the piles in a column at the side (2026-12-06)
+
+**What I asked for**
+- With a screenshot where I drew arrows from library, graveyard and exile up to the outer side of my area (and the mirrored side of the area to my left): "for grid 4 player, lets switch things up, lets move these zones to the size similar to shared view. command zones can stay where they are. move the hands over since there are clipping and cramming issues, hopefully this can help fix the tightness of grid in general. you dont even need to create a whole new divided section for the zones, could just move the zones over. of course this applies to all the other player's uis in 4 player grid too. with this, you may also lower the playmat down some more too since there's still a decent gap between the bottom of the playable area and the command zone."
+- Claude said it read "size" as "side" from my arrows, and asked whether the battlefield should run under the new column or stop beside it, since a card under a pile can't be seen or picked up (the Shared view had that bug in entry 390). I chose: stop beside it.
+
+**What changed**
+- With four players in Grid view, every area's exile, library and graveyard now stand in a column at the outer edge, in that order from the top as in the Shared view, spread evenly down the side. The command zone stays in its corner below them.
+- The battlefield stops beside the column and now reaches down to just above the command zone.
+- The hand takes the room the piles left: it runs to just before the command zone. In a 1549 by 943 window with 7 cards at 150%, my cards went from 24 to 54 pixels apart. The other players' face-down hands spread the same way.
+- This replaces entry 445's hand width, which ended at the library.
+
+**What I checked**
+- The Grid view live check with 2, 3 and 4 players at 1549 by 943 (66 of 66), with a new step for the column (in order, on one edge, above the command zone, the board beside it and 29 pixels above the command zone) and the hand ending 14 pixels before the command zone. Screenshots of the four-player table, where all four areas have their column.
+- The Sidebar view live check (68 of 68) and the Shared view live check (70 of 70), which this does not touch. No new accounts.
+- Not checked: four players with the other facing settings; only the one the live check uses was looked at.
+- Claude's mistakes: its first column sat right on the command zone with empty room above it, and its width for the command zone was 16 pixels too wide, so the hand stopped 26 pixels short; the screenshot and the check found both.
+
+**Decisions**
+- The battlefield stops beside the column instead of running under it, so no card can be hidden under a pile.
+
+## 447. Four-player Grid view: the command zone joins the column (2026-12-07)
+
+**What I asked for**
+- "lets use the entire column for the command zones too now. the 1st main command zone will go above the second. command zones will be placed nearest to the X axis."
+- Claude said it read "nearest to the X axis" as the edge nearest each player, so the command zone goes at the bottom of the column (at the top, from my seat, for the areas turned toward me), and warned that five places in one column make the piles smaller.
+
+**What changed**
+- With four players in Grid view, each area's column now runs its whole height: exile at the top, then library, graveyard, and the command zone at the bottom, with my first commander above my second. The bottom row is empty, so the hand runs all the way to the column.
+- To keep the piles from getting too small, their names (which only show when I hover) now lie over the top of their pile instead of taking a row of their own. At 1549 by 943 the piles are 56 pixels wide, and my 7 cards at 150% are 62 pixels apart (24 before entry 446).
+- The layout check of the whole table now expects the board to stop at the column with four players, instead of running edge to edge.
+
+**What I checked**
+- The Grid view live check with 2, 3 and 4 players at 1549 by 943 (66 of 66): the column's order, the first commander above the second, the command zone 7 pixels from the bottom edge, the board beside the column and my last card 11 pixels before it. Screenshots of the four-player table.
+- The table layout check at five window sizes (165 of 165): the piles are at least 28 pixels wide everywhere (28 at 1366 by 650), none sticks out of its area or onto a board, and no resting hand covers a board. The Sidebar view live check (68 of 68) and the Shared view live check (70 of 70; one run failed a snapping step that this change does not touch, and the next run passed). No new accounts.
+- Not checked: the names showing over their piles on hover (no screenshot of a hover), and four players with the other facing settings.
+- Claude's mistakes: the full test run after entry 446 failed the table layout check, because entry 446 had not updated its edge-to-edge step; Claude found it only in that run. While building this entry, Claude's rules gave the other players' column the whole area's height on top of its start under the name strip, so their command zones stuck out of their areas, and a later rule set my own column back to the height of its contents; both were found with temporary measurements. Its first guess at more room between the places made the piles 26 pixels wide at the smallest window.
+- My MANA pill at the bottom left of the window lies over the command zone of the player at the bottom left. It did before this change too; Claude did not move it.
+
+**Decisions**
+- The pile names in the column lie over the top of their pile on hover instead of above it, so five places fit at small windows.
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-06, entry 445) Claude reported my four-player hand as wider in entry 444 without measuring the space up to my library, so nothing visible changed, and its fix for big resting hands broke the Resting hand setting; I had to send the screenshot again.
 - (2026-12-03, entry 371) From entry 339 on, Claude added my own notes to the feedback page as Lists 6 to 20, as if they were feedback from playtesters. I never said they were.
