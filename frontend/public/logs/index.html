@@ -13,8 +13,8 @@
 <header class="top">
   <div class="wrap">
     <p class="crumb"><a href="/">Overloaded</a> / build log</p>
-    <h1>Build log <span class="version">Version 0.451</span></h1>
-    <p class="lede">451 entries, Oct 25 to Dec 7, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
+    <h1>Build log <span class="version">Version 0.452</span></h1>
+    <p class="lede">452 entries, Oct 25 to Dec 7, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
   </div>
 </header>
 
@@ -27,7 +27,7 @@
 <a class="week-link" href="#week-2" data-target="week-2"><span class="wl-name">Week 2</span><span class="wl-range">Nov 16 to Nov 22</span><span class="wl-count">56</span></a>
 <a class="week-link" href="#week-3" data-target="week-3"><span class="wl-name">Week 3</span><span class="wl-range">Nov 23 to Nov 29</span><span class="wl-count">60</span></a>
 <a class="week-link" href="#week-4" data-target="week-4"><span class="wl-name">Week 4</span><span class="wl-range">Nov 30 to Dec 6</span><span class="wl-count">117</span></a>
-<a class="week-link" href="#week-5" data-target="week-5"><span class="wl-name">Week 5</span><span class="wl-range">Dec 7 to Dec 13</span><span class="wl-count">5</span></a>
+<a class="week-link" href="#week-5" data-target="week-5"><span class="wl-name">Week 5</span><span class="wl-range">Dec 7 to Dec 13</span><span class="wl-count">6</span></a>
 <a class="week-link" href="#reflection" data-target="reflection"><span class="wl-name">Reflection</span><span class="wl-range">misreads and decisions</span></a>
 <a class="week-link" href="#feedback" data-target="feedback"><span class="wl-name">Feedback</span><span class="wl-range">180 things friends asked for</span></a>
 <a class="week-link" href="#todo" data-target="todo"><span class="wl-name">To-do list</span><span class="wl-range">38 open, 94 done</span></a>
@@ -7611,10 +7611,10 @@
 </div>
 </section>
 <section class="week collapsed" id="week-5" aria-labelledby="week-5-title">
-<h2 class="week-head" id="week-5-title"><button type="button" aria-expanded="false" aria-controls="week-5-days"><span class="wname">Week 5</span><span class="range">Dec 7 to Dec 13</span><span class="week-count">5 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
+<h2 class="week-head" id="week-5-title"><button type="button" aria-expanded="false" aria-controls="week-5-days"><span class="wname">Week 5</span><span class="range">Dec 7 to Dec 13</span><span class="week-count">6 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
 <div class="days" id="week-5-days">
 <div class="day">
-<h3 class="day-title">Monday 7 December <span class="day-count">5</span></h3>
+<h3 class="day-title">Monday 7 December <span class="day-count">6</span></h3>
 <div class="entries">
 <article class="entry" id="entry-447" data-n="447">
   <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-447-body">
@@ -7695,6 +7695,21 @@
 <ul><li><code>main</code> now has entries 440 to 450, and the live site serves them (Claude checked that its table script has the new life buttons).</li><li>Sidebar view has the same narrower right column as Grid view (entry 448), so my board is 56 pixels wider at my window size. The life buttons of entry 450 and the table's right-click menu of entry 448 already work in Sidebar view.</li></ul>
 <p class="sub"><strong>What I checked</strong></p>
 <ul><li>The seats live check at 1549 by 943 (70 of 70), with a new step for the column's width in Sidebar view (263 px), and a screenshot of Sidebar view. The layout check (165), the unit suites (114) and a build.</li><li>The card list: the live site serves 34,261 cards, the same as the list built on December 4, which is under a week old, so nothing needed updating for today.</li><li>Open: the Shared view check with four players (<code>--seats=4</code>) fails two steps. One is the check itself (it expects two other command places, which is only true with two players); the other, a drag from my hand onto Bob's area, picked four cards instead, and is not looked into yet. The two-player Shared check passed (70 of 70).</li><li>Claude's mistakes: to run that check on an older version, Claude made a second copy of the repo linked to my real <code>node_modules</code> folder; removing the copy failed halfway and deleted part of <code>node_modules</code>, so the next checks could not start. <code>npm install</code> restored it from the lock file (no change to <code>package.json</code> or <code>package-lock.json</code>), and the build and every check passed again.</li></ul>
+  </div></div></div>
+</article>
+<article class="entry" id="entry-452" data-n="452">
+  <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-452-body">
+    <span class="num">452</span>
+    <span class="head-text"><span class="title">The Settings rework</span><span class="sum">&quot;Go through the entirety of the settings and rework it and reorganize it.</span></span>
+    <span class="caret" aria-hidden="true"></span>
+  </button></h4>
+  <div class="body" id="entry-452-body"><div class="body-in"><div class="body-pad">
+<p class="sub"><strong>What I asked for</strong></p>
+<ul><li>&quot;Go through the entirety of the settings and rework it and reorganize it. The way it looks seems a bit dated. The way how snappy and clean the hand sorting is, keep it that way still but consider making the overall ui look better. Clean up wordings, text, reorganize how things are in general; improve the ui and ux and clarity.&quot;</li><li>Claude split it into parts, said it read &quot;hand sorting&quot; as the Hand sorting tab, and asked three questions. I chose six tabs (Match at a table, Table, Hand, Look &amp; sound, Keybinds, About), every setting as a row in the style of the Hand sorting and Keybinds lists with switches and segmented buttons, and a push to main once every check passes.</li></ul>
+<p class="sub"><strong>What changed</strong></p>
+<ul><li>Settings has new tabs with icons. At a table it opens on Match (Concede, End the match, Leave, the sideboard). Table has the piles, the cards, the commander and the table's own settings. Hand has the resting hand and card size, then the sort order. Look &amp; sound has the theme, battlefield pattern, effects and sound. Keybinds and About are as before.</li><li>Every setting is a row with its name, a short line saying what it does, and the control at the right. Checkboxes are on/off switches. Short dropdowns are segmented buttons (Dark or Light, Hold or Toggle, which way pile copies fan out).</li><li>Clearer names: &quot;Untapped copies&quot; and &quot;Tapped copies&quot; for the pile styles, with Left, Up and Down instead of &quot;(T) Vertical&quot;; &quot;Card preview&quot; for the big card picture; &quot;Mulligan rule&quot; for &quot;Kind&quot;. Three keybind hints had dates in them, which are gone.</li><li>Home and My decks are at the top on the table page too, as on the solo page. The Hand sorting lists themselves did not change.</li></ul>
+<p class="sub"><strong>What I checked</strong></p>
+<ul><li>Screenshots of every tab on the solo page, and of Match and Table at a live table. The Settings check (26 of 26, with new steps: the Table tab's named rows, the Snap switch, and Left under Attachments), the solo page check (476 of 476) and the seats live check (71 of 71, with a step that Settings opens on Match at a table and its Table tab has the table's own settings). No new accounts.</li><li>Claude's mistakes: the resting hand's words first wrapped onto four lines and then ran past the card, because an older rule won over the new one; and the first hints for half a turn, the commander tax and P/T did not say what those settings do, until Claude read their code.</li></ul>
   </div></div></div>
 </article>
 </div>

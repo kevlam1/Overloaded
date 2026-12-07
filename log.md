@@ -9909,6 +9909,22 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - Open: the Shared view check with four players (`--seats=4`) fails two steps. One is the check itself (it expects two other command places, which is only true with two players); the other, a drag from my hand onto Bob's area, picked four cards instead, and is not looked into yet. The two-player Shared check passed (70 of 70).
 - Claude's mistakes: to run that check on an older version, Claude made a second copy of the repo linked to my real `node_modules` folder; removing the copy failed halfway and deleted part of `node_modules`, so the next checks could not start. `npm install` restored it from the lock file (no change to `package.json` or `package-lock.json`), and the build and every check passed again.
 
+## 452. The Settings rework (2026-12-07)
+
+**What I asked for**
+- "Go through the entirety of the settings and rework it and reorganize it. The way it looks seems a bit dated. The way how snappy and clean the hand sorting is, keep it that way still but consider making the overall ui look better. Clean up wordings, text, reorganize how things are in general; improve the ui and ux and clarity."
+- Claude split it into parts, said it read "hand sorting" as the Hand sorting tab, and asked three questions. I chose six tabs (Match at a table, Table, Hand, Look & sound, Keybinds, About), every setting as a row in the style of the Hand sorting and Keybinds lists with switches and segmented buttons, and a push to main once every check passes.
+
+**What changed**
+- Settings has new tabs with icons. At a table it opens on Match (Concede, End the match, Leave, the sideboard). Table has the piles, the cards, the commander and the table's own settings. Hand has the resting hand and card size, then the sort order. Look & sound has the theme, battlefield pattern, effects and sound. Keybinds and About are as before.
+- Every setting is a row with its name, a short line saying what it does, and the control at the right. Checkboxes are on/off switches. Short dropdowns are segmented buttons (Dark or Light, Hold or Toggle, which way pile copies fan out).
+- Clearer names: "Untapped copies" and "Tapped copies" for the pile styles, with Left, Up and Down instead of "(T) Vertical"; "Card preview" for the big card picture; "Mulligan rule" for "Kind". Three keybind hints had dates in them, which are gone.
+- Home and My decks are at the top on the table page too, as on the solo page. The Hand sorting lists themselves did not change.
+
+**What I checked**
+- Screenshots of every tab on the solo page, and of Match and Table at a live table. The Settings check (26 of 26, with new steps: the Table tab's named rows, the Snap switch, and Left under Attachments), the solo page check (476 of 476) and the seats live check (71 of 71, with a step that Settings opens on Match at a table and its Table tab has the table's own settings). No new accounts.
+- Claude's mistakes: the resting hand's words first wrapped onto four lines and then ran past the card, because an older rule won over the new one; and the first hints for half a turn, the commander tax and P/T did not say what those settings do, until Claude read their code.
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-07, entry 451) Claude linked my real `node_modules` into a throwaway copy of the repo; removing the copy deleted part of it, and `npm install` had to restore it.
 - (2026-12-07, entry 449) Claude reported the four-player columns as tidy in entry 448, but the counts were measured against the pile instead of its card, the hand strip still ran under the column and the command zone sat below an empty strip; I had to send zoomed screenshots again.
