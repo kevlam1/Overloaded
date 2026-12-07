@@ -12,7 +12,7 @@
    The solo table (2026-11-25) has the same top bar and rail (the history, the stack and the console). ---- */
 body.playing:is(.solo, .seats) { --bar-h: 44px; --rail-w: 0px; }
 body.playing:is(.solo, .seats).rail-on { --rail-w: clamp(264px, 21vw, 320px); }
-body.playing.seats[data-view="grid"].rail-on { --rail-w: clamp(240px, 17vw, 264px); } /* (Kevin, 2026-12-07, entry 448: "lower the width of the dock column to lower the crampedness": the rail in Grid view, 56 px narrower at 1549 px) */
+body.playing.seats:is([data-view="grid"], [data-view="sidebar"]).rail-on { --rail-w: clamp(240px, 17vw, 264px); } /* (Sidebar view too since entry 451, Kevin 2026-12-07: "Find every way to improve sidebar view based on shared view ... and perhaps the new grid view focused changes") (Kevin, 2026-12-07, entry 448: "lower the width of the dock column to lower the crampedness": the rail in Grid view, 56 px narrower at 1549 px) */
 body.playing:is(.solo, .seats) .seats-stage { top: var(--bar-h); right: var(--rail-w); }
 body.playing:is(.solo, .seats) .offstage { display: none; } /* (Sidebar view: the areas not shown large) */
 /* Grid view with 3 seats (never the Shared view: there the stage is one area, and this hid it, 2026-11-28): the two others side by side on top and yours the whole width under them (the corners beside yours held the tools before the rail; empty, they were wasted) */

@@ -212,6 +212,8 @@ try {
       record("...and another player's face-down hand spreads the same way", theirSpread.n >= 2 && Math.abs(theirSpread.step - theirSpread.want) <= 1.5, JSON.stringify(theirSpread));
     }
     if (sidebar) {
+      const sideRail = await alice.eval("Math.round(document.querySelector('.tool-dock[data-dock=\"rail\"]').getBoundingClientRect().width)");
+      record(`Sidebar view has the narrower right column of Grid view (240 to 264 px, entry 451)`, sideRail >= 239 && sideRail <= 265, String(sideRail));
       // Sidebar view, picked in the lobby (the Focus Table since the redesign, 2026-11-24): her area large, the others hidden, a seat card for each of them in the rail on the right
       const side = await alice.eval(`({ view: document.body.dataset.view, cards: [...document.querySelectorAll('#players-panel .pp-row')].map((r) => r.querySelector('.pp-name').textContent), inRail: Boolean(document.querySelector('.tool-dock[data-dock="rail"] #players-panel')), mineLarge: document.getElementById('seat-me').classList.contains('focused'), hidden: document.querySelectorAll('.seat-area.offstage').length, toggle: Boolean(document.getElementById('view-toggle')) })`);
       record('4 seats: the match opens in Sidebar view: her area large, a seat card for every player in the rail with hers first (Kevin, 2026-11-26: her own row always shows), no view button on the table', side.view === 'sidebar' && side.cards.length === 4 && /^Alice/.test(side.cards[0]) && side.inRail && side.mineLarge && side.hidden === 3 && !side.toggle, JSON.stringify(side));
