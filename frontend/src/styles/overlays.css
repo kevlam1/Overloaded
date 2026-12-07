@@ -402,3 +402,63 @@ body.dragging-card #viewer { opacity: 0; pointer-events: none; transition: opaci
 .settings-menu .settings-head .settings-go { margin-left: 14px; gap: 6px; }
 .settings-menu .settings-head .settings-go .button-link { min-height: 30px; padding: 4px 12px; font-size: var(--text-sm, 0.85rem); border-color: var(--line); background: transparent; color: var(--text); }
 .settings-menu .settings-head .settings-go .button-link:hover { border-color: var(--accent); }
+
+/* ---- The Settings rework (Kevin, 2026-12-07: "The way it looks seems a bit dated. The way how snappy and clean the hand sorting is, keep it that way still but consider
+   making the overall ui look better."): tabs with icons; every setting a row in a rounded group like the Hand sorting and Keybinds lists, its name with a short line under it
+   and the control at the right; on/off switches and segmented buttons (src/settings-tidy.js). ---- */
+.settings-menu { width: min(50rem, calc(100vw - 2rem)); height: min(40rem, calc(100vh - 2rem)); border-radius: 16px; }
+.settings-menu .settings-body { grid-template-columns: 12rem minmax(0, 1fr); }
+.settings-menu .settings-tab { display: flex; align-items: center; gap: 10px; }
+.settings-menu .settings-tab-icon { flex: none; opacity: 0.75; }
+.settings-menu .settings-tab[aria-selected="true"] .settings-tab-icon { color: var(--accent); opacity: 1; }
+.settings-menu .settings-pages { padding: 1.1rem 1.25rem 1.4rem; }
+.settings-menu .settings-card { margin-bottom: 0.9rem; }
+.settings-menu .set-sources { display: none; }
+/* a group of rows: no padding of its own, the rows reach its edges, a hairline between them */
+.settings-menu .settings-card.set-card { padding: 0.3rem 0; }
+.settings-menu .settings-card.set-card > h3 { margin: 0.6rem 1rem 0.2rem; }
+.settings-menu .settings-card.set-card:not(:has(.set-row)) { display: none; } /* (a group none of whose settings is on this page, as Commander damage on the solo table) */
+.settings-menu .settings-card label.set-row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin: 0; font-weight: 500; cursor: default; }
+.settings-menu .settings-card .set-list > label.set-row { min-height: 3.3rem; padding: 0.6rem 1rem; }
+.settings-menu .settings-card .set-list > label.set-row + label.set-row { border-top: 1px solid var(--line); }
+.settings-menu .settings-card label.set-row:has(> input[type="checkbox"]) { justify-content: space-between; }
+.settings-menu .set-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.settings-menu .set-name { color: var(--text); font-size: 0.95rem; font-weight: 600; }
+.settings-menu .set-hint, .settings-menu .set-text .mulligan-tip { margin: 0; color: var(--muted); font-size: var(--text-xs, 0.75rem); font-weight: 400; line-height: 1.35; }
+.settings-menu .settings-card .set-row select { flex: none; }
+/* on/off switch: still the checkbox, drawn as a track and a knob */
+.settings-menu .settings-card input[type="checkbox"].set-switch { -webkit-appearance: none; appearance: none; position: relative; flex: none; width: 2.5rem; height: 1.45rem; min-height: 0; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: 999px; background: var(--surface-3); cursor: pointer; transition: background-color 0.15s, border-color 0.15s; }
+.settings-menu .settings-card input[type="checkbox"].set-switch::before { content: ""; position: absolute; top: 2px; left: 2px; width: calc(1.45rem - 6px); height: calc(1.45rem - 6px); border-radius: 50%; background: var(--text); transition: translate 0.15s; }
+.settings-menu .settings-card input[type="checkbox"].set-switch:checked { border-color: var(--accent); background: var(--accent); }
+.settings-menu .settings-card input[type="checkbox"].set-switch:checked::before { translate: 1.05rem 0; background: var(--accent-text); }
+.settings-menu .settings-card input[type="checkbox"].set-switch:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.settings-menu .settings-card input[type="checkbox"].set-switch:disabled { opacity: 0.5; cursor: default; }
+/* segmented buttons: the hidden select behind them keeps the value */
+.settings-menu .settings-card select.set-seg-select { display: none; }
+.settings-menu .set-seg { display: inline-flex; flex: none; gap: 2px; padding: 3px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-1); }
+.settings-menu .set-seg .set-seg-button { min-height: 0; height: 1.9rem; padding: 0 0.8rem; border: 0; border-radius: 7px; background: transparent; color: var(--muted); font-size: 0.85rem; font-weight: 600; white-space: nowrap; box-shadow: none; transition: background-color 0.12s, color 0.12s; }
+.settings-menu .set-seg .set-seg-button:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--text); }
+.settings-menu .set-seg .set-seg-button[aria-pressed="true"] { background: var(--accent); color: var(--accent-text); }
+.settings-menu .set-seg .set-seg-button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.settings-menu .set-seg.disabled { opacity: 0.5; }
+/* the sliders (Sound, Your hand) and the switches beside them: rows with the same name and line */
+.settings-menu .settings-card .sound-settings { gap: 0.2rem; }
+.settings-menu .settings-card .sound-settings label.set-row { min-height: 2.6rem; }
+.settings-menu .settings-card .sound-settings label.set-row-slider .set-name { font-weight: 500; }
+.settings-menu .settings-card .sound-settings .sound-level.set-row .set-name { color: var(--muted); font-size: var(--text-sm, 0.85rem); }
+/* the slider's words ("50% of a card shows") on one line, as wide as they need */
+.settings-menu .settings-card .sound-settings label.set-row-slider:has(> input[type="range"]) { grid-template-columns: minmax(0, 1fr) 10rem max-content; }
+.settings-menu .settings-card .sound-settings label.set-row-slider:has(> input[type="range"]) > input[type="range"] { width: 100%; min-width: 0; }
+.settings-menu .settings-card .sound-settings label.set-row-slider output { min-width: 3.2rem; white-space: nowrap; text-align: right; }
+#hand-rest-settings label.set-row-slider:has(> input[type="range"]) { grid-template-columns: minmax(0, 1fr) 10rem 9.6rem; } /* (the same columns in both hand rows, so their sliders line up) */
+.settings-menu .settings-card .sound-settings label.set-row-slider:has(> input[type="range"]):not(#hand-rest-settings *) { grid-template-columns: minmax(0, 1fr) 10rem 3.4rem; }
+/* About: one row per first-time help switch, the switch at the right */
+.settings-menu .settings-card .help-settings { display: flex; flex-direction: column; gap: 0.2rem; }
+.settings-menu .settings-card .help-settings label.set-row { min-height: 2.8rem; }
+/* Hand: the sort lists are cards already, so their group has no box of its own */
+.settings-menu .settings-card.settings-card-sort { padding: 0; border: 0; background: none; }
+/* Match: the match buttons in a row */
+.settings-menu .settings-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+@media (prefers-reduced-motion: reduce) {
+  .settings-menu .settings-card input[type="checkbox"].set-switch, .settings-menu .settings-card input[type="checkbox"].set-switch::before, .settings-menu .set-seg .set-seg-button { transition: none; }
+}

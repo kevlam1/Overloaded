@@ -2,6 +2,27 @@
 // Hand sorting, Keybinds and About. The controls inside are mounted by their own modules (sound.js, pile-style.js, hand-rest.js, hand-sort-ui.js, keybind-settings.js); this only shows and hides the panel,
 // switches the tabs and keeps aria-expanded right. It closes with Escape, the close button, a click outside it, or the gear again, and the Settings key (Tab unless the player chose another) opens and closes it.
 import { keybinds } from './keybinds.js';
+import { tidySettings } from './settings-tidy.js';
+
+// a small line icon for each tab (2026-12-07 rework); every svg has its width, height and fill set on it
+const TAB_ICONS = {
+  match: 'M5 21V4h11l-2 4 2 4H5',
+  table: 'M3 3h18v18H3zM3 12h18M12 3v18',
+  hand: 'M3 8h11v13H3zM8 3h12v13',
+  look: 'M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8z',
+  keys: 'M2 6h20v12H2zM6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10',
+  about: 'M12 21.5a9.5 9.5 0 1 0 0-19 9.5 9.5 0 0 0 0 19zM12 11v6M12 7.5h.01',
+};
+function tabIcon(name) {
+  const d = TAB_ICONS[name];
+  if (!d) return null;
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  for (const [key, value] of [['width', '18'], ['height', '18'], ['viewBox', '0 0 24 24'], ['fill', 'none'], ['aria-hidden', 'true'], ['class', 'settings-tab-icon']]) svg.setAttribute(key, value);
+  const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  for (const [key, value] of [['d', d], ['fill', 'none'], ['stroke', 'currentColor'], ['stroke-width', '2'], ['stroke-linecap', 'round'], ['stroke-linejoin', 'round']]) path.setAttribute(key, value);
+  svg.append(path);
+  return svg;
+}
 
 export function mountSettingsMenu({ button, panel }) {
   if (!button || !panel) return { close() {}, show() {} };
@@ -11,6 +32,7 @@ export function mountSettingsMenu({ button, panel }) {
 
   // ---- the tabs: a click or the arrow keys (Up and Down, or Left and Right, Home and End) choose a page; only the chosen tab is in the tab order
   const tabs = [...panel.querySelectorAll('[role="tab"]')];
+  for (const tab of tabs) { const icon = tabIcon(tab.dataset.tab); if (icon && !tab.querySelector('svg')) tab.prepend(icon); }
   const pageOf = (tab) => document.getElementById(tab.getAttribute('aria-controls'));
   function showTab(tab, { focus = false } = {}) {
     for (const each of tabs) {
@@ -34,6 +56,7 @@ export function mountSettingsMenu({ button, panel }) {
 
   function setOpen(open) {
     if (open && peekPill) peekPill.hidden = true; // (opened again any way: the "Back to Settings" pill goes)
+    if (open) tidySettings(panel); // (the setting rows: src/settings-tidy.js)
     panel.hidden = !open;
     button.setAttribute('aria-expanded', String(open));
   }

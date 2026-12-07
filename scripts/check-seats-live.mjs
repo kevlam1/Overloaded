@@ -163,6 +163,16 @@ try {
       record("Alice changes Bob's life from the Players panel: + on his card gives 41, Shift and - takes 5 more off (36), on his page too", Boolean(plus && up && minus && down) && shown.panel === '36' && shown.focused !== 'true', JSON.stringify({ plus, up, minus, down, life: await bobLife(), ...shown }));
       await alice.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 5, y: 5 });
     }
+    if (seats === 2) { // (the Settings rework, Kevin 2026-12-07) at a table Settings opens on Match, and the Table tab has the settings only a table has
+      await alice.eval("document.getElementById('settings-button').click()"); await sleep(400);
+      const match = await alice.eval("(() => { const tab = document.querySelector('#settings-menu [role=tab][aria-selected=true]')?.dataset.tab; const seen = (id) => { const e = document.getElementById(id); return Boolean(e) && e.getClientRects().length > 0; }; return { tab, concede: seen('concede'), leave: seen('leave'), sideboard: seen('pile-sideboard') }; })()");
+      if (process.argv.includes('--screenshot')) await alice.screenshot('scratch-seats-settings-match.png');
+      await alice.eval("document.getElementById('tab-table').click()"); await sleep(300);
+      const rows = await alice.eval("[...document.querySelectorAll('#page-table .set-list > label.set-row')].filter((l) => l.getClientRects().length).map((l) => l.querySelector('.set-name')?.textContent)");
+      if (process.argv.includes('--screenshot')) await alice.screenshot('scratch-seats-settings-table.png');
+      await alice.eval("document.getElementById('settings-close').click()"); await sleep(300);
+      record("At the table Settings opens on Match (Concede, Leave, the sideboard), and its Table tab has the table's own settings as rows (the rework, 2026-12-07)", match.tab === 'match' && match.concede && match.leave && match.sideboard && ["Other players' boards", 'Turn the table by half', 'Turn clock', 'Commander damage changes life'].every((name) => rows.includes(name)), JSON.stringify({ match, rows }));
+    }
     // Bob plays a land so his battlefield has a card to see turned
     await bob.eval(`document.querySelector('#hand .card').click()`);
     await sleep(300);

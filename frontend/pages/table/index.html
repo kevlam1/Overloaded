@@ -156,43 +156,50 @@
     <div id="settings-menu" class="settings-menu" role="dialog" aria-label="Settings" hidden>
       <div class="settings-head">
         <h2>Settings</h2>
+        <nav class="settings-nav settings-go" aria-label="Go to"><a class="button-link" href="/" id="settings-home">Home</a><a class="button-link" href="/deck" id="settings-decks">My decks</a></nav>
         <button id="settings-close" type="button" class="settings-close secondary" aria-label="Close Settings" title="Close">&times;</button>
       </div>
       <div class="settings-body">
         <div class="settings-tabs" role="tablist" aria-label="Settings sections" aria-orientation="vertical">
-          <button type="button" role="tab" id="tab-game" class="settings-tab" aria-controls="page-game" aria-selected="true" data-tab="game">Game</button>
-          <button type="button" role="tab" id="tab-general" class="settings-tab" aria-controls="page-general" aria-selected="false" tabindex="-1" data-tab="general">General</button>
-          <button type="button" role="tab" id="tab-hand" class="settings-tab" aria-controls="page-hand" aria-selected="false" tabindex="-1" data-tab="hand">Hand sorting</button>
+          <button type="button" role="tab" id="tab-match" class="settings-tab" aria-controls="page-match" aria-selected="true" data-tab="match">Match</button>
+          <button type="button" role="tab" id="tab-table" class="settings-tab" aria-controls="page-table" aria-selected="false" tabindex="-1" data-tab="table">Table</button>
+          <button type="button" role="tab" id="tab-hand" class="settings-tab" aria-controls="page-hand" aria-selected="false" tabindex="-1" data-tab="hand">Hand</button>
+          <button type="button" role="tab" id="tab-look" class="settings-tab" aria-controls="page-look" aria-selected="false" tabindex="-1" data-tab="look">Look &amp; sound</button>
           <button type="button" role="tab" id="tab-keys" class="settings-tab" aria-controls="page-keys" aria-selected="false" tabindex="-1" data-tab="keys">Keybinds</button>
           <button type="button" role="tab" id="tab-about" class="settings-tab" aria-controls="page-about" aria-selected="false" tabindex="-1" data-tab="about">About</button>
         </div>
         <div class="settings-pages">
-          <!-- Game: what you do to this match (Kevin, 2026-11-21: the settings menu of the multiplayer table, reorganised); General: how the table looks and sounds to you -->
-          <div role="tabpanel" id="page-game" class="settings-page" aria-labelledby="tab-game">
-            <section class="settings-card"><h3>Your cards</h3><div class="settings-row"><button id="pile-sideboard" type="button" class="secondary" data-zone="sideboard" aria-pressed="false">Sideboard: 0</button></div></section>
-            <section class="settings-card"><h3>Match</h3>
-              <div id="match-actions" class="settings-row" role="group" aria-label="The match" hidden>
+          <!-- the Settings rework (Kevin, 2026-12-07): Match, Table, Hand, Look & sound, Keybinds, About; src/settings-tidy.js draws the rows -->
+          <div role="tabpanel" id="page-match" class="settings-page" aria-labelledby="tab-match">
+            <section class="settings-card"><h3>This match</h3><div id="match-actions" class="settings-row settings-actions" role="group" aria-label="The match" hidden>
                 <button id="concede" type="button" class="secondary">Concede</button>
                 <button id="end-match" type="button" class="secondary" hidden>End the match</button>
                 <button id="take-over" type="button" class="secondary" hidden title="The host has been gone for over 5 minutes">Take over as host</button>
                 <button id="leave" type="button" class="secondary">Leave the table</button>
               </div>
-              <p id="save-state" class="hint" role="status" aria-live="polite"></p>
-            </section>
+              <p id="save-state" class="hint" role="status" aria-live="polite"></p></section>
+            <section class="settings-card"><h3>Your cards</h3><div class="settings-row"><button id="pile-sideboard" type="button" class="secondary" data-zone="sideboard" aria-pressed="false">Sideboard: 0</button></div></section>
           </div>
-          <div role="tabpanel" id="page-general" class="settings-page" aria-labelledby="tab-general" hidden>
-            <section class="settings-card"><h3>Table</h3><div id="facing-settings" class="sound-settings"></div><div id="pile-style-settings"></div><p class="hint">Other players' boards turn in Grid view only.</p></section>
-            <section class="settings-card"><h3>Hand</h3><div id="hand-rest-settings"></div></section>
-            <section class="settings-card"><h3>Card picture</h3><div id="alt-mode-settings" class="sound-settings"></div></section>
-            <section class="settings-card"><h3>Turns</h3><div id="turn-clock-settings" class="sound-settings"></div></section>
-            <section class="settings-card"><h3>Look</h3><div id="look-settings" class="look-settings"></div></section>
+          <div role="tabpanel" id="page-table" class="settings-page" aria-labelledby="tab-table" hidden>
+            <section class="settings-card set-card"><h3>Piles</h3><div class="set-list" data-holds="pile-style pile-style-tapped attach-side"></div></section>
+            <section class="settings-card set-card"><h3>Cards</h3><div class="set-list" data-holds="always-pt snap-cards alt-mode-pick"></div></section>
+            <section class="settings-card set-card"><h3>Commander</h3><div class="set-list" data-holds="auto-tax cd-life"></div></section>
+            <section class="settings-card set-card"><h3>Table</h3><div class="set-list" data-holds="facing-pick half-turn turn-clock-on"></div></section>
+            <div class="set-sources" hidden><div id="pile-style-settings"></div><div id="facing-settings"></div><div id="alt-mode-settings"></div><div id="turn-clock-settings"></div><div id="look-settings"></div></div>
+          </div>
+          <div role="tabpanel" id="page-hand" class="settings-page" aria-labelledby="tab-hand" hidden>
+            <section class="settings-card"><h3>Your hand</h3><div id="hand-rest-settings"></div></section>
+            <section class="settings-card settings-card-sort"><h3>Sort order</h3><div id="hand-order-settings"></div></section>
+          </div>
+          <div role="tabpanel" id="page-look" class="settings-page" aria-labelledby="tab-look" hidden>
+            <section class="settings-card set-card"><h3>Look</h3><div class="set-list" data-holds="theme-pick pattern-pick effects-on commander-sound"></div></section>
             <section class="settings-card"><h3>Sound</h3><div id="sound-settings"></div></section>
           </div>
-          <div role="tabpanel" id="page-hand" class="settings-page" aria-labelledby="tab-hand" hidden><div id="hand-order-settings"></div></div>
-          <div role="tabpanel" id="page-keys" class="settings-page" aria-labelledby="tab-keys" hidden><div id="keybind-settings"></div></div>
+          <div role="tabpanel" id="page-keys" class="settings-page" aria-labelledby="tab-keys" hidden>
+            <div id="keybind-settings"></div>
+          </div>
           <div role="tabpanel" id="page-about" class="settings-page" aria-labelledby="tab-about" hidden>
             <section class="settings-card"><h3>First-time help</h3><div id="help-settings"></div></section>
-            <section class="settings-card"><h3>Go to</h3><div class="settings-row settings-nav"><a class="button-link" href="/" id="settings-home">Home</a><a class="button-link" href="/deck" id="settings-decks">My decks</a></div></section>
             <p class="settings-version"><a href="/logs/" id="settings-version">Version {{VERSION}}</a></p>
             <p class="settings-legal">Overloaded is unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. &copy;Wizards of the Coast LLC.</p>
           </div>

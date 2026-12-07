@@ -127,23 +127,33 @@
       </div>
       <div class="settings-body">
         <div class="settings-tabs" role="tablist" aria-label="Settings sections" aria-orientation="vertical">
-          <button type="button" role="tab" id="tab-general" class="settings-tab" aria-controls="page-general" aria-selected="true" data-tab="general">General</button>
-          <button type="button" role="tab" id="tab-hand" class="settings-tab" aria-controls="page-hand" aria-selected="false" tabindex="-1" data-tab="hand">Hand sorting</button>
+          <button type="button" role="tab" id="tab-table" class="settings-tab" aria-controls="page-table" aria-selected="true" data-tab="table">Table</button>
+          <button type="button" role="tab" id="tab-hand" class="settings-tab" aria-controls="page-hand" aria-selected="false" tabindex="-1" data-tab="hand">Hand</button>
+          <button type="button" role="tab" id="tab-look" class="settings-tab" aria-controls="page-look" aria-selected="false" tabindex="-1" data-tab="look">Look &amp; sound</button>
           <button type="button" role="tab" id="tab-keys" class="settings-tab" aria-controls="page-keys" aria-selected="false" tabindex="-1" data-tab="keys">Keybinds</button>
           <button type="button" role="tab" id="tab-about" class="settings-tab" aria-controls="page-about" aria-selected="false" tabindex="-1" data-tab="about">About</button>
         </div>
         <div class="settings-pages">
-          <div role="tabpanel" id="page-general" class="settings-page" aria-labelledby="tab-general">
-            <section class="settings-card"><h3>Look</h3><div id="look-settings" class="look-settings"></div></section>
-            <section class="settings-card"><h3>Sound</h3><div id="sound-settings"></div></section>
-            <section class="settings-card"><h3>Piles</h3><div id="pile-style-settings"></div></section>
-            <section class="settings-card"><h3>Mulligan</h3><div id="mulligan-settings"></div></section>
-            <section class="settings-card"><h3>Your hand</h3><div id="hand-rest-settings"></div></section>
-            <section class="settings-card"><h3>Card picture</h3><div id="alt-mode-settings" class="sound-settings"></div></section>
-            <section class="settings-card"><h3>Sideboard</h3><div class="settings-row"><button id="pile-sideboard" type="button" class="secondary" data-zone="sideboard" aria-pressed="false">Sideboard: 0</button></div></section>
+          <!-- the Settings rework (Kevin, 2026-12-07): Table, Hand, Look & sound, Keybinds, About; src/settings-tidy.js draws the rows -->
+          <div role="tabpanel" id="page-table" class="settings-page" aria-labelledby="tab-table">
+            <section class="settings-card set-card"><h3>Piles</h3><div class="set-list" data-holds="pile-style pile-style-tapped attach-side"></div></section>
+            <section class="settings-card set-card"><h3>Cards</h3><div class="set-list" data-holds="always-pt snap-cards alt-mode-pick"></div></section>
+            <section class="settings-card set-card"><h3>Commander</h3><div class="set-list" data-holds="auto-tax cd-life"></div></section>
+            <section class="settings-card set-card"><h3>Mulligan</h3><div class="set-list" data-holds="mulligan-kind"></div></section>
+            <section class="settings-card"><h3>Your cards</h3><div class="settings-row"><button id="pile-sideboard" type="button" class="secondary" data-zone="sideboard" aria-pressed="false">Sideboard: 0</button></div></section>
+            <div class="set-sources" hidden><div id="pile-style-settings"></div><div id="alt-mode-settings"></div><div id="mulligan-settings"></div><div id="look-settings"></div></div>
           </div>
-          <div role="tabpanel" id="page-hand" class="settings-page" aria-labelledby="tab-hand" hidden><div id="hand-order-settings"></div></div>
-          <div role="tabpanel" id="page-keys" class="settings-page" aria-labelledby="tab-keys" hidden><div id="keybind-settings"></div></div>
+          <div role="tabpanel" id="page-hand" class="settings-page" aria-labelledby="tab-hand" hidden>
+            <section class="settings-card"><h3>Your hand</h3><div id="hand-rest-settings"></div></section>
+            <section class="settings-card settings-card-sort"><h3>Sort order</h3><div id="hand-order-settings"></div></section>
+          </div>
+          <div role="tabpanel" id="page-look" class="settings-page" aria-labelledby="tab-look" hidden>
+            <section class="settings-card set-card"><h3>Look</h3><div class="set-list" data-holds="theme-pick pattern-pick effects-on commander-sound"></div></section>
+            <section class="settings-card"><h3>Sound</h3><div id="sound-settings"></div></section>
+          </div>
+          <div role="tabpanel" id="page-keys" class="settings-page" aria-labelledby="tab-keys" hidden>
+            <div id="keybind-settings"></div>
+          </div>
           <div role="tabpanel" id="page-about" class="settings-page" aria-labelledby="tab-about" hidden>
             <section class="settings-card"><h3>First-time help</h3><div id="help-settings"></div></section>
             <p class="settings-version"><a href="/logs/" id="settings-version">Version {{VERSION}}</a></p>
