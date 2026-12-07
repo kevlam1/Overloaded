@@ -9831,6 +9831,29 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 **Decisions**
 - The pile names in the column lie over the top of their pile on hover instead of above it, so five places fit at small windows.
 
+## 448. The command zones by the middle of the table, tidy columns, a narrower rail, and the table menu everywhere (2026-12-07)
+
+**What I asked for**
+- With a screenshot of the four-player table, where I ticked Bob's column that reached all the way down and crossed out mine: "that took longer than expected. anyways , i need you to take a look at the organization of the zones now, everythings messy and unorganized its terrible, especially the opponents on the other side where their zones are literally hiding. in the picture the section of the hand goes from left to right which i dont want, i want the zones column to extend all the way down. i also need you to lower the width of the dock column to lower the crampedness. keep the mana pill where it is. also weird bug where it shows the cards again below it when i hover? take the right click on the table options from shared view and move it over to the other views too. zone counts are also misaligned, and needs to be sized better and needs to make better use of the space. i guess i wasnt clear enough but i want the command zones to be at the X axis, the middle horizontal line of the entire table."
+- Claude asked four questions. I chose: from the middle of the table out, command zone, exile, library, graveyard; the "dock column" is the right rail; the table menu opens from a right click anywhere on the table; and every count at the bottom middle of its pile, in the same place on every pile, at the size it has.
+
+**What changed**
+- Every column now has the command zone at the end nearest the middle line of the table, then exile, library and graveyard out to the player's own edge; the graveyard is at the edge, so every column reaches all the way down (or up). My two commanders are first above second.
+- The other players' columns were overlapping: their second command place lay over their exile pile. That is fixed, and nothing in any column overlaps now.
+- Every pile count sits at the bottom middle of its pile as I see it, the other players' too (theirs were at the top, because their areas are turned toward them).
+- The rail on the right is narrower in Grid view: 264 pixels wide in my 1549 pixel window instead of 320, and 240 in small windows.
+- A right click on another player's board or an empty part of the table opens the Battlefield menu, as on the Shared view. What it makes still goes on my own battlefield.
+- The mana pill stays where it is.
+
+**What I checked**
+- The Grid view live check with 2, 3 and 4 players at 1549 by 943 (68 of 68): the column order with the command zone 39 pixels from the top of my area, no overlaps in any of the four columns, the right click on Bob's board opening the Battlefield menu (and Escape closing it). Screenshots of the four-player table.
+- The table layout check at five window sizes (165 of 165), the Sidebar view live check (68 of 68) and the Shared view live check (70 of 70). No new accounts.
+- Not done: the cards showing again under the hand bar on hover. Claude tried to reproduce it on the solo page and on the four-player table and could not get a raised hand into a screenshot, so it is still open. Not looked at: the rail at 240 pixels (only its checks ran).
+- Claude's mistakes: the second command place of the other players overlapping their exile came from entry 447, which put their places in a column without checking that nothing overlapped; its first check of a right click left the menu open.
+
+**Decisions**
+- The rail check's least width went from 250 to 240 pixels, because I asked for a narrower rail; the check that my life and buttons fit still passes.
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-06, entry 445) Claude reported my four-player hand as wider in entry 444 without measuring the space up to my library, so nothing visible changed, and its fix for big resting hands broke the Resting hand setting; I had to send the screenshot again.
 - (2026-12-03, entry 371) From entry 339 on, Claude added my own notes to the feedback page as Lists 6 to 20, as if they were feedback from playtesters. I never said they were.

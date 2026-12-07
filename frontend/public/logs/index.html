@@ -13,8 +13,8 @@
 <header class="top">
   <div class="wrap">
     <p class="crumb"><a href="/">Overloaded</a> / build log</p>
-    <h1>Build log <span class="version">Version 0.447</span></h1>
-    <p class="lede">447 entries, Oct 25 to Dec 7, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
+    <h1>Build log <span class="version">Version 0.448</span></h1>
+    <p class="lede">448 entries, Oct 25 to Dec 7, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
   </div>
 </header>
 
@@ -27,7 +27,7 @@
 <a class="week-link" href="#week-2" data-target="week-2"><span class="wl-name">Week 2</span><span class="wl-range">Nov 16 to Nov 22</span><span class="wl-count">56</span></a>
 <a class="week-link" href="#week-3" data-target="week-3"><span class="wl-name">Week 3</span><span class="wl-range">Nov 23 to Nov 29</span><span class="wl-count">60</span></a>
 <a class="week-link" href="#week-4" data-target="week-4"><span class="wl-name">Week 4</span><span class="wl-range">Nov 30 to Dec 6</span><span class="wl-count">117</span></a>
-<a class="week-link" href="#week-5" data-target="week-5"><span class="wl-name">Week 5</span><span class="wl-range">Dec 7 to Dec 13</span><span class="wl-count">1</span></a>
+<a class="week-link" href="#week-5" data-target="week-5"><span class="wl-name">Week 5</span><span class="wl-range">Dec 7 to Dec 13</span><span class="wl-count">2</span></a>
 <a class="week-link" href="#reflection" data-target="reflection"><span class="wl-name">Reflection</span><span class="wl-range">misreads and decisions</span></a>
 <a class="week-link" href="#feedback" data-target="feedback"><span class="wl-name">Feedback</span><span class="wl-range">180 things friends asked for</span></a>
 <a class="week-link" href="#todo" data-target="todo"><span class="wl-name">To-do list</span><span class="wl-range">38 open, 94 done</span></a>
@@ -7611,10 +7611,10 @@
 </div>
 </section>
 <section class="week collapsed" id="week-5" aria-labelledby="week-5-title">
-<h2 class="week-head" id="week-5-title"><button type="button" aria-expanded="false" aria-controls="week-5-days"><span class="wname">Week 5</span><span class="range">Dec 7 to Dec 13</span><span class="week-count">1 entry</span><span class="caret" aria-hidden="true"></span></button></h2>
+<h2 class="week-head" id="week-5-title"><button type="button" aria-expanded="false" aria-controls="week-5-days"><span class="wname">Week 5</span><span class="range">Dec 7 to Dec 13</span><span class="week-count">2 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
 <div class="days" id="week-5-days">
 <div class="day">
-<h3 class="day-title">Monday 7 December <span class="day-count">1</span></h3>
+<h3 class="day-title">Monday 7 December <span class="day-count">2</span></h3>
 <div class="entries">
 <article class="entry" id="entry-447" data-n="447">
   <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-447-body">
@@ -7631,6 +7631,23 @@
 <ul><li>The Grid view live check with 2, 3 and 4 players at 1549 by 943 (66 of 66): the column's order, the first commander above the second, the command zone 7 pixels from the bottom edge, the board beside the column and my last card 11 pixels before it. Screenshots of the four-player table.</li><li>The table layout check at five window sizes (165 of 165): the piles are at least 28 pixels wide everywhere (28 at 1366 by 650), none sticks out of its area or onto a board, and no resting hand covers a board. The Sidebar view live check (68 of 68) and the Shared view live check (70 of 70; one run failed a snapping step that this change does not touch, and the next run passed). No new accounts.</li><li>Not checked: the names showing over their piles on hover (no screenshot of a hover), and four players with the other facing settings.</li><li>Claude's mistakes: the full test run after entry 446 failed the table layout check, because entry 446 had not updated its edge-to-edge step; Claude found it only in that run. While building this entry, Claude's rules gave the other players' column the whole area's height on top of its start under the name strip, so their command zones stuck out of their areas, and a later rule set my own column back to the height of its contents; both were found with temporary measurements. Its first guess at more room between the places made the piles 26 pixels wide at the smallest window.</li><li>My MANA pill at the bottom left of the window lies over the command zone of the player at the bottom left. It did before this change too; Claude did not move it.</li></ul>
 <p class="sub"><strong>Decisions</strong></p>
 <ul><li>The pile names in the column lie over the top of their pile on hover instead of above it, so five places fit at small windows.</li></ul>
+  </div></div></div>
+</article>
+<article class="entry" id="entry-448" data-n="448">
+  <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-448-body">
+    <span class="num">448</span>
+    <span class="head-text"><span class="title">The command zones by the middle of the table, tidy columns, a narrower rail, and the table menu everywhere</span><span class="sum">With a screenshot of the four-player table, where I ticked Bob's column that reached all the way down and crossed out mine: &quot;that took longer than expected.</span></span>
+    <span class="caret" aria-hidden="true"></span>
+  </button></h4>
+  <div class="body" id="entry-448-body"><div class="body-in"><div class="body-pad">
+<p class="sub"><strong>What I asked for</strong></p>
+<ul><li>With a screenshot of the four-player table, where I ticked Bob's column that reached all the way down and crossed out mine: &quot;that took longer than expected. anyways , i need you to take a look at the organization of the zones now, everythings messy and unorganized its terrible, especially the opponents on the other side where their zones are literally hiding. in the picture the section of the hand goes from left to right which i dont want, i want the zones column to extend all the way down. i also need you to lower the width of the dock column to lower the crampedness. keep the mana pill where it is. also weird bug where it shows the cards again below it when i hover? take the right click on the table options from shared view and move it over to the other views too. zone counts are also misaligned, and needs to be sized better and needs to make better use of the space. i guess i wasnt clear enough but i want the command zones to be at the X axis, the middle horizontal line of the entire table.&quot;</li><li>Claude asked four questions. I chose: from the middle of the table out, command zone, exile, library, graveyard; the &quot;dock column&quot; is the right rail; the table menu opens from a right click anywhere on the table; and every count at the bottom middle of its pile, in the same place on every pile, at the size it has.</li></ul>
+<p class="sub"><strong>What changed</strong></p>
+<ul><li>Every column now has the command zone at the end nearest the middle line of the table, then exile, library and graveyard out to the player's own edge; the graveyard is at the edge, so every column reaches all the way down (or up). My two commanders are first above second.</li><li>The other players' columns were overlapping: their second command place lay over their exile pile. That is fixed, and nothing in any column overlaps now.</li><li>Every pile count sits at the bottom middle of its pile as I see it, the other players' too (theirs were at the top, because their areas are turned toward them).</li><li>The rail on the right is narrower in Grid view: 264 pixels wide in my 1549 pixel window instead of 320, and 240 in small windows.</li><li>A right click on another player's board or an empty part of the table opens the Battlefield menu, as on the Shared view. What it makes still goes on my own battlefield.</li><li>The mana pill stays where it is.</li></ul>
+<p class="sub"><strong>What I checked</strong></p>
+<ul><li>The Grid view live check with 2, 3 and 4 players at 1549 by 943 (68 of 68): the column order with the command zone 39 pixels from the top of my area, no overlaps in any of the four columns, the right click on Bob's board opening the Battlefield menu (and Escape closing it). Screenshots of the four-player table.</li><li>The table layout check at five window sizes (165 of 165), the Sidebar view live check (68 of 68) and the Shared view live check (70 of 70). No new accounts.</li><li>Not done: the cards showing again under the hand bar on hover. Claude tried to reproduce it on the solo page and on the four-player table and could not get a raised hand into a screenshot, so it is still open. Not looked at: the rail at 240 pixels (only its checks ran).</li><li>Claude's mistakes: the second command place of the other players overlapping their exile came from entry 447, which put their places in a column without checking that nothing overlapped; its first check of a right click left the menu open.</li></ul>
+<p class="sub"><strong>Decisions</strong></p>
+<ul><li>The rail check's least width went from 250 to 240 pixels, because I asked for a narrower rail; the check that my life and buttons fit still passes.</li></ul>
   </div></div></div>
 </article>
 </div>
