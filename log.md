@@ -9938,7 +9938,30 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - Five four-player runs while fixing it, and the two-player run twice (69 of 70, then 70 of 70: the one failure was the known flaky Bonesplitter step). No new accounts.
 - Still open: on Bob's page two of my cards lay under another player's command column, so he could click only one of them. That is partly where the check drops them, and partly a real overlap in the four-player Shared view: a card can lie under someone's pile column. The Bonesplitter step is still flaky.
 
+## 454. The MANA pill in four-player Grid, faster fast draws, a corner zoom, and the flaky Bonesplitter found (2026-12-07)
+
+**What I asked for**
+- Answers to Claude's questions from entry 453: "mana pill stays in the bottom left by default for all except 4player grid view", the hover bug "happened in grid", the Sidebar ideas "all i guess?", and the four-player Shared overlap and the flaky Bonesplitter "look into it i think".
+- "drawing cards fast via 'D', makes the game lag a bit, perhaps you can look into this"
+- Later, with a drawing: "can you fix up the second zoom in 4 player grid real quick? lets say im sitting in the bottom right, the zoom should keep the corner and extend the outside. make sense? if im sitting in the bottom left then after the initial zoom into the whole table, the corner should stay there and all else goes out. then of course it zooms back out again like how it is back to the whole table"
+- On the hover bug ("also weird bug where it shows the cards again below it when i hover", from my four-player message): "i dont see the hover bug anymore".
+
+**What changed**
+- The MANA pill starts at the middle of the bottom in four-player Grid view, where the bottom left is the first player's graveyard, and in the bottom left everywhere else. A place I have dragged it to still wins.
+- Drawing fast: Claude measured 25 presses of D and changed four things. The cards flying to the hand now move in one loop each frame instead of one loop each. The numbers that slide a hand card no longer reach every part inside it. A redraw no longer takes every card out of the page and puts it back, only the ones out of place (a reorder of the hand still puts them all back, because dragging a card along the hand needs it). And every sound used to load its file again and stay wired into the page's sound system for good, so a long game piled up hundreds of dead players; each sound now has four players it reuses.
+- The second zoom of a four-player Grid match keeps my corner of the table where it is and grows my area out of it until it fills the table; the others go out past the edges. It zooms back out after Keep hand, as before.
+- The flaky Bonesplitter step was the check, not the site: every player's cards are numbered from c1, and the check looked up my card by number anywhere on the table, so now and then it read Bob's card with the same number, in his area. My cards were always where they should be. The check now looks only at my own cards. The table page now also says in the browser console when a move on the shared table cannot be kept, instead of saying nothing.
+- The four-player Grid check has a step for the hover (the raised card is drawn over its card), one for the pill's place, and one for the corner zoom.
+
+**What I checked**
+- Claude ran the four-player Grid check: 78 of 78 with the zoom on (Bob's corner 0 pixels off, his area as wide as the table) and a screenshot from his bottom-left seat; the pill covers no pile.
+- The Shared view check passed 60 of 60 three times in a row after the fix (it failed 2 of 4 before), and the whole suite passed, 141 of 141. No new accounts.
+- The draws: headless Chrome showed almost no dropped frames before or after, so I still have to try fast draws in a long game on my own machine.
+- Still open: the four-player Shared overlap (a card can lie under another player's pile column), and the three Sidebar ideas, which Claude will show me before building.
+
 ## Where AI misread me, or I had to correct course
+- (2026-12-07, entry 454) Claude blamed the flaky Bonesplitter step on the page twice (the hand rising under the pointer, then a cell that was not a whole number) before logging showed it was its own check reading Bob's card with the same number, a trap already written in CLAUDE.md.
+- (2026-12-07, entry 454) Claude's first changes for the pill and the draws broke two things it then had to fix: every floating bar snapped back to its default when let go, and dragging a card along the hand stopped reordering it. The full test run caught both.
 - (2026-12-07, entry 451) Claude linked my real `node_modules` into a throwaway copy of the repo; removing the copy deleted part of it, and `npm install` had to restore it.
 - (2026-12-07, entry 449) Claude reported the four-player columns as tidy in entry 448, but the counts were measured against the pile instead of its card, the hand strip still ran under the column and the command zone sat below an empty strip; I had to send zoomed screenshots again.
 - (2026-12-06, entry 445) Claude reported my four-player hand as wider in entry 444 without measuring the space up to my library, so nothing visible changed, and its fix for big resting hands broke the Resting hand setting; I had to send the screenshot again.
