@@ -43,8 +43,16 @@ export function snapCell(cell, others, { within = SNAP_CELLS, maxCol = Infinity,
     }
     return best;
   };
-  const sx = axis(['l', 'r'], 'col', maxCol);
-  const sy = axis(['t', 'b'], 'row', maxRow);
+  // Right on top of another card (Kevin, 2026-12-06, entry 444: "lets have it be more smooth if i try to place a card above another one directly", meaning onto it): within range of a card's own
+  // place on both axes (the same turn, tapped or not), the card takes exactly that place, so both axes go to the one card and never to the edges of two different cards; the nearest card wins.
+  let onto = null;
+  for (const o of list) {
+    const dc = o.col - cell.col; const dr = o.row - cell.row;
+    if (Boolean(o.tapped) !== Boolean(cell.tapped) || Math.abs(dc) > within || Math.abs(dr) > within || o.col > maxCol || o.row > maxRow || o.col < 0 || o.row < 0) continue;
+    if (!onto || Math.hypot(dc, dr) < Math.hypot(onto.dc, onto.dr)) onto = { o, dc, dr };
+  }
+  const sx = onto ? { exact: onto.dc, step: onto.dc, line: onto.o.e.l } : axis(['l', 'r'], 'col', maxCol);
+  const sy = onto ? { exact: onto.dr, step: onto.dr, line: onto.o.e.b } : axis(['t', 'b'], 'row', maxRow);
   const placed = { ...cell, col: cell.col + (sx?.step ?? 0), row: cell.row + (sy?.step ?? 0) };
   const at = edgesOf(placed);
   const guide = (found, sides, across) => {

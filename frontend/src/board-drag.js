@@ -285,14 +285,41 @@ export function mountBoardDrag({ doc = document, board, onDrop, onCarry = () => 
     const screen = boardElement.getBoundingClientRect();
     return { rect, scale: rect.width / boardElement.offsetWidth, key: `${screen.left},${screen.top},${screen.width},${screen.height}` };
   };
-  function watchView() {
+  function watchView(now = performance.now()) {
     if (!drag) return;
     const view = boardView();
     if (view && view.key !== drag.key) update({ clientX: drag.last.x, clientY: drag.last.y, shiftKey: drag.shift });
+    easePull(now);
     drag.watch = requestAnimationFrame(watchView);
   }
   // the picture carried grows and shrinks with the table (drag.zoom: its scale now over its scale when the card was taken), about its middle, after its move and turn
   const sized = () => (drag?.zoom && drag.zoom !== 1 ? ` scale(${drag.zoom})` : '');
+  // The snap's pull (Kevin, 2026-12-06, entry 444: "lets have it be more smooth"): the place snaps in whole cells, so the pull changed by half a cell at once whenever the snap started, stopped or
+  // moved on, and the picture jumped. Now the pull glides to its new amount, a share every frame (PULL_RATE), in screen pixels for the picture (sx, sy) and in the board's own pixels for what is attached
+  // to the card (bx, by). Under reduced motion it is the new amount at once.
+  const NO_PULL = { sx: 0, sy: 0, bx: 0, by: 0 };
+  const PULL_RATE = 22; // per second
+  const reduced = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function easePull(now) {
+    const to = drag.pullTo ?? NO_PULL; const from = drag.pullNow ?? NO_PULL;
+    const dt = Math.min(0.05, Math.max(0, (now - (drag.pullAt ?? now)) / 1000));
+    drag.pullAt = now;
+    const keys = Object.keys(NO_PULL);
+    if (keys.every((k) => from[k] === to[k])) return;
+    const share = reduced() ? 1 : 1 - Math.exp(-PULL_RATE * dt);
+    const next = {};
+    for (const k of keys) next[k] = Math.abs(to[k] - from[k]) < 0.3 ? to[k] : from[k] + (to[k] - from[k]) * share;
+    drag.pullNow = next;
+    paint();
+  }
+  // the carried picture where the pointer holds it plus the pull, and what is attached to the card where the pointer moved it plus the pull
+  function paint() {
+    if (!drag) return;
+    if (reduced()) drag.pullNow = drag.pullTo ?? NO_PULL;
+    const p = drag.pullNow ?? NO_PULL;
+    if (!drag.smooth && drag.base) { drag.pos = { x: Math.round(drag.base.x + p.sx), y: Math.round(drag.base.y + p.sy) }; drag.ghost.style.transform = `translate(${drag.pos.x}px, ${drag.pos.y}px)${drag.tapped ? ' rotate(90deg)' : ''}${sized()}`; } // (a tapped card is turned on its side about its middle, after the move)
+    if (drag.followBase) for (const c of drag.followers ?? []) c.style.translate = `${drag.followBase.x + p.bx}px ${drag.followBase.y + p.by}px`;
+  }
 
   // one step of the picture of a carried card of the hand toward the pointer
   function followPointer(now) {
@@ -333,7 +360,7 @@ export function mountBoardDrag({ doc = document, board, onDrop, onCarry = () => 
     const top = y - drag.holdH * k * (drag.grab.y - 0.5) - drag.height / 2;
     if (drag.groupBox) drag.groupBox.style.transform = `translate(${Math.round(left + drag.width / 2 - drag.holdW / 2)}px, ${Math.round(top + drag.height / 2 - drag.holdH / 2)}px)${sized()}`; // (the box of the card pressed: for a card on its side it is not the box of the picture)
     if (drag.smooth) { drag.smooth.tx = left; drag.smooth.ty = top; } // (the picture follows these)
-    else { drag.pos = { x: Math.round(left), y: Math.round(top) }; drag.ghost.style.transform = `translate(${drag.pos.x}px, ${drag.pos.y}px)${drag.tapped ? ' rotate(90deg)' : ''}${sized()}`; } // (a tapped card is turned on its side about its middle, after the move) the card is held where it was taken
+    else drag.base = { x: left, y: top }; // the card is held where it was taken (paint() draws it there, plus the snap's pull)
     const boardElement = board();
     const rect = boardElement ? (flatRect?.() ?? boardElement.getBoundingClientRect()) : null;
     // a card from the battlefield moves by as many cells as the pointer has moved; a card from the hand is put with the pointer in the middle of it. Outside the board there is no place.
@@ -343,8 +370,10 @@ export function mountBoardDrag({ doc = document, board, onDrop, onCarry = () => 
     const fs = drag.anchor && rect ? { x: rect.left + drag.anchor.x * rect.width, y: rect.top + drag.anchor.y * rect.height } : flatten ? flatten(drag.startX, drag.startY) : { x: drag.startX, y: drag.startY };
     if (drag.followers?.length) { // (in the board's own pixels: the Shared view's table is zoomed and may be turned)
       const scale = rect && boardElement.offsetWidth ? rect.width / boardElement.offsetWidth : 1;
-      for (const c of drag.followers) c.style.translate = `${(f.x - fs.x) / scale}px ${(f.y - fs.y) / scale}px`;
+      drag.followBase = { x: (f.x - fs.x) / scale, y: (f.y - fs.y) / scale };
     }
+    drag.pullTo = NO_PULL; // (until a snap below says otherwise)
+    paint();
     const cell = !rect || !cellAtPoint(rect, f.x, f.y) ? null : drag.start ? shiftedAnchor(rect, drag.start, f.x - fs.x, f.y - fs.y) : anchorAtPoint(rect, f.x, f.y);
     // a card from the battlefield can go back into the hand: over the hand there is no place on the board, and the hand is marked
     const handElement = hand();
@@ -400,14 +429,11 @@ export function mountBoardDrag({ doc = document, board, onDrop, onCarry = () => 
       const pointerAt = middle();
       h.style.gridColumnStart = String(cell.col + 1); h.style.gridRowStart = rowOf(cell.row);
       const dx = (snappedAt.x - pointerAt.x) * SNAP_PULL; const dy = (snappedAt.y - pointerAt.y) * SNAP_PULL;
-      if (drag.smooth) { drag.smooth.tx += dx; drag.smooth.ty += dy; }
-      else if (drag.pos) { drag.pos = { x: Math.round(drag.pos.x + dx), y: Math.round(drag.pos.y + dy) }; drag.ghost.style.transform = `translate(${drag.pos.x}px, ${drag.pos.y}px)${drag.tapped ? ' rotate(90deg)' : ''}${sized()}`; }
-      if (drag.followers?.length && boardElement.offsetWidth) {
-        const cellX = boardElement.offsetWidth / BOARD_COLS; const cellY = boardElement.offsetHeight / BOARD_ROWS;
-        const scale = rect && boardElement.offsetWidth ? rect.width / boardElement.offsetWidth : 1;
-        for (const c of drag.followers) c.style.translate = `${(f.x - fs.x) / scale + (cell.col - snapFrom.col) * cellX * SNAP_PULL}px ${(f.y - fs.y) / scale + (cell.row - snapFrom.row) * cellY * SNAP_PULL}px`;
-      }
+      if (drag.smooth) { drag.smooth.tx += dx; drag.smooth.ty += dy; } // (that picture already eases after its target)
+      const cellX = boardElement.offsetWidth / BOARD_COLS; const cellY = boardElement.offsetHeight / BOARD_ROWS;
+      drag.pullTo = { sx: drag.smooth ? 0 : dx, sy: drag.smooth ? 0 : dy, bx: (cell.col - snapFrom.col) * cellX * SNAP_PULL, by: (cell.row - snapFrom.row) * cellY * SNAP_PULL };
     }
+    paint();
   };
 
   const swallowClick = () => {

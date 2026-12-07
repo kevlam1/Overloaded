@@ -21,6 +21,8 @@ same('the nearest edge wins', place(snapCell({ col: 11, row: 60 }, [{ col: 9, ro
 same('a snap that would push the card off the board is not taken', place(snapCell({ col: 99, row: 40 }, [{ col: 100, row: 0 }], { maxCol: 99 })), { col: 99, row: 40 });
 const guide = snapCell({ col: 11, row: 33 }, [{ col: 10, row: 0 }, { col: 10, row: 44 }, { col: 30, row: 2 }]).x;
 same('the guide names the cards on the line and reaches from the highest of them to the lowest', [guide.cards, guide.from, guide.to], [[{ col: 10, row: 0, tapped: false }, { col: 10, row: 44, tapped: false }], top, 54]);
+// onto a card (Kevin, 2026-12-06, entry 444): near a card's place both ways, it takes that card's place, even when another card's edge is as near on one axis
+same('right on top of a card, it takes that card\'s place (not the edge of a card beside it)', place(snapCell({ col: 11, row: 21 }, [{ col: 12, row: 60 }, { col: 10, row: 20 }])), { col: 10, row: 20 });
 same('no other cards, no snap and no guides', snapCell({ col: 3, row: 4 }, []), { col: 3, row: 4, x: null, y: null });
 same('no place, nothing', snapCell(null, one), null);
 

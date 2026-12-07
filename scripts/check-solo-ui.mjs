@@ -1512,6 +1512,18 @@ try {
       check("...any edge counts: carried with its right edge one cell short of Forest's left edge, it lands with the two edges together, and the guide is on Forest's left edge", edge?.col === '33' && edge.guide !== null && Math.abs(edge.guide - edge.forestLeft) <= 2 && (await cellOfCard('Sol Ring')) === '33,30', JSON.stringify({ edge, at: await cellOfCard('Sol Ring') }));
       await dragBy('Sol Ring', 7, 0); // (back to 40,30)
     }
+    { // the pull glides (Kevin, 2026-12-06, entry 444: "lets have it be more smooth"): carried one cell off Forest's column in one move, the picture slides to the half-cell pull over several frames
+      await motion('no-preference'); // (the rest of the check runs with reduced motion, where the pull is the new amount at once, as it should be)
+      const from3 = await centerOfSelector(cardAt('Sol Ring')); const to3 = { x: from3.x + 1.4 * r.width / boardCols, y: from3.y };
+      await mouseAt('mouseMoved', from3, 0); await sleep(60); await mouseAt('mousePressed', from3, 1);
+      const cellW = r.width / boardCols; for (const k of [0.5, 1.5, 3]) await mouseAt('mouseMoved', { x: from3.x + k * cellW, y: from3.y }, 1); await sleep(200); // (the drag has started, 3 cells off the column: no snap)
+      await ev(`(() => { window.__pull = []; const t0 = performance.now(); const step = () => { const g = document.querySelector('.drag-ghost'); if (g) window.__pull.push(Math.round(g.getBoundingClientRect().left)); if (performance.now() - t0 < 400) requestAnimationFrame(step); }; requestAnimationFrame(step); })()`);
+      await sleep(50); await mouseAt('mouseMoved', to3, 1); await sleep(450);
+      const lefts = await ev('window.__pull');
+      await mouseAt('mouseReleased', to3, 0); await sleep(80); await motion('reduce');
+      const after = lefts.slice(lefts.findIndex((v, i) => i > 0 && v !== lefts[0])); // (from the move on)
+      check('...the snapped picture slides into its pull over several frames instead of jumping there, and the card still lands on the column', new Set(after).size >= 4 && (await cellOfCard('Sol Ring')) === '40,30', JSON.stringify({ lefts, at: await cellOfCard('Sol Ring') }));
+    }
     await ev(`document.getElementById('snap-cards').click()`);
     await dragBy('Sol Ring', 1, 0);
     check('...switched off again, a card one cell from that column stays where it is dropped', (await cellOfCard('Sol Ring')) === '41,30', await cellOfCard('Sol Ring'));
