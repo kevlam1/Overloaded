@@ -12,6 +12,7 @@
    The solo table (2026-11-25) has the same top bar and rail (the history, the stack and the console). ---- */
 body.playing:is(.solo, .seats) { --bar-h: 44px; --rail-w: 0px; }
 body.playing:is(.solo, .seats).rail-on { --rail-w: clamp(264px, 21vw, 320px); }
+body.playing.seats[data-view="grid"].rail-on { --rail-w: clamp(240px, 17vw, 264px); } /* (Kevin, 2026-12-07, entry 448: "lower the width of the dock column to lower the crampedness": the rail in Grid view, 56 px narrower at 1549 px) */
 body.playing:is(.solo, .seats) .seats-stage { top: var(--bar-h); right: var(--rail-w); }
 body.playing:is(.solo, .seats) .offstage { display: none; } /* (Sidebar view: the areas not shown large) */
 /* Grid view with 3 seats (never the Shared view: there the stage is one area, and this hid it, 2026-11-28): the two others side by side on top and yours the whole width under them (the corners beside yours held the tools before the rail; empty, they were wasted) */
@@ -514,13 +515,18 @@ body.playing.seats[data-view="grid"][data-seats="4"] .side-panels .pile-head:has
 @media (prefers-reduced-motion: reduce) { body.playing.seats[data-view="grid"][data-seats="4"] :is(.side-panels .pile-head, .side-panels .command-zone h3, .opp-zone-label) { translate: -50% 0; } }
 body.playing.seats[data-view="grid"][data-seats="4"] .opp-pile { --lab: 0px; }
 body.playing.seats[data-view="grid"][data-seats="4"] .side-panels .zone-stacks { display: contents; }
-body.playing.seats[data-view="grid"][data-seats="4"] :is(.side-panels .pile-slot:has([data-zone="exile"]), .opp-pile[data-zone="exile"]) { order: 0; }
-body.playing.seats[data-view="grid"][data-seats="4"] :is(.side-panels .pile-slot:has([data-zone="library"]), .opp-pile[data-zone="library"]) { order: 1; }
-body.playing.seats[data-view="grid"][data-seats="4"] :is(.side-panels .pile-slot:has([data-zone="graveyard"]), .opp-pile[data-zone="graveyard"]) { order: 2; }
-body.playing.seats[data-view="grid"][data-seats="4"] :is(.side-panels .command-zone, .opp-zones .opp-command-zone) { order: 3; }
+body.playing.seats[data-view="grid"][data-seats="4"] :is(.side-panels .pile-slot:has([data-zone="exile"]), .opp-pile[data-zone="exile"]) { order: 1; }
+body.playing.seats[data-view="grid"][data-seats="4"] :is(.side-panels .pile-slot:has([data-zone="library"]), .opp-pile[data-zone="library"]) { order: 2; }
+body.playing.seats[data-view="grid"][data-seats="4"] :is(.side-panels .pile-slot:has([data-zone="graveyard"]), .opp-pile[data-zone="graveyard"]) { order: 3; }
+body.playing.seats[data-view="grid"][data-seats="4"] :is(.side-panels .command-zone, .opp-zones .opp-command-zone) { order: 0; } /* (Kevin, 2026-12-07, entry 448: "i want the command zones to be at the X axis, the middle horizontal line of the entire table": the command zone at the end of the column nearest the middle of the table, then exile, library, graveyard toward the player's own edge. An area turned half a turn has that end at its own top already) */
 body.playing.seats[data-view="grid"][data-seats="4"] :is(.side-panels .command-slots, .opp-command) { flex-direction: column; } /* (the first commander above the second) */
+body.playing.seats[data-view="grid"][data-seats="4"] .opp-command-zone .opp-command { flex: none; } /* (as tall as both its places: a row elsewhere grows from nothing, which held it to one card, and their second place lay over their exile) */
 body.playing.seats[data-view="grid"][data-seats="4"][data-facing="turned-all"] .seat-area:is([data-corner="bl"], [data-corner="tr"]) :is(.side-panels .piles-section, .opp-zones),
 body.playing.seats[data-view="grid"][data-seats="4"]:not([data-facing="turned-all"]) .seat-area:is([data-corner="bl"], [data-corner="tl"]) :is(.side-panels .piles-section, .opp-zones) { flex-direction: column; align-items: flex-start; } /* (column: the rule above turns these rows round) */
+body.playing.seats[data-view="grid"][data-seats="4"]:not([data-facing="turned-all"]) .seat-area.seat-area[data-corner^="t"] :is(.side-panels .piles-section, .opp-zones) { flex-direction: column-reverse; } /* (an upright area at the top: its column is turned round, so the command zone is at its bottom, by the middle of the table) */
+/* (entry 448, Kevin: "zone counts are also misaligned"; "bottom middle ... in the same place on every pile (yours and the others')") every count at the bottom middle of its pile as you see it: in an area turned half a turn that is its own top */
+body.playing.seats[data-view="grid"][data-seats="4"] .seat-area .pile-stack.pile-stack::before { top: auto; bottom: 3px; }
+body[data-facing="turned-all"].playing.seats[data-view="grid"][data-seats="4"] .opponent.seat-area:not([data-corner^="b"]) .pile-stack.pile-stack::before { top: 3px; bottom: auto; }
 body.playing.seats[data-view="grid"][data-seats="4"][data-facing="turned-all"] .seat-area:is([data-corner="bl"], [data-corner="tr"]) .side-panels .command-slots,
 body.playing.seats[data-view="grid"][data-seats="4"]:not([data-facing="turned-all"]) .seat-area:is([data-corner="bl"], [data-corner="tl"]) .side-panels .command-slots { flex-direction: column; }
 body.playing.seats[data-view="grid"][data-seats="4"] .opp-back:not(:first-child) { margin-left: calc(min(var(--bh) / 1.4015 * 0.75, (var(--hw) - 8px - var(--bh) / 1.4015) / max(var(--n, 1) - 1, 1)) - var(--bh) / 1.4015); }
