@@ -667,6 +667,33 @@ try {
     record('Snap to other cards on, Alice drops a card one column off her Grizzly Bears: a guide shows while she carries it, it lands in their column, and Bob sees it there', Boolean(bearsCell && landed && onBob) && guideSeen === 1 && landed[0] === bearsCell[0] && (await alice.eval(`document.querySelectorAll('.snap-guide').length`)) === 0, JSON.stringify({ bearsCell, landed, onBob, guideSeen }));
     await alice.eval(`document.getElementById('snap-cards').click()`); // (off again)
   }
+  { // Zooming while a card is carried (Kevin, 2026-12-06, entry 443: "i hold and drag a card and while im holding onto it, i zoom out; the card is still large comparatively ... this also messes up
+    // releasing the card"): Alice zooms in on her Grizzly Bears, picks them up, zooms out with the wheel without moving the mouse, and lets go there
+    const bearsAt = async () => alice.eval(`(() => { const c = document.querySelector('#battlefield > .card[data-uid="${bears?.uid}"]'); if (!c) return null; const r = c.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()`);
+    let seen = null;
+    await alice.eval(`document.querySelector('.plane-button[aria-label="See the whole table"]').click()`); await sleep(600); // (the whole table: earlier steps leave the camera where the Bears may be off screen)
+    await alice.eval(`document.querySelector('.actions-panel').style.visibility = 'hidden'`); // (an earlier step leaves the floating bar over the table, and the wheel over the bar does not zoom)
+    const first = bears && await bearsAt();
+    if (first) {
+      await alice.send('Input.dispatchMouseEvent', { type: 'mouseWheel', x: first.x, y: first.y, deltaX: 0, deltaY: -900 }); await sleep(300); // (to about 60%: at 16% the Bears are 25 pixels wide)
+      const at = await bearsAt();
+      await mouse(alice, 'mouseMoved', at.x, at.y); await sleep(60); await mouse(alice, 'mousePressed', at.x, at.y, 1);
+      for (let n = 1; n <= 6; n++) { await mouse(alice, 'mouseMoved', at.x + 4 * n, at.y + 3 * n, 1); await sleep(16); }
+      const p = { x: at.x + 24, y: at.y + 18 };
+      const before = await alice.eval(`document.querySelector('.plane-zoom').textContent`);
+      const started = await alice.eval(`(() => { return Boolean(document.querySelector('.drag-ghost')); })()`); // (the drag is under way before the wheel)
+      await alice.send('Input.dispatchMouseEvent', { type: 'mouseWheel', x: p.x, y: p.y, deltaX: 0, deltaY: 400, button: 'left', buttons: 1 }); await sleep(300);
+      seen = await alice.eval(`(() => { const g = document.querySelector('.drag-ghost')?.getBoundingClientRect(); const h = document.querySelector('.cell-highlight'); const hr = h && !h.hidden ? h.getBoundingClientRect() : null; const c = document.querySelector('#battlefield > .card[data-uid="${bears.uid}"]').getBoundingClientRect(); return { zoom: document.querySelector('.plane-zoom').textContent, ghost: g ? [Math.round(g.width), Math.round(g.height), Math.round(g.left + g.width / 2), Math.round(g.top + g.height / 2)] : null, card: [Math.round(c.width), Math.round(c.height)], outline: hr ? [Math.round(hr.left + hr.width / 2), Math.round(hr.top + hr.height / 2), Math.max(hr.width, hr.height)] : null, cell: h ? [Number(h.dataset.col), Number(h.dataset.row)] : null }; })()`);
+      seen.before = before; seen.started = started; seen.bears = bears.uid;
+      if (process.argv.includes('--screenshot')) await alice.screenshot('scratch-shared-zoom-carry.png');
+      await mouse(alice, 'mouseReleased', p.x, p.y); await sleep(800);
+    }
+    await alice.eval(`document.querySelector('.actions-panel').style.visibility = ''`);
+    const landed = bears && await placeOf(alice, bears.uid);
+    const near = (a, b, d) => Math.abs(a - b) <= d;
+    const cellPx = seen?.outline ? seen.outline[2] / 10 : 0; // (a card's block is 10 cells on its long side)
+    record('zoomed in, Alice picks up her Grizzly Bears and zooms out with the wheel: the picture shrinks with the table, stays over its outline, and lands on that outline when let go', Boolean(seen?.ghost && seen.outline && landed) && seen.zoom !== seen.before && near(seen.ghost[0], seen.card[0], 2) && near(seen.ghost[1], seen.card[1], 2) && near(seen.ghost[2], seen.outline[0], cellPx * 1.5) && near(seen.ghost[3], seen.outline[1], cellPx * 1.5) && landed[0] === seen.cell[0] && landed[1] === seen.cell[1], JSON.stringify({ seen, landed }));
+  }
   record('no page errors', ![alice, bob].some((b) => b.logs.some((l) => /^exception:/.test(l))), [alice, bob].flatMap((b) => b.logs).filter((l) => /^exception:/.test(l)).join(' | ').slice(0, 300));
   newAccounts += [alice, bob].reduce((n, page) => n + page.events.filter((e) => e.method === 'Network.requestWillBeSent' && /accounts:signUp/.test(e.params?.request?.url ?? '')).length, 0); // (every new anonymous account, the bots' included)
   if (!KEEP) accounts.push(...(await accountsOf(alice)), ...(await accountsOf(bob))); // (kept accounts are reused next time, not deleted)
