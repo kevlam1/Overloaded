@@ -9959,6 +9959,20 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - The draws: headless Chrome showed almost no dropped frames before or after, so I still have to try fast draws in a long game on my own machine.
 - Still open: the four-player Shared overlap (a card can lie under another player's pile column), and the three Sidebar ideas, which Claude will show me before building.
 
+## 455. A smoother Houston mulligan (2026-12-07)
+
+**What I asked for**
+- "Push to main, then try to see if you can fix the Houston 3 draw animation better since it seems janky"
+
+**What changed**
+- Main went up first (`7c8c170..97198f5`).
+- Claude filmed the Houston mulligan frame by frame in headless Chrome and found two causes. All seven cards changed size in one frame when the three new ones came in, because the card size depends on how many cards are in the hand. The size now eases on the same spring as the cards' place and turn, so the hand shrinks smoothly as the new cards arrive.
+- The shuffle sound was the first sound of the page, and making the browser's sound system took about 45 ms in the middle of the click. It is now made at the first press of a key or button anywhere on the page (the press, before its click), so that cost lands before anything moves.
+
+**What I checked**
+- Claude's film of the Houston mulligan: before, every card jumped from 220 to about 154 pixels wide in one frame; after, the width glides from 220 to 154 over about a third of a second, with no frame of the move slower than 34 ms. The two slow frames left are at the press, while the seven cards are still standing. Screenshots show the ten cards on the arc.
+- The whole suite passed, 141 of 141. I still have to try it on my own machine with real sound.
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-07, entry 454) Claude blamed the flaky Bonesplitter step on the page twice (the hand rising under the pointer, then a cell that was not a whole number) before logging showed it was its own check reading Bob's card with the same number, a trap already written in CLAUDE.md.
 - (2026-12-07, entry 454) Claude's first changes for the pill and the draws broke two things it then had to fix: every floating bar snapped back to its default when let go, and dragging a card along the hand stopped reordering it. The full test run caught both.
