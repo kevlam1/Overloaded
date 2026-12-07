@@ -2637,11 +2637,22 @@ function makeNotepad() {
   openNoteEditor({ title: 'New note', maxLength: MAX_NOTEPAD_TEXT, returnFocus: $('battlefield') })
     .then((got) => { if (!got || !game) return; const before = game; if (apply(() => createNotepad(game, got.text, { near: sharedOn ? null : near, look: got.look }).game, 'Made a note.')) { placeMade(before, near); } });
 }
+// The table's menu (Create token, emblem, note, Add a card, dice, Clear my arrows, life). On the Shared view the whole table is my battlefield; in Grid and Sidebar view it also opens from
+// a right click on another player's area or the empty parts of the table, never on a card, a button, a pile, a hand or a name strip (Kevin, 2026-12-07, entry 448: "take the right click on the table options from shared view and move it over to the other views too").
+function openTableMenu(event) {
+  menuPoint = { x: event.clientX, y: event.clientY };
+  openCardMenu({ title: 'Battlefield', items: [{ id: 'token', label: 'Create token...' }, { id: 'emblem', label: 'Create emblem...' }, { id: 'notepad', label: 'Create note...' }, { id: 'card', label: 'Add a card...' }, { id: 'dice', label: 'Roll dice / Flip coin...' }, ...(myArrows().length ? [{ id: 'clear-arrows', label: 'Clear my arrows' }] : []), ...lifeMenuItems({ live: true, players: [...opponents.keys()].filter((uid) => Number.isSafeInteger(lifeOf(uid))).map((uid) => ({ uid, name: members[uid]?.name ?? 'A player' })) })], x: event.clientX, y: event.clientY, returnFocus: $('battlefield'), onPick: (id, x) => { if (id === 'token' || id === 'emblem') openTokens($('battlefield'), id); else if (id === 'notepad') makeNotepad(); else if (id === 'card') openAdder(); else if (id === 'dice') rollOnTable(); else if (id === 'clear-arrows') clearMyArrows(); else if (id.startsWith('life:')) lifeMove(id, x); } });
+}
 $('battlefield').addEventListener('contextmenu', (event) => {
   if (event.defaultPrevented || event.target.closest('.card, [data-mark], [data-badge]') || !game) return;
   event.preventDefault();
-  menuPoint = { x: event.clientX, y: event.clientY };
-  openCardMenu({ title: 'Battlefield', items: [{ id: 'token', label: 'Create token...' }, { id: 'emblem', label: 'Create emblem...' }, { id: 'notepad', label: 'Create note...' }, { id: 'card', label: 'Add a card...' }, { id: 'dice', label: 'Roll dice / Flip coin...' }, ...(myArrows().length ? [{ id: 'clear-arrows', label: 'Clear my arrows' }] : []), ...lifeMenuItems({ live: true, players: [...opponents.keys()].filter((uid) => Number.isSafeInteger(lifeOf(uid))).map((uid) => ({ uid, name: members[uid]?.name ?? 'A player' })) })], x: event.clientX, y: event.clientY, returnFocus: $('battlefield'), onPick: (id, x) => { if (id === 'token' || id === 'emblem') openTokens($('battlefield'), id); else if (id === 'notepad') makeNotepad(); else if (id === 'card') openAdder(); else if (id === 'dice') rollOnTable(); else if (id === 'clear-arrows') clearMyArrows(); else if (id.startsWith('life:')) lifeMove(id, x); } });
+  openTableMenu(event);
+});
+$('seats-stage').addEventListener('contextmenu', (event) => {
+  if (event.defaultPrevented || sharedOn || !game || event.target.closest('#battlefield, .card, button, a, input, select, textarea, [data-mark], [data-badge], #hand, .hand-section, .opp-hand, .opp-hand-pill, .side-panels, .opp-zones, .seat-head, .opp-waiting')) return;
+  event.preventDefault();
+  openTableMenu(event);
+  menuPoint = null; // (not on my battlefield: what the menu makes goes to its usual place there)
 });
 // A right click on the command zone (not on a card) offers an emblem too.
 $('command-zone').addEventListener('contextmenu', (event) => {
