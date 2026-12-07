@@ -9682,6 +9682,50 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - Plates for Block rather than a second colour or a different head, because it keeps entry 428's rule that Block is the broken arrow, and both kinds still show the maker's colour.
 - No new dependency: plain SVG paths built from the same curve, drawn again every frame as before.
 
+## 441. The ribbon look everywhere, glows that match, and snapping cards to each other (2026-12-06)
+
+**What I asked for**
+- I had not tested the ribbon arrows at home yet, but from the screenshots they looked good. I asked what else could be improved and where else the same upgrade could go. Claude named five places (the stack window's arrows, the target under the pointer while aiming, the drop spots while dragging, a pinged card, and the picking rectangle), plus the snap-to-line idea from my to-do list. It also reminded me that the show and tell is tomorrow and that `main` was last pushed at entry 386.
+- I said: "Yes do all that and implement the snapping too with this." Claude read that as the five places and snapping, built on `development`, and not as pushing `main`, which it left for me to decide. My original words for snapping (entry 378): "cards snapping to the same X or Y as other cards while moving one, like the alignment guides in a document editor. Off by default, a switch in Settings."
+
+**What changed**
+- The ribbon drawing moved into its own module (`shared/ribbon.mjs`), which follows any route, so the target arrows and the stack arrows share it.
+- The stack window's arrows are ribbons now: the same square-cornered routes I chose on 2026-11-18, in the accent colour, with chevrons flowing toward the target. A head is never longer than the route's last straight piece, so it does not sit on a bend.
+- While aiming, the card or player under the pointer gets a glowing ring that pulses outward (for target arrows and stack arrows). When a target arrow lands, the target flashes once in the arrow maker's colour. A pile or command slot you can drop a card on glows and pulses. A pinged card glows in the pinger's colour on the live table. The picking rectangle has a soft glowing edge. With reduced motion the pulses stop and the still glow stays.
+- "Snap to other cards" in Settings > General, off by default, on both pages. While I carry a card (not a picked group) over my battlefield, it lines up with the column or row of my nearest other card within 2 cells: the left edges line up for the same X, the bottom edges for the same Y. A glowing guide line runs from those cards to it, and the carried picture (and anything attached to it) jumps to the snapped place, like an object in a document editor. The guide is drawn in the board's own grid, so it turns and zooms with the Shared view.
+
+**What I checked**
+- New unit checks: 8 for snapping (each axis, both, too far, the nearest of two, which cards it lined up with) and 9 for the ribbon (including a route that turns just before its end, and the real short arrow between two stack cards). The target arrow checks still pass.
+- The solo page check has four new steps: the switch is off at first; switched on, a card carried one cell from Forest's column is outlined on that column with one guide line, and its picture jumps onto the column (its left edge within 2 pixels of Forest's); let go, it lands there and the guide is gone; switched off, it stays where it is dropped. Before the picture fix, a screenshot showed the picture 7 pixels off, so that check would have failed then. 473 of 473 solo checks pass. (Claude first wrote 476 here before running the check; the real count is 473.)
+- The Shared view live check with two real browsers has a new step: with snap on, Alice drops a card one column off her Grizzly Bears on a turned table; a guide shows while she carries it, it lands in the Bears' column, and Bob sees it there. 67 of 67 pass. The stack window check passes (30 of 30).
+- Screenshots: the solo snap with its guide line, a close-up of the guide on Alice's turned table, the stack arrows, and a scratch page with the aiming ring, the landing flash, the stack aim ring, the ping glow and the picking rectangle, with motion and with reduced motion (every animation off). The drop-spot glow was only read from the page's computed style, not seen on a real pile.
+- Claude's mistakes: its first guide lines were made new on every pointer move, which would have restarted their fade-in and flickered, as the floating bar's hints once did; it changed them to update in place before testing. Its first live step aimed with a helper that only handles a half-turned table, so the card landed far off on Alice's quarter-turned table and the step failed; it now measures the target from a probe box in the board's own grid. It also misread a 3x close-up of the stack arrows and spent a round on a head that was in fact right; printing the real arrows from the page settled it.
+- Found, not fixed: the solo check's `--screenshot` mode stops with `no menu item "Move to"`. It does the same with the day's changes set aside, so it is older. It is on the to-do list.
+
+**Decisions**
+- The stack arrows keep their square corners (my choice of 2026-11-18); only their look changed. Two arrows that start and end at the same edge of one stack card still overlap there, which comes from the routes, not the ribbon.
+- Snapping lines up left edges and bottom edges, because those are the lines every card sits on in both views, tapped or not. Only my own cards are snapped to, not other players' cards in the Shared view.
+- Nothing is pushed to `main` the night before the demo unless I say so.
+
+## 442. Thinner stack arrows and a lighter snap (2026-12-06)
+
+**What I asked for**
+- "lets have the stack arrows to be thin since its quite a compact area but other than that it looks good."
+- "for the snapping lets reduce the strength of the "magnetism" and reduce the snapping range by half and see how it feels." Claude read these as two settings: the range (how close a card must be to snap) and the pull (how far the carried picture is drawn toward the line).
+
+**What changed**
+- The stack window's arrows are drawn at 35% of the target arrows' size instead of 60%: about 2 pixels at the card, 8 before a smaller head (`frontend/src/stack-window.js`).
+- A card snaps only within 1 cell of another card's column or row, half the 2 cells before (`SNAP_CELLS` in `shared/snap-cells.mjs`).
+- While carried, the picture is pulled only half the way toward the line instead of jumping onto it (`SNAP_PULL`, 0.5). The card still lands on the line when let go, and the guide still shows. Both numbers are easy to change after I try it.
+
+**What I checked**
+- The snap unit checks (9 of 9, one of them on the two numbers) and the solo page check, whose picture step now expects the picture half a cell right of Forest's edge (473 of 473). Screenshots of the thinner stack arrows and of the half pull with its guide.
+- Three suites of the full run had failed: the `/logs/` page (not yet rebuilt from the new entries), the ping check (it expected the old 3-pixel ring that entry 441 changed on purpose) and the deck page check, which had expected two footer links since the version link was added in entry 437. Claude updated the two checks.
+- Claude's mistakes: a shell edit put a comment in the middle of a line of the stack window and cut off its end. Claude saw it in the printed line, rewrote the line, and `node --check` passed before any test ran. It made the same mistake in the deck check (a `//` comment in the middle of a line), and the next full run failed to load that suite; Claude fixed it and the deck check passed (292 of 292), with the other 140 suites passing in that run. The Shared view live check passed again after the changes (67 of 67). Claude also started the solo check while the full run was going; both use port 5194, so the precon check failed for that reason alone, and the full run was repeated on its own.
+
+**Decisions**
+- How snapping feels is still to be tried by me; the two numbers are where to tune it.
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-03, entry 371) From entry 339 on, Claude added my own notes to the feedback page as Lists 6 to 20, as if they were feedback from playtesters. I never said they were.
 - (2026-11-24, entry 277) Claude told me the tool docks remembered their layout (entries 273 and 276) when the code stored "[object Object]"; the audit for the spec found it.

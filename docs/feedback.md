@@ -112,7 +112,7 @@ Step 7, the Shared view:
 ## List 6, 3 December (log entry 378)
 A friend played live tables in the Shared view and sent eleven points. I gave them to the AI as they were written.
 - **Filter the precons by color,** one mana symbol per color and one for colorless, as many as you like. Done (entry 378).
-- **Cards snapping to the X or Y of other cards while moving one,** off by default with a switch in Settings. On the to-do list (entry 378).
+- **Cards snapping to the X or Y of other cards while moving one,** off by default with a switch in Settings. On the to-do list (entry 378). Done (entry 441): "Snap to other cards" in Settings > General, with a glowing guide line.
 - **R rotates a card.** Done (entry 378).
 - **"Skip to end step" in place of "Next turn",** which becomes "Next turn" once clicked. Done (entry 378).
 - **Player counters in the Shared view,** like the other views. Done (entry 378): on each player's pill.
