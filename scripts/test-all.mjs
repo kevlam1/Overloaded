@@ -48,6 +48,8 @@ const suites = [
   { name: 'platform keys: Option, Control and Command on a Mac', cmd: node, args: ['scripts/test-platform-keys.mjs'] },
   { name: 'the keys held to drag the table', cmd: node, args: ['scripts/test-pan-keys.mjs'] },
   { name: 'target arrows: kept, added, drawn', cmd: node, args: ['scripts/test-target-arrows.mjs'] },
+  { name: 'the ribbon every arrow is drawn with', cmd: node, args: ['scripts/test-ribbon.mjs'] },
+  { name: 'a carried card snapping to the column or row of other cards', cmd: node, args: ['scripts/test-snap-cells.mjs'] },
   { name: 'dealing a hand one card at a time', cmd: node, args: ['scripts/test-deal-sequence.mjs'] },
   { name: 'pinging a card: the record, reading it back, which pings show', cmd: node, args: ['scripts/test-ping.mjs'] },
   { name: 'the battlefield grid: cells, order, settling, tidying', cmd: node, args: ['scripts/test-board-grid.mjs'] },

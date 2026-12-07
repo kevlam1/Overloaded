@@ -65,6 +65,19 @@ export function mountTargetArrows({ arrows, cardEl, playerEl, colorOf, targetAt,
     g.append(line, origin, body, marks, ...(hit ? [hit] : []));
     return { g, line, origin, body, marks, hit };
   }
+  // a short flash on the target of a new arrow, in its maker's colour (2026-12-06, log entry 441); none in the first 2 seconds, so the arrows already stored when the page
+  // opens (they come in after the first, empty drawing) do not all flash
+  const quietUntil = performance.now() + 2000;
+  function flash(arrow) {
+    const target = readTarget(arrow.t);
+    const element = target && (target.card ? cardEl(target.owner, target.card) : playerEl(target.owner));
+    if (!element) return;
+    element.style.setProperty('--landed-color', colorOf(arrow.owner));
+    element.classList.remove('target-landed');
+    void element.offsetWidth; // (restarts the flash when two arrows land on it one after the other)
+    element.classList.add('target-landed');
+    setTimeout(() => { element.classList.remove('target-landed'); element.style.removeProperty('--landed-color'); }, 700);
+  }
   // Draws the arrows as they are stored now (called by the page when anyone's arrows change).
   function sync() {
     const list = arrows();
@@ -72,6 +85,7 @@ export function mountTargetArrows({ arrows, cardEl, playerEl, colorOf, targetAt,
     for (const [key, entry] of drawn) if (!wanted.has(key) || entry.sig !== `${wanted.get(key).f}|${wanted.get(key).t}|${wanted.get(key).k}|${colorOf(wanted.get(key).owner)}`) { entry.g.remove(); drawn.delete(key); }
     for (const [key, arrow] of wanted) {
       if (drawn.has(key)) continue;
+      if (performance.now() > quietUntil) flash(arrow);
       const mine = arrow.owner === me();
       const entry = { ...parts(colorOf(arrow.owner), arrow.k, mine), sig: `${arrow.f}|${arrow.t}|${arrow.k}|${colorOf(arrow.owner)}` };
       entry.g.dataset.owner = arrow.owner; entry.g.dataset.slot = arrow.slot; entry.g.dataset.kind = arrow.k;

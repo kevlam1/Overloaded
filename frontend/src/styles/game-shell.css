@@ -650,8 +650,26 @@ body.playing.seats .plane-piles.mine .plane-side-count { font-weight: 700; font-
 .target-arrow-hit { stroke: transparent; stroke-width: 14px; pointer-events: stroke; cursor: context-menu; }
 body.target-aiming, body.target-aiming * { cursor: crosshair !important; }
 body.target-aiming .plane-pill, body.target-aiming #players-panel .pp-row, body.target-aiming #life-area, body.target-aiming .opp-life-box { box-shadow: 0 0 0 2px var(--accent), 0 0 14px 2px color-mix(in srgb, var(--accent) 55%, transparent); }
-body.target-aiming .target-hover { outline: 3px solid var(--accent); outline-offset: 2px; }
+body.target-aiming .target-hover { outline: 2px solid var(--accent); outline-offset: 2px; box-shadow: 0 0 16px 4px color-mix(in srgb, var(--accent) 60%, transparent); } /* (a glowing ring that pulses outward, 2026-12-06, log entry 441; aim-ring is in style.css) */
+@media (prefers-reduced-motion: no-preference) { body.target-aiming .target-hover { animation: aim-ring 0.8s ease-in-out infinite alternate; } }
+/* a short flash on the target when an arrow lands on it (src/target-arrows.js adds .target-landed for 700 ms) */
+.target-landed { outline: 2px solid var(--landed-color, var(--accent)); outline-offset: 3px; }
+@media (prefers-reduced-motion: no-preference) {
+  .target-landed { animation: target-landed 0.7s ease-out; }
+  @keyframes target-landed { from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--landed-color, var(--accent)) 90%, transparent), 0 0 30px 10px color-mix(in srgb, var(--landed-color, var(--accent)) 80%, transparent); } to { box-shadow: 0 0 0 14px transparent, 0 0 0 0 transparent; } }
+}
 @media (prefers-reduced-motion: no-preference) {
   body.target-aiming .plane-pill, body.target-aiming #players-panel .pp-row { animation: target-glow 1.1s ease-in-out infinite alternate; }
   @keyframes target-glow { from { box-shadow: 0 0 0 2px var(--accent), 0 0 6px 0 color-mix(in srgb, var(--accent) 40%, transparent); } to { box-shadow: 0 0 0 2px var(--accent), 0 0 16px 3px color-mix(in srgb, var(--accent) 65%, transparent); } }
+}
+
+/* Snap guides (Settings > Snap to other cards, off by default; Kevin, 2026-12-03; log entry 441, src/board-drag.js): a glowing line on the board's own grid, from the cards a
+   carried card lines up with to it. 'x' runs down a column line (left edges), 'y' along a block's bottom line (bottom edges). It shimmers only when motion is allowed. */
+.battlefield > .snap-guide { z-index: 3; pointer-events: none; border-radius: 2px; background: linear-gradient(var(--snap-dir, 180deg), transparent, var(--accent) 12%, #ffffff 50%, var(--accent) 88%, transparent); box-shadow: 0 0 8px 1px color-mix(in srgb, var(--accent) 70%, transparent); }
+.battlefield > .snap-guide[data-axis="x"] { justify-self: start; width: 2px; translate: -1px 0; }
+.battlefield > .snap-guide[data-axis="y"] { --snap-dir: 90deg; align-self: end; height: 2px; translate: 0 1px; }
+@media (prefers-reduced-motion: no-preference) {
+  .battlefield > .snap-guide { animation: snap-guide-in 0.18s ease-out, snap-guide-glow 1s ease-in-out 0.18s infinite alternate; }
+  @keyframes snap-guide-in { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes snap-guide-glow { from { box-shadow: 0 0 5px 0 color-mix(in srgb, var(--accent) 55%, transparent); } to { box-shadow: 0 0 12px 2px color-mix(in srgb, var(--accent) 85%, transparent); } }
 }

@@ -3,6 +3,7 @@
 // (shared/game-sync.mjs): your hand and library in your private branch (nobody else can read it), the rest in your public one.
 // A refresh puts you back at the game you left. Other players' boards are shown beside it, live and read-only (their public
 // zones only: shared/game-sync.mjs readPublic). All database calls live in ../../src/db.js.
+import { mountSnapSetting, snapToCards } from '../../src/snap-setting.js';
 import { pickClick, isMacPlatform as isMacForPick } from '../../../shared/platform-keys.mjs';
 import '../../src/tooltip.js'; // (styled hover tips in place of the browser's own)
 import { mountLookSettings } from '../../src/look-settings.js';
@@ -1970,8 +1971,9 @@ function glowCard(ownerUid, cardUid) {
   const root = ownerUid === myUid ? $('game') : opponents.get(ownerUid)?.section;
   const node = root ? [...root.querySelectorAll('.card')].find((button) => button.dataset.uid === cardUid) : null;
   if (!node) return;
+  node.style.setProperty('--ping-color', playerColor(ownerUid)); // (the glow in the pinger's colour, 2026-12-06, log entry 441; a ping is always of the pinger's own card)
   node.classList.add('pinged');
-  setTimeout(() => node.classList.remove('pinged'), 4000);
+  setTimeout(() => { node.classList.remove('pinged'); node.style.removeProperty('--ping-color'); }, 4000);
 }
 
 // The ping on show ({ uid, k }) and my own last ping record (to close it for everyone). 2026-11-26 feedback: the pinger can close a ping for everyone (the others can still close
@@ -2169,6 +2171,7 @@ mountAttachSetting($('pile-style-settings'));
 mountCdLifeSetting($('pile-style-settings'));
 mountHalfTurnSetting($('pile-style-settings'));
 mountAutoTaxSetting($('pile-style-settings'));
+mountSnapSetting($('pile-style-settings')); // (snap to other cards, off by default: log entry 441)
 let viewingOther = null; // { uid, zone }: another player's graveyard or exile is open in the pile window (read-only)
 const viewer = mountPileViewer({ root: $('viewer'), nodeFor: (card) => (viewingOther ? opponents.get(viewingOther.uid)?.nodes.nodeFor(card, false) ?? cardNodes.nodeFor(card, false) : (viewing === 'hand' ? handViewNodes : cardNodes).nodeFor(card, false)), onClose: () => { viewing = null; viewingOther = null; viewTop = null; viewBottom = false; viewReveal = false; if (game) render(); } });
 viewer.onSearch(() => { if (game && (viewing || viewingOther)) renderViewer(); });
@@ -3002,7 +3005,7 @@ mountViewerReorder({ root: $('viewer'), isEnabled: () => Boolean(game) && !viewi
   const list = game.zones[found.zone]; const from = list.findIndex((card) => card.uid === uid); let to = list.findIndex((card) => card.uid === target) + (after ? 1 : 0); if (from < to) to--;
   apply(() => reorderZone(game, uid, to), `Moved ${found.card.n} in ${ZONE_WORDS[found.zone] ?? found.zone}.`);
 } });
-mountBoardDrag({ board: () => $('battlefield'), followersOf: (uid) => (game ? attachmentsOf((sharedOn ? planeList() : game.zones.battlefield), uid, attachable, sharedOn ? PLANE_MAX : undefined).map((card) => card.uid) : []), flatten: planeFlatten, flatRect: () => planeFlatRect(), onCarry: (info) => { if (!info) sendCarry(null, null, null); else sendCarry(mySeatNow(), info.uid, info.cell); }, onDrop: dropOnBoard, groupOf: (uid) => (multi.size > 1 && multi.has(uid) ? [...multi] : null), hand: () => $('hand-section'), onDropHand: dropOnHand, onHandOver: (over) => handView.carry(over), onReorderHand: reorderInHand, handZone: () => handView.zone(), handHit: (x, y) => handView.over(x, y), zoneSource, pileAt, onDropPile: dropOnPile, isEnabled: () => Boolean(game), boardFirst: true });
+mountBoardDrag({ board: () => $('battlefield'), snapOn: snapToCards, followersOf: (uid) => (game ? attachmentsOf((sharedOn ? planeList() : game.zones.battlefield), uid, attachable, sharedOn ? PLANE_MAX : undefined).map((card) => card.uid) : []), flatten: planeFlatten, flatRect: () => planeFlatRect(), onCarry: (info) => { if (!info) sendCarry(null, null, null); else sendCarry(mySeatNow(), info.uid, info.cell); }, onDrop: dropOnBoard, groupOf: (uid) => (multi.size > 1 && multi.has(uid) ? [...multi] : null), hand: () => $('hand-section'), onDropHand: dropOnHand, onHandOver: (over) => handView.carry(over), onReorderHand: reorderInHand, handZone: () => handView.zone(), handHit: (x, y) => handView.over(x, y), zoneSource, pileAt, onDropPile: dropOnPile, isEnabled: () => Boolean(game), boardFirst: true });
 
 // (Mulligan is in the hand's menu, the arrow next to the hand count: the bar has Draw, Untap all and Next turn only, Kevin 2026-11-20)
 // The action bar floats like the solo table's (src/floating-bar.js); it starts as a row in the bottom left corner, in the strip under the battlefield left of the hand (docked to a side it is a column of icons).

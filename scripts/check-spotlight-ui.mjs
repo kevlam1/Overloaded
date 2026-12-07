@@ -116,7 +116,7 @@ try {
   await ev(`(() => { const d = document.createElement('div'); d.className = 'card'; d.id = 'glow'; document.body.append(d); d.classList.add('pinged'); })()`);
   const glow = () => ev(`(() => { const s = getComputedStyle(document.getElementById('glow')); return { animation: s.animationName, outline: s.outlineStyle, width: s.outlineWidth }; })()`);
   let g = await glow();
-  check('a pinged card has a ring and pulses with normal motion', g.outline === 'solid' && g.width === '3px' && g.animation === 'ping-pulse', JSON.stringify(g));
+  check('a pinged card has a ring (2 px and a glow since log entry 441) and pulses with normal motion', g.outline === 'solid' && g.width === '2px' && g.animation === 'ping-pulse', JSON.stringify(g));
   await motion('reduce');
   await sleep(100);
   g = await glow();
