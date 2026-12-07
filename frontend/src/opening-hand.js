@@ -12,6 +12,7 @@ import { handStats } from '../../shared/hand-stats.mjs';
 import { manaNode } from './mana-pips.js';
 
 const ORIGIN_Y = 1.4; // the 140% of .opening-card's transform-origin
+const CARD_RATIO = 0.716; // a card's width over its height (as in size())
 const SPRING = 110; // how hard a card is pulled to its place (2026-12-02: a little under-damped, like the reference game's cards, so it settles with a small overshoot in about 0.6 s)
 const DRAW_GAP = 190; // ms between two cards leaving the library
 const FLIP_AFTER = 160; // ms after a card leaves the library before it turns face up
@@ -91,12 +92,19 @@ export function mountOpeningHand({ identity = () => '', inspect = null, onMullig
       Object.assign(entry, { tx: box.left + startX + k * step, ty: box.top + slots[k].y - lift * cardH, ta: slots[k].angle, ts: 1 });
       entry.node.style.zIndex = String(k + 1);
     });
-    for (const entry of cards.values()) { entry.node.style.width = `${cardW}px`; entry.node.style.height = `${cardH}px`; }
-    if (reduced()) for (const entry of cards.values()) Object.assign(entry, { x: entry.tx, y: entry.ty, a: entry.ta, s: entry.ts });
+    for (const entry of cards.values()) entry.th = cardH; // (the size the cards are drawn at glides too: Kevin, 2026-12-07, the Houston mulligan's three new cards made the seven on screen jump smaller in one frame)
+    if (reduced()) for (const entry of cards.values()) Object.assign(entry, { x: entry.tx, y: entry.ty, a: entry.ta, s: entry.ts, h: entry.th });
     for (const entry of cards.values()) paint(entry);
     kick();
   }
-  const paint = (entry) => { entry.node.style.transform = `translate(${entry.x}px, ${entry.y}px) rotate(${entry.a}deg) scale(${entry.s})`; };
+  // Each card keeps the size it was made at (base); the size it is drawn at (h, a card's height in pixels) is one more value pulled to its place, so a change of size is a glide.
+  // x, y and s are worked out for a card of height h; the node is moved and scaled so that it draws exactly that card (it turns about 50% 140% of its own box).
+  const paint = (entry) => {
+    const k = entry.h / entry.baseH;
+    const x = entry.x + (entry.h - entry.baseH) * CARD_RATIO / 2;
+    const y = entry.y + ORIGIN_Y * (entry.h - entry.baseH);
+    entry.node.style.transform = `translate(${x}px, ${y}px) rotate(${entry.a}deg) scale(${entry.s * k})`;
+  };
 
   // ---- the motion: every card is pulled to its place by a critically damped spring (smooth to start, no overshoot), worked out in small steps so the frame rate does not matter ----
   let frame = 0;
@@ -107,8 +115,8 @@ export function mountOpeningHand({ identity = () => '', inspect = null, onMullig
     last = now;
     let moving = false;
     for (const entry of cards.values()) {
-      entry.v ??= { x: 0, y: 0, a: 0, s: 0 };
-      for (const [p, rest] of [['x', 0.3], ['y', 0.3], ['a', 0.05], ['s', 0.002]]) {
+      entry.v ??= { x: 0, y: 0, a: 0, s: 0, h: 0 };
+      for (const [p, rest] of [['x', 0.3], ['y', 0.3], ['a', 0.05], ['s', 0.002], ['h', 0.3]]) {
         const target = entry[`t${p}`];
         for (let left = dt; left > 0; left -= 1 / 240) {
           const h = Math.min(left, 1 / 240);
@@ -179,7 +187,8 @@ export function mountOpeningHand({ identity = () => '', inspect = null, onMullig
     const start = at(source(), cardW, cardH);
     for (const card of hand) {
       const node = makeCard(card);
-      cards.set(card.uid, { node, card, ...start, tx: start.x, ty: start.y, ta: start.a, ts: start.s, out: true, leaving: false, hover: false });
+      node.style.width = `${cardW}px`; node.style.height = `${cardH}px`;
+      cards.set(card.uid, { node, card, ...start, tx: start.x, ty: start.y, ta: start.a, ts: start.s, h: cardH, th: cardH, baseH: cardH, out: true, leaving: false, hover: false });
       paint(cards.get(card.uid));
     }
     draw();

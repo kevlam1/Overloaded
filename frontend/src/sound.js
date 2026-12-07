@@ -26,6 +26,13 @@ function audioContext() {
   try { context = new Context(); } catch { context = null; }
   return context;
 }
+// Making the sound system takes the browser about 50 ms, once. It is made at the first press of a key or a button (a press, before its click: Kevin, 2026-12-07, the
+// Houston mulligan jumped because its shuffle was the page's first sound and made it in the middle of the cards' move). A browser lets sound start only after a press anyway.
+if (typeof window !== 'undefined') {
+  const warm = () => { window.removeEventListener('pointerdown', warm, true); window.removeEventListener('keydown', warm, true); if (soundLevel(settings, 'draw') > 0) audioContext(); };
+  window.addEventListener('pointerdown', warm, true);
+  window.addEventListener('keydown', warm, true);
+}
 // Each sound has a few players of its own (up to VOICES, so quick draws still overlap), each wired to its gain once and used again (Kevin, 2026-12-07: drawing fast with D lagged). Every play used
 // to copy the audio element, which loaded the file again, and wire the copy into Web Audio, and nothing ever unwired it: a long game kept hundreds of dead players in the sound graph.
 const VOICES = 4;
