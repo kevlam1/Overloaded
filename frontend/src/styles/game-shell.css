@@ -666,8 +666,8 @@ body.target-aiming .target-hover { outline: 2px solid var(--accent); outline-off
 /* Snap guides (Settings > Snap to other cards, off by default; Kevin, 2026-12-03; log entry 441, src/board-drag.js): a glowing line on the board's own grid, from the cards a
    carried card lines up with to it. 'x' runs down a column line (left edges), 'y' along a block's bottom line (bottom edges). It shimmers only when motion is allowed. */
 .battlefield > .snap-guide { z-index: 3; pointer-events: none; border-radius: 2px; background: linear-gradient(var(--snap-dir, 180deg), transparent, var(--accent) 12%, #ffffff 50%, var(--accent) 88%, transparent); box-shadow: 0 0 8px 1px color-mix(in srgb, var(--accent) 70%, transparent); }
-.battlefield > .snap-guide[data-axis="x"] { justify-self: start; width: 2px; translate: -1px 0; }
-.battlefield > .snap-guide[data-axis="y"] { --snap-dir: 90deg; align-self: end; height: 2px; translate: 0 1px; }
+.battlefield > .snap-guide[data-axis="x"] { justify-self: start; width: 2px; } /* (src/board-drag.js moves it onto the edge with an inline translate) */
+.battlefield > .snap-guide[data-axis="y"] { --snap-dir: 90deg; align-self: start; height: 2px; }
 @media (prefers-reduced-motion: no-preference) {
   .battlefield > .snap-guide { animation: snap-guide-in 0.18s ease-out, snap-guide-glow 1s ease-in-out 0.18s infinite alternate; }
   @keyframes snap-guide-in { from { opacity: 0; } to { opacity: 1; } }

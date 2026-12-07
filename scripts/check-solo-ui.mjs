@@ -1504,6 +1504,14 @@ try {
     const halfCell = r.width / boardCols / 2;
     check('...and the picture carried is pulled half way toward that column (its left edge half a cell right of Forest\'s, within 2 pixels)', Math.abs((held?.ghostLeft ?? 0) - ((held?.forestLeft ?? 99) + halfCell)) <= 2, JSON.stringify({ ...held, halfCell }));
     check('...let go, it lands on that column, and the guide is gone', (await cellOfCard('Sol Ring')) === '40,30' && (await count('.snap-guide')) === 0, await cellOfCard('Sol Ring'));
+    { // every edge counts (Kevin, 2026-12-06, entry 443: "it should account for the other edges of the cards too instead of left & bottom")
+      const from2 = await centerOfSelector(cardAt('Sol Ring')); const to2 = { x: from2.x - 8 * r.width / boardCols, y: from2.y }; // (40,30) -> (32,30): its right edge one cell short of Forest's left edge
+      let edge = null;
+      await dragTo(from2, to2, { release: false, during: async () => { edge = await ev(`(() => { const h = document.querySelector('.cell-highlight'); const g = document.querySelector('#battlefield > .snap-guide[data-axis="x"]')?.getBoundingClientRect(); const f = document.querySelector(${JSON.stringify(cardAt('Forest'))}).getBoundingClientRect(); return { col: h?.dataset.col, guide: g ? Math.round(g.left + g.width / 2) : null, forestLeft: Math.round(f.left) }; })()`); } });
+      await mouseAt('mouseReleased', to2, 0); await sleep(80);
+      check("...any edge counts: carried with its right edge one cell short of Forest's left edge, it lands with the two edges together, and the guide is on Forest's left edge", edge?.col === '33' && edge.guide !== null && Math.abs(edge.guide - edge.forestLeft) <= 2 && (await cellOfCard('Sol Ring')) === '33,30', JSON.stringify({ edge, at: await cellOfCard('Sol Ring') }));
+      await dragBy('Sol Ring', 7, 0); // (back to 40,30)
+    }
     await ev(`document.getElementById('snap-cards').click()`);
     await dragBy('Sol Ring', 1, 0);
     check('...switched off again, a card one cell from that column stays where it is dropped', (await cellOfCard('Sol Ring')) === '41,30', await cellOfCard('Sol Ring'));

@@ -4,7 +4,7 @@
 // Escape, a menu, the window losing focus or letting go outside the board cancels it. This module changes nothing in the game: it reports { uid, from, col, row }.
 import { STACK_HOLD_MS, STACK_VISIBLE } from '../../shared/stacks.mjs';
 import { makeFoilLayer } from './foil-layer.js';
-import { anchorAtPoint, cellAtPoint, shiftedAnchor, BOARD_COLS, BOARD_ROWS, CARD_COLS, CARD_ROWS } from '../../shared/board-grid.mjs';
+import { anchorAtPoint, cellAtPoint, shiftedAnchor, BOARD_COLS, BOARD_ROWS, CARD_COLS, CARD_ROWS, MAX_COL, MAX_ROW } from '../../shared/board-grid.mjs';
 import { snapCell, SNAP_PULL } from '../../shared/snap-cells.mjs';
 
 export const DRAG_DISTANCE_PX = 6;
@@ -33,36 +33,37 @@ export function mountBoardDrag({ doc = document, board, onDrop, onCarry = () => 
   let hold = null; // { ring, timer, ready }: a pile of cards is being held down; when the circle is full it is ready to be moved as a whole
   let drag = null; // { button, uid, from, ghost, highlight, cell }
 
-  // Snapping to other cards (Settings, off by default; Kevin, 2026-12-03; log entry 441): a carried card (not a picked group) lines up with the column or row of a card it is near,
+  // Snapping to other cards (Settings, off by default; Kevin, 2026-12-03; log entry 441): a carried card (not a picked group) lines up an edge with an edge of a card it is near,
   // and a glowing guide line is drawn on the board from those cards to it, like the alignment guides of a document editor. The guides are elements of the board's own grid, so they
-  // turn and zoom with the Shared view's table. A card's left edge is on its column line and its bottom edge on its block's bottom line, so the guides are drawn on those lines.
+  // turn and zoom with the Shared view's table.
   // one guide per axis, changed in place while the card moves (made new on every move, its fade-in would restart and flicker, as the floating bar's hints once did)
   const guides = { x: null, y: null };
   const dropGuide = (axis) => { guides[axis]?.remove(); guides[axis] = null; };
   const clearGuides = () => { dropGuide('x'); dropGuide('y'); };
-  function drawGuides(boardElement, cell, snapped) {
+  // Every edge counts (Kevin, 2026-12-06, entry 443: not only the left and bottom ones), so a guide is drawn on the line the edges share: a grid line, or a quarter cell off one where a
+  // tapped card's edge is (shared/snap-cells.mjs). It is put in the cell before the line and moved onto it, in the board's own pixels (the Shared view's zoom and turn apply on top).
+  function drawGuides(boardElement, snapped) {
     if (!boardElement) { clearGuides(); return; }
-    const add = (axis, column, row) => {
+    const size = { x: boardElement.offsetWidth / BOARD_COLS, y: boardElement.offsetHeight / BOARD_ROWS };
+    const count = { x: BOARD_COLS, y: BOARD_ROWS };
+    const span = (from, to, n) => `${Math.max(1, Math.min(n, Math.floor(from) + 1))} / ${Math.max(2, Math.min(n + 1, Math.ceil(to) + 1))}`;
+    for (const axis of ['x', 'y']) {
+      const found = snapped[axis];
+      if (!found) { dropGuide(axis); continue; }
       let g = guides[axis];
       if (!g || g.parentElement !== boardElement) { g?.remove(); g = doc.createElement('div'); g.className = 'snap-guide'; g.dataset.axis = axis; g.setAttribute('aria-hidden', 'true'); boardElement.append(g); guides[axis] = g; }
-      g.style.gridColumn = column; g.style.gridRow = row;
-    };
-    if (!snapped.x.length) dropGuide('x');
-    if (!snapped.y.length) dropGuide('y');
-    const clamp = (n, top) => Math.max(1, Math.min(top + 1, n));
-    if (snapped.x.length) {
-      const rows = [cell.row, ...snapped.x.map((o) => o.row)];
-      add('x', `${cell.col + 1} / span 1`, `${clamp(Math.min(...rows) + 1, BOARD_ROWS)} / ${clamp(Math.max(...rows) + CARD_ROWS + 1, BOARD_ROWS)}`);
-    }
-    if (snapped.y.length) {
-      const cols = [cell.col, ...snapped.y.map((o) => o.col)];
-      add('y', `${clamp(Math.min(...cols) + 1, BOARD_COLS)} / ${clamp(Math.max(...cols) + CARD_ROWS + 1, BOARD_COLS)}`, `${cell.row + CARD_ROWS} / span 1`);
+      const at = Math.max(0, Math.min(count[axis] - 1, Math.floor(found.line)));
+      const shift = (found.line - at) * size[axis] - 1; // (the line is 2 pixels thick: its middle on the edge)
+      const other = axis === 'x' ? 'y' : 'x';
+      const along = `${at + 1} / span 1`; const across = span(found.from, found.to, count[other]);
+      g.style.gridColumn = axis === 'x' ? along : across; g.style.gridRow = axis === 'x' ? across : along;
+      g.style.translate = axis === 'x' ? `${shift}px 0` : `0 ${shift}px`;
     }
   }
   // the places of the cards on the board that are not being carried (only the player's own cards: other players' layers in the Shared view are not direct children)
   const otherCells = (boardElement) => [...boardElement.querySelectorAll(':scope > .card[data-col][data-row]')]
     .filter((c) => !drag.carried.includes(c) && !(drag.followers ?? []).includes(c))
-    .map((c) => ({ col: Number(c.dataset.col), row: Number(c.dataset.row) }));
+    .map((c) => ({ col: Number(c.dataset.col), row: Number(c.dataset.row), tapped: c.classList.contains('tapped') }));
 
   const sourceOf = (target) => {
     const button = target?.closest?.('.card');
@@ -123,6 +124,7 @@ export function mountBoardDrag({ doc = document, board, onDrop, onCarry = () => 
     if (drag) {
       onHandOver(null); // (the hand closes its place, whichever card was carried)
       if (drag.smooth?.frame) cancelAnimationFrame(drag.smooth.frame);
+      cancelAnimationFrame(drag.watch);
       drag.ghost.remove();
       drag.groupBox?.remove();
       hand()?.classList.remove('drop-hand');
@@ -246,6 +248,16 @@ export function mountBoardDrag({ doc = document, board, onDrop, onCarry = () => 
     const grab = { x: Math.min(1, Math.max(0, (press.x - rect.left) / (rect.width || 1))), y: Math.min(1, Math.max(0, (press.y - rect.top) / (rect.height || 1))) }; // where on the card it was taken, as fractions
     if (press.whole) ghost.dataset.count = press.button.dataset.stackSize; // the picture says how many cards it carries
     drag = { carried, button: press.button, uid: press.uid, from: press.from, whole: press.whole, tapped, ghost, highlight, cell: null, overHand: false, pile: null, pileElement: null, width, height, holdW, holdH, grab, startX: press.x, startY: press.y, start: press.start, group: press.group, groupBox, axis: null, last: { x: press.x, y: press.y } };
+    // Zooming the Shared view's table while a card is carried (Kevin, 2026-12-06, entry 443: the card stayed large and did not land where it was let go): where the drag began is kept as a
+    // share of the board, not a point on the screen, so the cells are counted on the board as it is now; the board's scale now is kept to size the picture as the table is zoomed; and the
+    // board is watched every frame, so a zoom (or a glide) with the pointer still moves the card at once.
+    const view = boardView();
+    if (view) {
+      const s = flatten ? flatten(press.x, press.y) : { x: press.x, y: press.y };
+      drag.anchor = { x: (s.x - view.rect.left) / view.rect.width, y: (s.y - view.rect.top) / view.rect.height };
+      drag.scale0 = view.scale; drag.key = view.key;
+    }
+    drag.watch = requestAnimationFrame(watchView);
     // the picture of a card taken from the hand OR from a pile or the command zone eases after the pointer and leans (Kevin, 2026-11-13: the same for all of them); a card of the battlefield stays under the pointer
     if ((press.from === 'hand' || press.zone) && !(typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches)) {
       // from where the card is (the middle of its box on screen is where its middle is, whatever its turn), at its own turn
@@ -265,6 +277,23 @@ export function mountBoardDrag({ doc = document, board, onDrop, onCarry = () => 
     press = null;
   };
 
+  // the board as it is now: its box (on a turned table, the box of the table as it is not turned), its scale (on-screen size over its own size), and its box on screen, to notice a zoom
+  const boardView = () => {
+    const boardElement = board();
+    const rect = boardElement ? (flatRect?.() ?? boardElement.getBoundingClientRect()) : null;
+    if (!rect || !(rect.width > 0) || !(rect.height > 0) || !boardElement.offsetWidth) return null;
+    const screen = boardElement.getBoundingClientRect();
+    return { rect, scale: rect.width / boardElement.offsetWidth, key: `${screen.left},${screen.top},${screen.width},${screen.height}` };
+  };
+  function watchView() {
+    if (!drag) return;
+    const view = boardView();
+    if (view && view.key !== drag.key) update({ clientX: drag.last.x, clientY: drag.last.y, shiftKey: drag.shift });
+    drag.watch = requestAnimationFrame(watchView);
+  }
+  // the picture carried grows and shrinks with the table (drag.zoom: its scale now over its scale when the card was taken), about its middle, after its move and turn
+  const sized = () => (drag?.zoom && drag.zoom !== 1 ? ` scale(${drag.zoom})` : '');
+
   // one step of the picture of a carried card of the hand toward the pointer
   function followPointer(now) {
     const s = drag?.smooth;
@@ -276,7 +305,7 @@ export function mountBoardDrag({ doc = document, board, onDrop, onCarry = () => 
     s.y += (s.ty - s.y) * (1 - Math.exp(-FOLLOW_RATE * dt));
     const lean = Math.max(-MAX_LEAN, Math.min(MAX_LEAN, lag * LEAN_PER_PIXEL));
     s.a += (lean - s.a) * (1 - Math.exp(-LEAN_RATE * dt));
-    drag.ghost.style.transform = `translate(${s.x}px, ${s.y}px) rotate(${s.a}deg)`;
+    drag.ghost.style.transform = `translate(${s.x}px, ${s.y}px) rotate(${s.a}deg)${sized()}`;
     s.frame = requestAnimationFrame(followPointer);
   }
 
@@ -293,19 +322,25 @@ export function mountBoardDrag({ doc = document, board, onDrop, onCarry = () => 
   };
   const update = (event) => {
     drag.last = { x: event.clientX, y: event.clientY };
+    drag.shift = Boolean(event.shiftKey);
+    const view = boardView();
+    if (view) { drag.key = view.key; drag.zoom = drag.scale0 ? view.scale / drag.scale0 : 1; }
+    const k = drag.zoom ?? 1;
     const { x, y } = pointOf(event);
     // the top left of the picture: the middle of what is held is where the pointer holds it (for a tapped card the box held is on its side, the picture is turned about its middle)
-    const left = x - drag.holdW * (drag.grab.x - 0.5) - drag.width / 2;
-    const top = y - drag.holdH * (drag.grab.y - 0.5) - drag.height / 2;
-    if (drag.groupBox) drag.groupBox.style.transform = `translate(${Math.round(left + drag.width / 2 - drag.holdW / 2)}px, ${Math.round(top + drag.height / 2 - drag.holdH / 2)}px)`; // (the box of the card pressed: for a card on its side it is not the box of the picture)
+    // (the picture is scaled about its middle, so the top left is of its unscaled box; the spot where it was taken is k times as far from the middle)
+    const left = x - drag.holdW * k * (drag.grab.x - 0.5) - drag.width / 2;
+    const top = y - drag.holdH * k * (drag.grab.y - 0.5) - drag.height / 2;
+    if (drag.groupBox) drag.groupBox.style.transform = `translate(${Math.round(left + drag.width / 2 - drag.holdW / 2)}px, ${Math.round(top + drag.height / 2 - drag.holdH / 2)}px)${sized()}`; // (the box of the card pressed: for a card on its side it is not the box of the picture)
     if (drag.smooth) { drag.smooth.tx = left; drag.smooth.ty = top; } // (the picture follows these)
-    else { drag.pos = { x: Math.round(left), y: Math.round(top) }; drag.ghost.style.transform = `translate(${drag.pos.x}px, ${drag.pos.y}px)${drag.tapped ? ' rotate(90deg)' : ''}`; } // (a tapped card is turned on its side about its middle, after the move) the card is held where it was taken
+    else { drag.pos = { x: Math.round(left), y: Math.round(top) }; drag.ghost.style.transform = `translate(${drag.pos.x}px, ${drag.pos.y}px)${drag.tapped ? ' rotate(90deg)' : ''}${sized()}`; } // (a tapped card is turned on its side about its middle, after the move) the card is held where it was taken
     const boardElement = board();
     const rect = boardElement ? (flatRect?.() ?? boardElement.getBoundingClientRect()) : null;
     // a card from the battlefield moves by as many cells as the pointer has moved; a card from the hand is put with the pointer in the middle of it. Outside the board there is no place.
     // (on a turned table the points are first taken back to the table as it is not turned: the cells are counted there)
     const f = flatten ? flatten(x, y) : { x, y };
-    const fs = flatten ? flatten(drag.startX, drag.startY) : { x: drag.startX, y: drag.startY };
+    // where the drag began, on the board as it is now (the table may have been zoomed or moved since)
+    const fs = drag.anchor && rect ? { x: rect.left + drag.anchor.x * rect.width, y: rect.top + drag.anchor.y * rect.height } : flatten ? flatten(drag.startX, drag.startY) : { x: drag.startX, y: drag.startY };
     if (drag.followers?.length) { // (in the board's own pixels: the Shared view's table is zoomed and may be turned)
       const scale = rect && boardElement.offsetWidth ? rect.width / boardElement.offsetWidth : 1;
       for (const c of drag.followers) c.style.translate = `${(f.x - fs.x) / scale}px ${(f.y - fs.y) / scale}px`;
@@ -331,19 +366,18 @@ export function mountBoardDrag({ doc = document, board, onDrop, onCarry = () => 
     // the place the card is over is decided from the middle of the picture carried, not from the pointer: you take a card of an overlapping hand by the part that shows, which may be far from its middle, and the
     // picture starts exactly over its own place, so nothing moves until it has been carried a little
     // a card from outside the hand (the battlefield, a pile) opens a place in it while it is over it, as a card of the hand does
-    if (drag.from === 'hand') onHandOver({ uid: drag.uid, x: x - drag.holdW * (drag.grab.x - 0.5), over: drag.overHand });
-    else onHandOver({ uid: drag.uid, x: x - drag.holdW * (drag.grab.x - 0.5), over: drag.overHand, external: true }); // the hand shows where the card would go back (over), or closes up when the card is away from it
+    if (drag.from === 'hand') onHandOver({ uid: drag.uid, x: x - drag.holdW * k * (drag.grab.x - 0.5), over: drag.overHand });
+    else onHandOver({ uid: drag.uid, x: x - drag.holdW * k * (drag.grab.x - 0.5), over: drag.overHand, external: true }); // the hand shows where the card would go back (over), or closes up when the card is away from it
     // a tapped card is a landscape card, 11 cells wide, so it may not start in the last 3 columns of the board
     if (cell && drag.tapped) cell.col = Math.min(cell.col, BOARD_COLS - CARD_ROWS);
     drag.cell = drag.overHand || drag.pile ? null : cell;
     let snapFrom = null;
     if (drag.cell && !drag.group && snapOn()) {
       snapFrom = { col: drag.cell.col, row: drag.cell.row };
-      const snapped = snapCell(drag.cell, otherCells(boardElement));
+      const snapped = snapCell({ ...drag.cell, tapped: drag.tapped }, otherCells(boardElement), { maxCol: drag.tapped ? BOARD_COLS - CARD_ROWS : MAX_COL, maxRow: MAX_ROW });
       drag.cell = { ...drag.cell, col: snapped.col, row: snapped.row };
-      if (drag.tapped) drag.cell.col = Math.min(drag.cell.col, BOARD_COLS - CARD_ROWS);
       cell.col = drag.cell.col; cell.row = drag.cell.row; // (the outline below is drawn from cell)
-      drawGuides(boardElement, drag.cell, snapped);
+      drawGuides(boardElement, snapped);
     } else clearGuides();
     // onCarry: where a battlefield card is being carried (the Shared view shows it to the other players; a card from the hand is never reported: it is hidden until it is played)
     if (drag.from === 'battlefield') onCarry({ uid: drag.uid, cell: drag.cell, group: drag.group ?? null });
@@ -367,7 +401,7 @@ export function mountBoardDrag({ doc = document, board, onDrop, onCarry = () => 
       h.style.gridColumnStart = String(cell.col + 1); h.style.gridRowStart = rowOf(cell.row);
       const dx = (snappedAt.x - pointerAt.x) * SNAP_PULL; const dy = (snappedAt.y - pointerAt.y) * SNAP_PULL;
       if (drag.smooth) { drag.smooth.tx += dx; drag.smooth.ty += dy; }
-      else if (drag.pos) { drag.pos = { x: Math.round(drag.pos.x + dx), y: Math.round(drag.pos.y + dy) }; drag.ghost.style.transform = `translate(${drag.pos.x}px, ${drag.pos.y}px)${drag.tapped ? ' rotate(90deg)' : ''}`; }
+      else if (drag.pos) { drag.pos = { x: Math.round(drag.pos.x + dx), y: Math.round(drag.pos.y + dy) }; drag.ghost.style.transform = `translate(${drag.pos.x}px, ${drag.pos.y}px)${drag.tapped ? ' rotate(90deg)' : ''}${sized()}`; }
       if (drag.followers?.length && boardElement.offsetWidth) {
         const cellX = boardElement.offsetWidth / BOARD_COLS; const cellY = boardElement.offsetHeight / BOARD_ROWS;
         const scale = rect && boardElement.offsetWidth ? rect.width / boardElement.offsetWidth : 1;
@@ -411,7 +445,7 @@ export function mountBoardDrag({ doc = document, board, onDrop, onCarry = () => 
     const slot = drag.slot;
     const flying = pile && drag.ghost ? drag.ghost.cloneNode(true) : null; // a copy of the picture carried, left where it was let go, for the page to fly into the pile
     if (flying) { flying.classList.replace('drag-ghost', 'fly-ghost'); flying.style.pointerEvents = 'none'; doc.body.appendChild(flying); }
-    const x = pointOf(event).x - drag.holdW * (drag.grab.x - 0.5); // (the middle of the picture, as while it was carried)
+    const x = pointOf(event).x - drag.holdW * (drag.zoom ?? 1) * (drag.grab.x - 0.5); // (the middle of the picture, as while it was carried)
     const picture = drag.smooth ? { x: drag.smooth.x, y: drag.smooth.y, angle: drag.smooth.a } : drag.pos ? { x: drag.pos.x, y: drag.pos.y, angle: 0 } : null; // where the picture is as it is let go: the card starts there
     clean();
     swallowClick();
