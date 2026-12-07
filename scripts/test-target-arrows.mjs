@@ -1,5 +1,5 @@
 // Checks shared/target-arrows.mjs: the arrows a player keeps, adding one, and the curve drawn (log entry 428).
-import { MAX_ARROWS, readArrows, addArrow, readTarget, targetKey, arrowsFrom, curvePath } from '../shared/target-arrows.mjs';
+import { MAX_ARROWS, readArrows, addArrow, readTarget, targetKey, arrowsFrom, curvePath, ribbonPath, RIBBON } from '../shared/target-arrows.mjs';
 
 let failed = 0; let count = 0;
 const same = (name, got, want) => { count += 1; if (JSON.stringify(got) !== JSON.stringify(want)) { failed += 1; console.error(`FAILED CHECK: ${name}: expected ${JSON.stringify(want)}, got ${JSON.stringify(got)}`); } };
@@ -20,6 +20,19 @@ const path = curvePath({ left: 0, top: 0, width: 20, height: 20 }, { left: 200, 
 same('a curve from the middle of one box to the near edge of the other', [path.d.startsWith('M 10 10 Q '), path.end], [true, { x: 196, y: 10 }]);
 same('to the pointer it ends at the pointer', curvePath({ left: 0, top: 0, width: 20, height: 20 }, { x: 110, y: 10 }).end, { x: 110, y: 10 });
 same('no box, no path; the same place, no path', [curvePath(null, { x: 1, y: 1 }), curvePath({ left: 0, top: 0, width: 20, height: 20 }, { x: 10, y: 10 })], [null, null]);
+
+// the ribbon (2026-12-06): numbers of a path's text, as points
+const pairs = (d) => { const n = d.match(/-?\d+(\.\d+)?/g).map(Number); return Array.from({ length: n.length / 2 }, (_, i) => ({ x: n[2 * i], y: n[2 * i + 1] })); };
+const box = { left: 0, top: 0, width: 20, height: 20 };
+const solid = ribbonPath(box, { x: 410, y: 10 }, { kind: 't' });
+const spread = (list, x) => { const near = list.filter((q) => Math.abs(q.x - x) < 4); return Math.max(...near.map((q) => q.y)) - Math.min(...near.map((q) => q.y)); };
+same('Choose Target is one closed shape whose tip is the pointer', [solid.body.match(/M /g).length, pairs(solid.body).some((q) => q.x === 410 && q.y === 10)], [1, true]);
+same('the ribbon is thin at the card and wide before the head', spread(pairs(solid.body), 40) < spread(pairs(solid.body), 330), true);
+same('Choose Target has chevrons on it; Block Target has none', [solid.marks.length > 0, ribbonPath(box, { x: 410, y: 10 }, { kind: 'b' }).marks], [true, '']);
+same('Block Target is cut into plates, plus the head', ribbonPath(box, { x: 410, y: 10 }, { kind: 'b' }).body.match(/M /g).length > 5, true);
+same('the marks move with the phase, and a whole step later are back where they were', [solid.marks === ribbonPath(box, { x: 410, y: 10 }, { kind: 't', phase: 10 }).marks, solid.marks === ribbonPath(box, { x: 410, y: 10 }, { kind: 't', phase: RIBBON.chevronGap }).marks], [false, true]);
+same('the centre curve is the same curve as before, starting at the card', ribbonPath(box, { x: 410, y: 10 }).line.startsWith('M 10 10 Q '), true);
+same('no box, no ribbon', ribbonPath(null, { x: 1, y: 1 }), null);
 
 if (failed) { console.error(`${failed} of ${count} target arrow checks FAILED.`); process.exit(1); }
 console.log(`All ${count} target arrow checks passed.`);

@@ -9,11 +9,14 @@
 //   colorOf(owner)      a CSS colour;
 //   targetAt(element)   { owner, card? } for the thing under the pointer, or null;
 //   onAim({ from, target, kind })  an arrow was aimed; onRemove(slot)  one of mine is to go; me()  my uid.
-import { curvePath, readTarget } from '../../shared/target-arrows.mjs';
+// Since 2026-12-06 each arrow is a ribbon (shared ribbonPath): thin at the card, wide before a large head, with chevrons (Choose Target) or plates (Block Target) that flow
+// toward the target at FLOW pixels a second; still when the system asks for reduced motion. .target-arrow-line stays as the invisible centre curve (the live checks read it).
+import { ribbonPath, readTarget } from '../../shared/target-arrows.mjs';
 
 const NS = 'http://www.w3.org/2000/svg';
 const svgEl = (tag, attrs = {}) => { const element = document.createElementNS(NS, tag); for (const [name, value] of Object.entries(attrs)) element.setAttribute(name, String(value)); return element; };
-const HEAD = 'M -11 -6 L 0 0 L -11 6 L -8 0 Z';
+const FLOW = 38;
+const still = window.matchMedia('(prefers-reduced-motion: reduce)');
 
 export function mountTargetArrows({ arrows, cardEl, playerEl, colorOf, targetAt, onAim, onRemove, onMenu = null, me }) {
   const layer = svgEl('svg', { class: 'target-arrows', width: window.innerWidth, height: window.innerHeight, fill: 'none', 'aria-hidden': 'true' });
@@ -33,29 +36,34 @@ export function mountTargetArrows({ arrows, cardEl, playerEl, colorOf, targetAt,
   function place(parts, path) {
     parts.g.classList.toggle('arrow-gone', !path);
     if (!path) return;
-    parts.line.setAttribute('d', path.d);
-    parts.hit?.setAttribute('d', path.d);
-    parts.head.setAttribute('transform', `translate(${path.end.x} ${path.end.y}) rotate(${path.angle})`);
+    parts.line.setAttribute('d', path.line);
+    parts.hit?.setAttribute('d', path.line);
+    parts.body.setAttribute('d', path.body);
+    parts.marks.setAttribute('d', path.marks);
+    parts.origin.setAttribute('cx', String(path.origin.x)); parts.origin.setAttribute('cy', String(path.origin.y)); parts.origin.setAttribute('r', String(path.origin.r));
   }
-  function frame() {
+  function frame(now) {
     frameId = 0;
+    const phase = still.matches ? 0 : (now / 1000) * FLOW;
     const list = arrows();
     for (const arrow of list) {
       const parts = drawn.get(`${arrow.owner}/${arrow.slot}`);
-      if (parts) place(parts, curvePath(boxOf(cardEl(arrow.owner, arrow.f)), endOf(arrow.t)));
+      if (parts) place(parts, ribbonPath(boxOf(cardEl(arrow.owner, arrow.f)), endOf(arrow.t), { kind: arrow.k, phase }));
     }
-    if (draft) place(draft, curvePath(boxOf(cardEl(me(), draft.from)), { x: draft.x, y: draft.y }));
+    if (draft) place(draft, ribbonPath(boxOf(cardEl(me(), draft.from)), { x: draft.x, y: draft.y }, { kind: draft.kind, phase }));
     if (list.length || draft) frameId = requestAnimationFrame(frame);
   }
   const schedule = () => { if (!frameId) frameId = requestAnimationFrame(frame); };
   function parts(color, kind, removable) {
     const g = svgEl('g', { class: `target-arrow${kind === 'b' ? ' target-block' : ''}` });
     g.style.color = color;
-    const line = svgEl('path', { class: 'target-arrow-line', fill: 'none', stroke: 'currentColor' });
-    const head = svgEl('path', { class: 'target-arrow-head', d: HEAD, fill: 'currentColor' });
+    const line = svgEl('path', { class: 'target-arrow-line', fill: 'none', stroke: 'none' });
+    const origin = svgEl('circle', { class: 'target-arrow-origin', fill: 'currentColor' });
+    const body = svgEl('path', { class: 'target-arrow-body', fill: 'currentColor' });
+    const marks = svgEl('path', { class: 'target-arrow-marks', fill: '#ffffff' });
     const hit = removable ? svgEl('path', { class: 'target-arrow-hit', fill: 'none' }) : null;
-    g.append(line, head, ...(hit ? [hit] : []));
-    return { g, line, head, hit };
+    g.append(line, origin, body, marks, ...(hit ? [hit] : []));
+    return { g, line, origin, body, marks, hit };
   }
   // Draws the arrows as they are stored now (called by the page when anyone's arrows change).
   function sync() {

@@ -641,10 +641,12 @@ body.playing.seats .plane-piles.mine .plane-side-count { font-weight: 700; font-
 .target-arrows { position: fixed; left: 0; top: 0; z-index: 47; overflow: visible; pointer-events: none; }
 .target-arrows > g { transition: opacity 0.14s ease; }
 .target-arrows > g.arrow-gone { opacity: 0; }
-.target-arrow-line { stroke-width: 3.5px; stroke-linecap: round; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.7)); }
-.target-block .target-arrow-line { stroke-dasharray: 9 6; }
-.target-arrow-head { filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.7)); }
-.target-draft { opacity: 0.85; }
+/* Since 2026-12-06 a ribbon (shared ribbonPath): the body in the maker's colour with a dark edge, a glow of that colour, white chevrons (Choose Target) or plates (Block). */
+.target-arrow { filter: drop-shadow(0 0 5px color-mix(in srgb, currentColor 65%, transparent)) drop-shadow(0 2px 3px rgba(0, 0, 0, 0.6)); }
+.target-arrow-body { stroke: rgba(0, 0, 0, 0.55); stroke-width: 1.2px; stroke-linejoin: round; }
+.target-arrow-marks { fill-opacity: 0.88; stroke: rgba(0, 0, 0, 0.3); stroke-width: 0.6px; stroke-linejoin: round; }
+.target-arrow-origin { stroke: rgba(255, 255, 255, 0.85); stroke-width: 1.5px; }
+.target-draft { opacity: 0.9; }
 .target-arrow-hit { stroke: transparent; stroke-width: 14px; pointer-events: stroke; cursor: context-menu; }
 body.target-aiming, body.target-aiming * { cursor: crosshair !important; }
 body.target-aiming .plane-pill, body.target-aiming #players-panel .pp-row, body.target-aiming #life-area, body.target-aiming .opp-life-box { box-shadow: 0 0 0 2px var(--accent), 0 0 14px 2px color-mix(in srgb, var(--accent) 55%, transparent); }
