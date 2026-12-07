@@ -9854,7 +9854,31 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 **Decisions**
 - The rail check's least width went from 250 to 240 pixels, because I asked for a narrower rail; the check that my life and buttons fit still passes.
 
+## 449. Four-player Grid view: a clean column, the hand off it, the counts in the middle (2026-12-07)
+
+**What I asked for**
+- With zoomed screenshots of my column and Bot 3's: "Lets continue working on the 4 player grids: the zones sections are still wrong, the hand section still overlaps the zones column, need to tighten the hand width by ~10% too. Zones are still awfully misaligned, card count pills are still miscentered, command zones and be closer to the horizontal middle. Zones are also poorly spaced between each other in every persons side."
+
+**What changed**
+- The hand's strip stops at the pile column, so the column runs unbroken from top to bottom.
+- The hand is about 10% narrower.
+- Every place in a column lines up on the same edge, and every count is in the middle of its card. They were off by a few pixels because a pile is a little wider than its card.
+- The command zone now starts right at the middle line of the table instead of under the space where the hidden name strip used to be.
+- The five places in every column are evenly spaced. Before, the two command places were one block with no gap between them.
+- This is in every player's area, mine and the other three.
+
+**What I checked**
+- The Grid view live check with 2, 3 and 4 players at 1549 by 943 (69 of 69), with a new step for every area: the faces line up (0 px apart), the gaps differ by at most 3 px, every count is 0 px off the middle of its card, the hand's strip is as wide as the board, and nothing lies over any place. A screenshot of the four-player table.
+- The whole seats check (68 of 68), the table layout check at five window sizes (165 of 165) and the Shared view check with four players (70 of 70). No new accounts.
+- At 1366 by 650 four older Grid steps fail; Claude ran the committed code the same way and they failed the same way, so they are not from this change and are still open.
+- Open: the mana pill, which I asked to keep where it is, covers the bottom-left player's graveyard. The cards showing again under the hand bar on hover (entry 448) are still not reproduced.
+- Claude's mistakes: entry 448 measured the counts against the pile instead of its card, left the hand strip under the column and held the column below an empty strip, so I had to ask again; its first new check flagged the hidden name strip as covering the column.
+
+**Decisions**
+- The places line up by their cards, not by their pile boxes, and the counts are centred on the cards.
+
 ## Where AI misread me, or I had to correct course
+- (2026-12-07, entry 449) Claude reported the four-player columns as tidy in entry 448, but the counts were measured against the pile instead of its card, the hand strip still ran under the column and the command zone sat below an empty strip; I had to send zoomed screenshots again.
 - (2026-12-06, entry 445) Claude reported my four-player hand as wider in entry 444 without measuring the space up to my library, so nothing visible changed, and its fix for big resting hands broke the Resting hand setting; I had to send the screenshot again.
 - (2026-12-03, entry 371) From entry 339 on, Claude added my own notes to the feedback page as Lists 6 to 20, as if they were feedback from playtesters. I never said they were.
 - (2026-11-24, entry 277) Claude told me the tool docks remembered their layout (entries 273 and 276) when the code stored "[object Object]"; the audit for the spec found it.
