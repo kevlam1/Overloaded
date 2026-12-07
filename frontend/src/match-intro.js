@@ -41,12 +41,24 @@ export function mountCamera(stage) {
   }
   // The view moves to `target` (an element inside the stage) and zooms in on it a little, never past the edges of the stage.
   // fill (Kevin, 2026-12-06, entry 444: four players in Grid view, "please zoom in more into your personal playmat"): as close as the area still fits the window, not stopped at MAX_ZOOM
-  function panTo(target, { fill = false } = {}) {
+  // corner (Kevin, 2026-12-07, four players in Grid view, with a drawing: "the zoom should keep the corner and extend the outside"): the area's outer corner, the one in the corner of the
+  // table, stays where it is, and the area grows out of it until it fills the table; the other areas go out past the edges. The way back is release(), as before.
+  function panTo(target, { fill = false, corner = false } = {}) {
     if (!stage || !target || off()) return Promise.resolve();
     running?.cancel(); // (measured with nothing applied)
     const area = target.getBoundingClientRect();
     const box = stage.getBoundingClientRect();
     if (!area.width || !box.width) return Promise.resolve();
+    if (corner) {
+      const right = area.left + area.width / 2 > box.left + box.width / 2; // (which corner of the table the area is in)
+      const bottom = area.top + area.height / 2 > box.top + box.height / 2;
+      const px = (right ? area.right : area.left) - box.left; // the outer corner, in the stage's own pixels
+      const py = (bottom ? area.bottom : area.top) - box.top;
+      const zoom = Math.max(1, Math.min(box.width / area.width, box.height / area.height)); // (the area fills the table across or down, whichever comes first: none of it is cut off)
+      const from = now;
+      now = `translate(${px * (1 - zoom)}px, ${py * (1 - zoom)}px) scale(${zoom})`; // (the stage turns about its top left: this keeps the point (px, py) where it is)
+      return move([{ transform: from }, { transform: now }], { duration: PAN_MS, easing: PAN_EASE });
+    }
     const zoom = Math.max(MIN_ZOOM, Math.min(fill ? FILL_MAX_ZOOM : MAX_ZOOM, (window.innerWidth * 0.96) / area.width, (window.innerHeight * 0.96) / area.height));
     const centreX = area.left + area.width / 2 - box.left;
     const centreY = area.top + area.height / 2 - box.top;

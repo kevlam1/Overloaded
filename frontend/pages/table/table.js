@@ -347,7 +347,7 @@ async function startSequence({ glide }) {
   if (reveal) await reveal.closed;
   if (!still()) return;
   if (shared) { planeCamera?.showMine({ ms: PAN_MS }); await new Promise((done) => setTimeout(done, reducedMotion() ? 0 : PAN_MS)); } // (in the Shared view your area is your home on the plane: its own camera glides there)
-  else if (seatsView() === 'grid' && document.body.dataset.seats === '4') await camera.panTo($('seat-me'), { fill: true }); // (Sidebar already shows your board large: no second move, Kevin 2026-12-02; Grid view with 2 or 3 players has none either, and with 4 it fills the window: Kevin, 2026-12-06, entry 444)
+  else if (seatsView() === 'grid' && document.body.dataset.seats === '4') await camera.panTo($('seat-me'), { corner: true }); // (your corner stays put and your area grows out of it: Kevin, 2026-12-07) // (Sidebar already shows your board large: no second move, Kevin 2026-12-02; Grid view with 2 or 3 players has none either, and with 4 it fills the window: Kevin, 2026-12-06, entry 444)
   if (!still()) return;
   openOpening();
 }
@@ -1315,9 +1315,9 @@ function placeMade(before, cell) {
 }
 function movePlane(seat, uid, cell, { draw = true } = {}) {
   const entry = entryFor(cell, nextPlaneZ(), myUid, meta?.match);
-  if (!entry) return;
+  if (!entry) { console.warn('Overloaded: no place on the table for', uid, JSON.stringify(cell)); return; } // (said in the console: a move that cannot be kept used to fail with no word, 2026-12-07)
   planeRaw = { ...planeRaw, [seat]: { ...(planeRaw?.[seat] ?? {}), [uid]: entry } };
-  savePlaneMove(tableCode, { seat, uid, entry }).catch(() => { if (!planeRefusedSaid) { planeRefusedSaid = true; say('Not moved for the others: the database rules need updating.', true); } });
+  savePlaneMove(tableCode, { seat, uid, entry }).catch((error) => { console.warn('Overloaded: table place refused for', uid, JSON.stringify(entry), error?.message); if (!planeRefusedSaid) { planeRefusedSaid = true; say('Not moved for the others: the database rules need updating.', true); } });
   if (draw && game) render();
 }
 // Tapping and untapping in the Shared view (2026-12-02): a card shows at its plane entry, not its stored cell, so the solo table's "a tapped card steps out of its pile" is worked
