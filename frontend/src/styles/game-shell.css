@@ -485,8 +485,44 @@ body.playing.seats[data-view="grid"][data-seats="4"]:not([data-facing="turned-al
 body.playing.seats[data-view="grid"][data-seats="4"][data-facing="turned-all"] .seat-area:is([data-corner="bl"], [data-corner="tr"]) .opp-hand-pill,
 body.playing.seats[data-view="grid"][data-seats="4"]:not([data-facing="turned-all"]) .seat-area:is([data-corner="bl"], [data-corner="tl"]) .opp-hand-pill { left: calc(100cqw - var(--hw) / 2); }
 /* (Kevin, 2026-12-06, entry 444: "in the picture, there's quite a lot of space so a dynamic limit would be preferred ... i should see the same changes to my opponents") four players in Grid view: another player's face-down hand spreads like your own (shared/hand-layout.mjs, wide): up to three quarters of a card apart until the row fills its width, then closer */
-/* (Kevin, 2026-12-06, entry 445: "i wanted the hand width to spread out wider", marked from the area's edge to just before the library) the hand's box reaches to about 9 px before the library, yours and the others' (it stopped 35 px before it) */
-body.playing.seats[data-view="grid"][data-seats="4"] .seat-area { --hw: calc(100cqw - var(--Z) + var(--pad) + 0.4rem); }
+/* (Kevin, 2026-12-06, entry 446: "for grid 4 player ... lets move these zones to the size similar to shared view ... move the hands over since there are clipping and cramming issues ... of course this
+   applies to all the other player's uis in 4 player grid too. with this, you may also lower the playmat down some more too"; then "lets use the entire column for the command zones too now. the 1st
+   main command zone will go above the second. command zones will be placed nearest to the X axis.") four players in Grid view: every area's piles stand in ONE column at its outer edge, the whole height
+   under the head: exile, library, graveyard, then the command zone with the first commander above the second, nearest the player's own edge. The battlefield stops beside the column (Kevin chose that,
+   so no card can lie under a pile) and the hand runs from the other edge to the column. Entry 445's hand width (to just before the library) is replaced by this. */
+body.playing.seats[data-view="grid"][data-seats="4"] .seat-area {
+  --cmdh: calc(var(--sw) * 1.4015 + 1.4rem); /* (the room a row of piles had: the battlefield still stops that far above the bottom, where the resting hand shows) */
+  --colsw: max(1.2rem, min(var(--sw), calc((100cqh - var(--T) - 2 * var(--pad) - 6 * 0.4rem) / 5 / 1.4015))); /* a place in the column: the row's size, smaller if five would not fit (the names, shown on hover, lie over the top of their place: below) */
+  --colw: calc(max(var(--colsw) + 0.5rem, 2.7rem) + 2 * var(--pad)); /* the column (at least as wide as a "CMD" label), and the room at each side of it */
+  --bw: calc(100cqw - var(--colw));
+  --bh: calc(100cqh - var(--cmdh) - 2 * var(--pad));
+  --hw: calc(100cqw - var(--colw)); }
+body.playing.seats[data-view="grid"][data-seats="4"][data-facing="turned-all"] .seat-area:is([data-corner="bl"], [data-corner="tr"]),
+body.playing.seats[data-view="grid"][data-seats="4"]:not([data-facing="turned-all"]) .seat-area:is([data-corner="bl"], [data-corner="tl"]) { --bl: var(--colw); } /* (the column at the left: the battlefield starts after it) */
+/* the column: yours is the pile row stood on end (its groups opened up so all five places spread evenly, the first at the top and the command zone at the bottom), theirs the same */
+body.playing.seats[data-view="grid"][data-seats="4"] :is(.side-panels, .opp-zones) { --sw: var(--colsw); top: var(--T); bottom: var(--pad); }
+body.playing.seats[data-view="grid"][data-seats="4"] .side-panels .piles-section { height: 100%; }
+body.playing.seats[data-view="grid"][data-seats="4"] .opp-zones { height: auto; } /* (its top and bottom give its height) */
+body.playing.seats[data-view="grid"][data-seats="4"] .side-panels .piles-section,
+body.playing.seats[data-view="grid"][data-seats="4"] .opp-zones { flex-direction: column; justify-content: space-between; align-items: flex-end; }
+body.playing.seats[data-view="grid"][data-seats="4"] .side-panels { display: block; }
+/* the names over the top of their place, so they take no room in the column (they show only on hover: style.css) */
+body.playing.seats[data-view="grid"][data-seats="4"] :is(.side-panels .pile-slot, .side-panels .command-zone, .opp-command-zone) { position: relative; }
+body.playing.seats[data-view="grid"][data-seats="4"] :is(.side-panels .pile-head, .side-panels .command-zone h3, .opp-zone-label) { position: absolute; z-index: 2; top: 0; left: 50%; margin: 0; translate: -50% 0.25rem; }
+body.playing.seats[data-view="grid"][data-seats="4"] :is(.pile-slot, .command-zone, .opp-command-zone):is(:hover, :focus-within) :is(.pile-head, h3, .opp-zone-label),
+body.playing.seats[data-view="grid"][data-seats="4"] .side-panels .pile-head:has(.pile-caret[aria-expanded="true"]) { translate: -50% 0; }
+@media (prefers-reduced-motion: reduce) { body.playing.seats[data-view="grid"][data-seats="4"] :is(.side-panels .pile-head, .side-panels .command-zone h3, .opp-zone-label) { translate: -50% 0; } }
+body.playing.seats[data-view="grid"][data-seats="4"] .opp-pile { --lab: 0px; }
+body.playing.seats[data-view="grid"][data-seats="4"] .side-panels .zone-stacks { display: contents; }
+body.playing.seats[data-view="grid"][data-seats="4"] :is(.side-panels .pile-slot:has([data-zone="exile"]), .opp-pile[data-zone="exile"]) { order: 0; }
+body.playing.seats[data-view="grid"][data-seats="4"] :is(.side-panels .pile-slot:has([data-zone="library"]), .opp-pile[data-zone="library"]) { order: 1; }
+body.playing.seats[data-view="grid"][data-seats="4"] :is(.side-panels .pile-slot:has([data-zone="graveyard"]), .opp-pile[data-zone="graveyard"]) { order: 2; }
+body.playing.seats[data-view="grid"][data-seats="4"] :is(.side-panels .command-zone, .opp-zones .opp-command-zone) { order: 3; }
+body.playing.seats[data-view="grid"][data-seats="4"] :is(.side-panels .command-slots, .opp-command) { flex-direction: column; } /* (the first commander above the second) */
+body.playing.seats[data-view="grid"][data-seats="4"][data-facing="turned-all"] .seat-area:is([data-corner="bl"], [data-corner="tr"]) :is(.side-panels .piles-section, .opp-zones),
+body.playing.seats[data-view="grid"][data-seats="4"]:not([data-facing="turned-all"]) .seat-area:is([data-corner="bl"], [data-corner="tl"]) :is(.side-panels .piles-section, .opp-zones) { flex-direction: column; align-items: flex-start; } /* (column: the rule above turns these rows round) */
+body.playing.seats[data-view="grid"][data-seats="4"][data-facing="turned-all"] .seat-area:is([data-corner="bl"], [data-corner="tr"]) .side-panels .command-slots,
+body.playing.seats[data-view="grid"][data-seats="4"]:not([data-facing="turned-all"]) .seat-area:is([data-corner="bl"], [data-corner="tl"]) .side-panels .command-slots { flex-direction: column; }
 body.playing.seats[data-view="grid"][data-seats="4"] .opp-back:not(:first-child) { margin-left: calc(min(var(--bh) / 1.4015 * 0.75, (var(--hw) - 8px - var(--bh) / 1.4015) / max(var(--n, 1) - 1, 1)) - var(--bh) / 1.4015); }
 body.playing.seats[data-view="grid"][data-seats="4"][data-facing="turned-all"] .seat-area:is([data-corner="bl"], [data-corner="tr"]) :is(.side-panels, .opp-zones),
 body.playing.seats[data-view="grid"][data-seats="4"]:not([data-facing="turned-all"]) .seat-area:is([data-corner="bl"], [data-corner="tl"]) :is(.side-panels, .opp-zones) { right: auto; left: var(--pad); }
