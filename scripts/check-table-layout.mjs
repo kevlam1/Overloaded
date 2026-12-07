@@ -71,7 +71,7 @@ const RECTS = `(() => {
   const areas = [...document.querySelectorAll('.seat-area')].map((a) => ({
     mine: a.id === 'seat-me', area: r(a), overflow: Math.max(a.scrollHeight - a.clientHeight, a.scrollWidth - a.clientWidth),
     board: r(a.querySelector('.battlefield')), head: r(a.querySelector('.seat-head')),
-    piles: [...a.querySelectorAll('.opp-pile, .opp-command-zone, #piles-section .pile-stack, #command .cmd-slot')].map(r),
+    piles: [...a.querySelectorAll('.opp-pile, .opp-command > *, #piles-section .pile-stack, #command .cmd-slot, #command-zone .cmd-slot')].map(r).filter((p) => p.width > 0), // (the command places themselves: their boxes are flattened in the four-player Grid column, entry 449)
     resting: [...a.querySelectorAll('#hand > .card, .opp-back')].map(r),
   }));
   return {

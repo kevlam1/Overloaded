@@ -534,6 +534,16 @@ body.playing.seats[data-view="grid"][data-seats="4"][data-facing="turned-all"] .
 body.playing.seats[data-view="grid"][data-seats="4"]:not([data-facing="turned-all"]) .seat-area:is([data-corner="bl"], [data-corner="tl"]) :is(.side-panels, .opp-zones) { right: auto; left: var(--pad); }
 body.playing.seats[data-view="grid"][data-seats="4"][data-facing="turned-all"] .seat-area:is([data-corner="bl"], [data-corner="tr"]) :is(.opp-zones, .piles-section, .zone-stacks, .command-slots),
 body.playing.seats[data-view="grid"][data-seats="4"]:not([data-facing="turned-all"]) .seat-area:is([data-corner="bl"], [data-corner="tl"]) :is(.opp-zones, .piles-section, .zone-stacks, .command-slots) { flex-direction: row-reverse; }
+/* (Kevin, 2026-12-07, entry 449: "the hand section still overlaps the zones column, need to tighten the hand width by ~10% too. Zones are still awfully misaligned, card count pills are still miscentered,
+   command zones and be closer to the horizontal middle. Zones are also poorly spaced between each other in every persons side.") Four players in Grid view, after the rules above: */
+body.playing.seats[data-view="grid"][data-seats="4"] .seat-area { --hw: calc((100cqw - var(--colw)) * 0.9); } /* (the hand a tenth narrower) */
+body.playing.seats[data-view="grid"][data-seats="4"] .seat-area::before { left: var(--bl); right: auto; width: var(--bw); } /* (the hand's strip under the battlefield stops at the column, which runs unbroken to the edge) */
+body.playing.seats[data-view="grid"][data-seats="4"] :is(.side-panels, .opp-zones) { top: var(--pad); } /* (from the top of the area, not under the head: the command zone as near the middle of the table as it can be) */
+body.playing.seats[data-view="grid"][data-seats="4"] :is(.side-panels .command-zone, .side-panels .command-slots, .opp-zones .opp-command-zone, .opp-zones .opp-command) { display: contents; } /* (each command place is one place of the column, so all five are spread evenly) */
+body.playing.seats[data-view="grid"][data-seats="4"] :is(.side-panels .command-zone > h3, .opp-zones .opp-zone-label) { display: none; } /* (an empty place says CMD on it) */
+body.playing.seats[data-view="grid"][data-seats="4"] .side-panels .emblem-row:empty { display: none; }
+body.playing.seats[data-view="grid"][data-seats="4"] .side-panels .piles-section, body.playing.seats[data-view="grid"][data-seats="4"] .opp-zones { align-items: flex-start; } /* (every place lined up by its face: a pile is half a rem wider than its face, for the edges of the cards under it) */
+body.playing.seats[data-view="grid"][data-seats="4"] .seat-area .pile-stack.pile-stack.pile-stack.pile-stack::before { left: calc(50% - 0.25rem); } /* (each count in the middle of its pile's face, not of the wider pile) */
 /* the camera's buttons (zoom, Fit, Mine) sit in the top bar on the right, beside the menu button, so they never cover your life pill (Kevin, 2026-12-02) */
 .game-bar > .plane-controls { position: static; flex: none; padding: 2px; box-shadow: none; }
 .game-bar > .plane-controls .plane-button { height: 26px; padding: 0 9px; font-size: 0.8rem; }
