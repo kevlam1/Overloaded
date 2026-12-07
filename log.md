@@ -9660,6 +9660,28 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - The other two open parts (dropping another player's card into their hand or onto your own piles, and arrows from another player's card) stay open, as I said.
 - Arrows at a player still end at the edge: "the center of target card" was about cards, and a head in the middle of a small life pill would hide the number.
 
+## 440. Target arrows become thick, moving ribbons (2026-12-06)
+
+**What I asked for**
+- I passed entries 426 and 428 after trying them, said the Poke button and the folded right column are fine where they are, and that Ctrl-click works well in the Shared view. Claude added these to the feedback file and changed the stale "Built, not pushed" lines, since rules batch 4 went live in entry 429.
+- Then I asked for better target and block arrows: "much better than thin weak arrows, but something more curved, thicker almost ribbon like and animated. research how card games online do it."
+
+**What changed**
+- Claude searched for how digital card games draw targeting arrows. It found no studio write-up, only community remakes and tutorials, and they share one recipe: a curve from the card to the pointer, a body that grows thicker toward a big head, and marks or a texture that flow toward the target.
+- Each arrow is now a ribbon in its player's colour with a dark edge and a soft glow of that colour: 6 pixels wide at my card, 22 before the head, and a head 48 pixels wide. It bends a little more than before. A short arrow is drawn smaller (`ribbonPath` in `shared/target-arrows.mjs`).
+- Choose Target is one solid ribbon with white chevrons flowing toward the target. Block Target is the ribbon cut into plates that flow the same way, so the two still look different (Block was dashed before). A small dot marks the card the arrow comes from.
+- The marks move at 38 pixels a second and stand still when the computer asks for reduced motion (`src/target-arrows.js`, `src/styles/game-shell.css`).
+
+**What I checked**
+- 7 new unit checks: the ribbon is one closed shape with its tip at the pointer, it is wider near the head than near the card, Block has plates and no chevrons, the chevrons move with time and are back in place after one gap, and the centre curve starts at the card. 20 of 20 pass, and all 112 unit suites pass.
+- Screenshots of a scratch page with fake cards that runs the real arrow code and stylesheet: two Target arrows at cards, one at a player's pill, two Block arrows and one being aimed. The marks changed between two moments, and with reduced motion switched on they did not. The scratch page and screenshots were deleted.
+- The Shared view live check with two real browsers: 66 of 66 pass, including aiming an arrow, its end at the middle of Bob's card, the start following a carried card, and Clear arrows. That check proves the arrows still work between two players. The ribbon's look was seen only on the scratch page, not on a real table.
+- Claude's mistake: its first scratch page named a fake card `d1`, which the arrow code rightly refuses (cards are `c` and a number), so one arrow was missing from the first screenshot; it renamed the fake cards rather than change the code.
+
+**Decisions**
+- Plates for Block rather than a second colour or a different head, because it keeps entry 428's rule that Block is the broken arrow, and both kinds still show the maker's colour.
+- No new dependency: plain SVG paths built from the same curve, drawn again every frame as before.
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-03, entry 371) From entry 339 on, Claude added my own notes to the feedback page as Lists 6 to 20, as if they were feedback from playtesters. I never said they were.
 - (2026-11-24, entry 277) Claude told me the tool docks remembered their layout (entries 273 and 276) when the code stored "[object Object]"; the audit for the spec found it.
