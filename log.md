@@ -9893,7 +9893,24 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - A close-up screenshot of the panel with the buttons showing. The unit suites (114), the layout check (165) and the solo page check (476).
 - Claude's mistakes: the buttons first drew as tall ovals (a wider button rule won) and, still focused after a click, pushed a life total out of the folded strip; the seats check caught the second.
 
+## 451. Sidebar view: the narrower right column, and main pushed for the show and tell (2026-12-07)
+
+**What I asked for**
+- "Find every way to improve sidebar view based on shared view which is our flagship view model, and perhaps the new grid view focused changes". Claude asked whether to list the ideas first or build the obvious ones, and I said build the obvious ones.
+- I said yes to pushing `development` to `main` for today's show and tell.
+
+**What changed**
+- `main` now has entries 440 to 450, and the live site serves them (Claude checked that its table script has the new life buttons).
+- Sidebar view has the same narrower right column as Grid view (entry 448), so my board is 56 pixels wider at my window size. The life buttons of entry 450 and the table's right-click menu of entry 448 already work in Sidebar view.
+
+**What I checked**
+- The seats live check at 1549 by 943 (70 of 70), with a new step for the column's width in Sidebar view (263 px), and a screenshot of Sidebar view. The layout check (165), the unit suites (114) and a build.
+- The card list: the live site serves 34,261 cards, the same as the list built on December 4, which is under a week old, so nothing needed updating for today.
+- Open: the Shared view check with four players (`--seats=4`) fails two steps. One is the check itself (it expects two other command places, which is only true with two players); the other, a drag from my hand onto Bob's area, picked four cards instead, and is not looked into yet. The two-player Shared check passed (70 of 70).
+- Claude's mistakes: to run that check on an older version, Claude made a second copy of the repo linked to my real `node_modules` folder; removing the copy failed halfway and deleted part of `node_modules`, so the next checks could not start. `npm install` restored it from the lock file (no change to `package.json` or `package-lock.json`), and the build and every check passed again.
+
 ## Where AI misread me, or I had to correct course
+- (2026-12-07, entry 451) Claude linked my real `node_modules` into a throwaway copy of the repo; removing the copy deleted part of it, and `npm install` had to restore it.
 - (2026-12-07, entry 449) Claude reported the four-player columns as tidy in entry 448, but the counts were measured against the pile instead of its card, the hand strip still ran under the column and the command zone sat below an empty strip; I had to send zoomed screenshots again.
 - (2026-12-06, entry 445) Claude reported my four-player hand as wider in entry 444 without measuring the space up to my library, so nothing visible changed, and its fix for big resting hands broke the Resting hand setting; I had to send the screenshot again.
 - (2026-12-03, entry 371) From entry 339 on, Claude added my own notes to the feedback page as Lists 6 to 20, as if they were feedback from playtesters. I never said they were.
