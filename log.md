@@ -9925,6 +9925,19 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - Screenshots of every tab on the solo page, and of Match and Table at a live table. The Settings check (26 of 26, with new steps: the Table tab's named rows, the Snap switch, and Left under Attachments), the solo page check (476 of 476) and the seats live check (71 of 71, with a step that Settings opens on Match at a table and its Table tab has the table's own settings). No new accounts.
 - Claude's mistakes: the resting hand's words first wrapped onto four lines and then ran past the card, because an older rule won over the new one; and the first hints for half a turn, the commander tax and P/T did not say what those settings do, until Claude read their code.
 
+## 453. The four-player Shared view check catches up (2026-12-07)
+
+**What I asked for**
+- "Continue work if there us". Claude took the one open item that needed no decision from me: the Shared view check with four players, which failed while the two-player run passed.
+
+**What changed**
+- Only the check (`scripts/check-shared-live.mjs`), not the site. Its four-player run assumed two players in five places: it expected two other command places instead of six; it pressed my hand at a point that was empty once the hand rose, which started a selection rectangle; on Bob's page it read the first other player's piles and cards, which can be a bot's; and it looked for my cards while they were out of view.
+- It went from 10 of 22 to 52 of 55.
+
+**What I checked**
+- Five four-player runs while fixing it, and the two-player run twice (69 of 70, then 70 of 70: the one failure was the known flaky Bonesplitter step). No new accounts.
+- Still open: on Bob's page two of my cards lay under another player's command column, so he could click only one of them. That is partly where the check drops them, and partly a real overlap in the four-player Shared view: a card can lie under someone's pile column. The Bonesplitter step is still flaky.
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-07, entry 451) Claude linked my real `node_modules` into a throwaway copy of the repo; removing the copy deleted part of it, and `npm install` had to restore it.
 - (2026-12-07, entry 449) Claude reported the four-player columns as tidy in entry 448, but the counts were measured against the pile instead of its card, the hand strip still ran under the column and the command zone sat below an empty strip; I had to send zoomed screenshots again.
