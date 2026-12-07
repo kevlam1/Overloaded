@@ -9745,6 +9745,30 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 **Decisions**
 - Shift's line lock still uses the screen point where the drag began, so holding Shift while zooming in the middle of a drag can move the card off its line. Left for now, since it is rare.
 
+## 444. Smoother snapping onto a card, card sizes per view, the opening zoom and wider four-player hands (2026-12-06)
+
+**What I asked for**
+- "last bit about the snapping, lets have it be more smooth if i try to place a card above another one directly." Claude asked what "above" meant, and I answered: right on top of it.
+- "lets remove the zooming intro into your own personal playmat when its two and three players in gridview; but in the 4 player please zoom in more into your personal playmat." I chose: zoom until my area fills the screen.
+- "lets have card size settings separate for each of the views and solo. lets also increase the card size limit to 200%. Grid view default should be 170% Sidebar view default should be 130% Shared view default should be 130%." Claude asked whether this is the hand's Card size slider, and I said yes, with Solo staying at 100%.
+- "in specifically 4 player grid view, please increase the width of the hand size limit; what i mean by this is how far your hand allows the cards to go before it overlaps my library for example. in the picture, there's quite a lot of space so a dynamic limit would be preferred but if anything, i'd like to use more of the unused space. of course i should see the same changes to my opponents."
+
+**What changed**
+- Snapping onto a card: when the carried card is near another card's place both ways, it takes exactly that card's place, so it can no longer line up one way with one card and the other way with a card beside it. The pulled picture now glides to its new place instead of jumping half a cell every time the snap starts or stops (it still jumps under reduced motion).
+- The opening zoom: with 2 or 3 players in Grid view the table still comes down into view, but it no longer zooms onto my area. With 4 players it zooms until my area fills the window (2.08 times in a 1366 by 768 window; it stopped at 1.35 before).
+- Card size: the hand's Card size slider keeps one size for Solo and one for each view, from 70% to 200%. Grid starts at 170%, Sidebar and Shared at 130%, and Solo at 100% with the size I already had. The slider shows the size of the view I am in.
+- Four players in Grid view: my hand is no longer held to the width of 7 cards; it spreads three quarters of a card apart until it fills the room up to my piles, then overlaps more. The other players' face-down hands spread the same way.
+- Two things the bigger cards broke, which the checks found: a resting hand showed only a few pixels of a 170% card (and nothing at 200%), so hovering could not raise it; now a resting hand always shows at least the strip a normal-size card shows. And at 130% in the Shared view my hand reached over my graveyard, so a card dropped there went back to the table; now a pile under the pointer counts even when a hand card lies over it.
+
+**What I checked**
+- Unit checks: snapping (16, one for landing on a card, which lands half on another card without the new rule), the hand layout (123, two for the wider hand) and the card sizes (7).
+- The solo page check (475): a new step carries Sol Ring into snap range with motion on and checks the picture slides into place over several frames; with reduced motion it moved in one jump, as it should.
+- The Grid view live check with 2, 3 and 4 players (66 of 66): no zoom with two players, a 2.08 zoom with four, 170% hands, my hand and an opponent's spreading to their room. The same check with four players in Sidebar view (65 of 65) shows 130%. The Shared view live check (69 of 69) shows 130% and still drops cards on the graveyard. Screenshots of a raised 170% hand and of the four-player table. No new accounts.
+- Claude's mistakes: the first glide check started inside snap range, so nothing changed and it saw one jump; the second ran under the reduced motion the whole solo check uses. Both were fixed in the check, not the page.
+
+**Decisions**
+- At 170% with four players in Grid view, in a 1366 by 768 window, my hand box is only about two cards wide, so my 7 cards almost cover each other. The wider spread helps at smaller sizes and on bigger screens. Claude flagged this; the default is my call.
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-03, entry 371) From entry 339 on, Claude added my own notes to the feedback page as Lists 6 to 20, as if they were feedback from playtesters. I never said they were.
 - (2026-11-24, entry 277) Claude told me the tool docks remembered their layout (entries 273 and 276) when the code stored "[object Object]"; the audit for the spec found it.
