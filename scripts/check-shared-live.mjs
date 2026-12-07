@@ -452,17 +452,22 @@ try {
   // Attaching on the plane (2026-12-02): Alice plays a Grizzly Bears, then drops a Bonesplitter from her hand on it; it goes 1 cell above it, behind it, and Bob sees it there
   await alice.eval(`document.querySelector('.plane-button[aria-label="See the whole table"]').click()`); await sleep(400);
   const handCard = (name) => alice.eval(`(() => { const c = [...document.querySelectorAll('#hand > .card')].find((e) => (e.textContent + (e.querySelector('img')?.alt ?? '')).includes('${name}')); if (!c) return null; const r = c.getBoundingClientRect(); return { x: r.left + r.width / 2, y: Math.min(r.top + 30, innerHeight - 8), uid: c.dataset.uid }; })()`);
+  await alice.eval(`window.addEventListener('pointerup', () => { window.__picked = document.querySelector('.card.dragging')?.dataset.uid ?? null; }, true)`); // (the card the drag really carried)
   const bears = await handCard('Grizzly Bears');
   if (bears) await drag(alice, bears, await cellPoint(alice, 60, 20));
+  const bearsPicked = await alice.eval('window.__picked ?? null');
   await sleep(600);
   const host = bears && await cardCentre(alice, `#battlefield > .card[data-uid="${bears.uid}"]`);
   const sword = await handCard('Bonesplitter');
   if (host && sword) await drag(alice, sword, host);
+  const swordPicked = await alice.eval('window.__picked ?? null');
   await sleep(800);
-  const placeOf = (page, uid) => page.eval(`(() => { const c = document.querySelector('#battlefield .card[data-uid="${uid}"]'); return c ? [Number(c.dataset.col), Number(c.dataset.row), [...c.parentElement.children].indexOf(c)] : null; })()`);
+  // (only the page's OWN cards, the ones straight in #battlefield: every player's cards are numbered from c1, and '#battlefield .card' also found the other player's card with the same number in their layer, at their home (187, 42): the flaky Bonesplitter, snap and wheel steps, entry 454)
+  const placeOf = (page, uid) => page.eval(`(() => { const c = document.querySelector('#battlefield > .card[data-uid="${uid}"]'); return c ? [Number(c.dataset.col), Number(c.dataset.row), [...c.parentElement.children].indexOf(c)] : null; })()`);
   const [hostAt, swordAt] = host && sword ? [await placeOf(alice, bears.uid), await placeOf(alice, sword.uid)] : [null, null];
   const swordOnBob = swordAt && await waitFor(async () => { const p = await bob.eval(`(() => { const c = document.querySelector('#battlefield .plane-layer > .card[data-uid="${sword.uid}"]'); return c ? [Number(c.dataset.col), Number(c.dataset.row)] : null; })()`); return p && p[0] === swordAt[0] && p[1] === swordAt[1] ? p : null; }, 15000, 250).catch(() => null);
-  record('Alice drops a Bonesplitter on her Grizzly Bears: it sits 1 cell above it, drawn behind it, and Bob sees it there', Boolean(hostAt && swordAt && swordOnBob) && swordAt[0] === hostAt[0] && swordAt[1] === hostAt[1] - 1 && swordAt[2] < hostAt[2], JSON.stringify({ hostAt, swordAt, swordOnBob, status: await alice.eval("document.getElementById('status').textContent") }));
+  const board = await alice.eval(`[...document.querySelectorAll('#battlefield > .card')].map((c) => c.dataset.uid + ':' + (c.querySelector('img')?.alt ?? c.textContent).slice(0, 12) + '@' + c.dataset.col + ',' + c.dataset.row).join(' ')`); // (which card is where: the step is flaky, entry 452)
+  record('Alice drops a Bonesplitter on her Grizzly Bears: it sits 1 cell above it, drawn behind it, and Bob sees it there', Boolean(hostAt && swordAt && swordOnBob) && swordAt[0] === hostAt[0] && swordAt[1] === hostAt[1] - 1 && swordAt[2] < hostAt[2], JSON.stringify({ hostAt, swordAt, swordOnBob, status: await alice.eval("document.getElementById('status').textContent"), bears: bears?.uid, sword: sword?.uid, picked: [bearsPicked, swordPicked], board }));
   // Ctrl+C and Ctrl+V (List 9, entry 403): Alice points at her Grizzly Bears, copies and pastes it; Bob sees one card more on the table, then Undo takes it away
   const onTable = (page) => page.eval("document.querySelectorAll('#battlefield .plane-layer > .card, #battlefield > .card').length");
   const tableBefore = await onTable(bob);
@@ -711,6 +716,8 @@ try {
     const cellPx = seen?.outline ? seen.outline[2] / 10 : 0; // (a card's block is 10 cells on its long side)
     record('zoomed in, Alice picks up her Grizzly Bears and zooms out with the wheel: the picture shrinks with the table, stays over its outline, and lands on that outline when let go', Boolean(seen?.ghost && seen.outline && landed) && seen.zoom !== seen.before && near(seen.ghost[0], seen.card[0], 2) && near(seen.ghost[1], seen.card[1], 2) && near(seen.ghost[2], seen.outline[0], cellPx * 1.5) && near(seen.ghost[3], seen.outline[1], cellPx * 1.5) && landed[0] === seen.cell[0] && landed[1] === seen.cell[1], JSON.stringify({ seen, landed }));
   }
+  const placeWarnings = [alice, bob].flatMap((b) => b.logs).filter((l) => l.includes('Overloaded: ')); // (a move on the table that could not be kept: table.js movePlane)
+  if (placeWarnings.length) console.log('Table place warnings:', placeWarnings.slice(0, 5).join(' | '));
   record('no page errors', ![alice, bob].some((b) => b.logs.some((l) => /^exception:/.test(l))), [alice, bob].flatMap((b) => b.logs).filter((l) => /^exception:/.test(l)).join(' | ').slice(0, 300));
   newAccounts += [alice, bob].reduce((n, page) => n + page.events.filter((e) => e.method === 'Network.requestWillBeSent' && /accounts:signUp/.test(e.params?.request?.url ?? '')).length, 0); // (every new anonymous account, the bots' included)
   if (!KEEP) accounts.push(...(await accountsOf(alice)), ...(await accountsOf(bob))); // (kept accounts are reused next time, not deleted)
