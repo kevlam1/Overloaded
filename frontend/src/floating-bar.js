@@ -15,9 +15,13 @@ const SVG_NS = 'http://www.w3.org/2000/svg';
 // clickThrough: the grip is also a button (the whole top of the history bar): a press that moves less than 5 px is a click and is left alone, and a drag does not end in a click.
 // byBody: a press on the bar itself, anywhere but on one of its buttons or fields, moves it too (the table's control bar in the Shared view has no grip, Kevin 2026-11-28).
 // room: a function giving the pixels kept free at the right of the window ({ right }), so the bar stays out of them (the player column of the table's Sidebar view). Call relayout() after it changes.
+// defaultPlace: a place, or a function giving one: while the player has never moved the bar it is asked again at every relayout (the mana pool has another spot in four-player Grid view).
 // Returns { reset(), place(), relayout() }.
 export function mountFloatingBar({ bar, grip, store, key = 'overloaded.actionBar', defaultPlace = DEFAULT_PLACE, growDown = false, flush = false, clickThrough = false, byBody = false, room = null, docking = null }) { // docking: src/tool-dock.js dockingFor(name), or null
-  let place = readPlace(store?.get(key) ?? null) ?? { ...defaultPlace };
+  const defaultOf = () => ({ ...(typeof defaultPlace === 'function' ? defaultPlace() : defaultPlace) });
+  const stored = readPlace(store?.get(key) ?? null);
+  let moved = stored !== null; // (false while the bar is where its default puts it: the default may change with the view)
+  let place = stored ?? defaultOf();
   let drag = null; // { dx, dy, pixels } while the grip is held
 
   // the three hints shown while the bar is dragged (fixed to the window, they take no mouse)
@@ -41,9 +45,9 @@ export function mountFloatingBar({ bar, grip, store, key = 'overloaded.actionBar
     return { left: p.dock === 'left' ? 0 : p.dock === 'right' ? Math.max(0, r.width - r.barWidth) : base.left, top: p.dock === 'top' ? 0 : p.dock === 'bottom' ? Math.max(0, r.height - r.barHeight) : base.top };
   };
   const current = () => ({ left: bar.offsetLeft, top: bar.offsetTop });
-  const save = () => store?.set(key, writePlace(place));
+  const save = () => { moved = true; store?.set(key, writePlace(place)); };
   const orient = () => { bar.dataset.vertical = String(isVertical(place) && !docking?.isDocked()); }; // (a column on the left and the right: its size changes, so it is set before the size is read; never in a dock, Kevin 2026-11-27: the console in the rail showed as a column of icons after it had once been docked to a side)
-  const show = () => { orient(); bar.dataset.dock = flush && place.dock && !docking?.isDocked() ? place.dock : ''; put(pixelsFor(place)); };
+  const show = () => { if (!moved && !drag) place = defaultOf(); orient(); bar.dataset.dock = flush && place.dock && !docking?.isDocked() ? place.dock : ''; put(pixelsFor(place)); };
 
   function hideHints() { snapHint.hidden = true; centerHint.hidden = true; cornerHint.hidden = true; }
   // What letting go now would do, shown: a strip along the edge, a dotted line when the bar is lined up with the middle of the edge, a dotted triangle in the corner it would go into.
@@ -137,7 +141,7 @@ export function mountFloatingBar({ bar, grip, store, key = 'overloaded.actionBar
       drag = null;
       bar.classList.remove('dragging');
       hideHints();
-      if (isVertical(place)) place = { ...defaultPlace }; // (a tool in a dock is never a column of icons)
+      if (isVertical(place)) place = defaultOf(); // (a tool in a dock is never a column of icons)
       orient();
       bar.dataset.dock = '';
       return;
@@ -149,6 +153,7 @@ export function mountFloatingBar({ bar, grip, store, key = 'overloaded.actionBar
     bar.classList.remove('dragging');
     hideHints();
     place = plan ? { dock: plan.edge, fx: plan.fx, fy: plan.fy } : { dock: null, ...free };
+    moved = true; // (before show(), which would otherwise put an unmoved bar back on its default)
     show(); // where it docks to, gliding there (style.css); a bar docked to a side is a column now
     save();
   }
@@ -162,6 +167,7 @@ export function mountFloatingBar({ bar, grip, store, key = 'overloaded.actionBar
       event.preventDefault();
       const r = size();
       place = { dock: null, ...pixelsToPlace(nudge(current(), r, move[0], move[1]), r) };
+      moved = true;
       show();
       save();
     } else if (event.key === 'Home') {
@@ -170,7 +176,7 @@ export function mountFloatingBar({ bar, grip, store, key = 'overloaded.actionBar
     }
   });
 
-  function reset() { place = { ...defaultPlace }; show(); save(); }
+  function reset() { place = defaultOf(); show(); save(); }
 
   window.addEventListener('resize', () => { if (!drag) show(); });
   if (typeof ResizeObserver === 'function') new ResizeObserver(() => {

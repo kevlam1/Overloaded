@@ -77,7 +77,12 @@ export function mountManaPool({ parent, store, room = null }) {
   const fold = (on) => { body.hidden = on; box.classList.toggle('folded', on); grip.setAttribute('aria-expanded', String(!on)); };
   fold(folded() === '1');
   grip.addEventListener('click', () => { const on = !body.hidden; fold(on); store?.set('overloaded.manaFolded', on ? '1' : '0'); bar.relayout?.(); });
-  const bar = mountFloatingBar({ bar: box, grip, store, key: 'overloaded.manaPlace', defaultPlace: { dock: 'left', fx: 0, fy: 1 }, clickThrough: true, room });
+  // four players in Grid view (Kevin, 2026-12-07: "mana pill stays in the bottom left by default for all except 4player grid view"): the bottom left is the first player's graveyard there, so it starts at the middle of the bottom
+  const gridOfFour = () => document.body.matches('.seats[data-view="grid"][data-seats="4"]');
+  const defaultPlace = () => (gridOfFour() ? { dock: 'bottom', fx: 0.5, fy: 1 } : { dock: 'left', fx: 0, fy: 1 });
+  const bar = mountFloatingBar({ bar: box, grip, store, key: 'overloaded.manaPlace', defaultPlace, clickThrough: true, room });
+  let wasGridOfFour = gridOfFour();
+  new MutationObserver(() => { if (gridOfFour() !== wasGridOfFour) { wasGridOfFour = !wasGridOfFour; bar.relayout(); } }).observe(document.body, { attributes: true, attributeFilter: ['class', 'data-view', 'data-seats'] });
   // (the bottom left corner, folded at first: 2026-12-03 feedback. Below the battlefield, where the first lands go; it covers only the lower edge of the
   // resting hand's first card. Lifted higher it covered that card's name.)
   draw();
