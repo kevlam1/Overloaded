@@ -9877,6 +9877,22 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 **Decisions**
 - The places line up by their cards, not by their pile boxes, and the counts are centred on the cards.
 
+## 450. Changing anyone's life from the Players panel (2026-12-07)
+
+**What I asked for**
+- In a list for the day of the show and tell: "Make life updating is easy in sidebar and grid view. This should be as freeform and open like in shared view"
+- Claude read it as the Shared view's - and + (Shift for 5, hold to type) on every player's life in the Players panel, which is where Sidebar and Grid view show life, and I said yes.
+
+**What changed**
+- Pointing at a player's card in the Players panel shows a - and a + beside their life. A click changes it by 1, with Shift by 5, for anyone at the table, as on the Shared view's pills. Holding the number still lets me type one.
+- Pressing them does not open that player's board in Sidebar view.
+- They are not in the folded strip, which has no room; holding the number works there.
+
+**What I checked**
+- A new step in the seats live check with two players: Alice points at Bob's card, presses +, and Bob's own page shows 41; Shift and - takes it to 36 (real mouse events). The whole seats check passed (69 of 69), in Grid and in Sidebar view. No new accounts.
+- A close-up screenshot of the panel with the buttons showing. The unit suites (114), the layout check (165) and the solo page check (476).
+- Claude's mistakes: the buttons first drew as tall ovals (a wider button rule won) and, still focused after a click, pushed a life total out of the folded strip; the seats check caught the second.
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-07, entry 449) Claude reported the four-player columns as tidy in entry 448, but the counts were measured against the pile instead of its card, the hand strip still ran under the column and the command zone sat below an empty strip; I had to send zoomed screenshots again.
 - (2026-12-06, entry 445) Claude reported my four-player hand as wider in entry 444 without measuring the space up to my library, so nothing visible changed, and its fix for big resting hands broke the Resting hand setting; I had to send the screenshot again.

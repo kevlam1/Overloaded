@@ -13,8 +13,8 @@
 <header class="top">
   <div class="wrap">
     <p class="crumb"><a href="/">Overloaded</a> / build log</p>
-    <h1>Build log <span class="version">Version 0.449</span></h1>
-    <p class="lede">449 entries, Oct 25 to Dec 7, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
+    <h1>Build log <span class="version">Version 0.450</span></h1>
+    <p class="lede">450 entries, Oct 25 to Dec 7, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
   </div>
 </header>
 
@@ -27,7 +27,7 @@
 <a class="week-link" href="#week-2" data-target="week-2"><span class="wl-name">Week 2</span><span class="wl-range">Nov 16 to Nov 22</span><span class="wl-count">56</span></a>
 <a class="week-link" href="#week-3" data-target="week-3"><span class="wl-name">Week 3</span><span class="wl-range">Nov 23 to Nov 29</span><span class="wl-count">60</span></a>
 <a class="week-link" href="#week-4" data-target="week-4"><span class="wl-name">Week 4</span><span class="wl-range">Nov 30 to Dec 6</span><span class="wl-count">117</span></a>
-<a class="week-link" href="#week-5" data-target="week-5"><span class="wl-name">Week 5</span><span class="wl-range">Dec 7 to Dec 13</span><span class="wl-count">3</span></a>
+<a class="week-link" href="#week-5" data-target="week-5"><span class="wl-name">Week 5</span><span class="wl-range">Dec 7 to Dec 13</span><span class="wl-count">4</span></a>
 <a class="week-link" href="#reflection" data-target="reflection"><span class="wl-name">Reflection</span><span class="wl-range">misreads and decisions</span></a>
 <a class="week-link" href="#feedback" data-target="feedback"><span class="wl-name">Feedback</span><span class="wl-range">180 things friends asked for</span></a>
 <a class="week-link" href="#todo" data-target="todo"><span class="wl-name">To-do list</span><span class="wl-range">38 open, 94 done</span></a>
@@ -7611,10 +7611,10 @@
 </div>
 </section>
 <section class="week collapsed" id="week-5" aria-labelledby="week-5-title">
-<h2 class="week-head" id="week-5-title"><button type="button" aria-expanded="false" aria-controls="week-5-days"><span class="wname">Week 5</span><span class="range">Dec 7 to Dec 13</span><span class="week-count">3 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
+<h2 class="week-head" id="week-5-title"><button type="button" aria-expanded="false" aria-controls="week-5-days"><span class="wname">Week 5</span><span class="range">Dec 7 to Dec 13</span><span class="week-count">4 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
 <div class="days" id="week-5-days">
 <div class="day">
-<h3 class="day-title">Monday 7 December <span class="day-count">3</span></h3>
+<h3 class="day-title">Monday 7 December <span class="day-count">4</span></h3>
 <div class="entries">
 <article class="entry" id="entry-447" data-n="447">
   <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-447-body">
@@ -7665,6 +7665,21 @@
 <ul><li>The Grid view live check with 2, 3 and 4 players at 1549 by 943 (69 of 69), with a new step for every area: the faces line up (0 px apart), the gaps differ by at most 3 px, every count is 0 px off the middle of its card, the hand's strip is as wide as the board, and nothing lies over any place. A screenshot of the four-player table.</li><li>The whole seats check (68 of 68), the table layout check at five window sizes (165 of 165) and the Shared view check with four players (70 of 70). No new accounts.</li><li>At 1366 by 650 four older Grid steps fail; Claude ran the committed code the same way and they failed the same way, so they are not from this change and are still open.</li><li>Open: the mana pill, which I asked to keep where it is, covers the bottom-left player's graveyard. The cards showing again under the hand bar on hover (entry 448) are still not reproduced.</li><li>Claude's mistakes: entry 448 measured the counts against the pile instead of its card, left the hand strip under the column and held the column below an empty strip, so I had to ask again; its first new check flagged the hidden name strip as covering the column.</li></ul>
 <p class="sub"><strong>Decisions</strong></p>
 <ul><li>The places line up by their cards, not by their pile boxes, and the counts are centred on the cards.</li></ul>
+  </div></div></div>
+</article>
+<article class="entry" id="entry-450" data-n="450">
+  <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-450-body">
+    <span class="num">450</span>
+    <span class="head-text"><span class="title">Changing anyone's life from the Players panel</span><span class="sum">In a list for the day of the show and tell: &quot;Make life updating is easy in sidebar and grid view.</span></span>
+    <span class="caret" aria-hidden="true"></span>
+  </button></h4>
+  <div class="body" id="entry-450-body"><div class="body-in"><div class="body-pad">
+<p class="sub"><strong>What I asked for</strong></p>
+<ul><li>In a list for the day of the show and tell: &quot;Make life updating is easy in sidebar and grid view. This should be as freeform and open like in shared view&quot;</li><li>Claude read it as the Shared view's - and + (Shift for 5, hold to type) on every player's life in the Players panel, which is where Sidebar and Grid view show life, and I said yes.</li></ul>
+<p class="sub"><strong>What changed</strong></p>
+<ul><li>Pointing at a player's card in the Players panel shows a - and a + beside their life. A click changes it by 1, with Shift by 5, for anyone at the table, as on the Shared view's pills. Holding the number still lets me type one.</li><li>Pressing them does not open that player's board in Sidebar view.</li><li>They are not in the folded strip, which has no room; holding the number works there.</li></ul>
+<p class="sub"><strong>What I checked</strong></p>
+<ul><li>A new step in the seats live check with two players: Alice points at Bob's card, presses +, and Bob's own page shows 41; Shift and - takes it to 36 (real mouse events). The whole seats check passed (69 of 69), in Grid and in Sidebar view. No new accounts.</li><li>A close-up screenshot of the panel with the buttons showing. The unit suites (114), the layout check (165) and the solo page check (476).</li><li>Claude's mistakes: the buttons first drew as tall ovals (a wider button rule won) and, still focused after a click, pushed a life total out of the folded strip; the seats check caught the second.</li></ul>
   </div></div></div>
 </article>
 </div>
