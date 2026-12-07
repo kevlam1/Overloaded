@@ -31,7 +31,7 @@ const prefersReducedMotion = () => typeof matchMedia === 'function' && matchMedi
 // fillBox: the hand has a strip of its own that nothing else uses: the whole box is its area, to drop a card on and to raise it, not just the width the cards cover.
 // raiseFloor(): a line on screen (a y) above which the pointer raises the hand only while it stays on a raised card, or null (the table page gives the bottom of your battlefield).
 // Returns { arrange(), carry(info | null), holeFor(uid, x, external), noteDrop(uid, from), zone(), over(x, y), isRaised() }.
-export function mountHand({ container, costOf = () => '', restHidden = () => 0.5, fillBox = false, raiseFloor = () => null }) {
+export function mountHand({ container, costOf = () => '', restHidden = () => 0.5, fillBox = false, raiseFloor = () => null, wide = () => false }) { // wide(): the row may fill all its room (four players in Grid view, shared/hand-layout.mjs)
   // px kept free at each side for the turn of the outer cards: they swing out by about a fifth of a card's height, so it grows with the cards (a fixed 14 px clipped the first card once the hand was 50% larger)
   const margin = () => Math.max(14, Math.round((container.querySelector(':scope > .card')?.offsetHeight ?? 0) * 0.2));
   let carried = null; // the uid of the card being carried (it is over `hole` and is left out of the places of the others)
@@ -164,7 +164,10 @@ export function mountHand({ container, costOf = () => '', restHidden = () => 0.5
     const card = container.querySelector(':scope > .card');
     if (!card) return Math.round(cardHeightOf(null) * hiddenShare() + 2.8 * remPixels()); // an empty hand: the drop a card of the hand would have (a quarter of its height, and the 2.8 rem the cards keep above the bottom of the box)
     const inset = parseFloat(getComputedStyle(card).bottom) || 0;
-    return Math.round(card.offsetHeight * hiddenShare() + inset);
+    // (entry 444: card sizes up to 200%, Grid view 170% to start) half of a big card is about the whole strip of the hand, so a resting hand showed a few pixels, or nothing at 200%, and the pointer
+    // could hardly raise it. A resting hand keeps at least the strip a card of the normal size shows; a bigger card rises further when the hand is raised.
+    const keep = Math.max(0, (container.clientHeight - inset) * (1 - hiddenShare()));
+    return Math.round(Math.min(card.offsetHeight * hiddenShare() + inset, Math.max(0, container.clientHeight - keep)));
   };
 
   // Where the card picture let go at `from` (its top left corner in viewport pixels, its turn in degrees) is, as the numbers of a card of the hand: so that the card starts where the picture was.
@@ -193,18 +196,18 @@ export function mountHand({ container, costOf = () => '', restHidden = () => 0.5
     let spots;
     if (carriedIndex >= 0 && away) {
       row = all.filter((_, index) => index !== carriedIndex);
-      spots = handLayout({ count: all.length - 1, width, cardWidth, cardHeight }).slots; // the card is out of the hand: the others close up
+      spots = handLayout({ count: all.length - 1, width, cardWidth, cardHeight, wide: wide() }).slots; // the card is out of the hand: the others close up
     } else if (carriedIndex >= 0) {
       row = all.filter((_, index) => index !== carriedIndex);
-      spots = layoutAround({ total: all.length, width, cardWidth, cardHeight, hole: hole ?? carriedIndex }).slots;
+      spots = layoutAround({ total: all.length, width, cardWidth, cardHeight, hole: hole ?? carriedIndex, wide: wide() }).slots;
     } else if (carried && carriedExternal && !away && hole !== null) {
-      spots = layoutAround({ total: all.length + 1, width, cardWidth, cardHeight, hole }).slots; // a place is open for the card that is carried over the hand
+      spots = layoutAround({ total: all.length + 1, width, cardWidth, cardHeight, hole, wide: wide() }).slots; // a place is open for the card that is carried over the hand
     } else {
-      spots = handLayout({ count: all.length, width, cardWidth, cardHeight }).slots;
+      spots = handLayout({ count: all.length, width, cardWidth, cardHeight, wide: wide() }).slots;
     }
     // A card of the hand that has been clicked (it is the selected card) comes up to be read and each side moves aside to make room. It goes down with a lowered hand and stays up the same distance above the others (Kevin, 2026-11-13).
     const selectedIndices = carried ? [] : row.map((button, at) => (button.classList.contains('selected') ? at : -1)).filter((at) => at >= 0); // (several when cards are picked with Shift: all of them come up)
-    if (selectedIndices.length) spots = handLayoutSelected({ count: row.length, width, cardWidth, cardHeight, indices: selectedIndices }).slots; // the whole of each side moves aside
+    if (selectedIndices.length) spots = handLayoutSelected({ count: row.length, width, cardWidth, cardHeight, indices: selectedIndices, wide: wide() }).slots; // the whole of each side moves aside
     // A resting (lowered) hand is flat: no turn and no drop at the ends. The arc comes when the pointer comes into the hand and the cards rise (Kevin, 2026-11-13); the angle and the drop ease like everything else.
     if (!raised) spots = spots.map((spot) => ({ ...spot, y: 0, angle: 0 }));
     const snap = prefersReducedMotion();
@@ -382,7 +385,7 @@ export function mountHand({ container, costOf = () => '', restHidden = () => 0.5
     }
     if (awayTimer !== null) { clearTimeout(awayTimer); awayTimer = null; }
     if (away) { away = false; changed = true; }
-    const next = holeAt({ total, width: Math.max(0, container.clientWidth - 2 * margin()), cardWidth: all[0] ? all[0].offsetWidth : 0, x: info.x - container.getBoundingClientRect().left - margin(), previous: hole });
+    const next = holeAt({ total, width: Math.max(0, container.clientWidth - 2 * margin()), cardWidth: all[0] ? all[0].offsetWidth : 0, x: info.x - container.getBoundingClientRect().left - margin(), previous: hole, wide: wide() });
     if (next !== hole) { hole = next; changed = true; }
     container.dataset.hole = String(hole); // (the place the carried card is over: shown for the checks and for anyone looking at the page)
     if (changed) arrange();
@@ -394,7 +397,7 @@ export function mountHand({ container, costOf = () => '', restHidden = () => 0.5
     if (lastCarry && lastCarry.uid === uid && lastCarry.hole !== null) return lastCarry.hole;
     const all = buttons();
     if (all.length === 0) return 0;
-    return holeAt({ total: all.length + (external ? 1 : 0), width: Math.max(0, container.clientWidth - 2 * margin()), cardWidth: all[0].offsetWidth, x: x - container.getBoundingClientRect().left - margin() });
+    return holeAt({ total: all.length + (external ? 1 : 0), width: Math.max(0, container.clientWidth - 2 * margin()), cardWidth: all[0].offsetWidth, x: x - container.getBoundingClientRect().left - margin(), wide: wide() });
   }
 
   // The picture of the card with this uid was let go at `from` ({ x, y, angle }: its top left corner in viewport pixels and its turn in degrees): its card starts there and eases into its place.
@@ -417,7 +420,7 @@ export function mountHand({ container, costOf = () => '', restHidden = () => 0.5
     if (all.length) {
       // from the layout of the WHOLE hand, not from where the cards are going now: while a card is carried the others make room or close up, and an area that followed them would shrink and grow under the
       // pointer (the kind of feedback that made the old hand jitter)
-      const whole = handLayout({ count: all.length, width: Math.max(0, container.clientWidth - 2 * margin()), cardWidth, cardHeight: all[0].offsetHeight }).slots;
+      const whole = handLayout({ count: all.length, width: Math.max(0, container.clientWidth - 2 * margin()), cardWidth, cardHeight: all[0].offsetHeight, wide: wide() }).slots;
       const xs = whole.map((spot) => spot.x + margin());
       left = box.left + Math.min(...xs) - slack;
       right = box.left + Math.max(...xs) + cardWidth + slack;

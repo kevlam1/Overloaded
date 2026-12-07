@@ -242,5 +242,8 @@ same('the clicked card at the left end: it stays and all the others move right b
 }
 same('a place that is not one of the cards, or a hand of one, is the plain hand', [sel(5, 99).slots.map((s2) => s2.x).join() === plain5.slots.map((s2) => s2.x).join(), sel(5, -1).slots.length, sel(1, 0).slots.length, sel(0, 0).slots.length], [true, 5, 1, 0]);
 same('the constant is what the tests assume', SPREAD, 0.275);
+// wide (four players in Grid view, Kevin 2026-12-06: "a dynamic limit would be preferred"): no cap at MAX_WIDE_CARDS, the row grows until the room is full, then the cards overlap more
+same('wide: 10 cards with room keep three quarters of a card apart (not squeezed to a 7-card width), and the normal hand is unchanged', [cardStep({ slots: 10, width: 5000, cardWidth: CW, wide: true }), cardStep({ slots: 10, width: 5000, cardWidth: CW }) < CW * 0.5], [CW * 0.75, true]);
+same('wide: in a narrow room the row is exactly as wide as the room', cardStep({ slots: 10, width: 600, cardWidth: CW, wide: true }), (600 - CW) / 9);
 
 console.log(`All ${checks} hand checks passed.`);

@@ -13,6 +13,7 @@ export const BACK_MS = 600;
 const GLIDE_EASE = 'cubic-bezier(0.33, 1, 0.68, 1)'; // a cubic ease-out: quick at first, then a long slow settle
 const PAN_EASE = 'cubic-bezier(0.45, 0, 0.2, 1)';
 const MAX_ZOOM = 1.35;
+const FILL_MAX_ZOOM = 3; // (fill: only a safety limit; the window decides)
 const MIN_ZOOM = 1.2; // (an area as wide as the window still gets a little closer, or there would be no pan at all)
 
 export function mountCamera(stage) {
@@ -39,13 +40,14 @@ export function mountCamera(stage) {
     return animation.then(() => { if (now === 'none') { running?.cancel(); running = null; stage.style.transformOrigin = ''; } });
   }
   // The view moves to `target` (an element inside the stage) and zooms in on it a little, never past the edges of the stage.
-  function panTo(target) {
+  // fill (Kevin, 2026-12-06, entry 444: four players in Grid view, "please zoom in more into your personal playmat"): as close as the area still fits the window, not stopped at MAX_ZOOM
+  function panTo(target, { fill = false } = {}) {
     if (!stage || !target || off()) return Promise.resolve();
     running?.cancel(); // (measured with nothing applied)
     const area = target.getBoundingClientRect();
     const box = stage.getBoundingClientRect();
     if (!area.width || !box.width) return Promise.resolve();
-    const zoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, (window.innerWidth * 0.96) / area.width, (window.innerHeight * 0.96) / area.height));
+    const zoom = Math.max(MIN_ZOOM, Math.min(fill ? FILL_MAX_ZOOM : MAX_ZOOM, (window.innerWidth * 0.96) / area.width, (window.innerHeight * 0.96) / area.height));
     const centreX = area.left + area.width / 2 - box.left;
     const centreY = area.top + area.height / 2 - box.top;
     const clamp = (value, low, high) => Math.min(high, Math.max(low, value));

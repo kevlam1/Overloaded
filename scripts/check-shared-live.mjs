@@ -667,6 +667,10 @@ try {
     record('Snap to other cards on, Alice drops a card one column off her Grizzly Bears: a guide shows while she carries it, it lands in their column, and Bob sees it there', Boolean(bearsCell && landed && onBob) && guideSeen === 1 && landed[0] === bearsCell[0] && (await alice.eval(`document.querySelectorAll('.snap-guide').length`)) === 0, JSON.stringify({ bearsCell, landed, onBob, guideSeen }));
     await alice.eval(`document.getElementById('snap-cards').click()`); // (off again)
   }
+  { // the hand card size of each view (Kevin, 2026-12-06, entry 444: "Shared view default should be 130%")
+    const scale = await alice.eval(`document.body.style.getPropertyValue('--hand-scale')`);
+    record("Alice's hand cards are the Shared view's own size, 130%", scale === '1.3', scale);
+  }
   { // Zooming while a card is carried (Kevin, 2026-12-06, entry 443: "i hold and drag a card and while im holding onto it, i zoom out; the card is still large comparatively ... this also messes up
     // releasing the card"): Alice zooms in on her Grizzly Bears, picks them up, zooms out with the wheel without moving the mouse, and lets go there
     const bearsAt = async () => alice.eval(`(() => { const c = document.querySelector('#battlefield > .card[data-uid="${bears?.uid}"]'); if (!c) return null; const r = c.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()`);

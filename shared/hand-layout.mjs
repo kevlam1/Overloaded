@@ -25,18 +25,20 @@ export const HOLE_DEAD_ZONE = 0.25; // the pointer must be this fraction of a st
 // The distance from one card's left edge to the next's. Up to EDGE_TO_EDGE cards it is a card wide; with more the row is (EDGE_TO_EDGE + OVERLAP_GROWTH per extra card) cards wide, so the cards overlap, but
 // it stops growing at MAX_WIDE_CARDS cards (6.4 cards wide): the cards of a bigger hand are squeezed into that width; and it is squeezed further if even that does not fit in the room. (Continuous at the
 // change: 6 cards is a step of one card, 7 cards a little less.)
-export function cardStep({ slots, width, cardWidth }) {
+export function cardStep({ slots, width, cardWidth, wide = false }) {
   if (slots <= 1) return 0;
-  const natural = STEP_SHARE * (slots <= EDGE_TO_EDGE ? cardWidth : cardWidth * (EDGE_TO_EDGE - 1 + (Math.min(slots, MAX_WIDE_CARDS) - EDGE_TO_EDGE) * OVERLAP_GROWTH) / (slots - 1));
+  // wide (four players in Grid view, Kevin 2026-12-06: "there's quite a lot of space so a dynamic limit would be preferred"): no MAX_WIDE_CARDS cap, the cards keep the step of a 6-card hand
+  // until the row fills the room, and only then overlap more
+  const natural = STEP_SHARE * (wide || slots <= EDGE_TO_EDGE ? cardWidth : cardWidth * (EDGE_TO_EDGE - 1 + (Math.min(slots, MAX_WIDE_CARDS) - EDGE_TO_EDGE) * OVERLAP_GROWTH) / (slots - 1));
   return Math.max(0, Math.min(natural, (width - cardWidth) / (slots - 1)));
 }
 
 const round2 = (value) => Math.round(value * 100) / 100;
 
 // The places of a hand of `count` cards: { step, slots: [{ x, y, angle }] }, one per card, left to right.
-export function handLayout({ count, width, cardWidth, cardHeight }) {
+export function handLayout({ count, width, cardWidth, cardHeight, wide = false }) {
   const n = Number.isInteger(count) && count > 0 ? count : 0;
-  const step = cardStep({ slots: n, width, cardWidth });
+  const step = cardStep({ slots: n, width, cardWidth, wide });
   const rowWidth = n > 0 ? cardWidth + step * (n - 1) : 0;
   const startX = (width - rowWidth) / 2;
   const fan = clamp(n / 7, MIN_FAN, 1); // a few cards fan a little, a full hand fans fully
@@ -50,8 +52,8 @@ export function handLayout({ count, width, cardWidth, cardHeight }) {
 
 // The places for the OTHER cards while one card of a hand of `total` is carried and is over place `hole` (0 to total - 1): total - 1 entries, in order. Card k takes place k if it is before the hole and
 // k + 1 after it, so the places are exactly those of the whole hand; the cards within GAP_REACH places of the hole lean away from it, most for the nearest.
-export function layoutAround({ total, width, cardWidth, cardHeight, hole }) {
-  const all = handLayout({ count: total, width, cardWidth, cardHeight });
+export function layoutAround({ total, width, cardWidth, cardHeight, hole, wide = false }) {
+  const all = handLayout({ count: total, width, cardWidth, cardHeight, wide });
   const holeAt = clamp(Number.isInteger(hole) ? hole : 0, 0, Math.max(0, total - 1));
   const out = [];
   for (let k = 0; k < total - 1; k++) {
@@ -66,10 +68,10 @@ export function layoutAround({ total, width, cardWidth, cardHeight, hole }) {
 
 // Which place (0 to total - 1) of a hand of `total` cards the carried card is over, for a pointer at x (in the row's coordinates). It is the place whose middle is nearest, but the hole only
 // leaves `previous` when the pointer is HOLE_DEAD_ZONE of a step beyond the middle of the next place, so a pointer on the line between two places does not make it flip back and forth.
-export function holeAt({ total, width, cardWidth, x, previous = null, deadZone = HOLE_DEAD_ZONE }) {
+export function holeAt({ total, width, cardWidth, x, previous = null, deadZone = HOLE_DEAD_ZONE, wide = false }) {
   const n = Number.isInteger(total) && total > 0 ? total : 0;
   if (n <= 1) return 0;
-  const step = cardStep({ slots: n, width, cardWidth });
+  const step = cardStep({ slots: n, width, cardWidth, wide });
   const startX = (width - (cardWidth + step * (n - 1))) / 2;
   const middle = (k) => startX + k * step + cardWidth / 2;
   const nearest = () => {
@@ -89,8 +91,8 @@ export function holeAt({ total, width, cardWidth, x, previous = null, deadZone =
 // close up a little when there is no room, so nothing leaves the width) and centred. Heights and turns are those of the same place in the plain hand. index: the clicked card.
 export const SPREAD = 0.275; // how far each side moves aside, as a fraction of a card's width
 // index: the one selected card; indices: several picked cards (Kevin, 2026-11-15, Shift and a click): each of them has room beside it, so every picked card can come up.
-export function handLayoutSelected({ count, width, cardWidth, cardHeight, index, indices }) {
-  const plain = handLayout({ count, width, cardWidth, cardHeight });
+export function handLayoutSelected({ count, width, cardWidth, cardHeight, index, indices, wide = false }) {
+  const plain = handLayout({ count, width, cardWidth, cardHeight, wide });
   const n = plain.slots.length;
   const picked = [...new Set(Array.isArray(indices) ? indices : [index])].filter((i) => Number.isInteger(i) && i >= 0 && i < n).sort((a, b) => a - b);
   if (picked.length === 0 || n < 2) return plain;
@@ -98,7 +100,7 @@ export function handLayoutSelected({ count, width, cardWidth, cardHeight, index,
   const runs = [];
   for (const at of picked) { const last = runs.at(-1); if (last && last.end === at - 1) last.end = at; else runs.push({ start: at, end: at }); }
   const shift = cardWidth * SPREAD;
-  const step = cardStep({ slots: n, width: Math.max(0, width - 2 * shift * runs.length), cardWidth });
+  const step = cardStep({ slots: n, width: Math.max(0, width - 2 * shift * runs.length), cardWidth, wide });
   const total = cardWidth + step * (n - 1) + 2 * shift * runs.length;
   const x0 = (width - total) / 2;
   return { step, slots: plain.slots.map((spot, k) => ({ ...spot, x: round2(x0 + k * step + 2 * shift * runs.filter((run) => run.end < k).length + (runs.some((run) => run.start <= k && k <= run.end) ? shift : 0)) })) };

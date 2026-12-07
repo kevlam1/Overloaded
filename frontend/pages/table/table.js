@@ -54,7 +54,7 @@ import { openTokenPicker } from '../../src/token-picker.js';
 import { mountCounterChips } from '../../src/counter-chips.js';
 import { mountLifeControl } from '../../src/life-control.js';
 import { restHidden, mountHandRestSetting } from '../../src/hand-rest.js';
-import { mountHandSizeSetting } from '../../src/hand-size.js';
+import { mountHandSizeSetting, setHandSizeView } from '../../src/hand-size.js';
 import { createCounterPanel } from '../../src/counter-panel.js';
 import { mountFloatingBar } from '../../src/floating-bar.js';
 import { mountHistoryBar } from '../../src/history-bar.js';
@@ -347,7 +347,7 @@ async function startSequence({ glide }) {
   if (reveal) await reveal.closed;
   if (!still()) return;
   if (shared) { planeCamera?.showMine({ ms: PAN_MS }); await new Promise((done) => setTimeout(done, reducedMotion() ? 0 : PAN_MS)); } // (in the Shared view your area is your home on the plane: its own camera glides there)
-  else if (seatsView() !== 'sidebar') await camera.panTo($('seat-me')); // (Sidebar already shows your board large: no second move, Kevin 2026-12-02)
+  else if (seatsView() === 'grid' && document.body.dataset.seats === '4') await camera.panTo($('seat-me'), { fill: true }); // (Sidebar already shows your board large: no second move, Kevin 2026-12-02; Grid view with 2 or 3 players has none either, and with 4 it fills the window: Kevin, 2026-12-06, entry 444)
   if (!still()) return;
   openOpening();
 }
@@ -1907,6 +1907,7 @@ function layoutSeats() {
   const sidebar = viewNow === 'sidebar';
   const shared = viewNow === 'shared'; // (everyone on one plane: only your area shows, and it holds the plane)
   document.body.dataset.view = viewNow;
+  setHandSizeView(viewNow); // (each view keeps its own hand card size: entry 444)
   if (game !== null && !introRunning) showHelpOnce(viewNow); // (the first time this view opens in this browser: its main keys and controls, 2026-11-26 feedback)
   const me = $('seat-me');
   const hand = $('hand-section');
@@ -2794,7 +2795,8 @@ function zoneSource(target) {
   return slot ? { button: slot, uid: slot.dataset.uid, from: 'command' } : null;
 }
 function pileAt(x, y) {
-  const element = document.elementFromPoint(x, y);
+  // (entry 444: hand cards up to 200%) a big hand reaches over the piles; its own cards do not hide a pile from a card carried over it, so the first thing under the point that is not part of the hand counts
+  const element = document.elementsFromPoint(x, y).find((e) => !e.closest('#hand, .hand-lift-layer'));
   const stack = element?.closest?.('#piles-section .pile-stack');
   if (stack?.dataset.zone) return { zone: stack.dataset.zone, element: stack };
   const slot = element?.closest?.('#command .cmd-slot');
@@ -2832,7 +2834,7 @@ function dropOnPile({ uid, from, to, slot = null, element = null, flying = null,
 }
 // Your hand as a fan: the page draws the cards, the hand view places them and shows their mana costs; a card of the hand dragged within it opens a gap and is put there when let go.
 // (in the Shared view the table reaches under the hand, so the hand rises wherever it is pointed at: raiseFloor null, Kevin 2026-11-28)
-const handView = mountHand({ container: $('hand'), restHidden, raiseFloor: () => ($('hand-section').classList.contains('docked') || sharedOn ? null : $('battlefield').getBoundingClientRect().bottom), costOf: (uid) => { const card = game?.zones.hand.find((c) => c.uid === uid); const known = card ? lookup?.(card) : null; return known?.m ?? ''; } });
+const handView = mountHand({ container: $('hand'), restHidden, wide: () => document.body.dataset.view === 'grid' && document.body.dataset.seats === '4', raiseFloor: () => ($('hand-section').classList.contains('docked') || sharedOn ? null : $('battlefield').getBoundingClientRect().bottom), costOf: (uid) => { const card = game?.zones.hand.find((c) => c.uid === uid); const known = card ? lookup?.(card) : null; return known?.m ?? ''; } });
 function reorderInHand({ uid, x, picture }) {
   if (!game || !game.zones.hand.some((c) => c.uid === uid)) return;
   const to = handView.holeFor(uid, x); // the place it was last shown over

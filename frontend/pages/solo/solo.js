@@ -1310,7 +1310,8 @@ function zoneSource(target) {
   return slot ? { button: slot, uid: slot.dataset.uid, from: 'command' } : null;
 }
 function pileAt(x, y) {
-  const element = document.elementFromPoint(x, y);
+  // (entry 444: hand cards up to 200%) a big hand reaches over the piles; its own cards do not hide a pile from a card carried over it, so the first thing under the point that is not part of the hand counts
+  const element = document.elementsFromPoint(x, y).find((e) => !e.closest('#hand, .hand-lift-layer'));
   const stack = element?.closest?.('.pile-stack');
   if (stack?.dataset.zone) return { zone: stack.dataset.zone, element: stack };
   const slot = element?.closest?.('.cmd-slot'); // a commander can be put in either slot of the command zone; each slot is its own place to drop on (there is no larger box round both: Kevin, 2026-11-13)

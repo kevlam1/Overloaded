@@ -48,10 +48,11 @@ try {
   for (const seats of SHARED3 ? [3] : [2, 3, 4]) {
     const sizeArg = process.argv.find((a) => a.startsWith('--size=')); // (--size=WxH for Alice's window)
     const alice = await openBrowser(`seats-alice-${seats}`, Object.assign(sizeArg ? { width: Number(sizeArg.slice(7).split('x')[0]), height: Number(sizeArg.slice(7).split('x')[1]) } : { width: 1366, height: 768 }, KEEP ? { keep: `seats-alice-${seats}` } : {}));
-    const bob = await openBrowser(`seats-bob-${seats}`, { width: 1366, height: 768, opening: seats === 2, keep: KEEP && `seats-bob-${seats}` });
+    const INTRO4 = seats === 4 && process.argv.includes('--intro') && process.argv.includes('--grid4'); // (four players in Grid view: Bob sees the start of the match too, to check how far it zooms in on his area)
+    const bob = await openBrowser(`seats-bob-${seats}`, { width: 1366, height: 768, opening: seats === 2 || INTRO4, keep: KEEP && `seats-bob-${seats}` });
     for (const page of [alice, bob]) if (page.kept) await page.clearSite(`http://127.0.0.1:${PORT}`); // (a kept profile: its account is reused, its saved settings wiped)
-    const INTRO = seats === 2 && process.argv.includes('--intro'); // (--intro: Bob sees the start of the match with motion on, and the check looks at what moved)
-    if (INTRO) await bob.send('Page.addScriptToEvaluateOnNewDocument', { source: "window.__glide = { stage: 0, page: 0 }; (function tick() { const s = document.getElementById('seats-stage'); const m = document.querySelector('main.table'); if (s && m) { if (getComputedStyle(s).transform !== 'none') window.__glide.stage++; if (getComputedStyle(m).transform !== 'none') window.__glide.page++; } requestAnimationFrame(tick); })();" });
+    const INTRO = (seats === 2 && process.argv.includes('--intro')) || INTRO4; // (--intro: Bob sees the start of the match with motion on, and the check looks at what moved)
+    if (INTRO) await bob.send('Page.addScriptToEvaluateOnNewDocument', { source: "window.__glide = { stage: 0, page: 0, max: 0 }; (function tick() { const s = document.getElementById('seats-stage'); const m = document.querySelector('main.table'); if (s && m) { const t = getComputedStyle(s).transform; if (t !== 'none') { window.__glide.stage++; const a = parseFloat(t.slice(7)); if (a > window.__glide.max) window.__glide.max = Math.round(a * 100) / 100; } if (getComputedStyle(m).transform !== 'none') window.__glide.page++; } requestAnimationFrame(tick); })();" });
     for (const page of [alice, bob]) { if (!(INTRO && page === bob)) await page.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] }); await page.fakeImages('https://cards.scryfall.io/*'); }
     for (const [page, name, lib] of [[alice, 'Alice', library('Goblins', 'Krenko, Mob Boss')], [bob, 'Bob', library('Elves', 'Ezuri, Renegade Leader')]]) {
       await page.goto(PAGE);
@@ -117,6 +118,7 @@ try {
       if (process.argv.includes('--screenshot')) await bob.screenshot('scratch-opening-bob.png');
       if (INTRO) {
         const glide = await bob.eval('window.__glide');
+        record('...with two players in Grid view it does not zoom in on his own area afterwards (Kevin, 2026-12-06, entry 444)', glide.max > 0 && glide.max <= 1.01, JSON.stringify(glide));
         record('the match starts with the players’ areas moving, and the page round them stays still', glide.stage > 10 && glide.page === 0, JSON.stringify(glide));
         await bob.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] }); // (the rest of the check expects no motion)
       }
@@ -126,6 +128,14 @@ try {
       await bob.eval("[...document.querySelectorAll('.opening-card')].slice(0, 3).forEach((c) => c.click())"); await sleep(300);
       await bob.eval(`document.querySelector('.opening-keep').click()`); await sleep(2200); // (the picked cards go to the library, the view goes back, the rest go to the hand)
       record('...he picks 3 and Keep hand closes it with 7 cards in his hand', (await bob.eval(`document.querySelector('.opening').hidden && document.querySelectorAll('#hand .card').length === 7`)));
+    }
+    if (INTRO4) { // (Kevin, 2026-12-06, entry 444: "in the 4 player please zoom in more into your personal playmat")
+      await waitFor(async () => (await bob.eval(`!document.querySelector('.opening').hidden`)) || null, 20000, 200).catch(() => null);
+      await sleep(1800);
+      const glide = await bob.eval('window.__glide');
+      record('4 seats in Grid view: the start of the match zooms in on his area until it fills the window (it stopped at 1.35 before)', glide.max >= 1.6, JSON.stringify(glide));
+      await bob.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+      await bob.eval(`document.querySelector('.opening-keep').click()`); await sleep(2200); // (he keeps it, so the rest of the run is as before)
     }
     if (seats === 2) { // dice (Kevin, 2026-12-02): Alice rolls from the battlefield's right-click menu; the roll is one entry of her shared history, so Bob gets the banner
       await alice.eval("(() => { const r = document.getElementById('my-board').getBoundingClientRect(); document.getElementById('battlefield').dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: r.x + r.width - 40, clientY: r.y + 40 })); })()"); await sleep(300);
@@ -158,6 +168,16 @@ try {
     const handBottom = await alice.eval(`Math.round(Math.max(...[...document.querySelectorAll('#hand .card')].map((c) => c.getBoundingClientRect().bottom)))`);
     if (!sidebar) record(`${seats} seats: Grid view, every player has an area like the solo table (${others} other${others === 1 ? '' : 's'}), hers at the bottom`, await alice.eval(`document.body.classList.contains('seats') && document.body.dataset.view === 'grid' && !document.getElementById('view-toggle')`) && areas.length === others && myArea.bottom >= 760 && areas.every((a) => a.right <= myArea.left + 2 || a.left >= myArea.right - 2 || a.bottom <= myArea.top + 2), JSON.stringify({ myArea, areas }));
     record(`${seats} seats: her command zone is in one row with her library, graveyard and exile`, await alice.eval(`(() => { const tops = ['#command-zone', '#pile-library', '#pile-graveyard', '#pile-exile'].map((s) => document.querySelector(s)?.getBoundingClientRect()); return tops.every(Boolean) && tops.every((r) => Math.abs(r.bottom - tops[1].bottom) < 4); })()`), await alice.eval(`JSON.stringify(['#command-zone', '#pile-library', '#pile-graveyard', '#pile-exile'].map((s) => { const r = document.querySelector(s)?.getBoundingClientRect(); return r && [Math.round(r.left), Math.round(r.top), Math.round(r.bottom)]; }))`));
+    { // the hand card size of each view (Kevin, 2026-12-06, entry 444: "Grid view default should be 170% Sidebar view default should be 130%")
+      const scale = await alice.eval(`document.body.style.getPropertyValue('--hand-scale')`);
+      record(`${seats} seats: her hand cards are ${sidebar ? 'Sidebar' : 'Grid'} view's own size, ${sidebar ? 130 : 170}%`, scale === (sidebar ? '1.3' : '1.7'), scale);
+    }
+    if (seats === 4 && !sidebar) { // four players in Grid view (Kevin, 2026-12-06, entry 444: "there's quite a lot of space so a dynamic limit would be preferred ... i should see the same changes to my opponents")
+      const mineSpread = await alice.eval(`(() => { const cards = [...document.querySelectorAll('#hand > .card')]; const n = cards.length; if (n < 2) return { n }; const cw = cards[0].offsetWidth; const margin = Math.max(14, Math.round(cards[0].offsetHeight * 0.2)); const room = document.getElementById('hand').clientWidth - 2 * margin; const mid = (c) => { const r = c.getBoundingClientRect(); return r.left + r.width / 2; }; const k = Math.floor((n - 1) / 2); return { n, cw, room, step: Math.round((mid(cards[k + 1]) - mid(cards[k])) * 10) / 10, want: Math.round(Math.min(0.75 * cw, (room - cw) / (n - 1)) * 10) / 10 }; })()`);
+      record('4 seats in Grid view: her hand spreads three quarters of a card apart until it fills its room (not held to the width of 7 cards)', mineSpread.n >= 2 && Math.abs(mineSpread.step - mineSpread.want) <= 3, JSON.stringify(mineSpread));
+      const theirSpread = await alice.eval(`(() => { const backs = [...document.querySelector('#opponent-list .opponent .opp-backs').children]; const n = backs.length; if (n < 2) return { n }; const bw = backs[0].offsetWidth; const room = backs[0].closest('.opp-hand').clientWidth; return { n, bw, room, step: Math.round((backs[1].offsetLeft - backs[0].offsetLeft) * 10) / 10, want: Math.round(Math.min(0.75 * bw, (room - 32 - bw) / (n - 1)) * 10) / 10 }; })()`);
+      record("...and another player's face-down hand spreads the same way", theirSpread.n >= 2 && Math.abs(theirSpread.step - theirSpread.want) <= 1.5, JSON.stringify(theirSpread));
+    }
     if (sidebar) {
       // Sidebar view, picked in the lobby (the Focus Table since the redesign, 2026-11-24): her area large, the others hidden, a seat card for each of them in the rail on the right
       const side = await alice.eval(`({ view: document.body.dataset.view, cards: [...document.querySelectorAll('#players-panel .pp-row')].map((r) => r.querySelector('.pp-name').textContent), inRail: Boolean(document.querySelector('.tool-dock[data-dock="rail"] #players-panel')), mineLarge: document.getElementById('seat-me').classList.contains('focused'), hidden: document.querySelectorAll('.seat-area.offstage').length, toggle: Boolean(document.getElementById('view-toggle')) })`);
