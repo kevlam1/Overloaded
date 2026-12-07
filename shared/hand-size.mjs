@@ -4,7 +4,7 @@
 // Grid view default should be 170% Sidebar view default should be 130% Shared view default should be 130%"). Solo keeps the key the one setting had, so a size already chosen there stays.
 export const SIZE_KEY = 'overloaded.handSize'; // (Solo's)
 export const VIEWS = ['solo', 'grid', 'sidebar', 'shared'];
-export const VIEW_DEFAULTS = { solo: 100, grid: 170, sidebar: 130, shared: 130 };
+export const VIEW_DEFAULTS = { solo: 100, grid: 150, sidebar: 130, shared: 130 }; // (Grid 170 in entry 444, 150 since entry 445: Kevin, "make default card size for grid view to be 150%")
 export const DEFAULT_SIZE = VIEW_DEFAULTS.solo;
 export const MIN_SIZE = 70;
 export const MAX_SIZE = 200;

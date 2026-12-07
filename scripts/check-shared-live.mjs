@@ -670,6 +670,9 @@ try {
   { // the hand card size of each view (Kevin, 2026-12-06, entry 444: "Shared view default should be 130%")
     const scale = await alice.eval(`document.body.style.getPropertyValue('--hand-scale')`);
     record("Alice's hand cards are the Shared view's own size, 130%", scale === '1.3', scale);
+    await alice.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 300, y: 5 }); await sleep(900); // (the pointer away: the hand rests)
+    const rest = await alice.eval("(() => { const cs = [...document.querySelectorAll('#hand > .card')]; const card = cs[Math.floor(cs.length / 2)]; const slider = document.getElementById('hand-rest'); if (!card || !slider) return null; const r = card.getBoundingClientRect(); const box = document.getElementById('hand').getBoundingClientRect(); return { cards: cs.length, scale: document.body.style.getPropertyValue('--hand-scale'), want: Number(slider.value) / 100, shown: Math.round(((box.bottom - r.top) / r.height) * 100) / 100 }; })()");
+    record("...and her resting hand shows the share of a card the Resting hand setting says (entry 445)", Boolean(rest) && Math.abs(rest.shown - rest.want) <= 0.02, JSON.stringify(rest));
   }
   { // Zooming while a card is carried (Kevin, 2026-12-06, entry 443: "i hold and drag a card and while im holding onto it, i zoom out; the card is still large comparatively ... this also messes up
     // releasing the card"): Alice zooms in on her Grizzly Bears, picks them up, zooms out with the wheel without moving the mouse, and lets go there

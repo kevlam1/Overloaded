@@ -485,7 +485,9 @@ body.playing.seats[data-view="grid"][data-seats="4"]:not([data-facing="turned-al
 body.playing.seats[data-view="grid"][data-seats="4"][data-facing="turned-all"] .seat-area:is([data-corner="bl"], [data-corner="tr"]) .opp-hand-pill,
 body.playing.seats[data-view="grid"][data-seats="4"]:not([data-facing="turned-all"]) .seat-area:is([data-corner="bl"], [data-corner="tl"]) .opp-hand-pill { left: calc(100cqw - var(--hw) / 2); }
 /* (Kevin, 2026-12-06, entry 444: "in the picture, there's quite a lot of space so a dynamic limit would be preferred ... i should see the same changes to my opponents") four players in Grid view: another player's face-down hand spreads like your own (shared/hand-layout.mjs, wide): up to three quarters of a card apart until the row fills its width, then closer */
-body.playing.seats[data-view="grid"][data-seats="4"] .opp-back:not(:first-child) { margin-left: calc(min(var(--bh) / 1.4015 * 0.75, (var(--hw) - 2rem - var(--bh) / 1.4015) / max(var(--n, 1) - 1, 1)) - var(--bh) / 1.4015); }
+/* (Kevin, 2026-12-06, entry 445: "i wanted the hand width to spread out wider", marked from the area's edge to just before the library) the hand's box reaches to about 9 px before the library, yours and the others' (it stopped 35 px before it) */
+body.playing.seats[data-view="grid"][data-seats="4"] .seat-area { --hw: calc(100cqw - var(--Z) + var(--pad) + 0.4rem); }
+body.playing.seats[data-view="grid"][data-seats="4"] .opp-back:not(:first-child) { margin-left: calc(min(var(--bh) / 1.4015 * 0.75, (var(--hw) - 8px - var(--bh) / 1.4015) / max(var(--n, 1) - 1, 1)) - var(--bh) / 1.4015); }
 body.playing.seats[data-view="grid"][data-seats="4"][data-facing="turned-all"] .seat-area:is([data-corner="bl"], [data-corner="tr"]) :is(.side-panels, .opp-zones),
 body.playing.seats[data-view="grid"][data-seats="4"]:not([data-facing="turned-all"]) .seat-area:is([data-corner="bl"], [data-corner="tl"]) :is(.side-panels, .opp-zones) { right: auto; left: var(--pad); }
 body.playing.seats[data-view="grid"][data-seats="4"][data-facing="turned-all"] .seat-area:is([data-corner="bl"], [data-corner="tr"]) :is(.opp-zones, .piles-section, .zone-stacks, .command-slots),

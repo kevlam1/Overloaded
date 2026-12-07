@@ -1455,7 +1455,8 @@ try {
   const cellCenter = async (col, row) => { const r = await boardRect(); return { x: r.left + (col + 3.5) * r.width / boardCols, y: r.top + (row + 5.5) * r.height / boardRows }; };
   const centerOfSelector = (selector) => ev(`(() => { const r = document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + Math.min(r.height, innerHeight - r.y) / 2 }; })()`);
   const handCardPoint = async (name) => { const index = (await handNames()).findIndex((x) => x.startsWith(name)); const at = (share) => ev(`(() => { const card = document.querySelectorAll('#hand > .card')[${index}]; const r = card.getBoundingClientRect(); const y = r.top + r.height * ${share}; const xs = []; for (let x = r.left + 2; x < r.right - 2; x += 3) if (document.elementFromPoint(x, y)?.closest('#hand > .card') === card) xs.push(x); return { x: xs.length ? xs[Math.floor(xs.length / 2)] : r.left + r.width / 2, y }; })()`); for (let round = 0; round < 2; round++) { const first = await at(0.2); await browser.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: first.x, y: first.y }); await new Promise((done) => setTimeout(done, 500)); } return at(0.45); }; // (a point that shows on the card: the cards of the hand overlap)
-  const mouseAt = (type, p, buttons) => browser.send('Input.dispatchMouseEvent', { type, x: p.x, y: p.y, button: type === 'mouseMoved' ? 'none' : 'left', buttons, clickCount: 1 });
+  const REST_SHARE = "(() => { const cs = [...document.querySelectorAll('#hand > .card')]; const card = cs[Math.floor(cs.length / 2)]; const slider = document.getElementById('hand-rest'); if (!card || !slider) return null; const r = card.getBoundingClientRect(); const box = document.getElementById('hand').getBoundingClientRect(); return { cards: cs.length, scale: document.body.style.getPropertyValue('--hand-scale'), want: Number(slider.value) / 100, shown: Math.round(((box.bottom - r.top) / r.height) * 100) / 100 }; })()"; // (how much of a middle card of the resting hand shows above the bottom of the hand's box, and what the Resting hand setting asks for)
+const mouseAt = (type, p, buttons) => browser.send('Input.dispatchMouseEvent', { type, x: p.x, y: p.y, button: type === 'mouseMoved' ? 'none' : 'left', buttons, clickCount: 1 });
   // press on `from`, move to `to` in steps, then (by default) let go; `during` runs with the button still down
   const dragTo = async (from, to, { release = true, during = null } = {}) => {
     await mouseAt('mouseMoved', from, 0);
@@ -1522,6 +1523,12 @@ try {
       const lefts = await ev('window.__pull');
       await mouseAt('mouseReleased', to3, 0); await sleep(80); await motion('reduce');
       const after = lefts.slice(lefts.findIndex((v, i) => i > 0 && v !== lefts[0])); // (from the move on)
+      { // the resting hand at a big card size (Kevin, 2026-12-06, entry 445: "ensure that the resting hand scale is still accurate for all views"): at 150% it still shows the share the Resting hand setting says
+        await ev("(() => { const s = document.getElementById('hand-size'); s.value = '150'; s.dispatchEvent(new Event('input')); })()"); await mouseAt('mouseMoved', { x: 300, y: 5 }, 0); await sleep(900);
+        const rest = await ev(REST_SHARE);
+        await ev("(() => { const s = document.getElementById('hand-size'); s.value = '100'; s.dispatchEvent(new Event('input')); })()"); await sleep(300);
+        check('at a hand card size of 150%, the resting hand shows the share of a card the Resting hand setting says', Boolean(rest) && rest.cards > 0 && rest.scale === '1.5' && Math.abs(rest.shown - rest.want) <= 0.02, JSON.stringify(rest));
+      }
       check('...the snapped picture slides into its pull over several frames instead of jumping there, and the card still lands on the column', new Set(after).size >= 4 && (await cellOfCard('Sol Ring')) === '40,30', JSON.stringify({ lefts, at: await cellOfCard('Sol Ring') }));
     }
     await ev(`document.getElementById('snap-cards').click()`);

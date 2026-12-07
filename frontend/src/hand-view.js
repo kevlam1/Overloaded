@@ -31,9 +31,11 @@ const prefersReducedMotion = () => typeof matchMedia === 'function' && matchMedi
 // fillBox: the hand has a strip of its own that nothing else uses: the whole box is its area, to drop a card on and to raise it, not just the width the cards cover.
 // raiseFloor(): a line on screen (a y) above which the pointer raises the hand only while it stays on a raised card, or null (the table page gives the bottom of your battlefield).
 // Returns { arrange(), carry(info | null), holeFor(uid, x, external), noteDrop(uid, from), zone(), over(x, y), isRaised() }.
+const WIDE_MARGIN = 4; // px
 export function mountHand({ container, costOf = () => '', restHidden = () => 0.5, fillBox = false, raiseFloor = () => null, wide = () => false }) { // wide(): the row may fill all its room (four players in Grid view, shared/hand-layout.mjs)
   // px kept free at each side for the turn of the outer cards: they swing out by about a fifth of a card's height, so it grows with the cards (a fixed 14 px clipped the first card once the hand was 50% larger)
-  const margin = () => Math.max(14, Math.round((container.querySelector(':scope > .card')?.offsetHeight ?? 0) * 0.2));
+  // (wide, four players in Grid view; Kevin, 2026-12-06, entry 445: "i wanted the hand width to spread out wider") the row goes nearly to the ends of its box, not a fifth of a card short of each
+  const margin = () => (wide() ? WIDE_MARGIN : Math.max(14, Math.round((container.querySelector(':scope > .card')?.offsetHeight ?? 0) * 0.2)));
   let carried = null; // the uid of the card being carried (it is over `hole` and is left out of the places of the others)
   let carriedExternal = false; // the carried card is not one of the hand (it comes from the battlefield or a pile): the hand opens a place for it, and nothing is left out
   let hole = null; // the place (0 to the number of cards - 1) the carried card is over
@@ -164,10 +166,15 @@ export function mountHand({ container, costOf = () => '', restHidden = () => 0.5
     const card = container.querySelector(':scope > .card');
     if (!card) return Math.round(cardHeightOf(null) * hiddenShare() + 2.8 * remPixels()); // an empty hand: the drop a card of the hand would have (a quarter of its height, and the 2.8 rem the cards keep above the bottom of the box)
     const inset = parseFloat(getComputedStyle(card).bottom) || 0;
-    // (entry 444: card sizes up to 200%, Grid view 170% to start) half of a big card is about the whole strip of the hand, so a resting hand showed a few pixels, or nothing at 200%, and the pointer
-    // could hardly raise it. A resting hand keeps at least the strip a card of the normal size shows; a bigger card rises further when the hand is raised.
-    const keep = Math.max(0, (container.clientHeight - inset) * (1 - hiddenShare()));
-    return Math.round(Math.min(card.offsetHeight * hiddenShare() + inset, Math.max(0, container.clientHeight - keep)));
+    return Math.round(card.offsetHeight * hiddenShare() + inset);
+  };
+  // How much of a resting card shows above the bottom of the box. A card bigger than the normal size (entry 444: up to 200%) reaches above the top of the box, so this is NOT the box less the drop
+  // (that made the area that raises the hand a few pixels tall at 170%, and none at 200%; entry 445 put it right, and the resting share stays exactly the player's setting).
+  const visibleHeight = (boxHeight) => {
+    const card = container.querySelector(':scope > .card');
+    if (!card) return Math.max(0, boxHeight - dropDistance());
+    const inset = parseFloat(getComputedStyle(card).bottom) || 0;
+    return Math.max(0, boxHeight - dropDistance(), card.offsetHeight + inset - dropDistance()); // (at the normal size or smaller the first, as before)
   };
 
   // Where the card picture let go at `from` (its top left corner in viewport pixels, its turn in degrees) is, as the numbers of a card of the hand: so that the card starts where the picture was.
@@ -325,8 +332,8 @@ export function mountHand({ container, costOf = () => '', restHidden = () => 0.5
   // (Kevin, 2026-11-14: it was all of it, 25% taller).
   const AREA_SHARE = 0.75;
   // the area a carried card is dropped on (and its dashed rectangle) is half as tall again as the area that raises the hand (Kevin, 2026-12-02)
-  const dropInset = (boxHeight) => { if (fillBox) return 0; const drop = dropDistance(); return Math.round(boxHeight - AREA_SHARE * 1.5 * Math.max(0, boxHeight - drop)); }; // (it may start above the box)
-  const areaInset = (boxHeight) => { if (fillBox) return 0; const drop = dropDistance(); return Math.round(boxHeight - AREA_SHARE * Math.max(0, boxHeight - drop)); };
+  const dropInset = (boxHeight) => { if (fillBox) return 0; return Math.round(boxHeight - AREA_SHARE * 1.5 * visibleHeight(boxHeight)); }; // (it may start above the box)
+  const areaInset = (boxHeight) => { if (fillBox) return 0; return Math.round(boxHeight - AREA_SHARE * visibleHeight(boxHeight)); };
   // Is the point (x, y) in the area of the hand? The width the cards cover; from the top of the box down while raised, from the start of the drop area while lowered.
   function inArea(x, y) {
     // raiseFloor (the table page): above that line (the bottom of the battlefield) the pointer raises the hand only by staying on a card of the raised hand, so a card on the bottom row of the battlefield
