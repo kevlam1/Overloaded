@@ -5,6 +5,8 @@
 //   t  what it points at: a player ('uid') or a card of a player ('uid:c5');
 //   k  't' for Choose Target, 'b' for Block Target.
 // Plain logic with no browser code (scripts/test-target-arrows.mjs); src/target-arrows.js draws them, the table page stores them.
+import { ribbonOf, RIBBON } from './ribbon.mjs';
+
 export const MAX_ARROWS = 12;
 export const ARROW_KINDS = { t: 'Target', b: 'Block' };
 const CARD = /^c[1-9][0-9]{0,5}$/;
@@ -55,58 +57,17 @@ export function curvePath(fromBox, to, bend = 0.18) {
   return { d: `M ${r(a.x)} ${r(a.y)} Q ${r(control.x)} ${r(control.y)} ${r(b.x)} ${r(b.y)}`, end: { x: r(b.x), y: r(b.y) }, angle: Math.round(angle * 10) / 10 };
 }
 
-// The ribbon drawn for an arrow (Kevin, 2026-12-06: "much better than thin weak arrows, but something more curved, thicker almost ribbon like and animated"). The usual shape
-// in digital card games: the same curve, a body that widens from the source card to a large head, and marks that flow toward the target. Choose Target is one solid ribbon
-// with chevrons on it; Block Target is the ribbon cut into plates (it was dashed before), and the plates flow. phase is how far the marks have moved, in pixels (0 = still).
-// Returns { line, body, marks, origin: { x, y, r } } (line the centre curve, body and marks SVG path text), or null. A short arrow is drawn smaller.
-export const RIBBON = { tail: 6, neck: 22, headLength: 34, headWidth: 48, chevronGap: 34, plate: 20, plateGap: 7 };
+// The ribbon drawn for an arrow (Kevin, 2026-12-06: "much better than thin weak arrows, but something more curved, thicker almost ribbon like and animated"): the same curve,
+// bent a little more, drawn by shared/ribbon.mjs. Choose Target is one solid ribbon with chevrons; Block Target is the ribbon cut into plates (it was dashed before).
+// phase is how far the marks have moved, in pixels (0 = still). Returns { line, body, marks, origin } (line the centre curve), or null.
+export { RIBBON };
 export function ribbonPath(fromBox, to, { kind = 't', phase = 0, bend = 0.22 } = {}) {
   const curve = curveOf(fromBox, to, bend);
   if (!curve) return null;
-  const { total, at } = sampler(curve);
-  const scale = Math.min(1, Math.max(0.55, total / 260));
-  const [tail, neck, headLength, headWidth] = [RIBBON.tail, RIBBON.neck, RIBBON.headLength, RIBBON.headWidth].map((n) => n * scale);
-  const base = Math.max(0, total - headLength);
-  const width = (s) => tail + (neck - tail) * Math.pow(Math.min(1, s / (base || 1)), 0.9);
-  const side = (s, sign) => { const { p, n } = at(s); const w = width(s) / 2 * sign; return { x: p.x + n.x * w, y: p.y + n.y * w }; };
-  const range = (from, till) => { const steps = Math.max(1, Math.ceil((till - from) / 6)); return Array.from({ length: steps + 1 }, (_, i) => from + (till - from) * i / steps); };
-  const r = (n) => Math.round(n * 10) / 10;
-  const pts = (list) => list.map((q) => `${r(q.x)} ${r(q.y)}`).join(' L ');
-  // the head: wings swept back a little from the base, the tip at the end of the curve
-  const { p: bp, u, n } = at(base);
-  const back = headLength * 0.18;
-  const wingL = { x: bp.x - u.x * back + n.x * headWidth / 2, y: bp.y - u.y * back + n.y * headWidth / 2 };
-  const wingR = { x: bp.x - u.x * back - n.x * headWidth / 2, y: bp.y - u.y * back - n.y * headWidth / 2 };
-  const tip = curve.b;
-  let body;
-  let marks = '';
-  if (kind === 'b') {
-    const pieces = [];
-    const step = (RIBBON.plate + RIBBON.plateGap) * scale;
-    for (let s0 = (phase % step) - step; s0 < base; s0 += step) {
-      const from = Math.max(0, s0); const till = Math.min(base - 3 * scale, s0 + RIBBON.plate * scale);
-      if (till - from < 2) continue;
-      const span = range(from, till);
-      pieces.push(`M ${pts([...span.map((s) => side(s, 1)), ...span.reverse().map((s) => side(s, -1))])} Z`);
-    }
-    pieces.push(`M ${pts([side(base, 1), wingL, tip, wingR, side(base, -1)])} Z`);
-    body = pieces.join(' ');
-  } else {
-    const span = range(0, base);
-    body = `M ${pts([...span.map((s) => side(s, 1)), wingL, tip, wingR, ...span.reverse().map((s) => side(s, -1))])} Z`;
-    const gap = RIBBON.chevronGap * scale;
-    const chevrons = [];
-    for (let s = phase % gap; s < base - 4 * scale; s += gap) {
-      if (s < 10 * scale) continue;
-      const { p, u: d, n: m } = at(s);
-      const h = width(s) * 0.38;
-      const point = (along, across) => ({ x: p.x + d.x * along + m.x * across, y: p.y + d.y * along + m.y * across });
-      chevrons.push(`M ${pts([point(-h * 0.5, h), point(h * 0.7, 0), point(-h * 0.5, -h), point(0, 0)])} Z`);
-    }
-    marks = chevrons.join(' ');
-  }
-  const line = curvePath(fromBox, to, bend).d;
-  return { line, body, marks, origin: { x: r(curve.a.x), y: r(curve.a.y), r: r(5 * scale) } };
+  const { a, c, b } = curve;
+  const points = Array.from({ length: 49 }, (_, i) => { const t = i / 48; const v = 1 - t; return { x: v * v * a.x + 2 * v * t * c.x + t * t * b.x, y: v * v * a.y + 2 * v * t * c.y + t * t * b.y }; });
+  const ribbon = ribbonOf(points, { kind: kind === 'b' ? 'plates' : 'solid', phase });
+  return ribbon && { line: curvePath(fromBox, to, bend).d, ...ribbon };
 }
 
 function curveOf(fromBox, to, bend) {
@@ -127,21 +88,4 @@ function curveOf(fromBox, to, bend) {
   if (length < 1) return null;
   const c = { x: a.x + dx / 2 - (dy / length) * length * bend, y: a.y + dy / 2 + (dx / length) * length * bend };
   return { a, c, b };
-}
-
-// Points along a quadratic curve by distance: at(s) gives the point s pixels along it, its direction u and the normal n (u turned a quarter to the left).
-function sampler({ a, c, b }, steps = 48) {
-  const point = (t) => { const v = 1 - t; return { x: v * v * a.x + 2 * v * t * c.x + t * t * b.x, y: v * v * a.y + 2 * v * t * c.y + t * t * b.y }; };
-  const list = [a]; const lengths = [0];
-  for (let i = 1; i <= steps; i += 1) { const q = point(i / steps); lengths.push(lengths[i - 1] + Math.hypot(q.x - list[i - 1].x, q.y - list[i - 1].y)); list.push(q); }
-  const total = lengths[steps];
-  const at = (distance) => {
-    const s = Math.min(total, Math.max(0, distance));
-    let i = 1;
-    while (i < steps && lengths[i] < s) i += 1;
-    const f = (s - lengths[i - 1]) / ((lengths[i] - lengths[i - 1]) || 1);
-    const dx = list[i].x - list[i - 1].x; const dy = list[i].y - list[i - 1].y; const d = Math.hypot(dx, dy) || 1;
-    return { p: { x: list[i - 1].x + dx * f, y: list[i - 1].y + dy * f }, u: { x: dx / d, y: dy / d }, n: { x: -dy / d, y: dx / d } };
-  };
-  return { total, at };
 }

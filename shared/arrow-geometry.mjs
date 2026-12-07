@@ -87,6 +87,24 @@ export function arrowPath(source, target) {
   return { d: pathOf(clean), start, end: clean.at(-1), points: clean };
 }
 
+// The route of pathOf as points close together, for the ribbon (shared/ribbon.mjs, 2026-12-06): each rounded corner is cut into 6 steps along the same curve.
+export function routePoints(points) {
+  if (!Array.isArray(points) || points.length < 2) return [];
+  const out = [points[0]];
+  for (let i = 1; i < points.length; i++) {
+    const p = points[i];
+    const next = points[i + 1];
+    if (!next) { out.push(p); break; }
+    const prev = points[i - 1];
+    const before = Math.min(CORNER, (Math.abs(p.x - prev.x) + Math.abs(p.y - prev.y)) / 2);
+    const after = Math.min(CORNER, (Math.abs(next.x - p.x) + Math.abs(next.y - p.y)) / 2);
+    const a = { x: p.x - Math.sign(p.x - prev.x) * before, y: p.y - Math.sign(p.y - prev.y) * before };
+    const b = { x: p.x + Math.sign(next.x - p.x) * after, y: p.y + Math.sign(next.y - p.y) * after };
+    for (let k = 0; k <= 6; k++) { const t = k / 6; const v = 1 - t; out.push({ x: v * v * a.x + 2 * v * t * p.x + t * t * b.x, y: v * v * a.y + 2 * v * t * p.y + t * t * b.y }); }
+  }
+  return out;
+}
+
 // Is the rect `inner` at least partly inside `outer`? (An arrow from a card that was scrolled out of the stack's list is not drawn.)
 export function overlaps(inner, outer) {
   return isRect(inner) && isRect(outer) && inner.right > outer.left && inner.left < outer.right && inner.bottom > outer.top && inner.top < outer.bottom;

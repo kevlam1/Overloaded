@@ -7,7 +7,8 @@ import { makeCardNodes, sharpenPicture } from './card-nodes.js';
 import { openCardMenu } from './card-menu.js';
 import { isMacPlatform, platformText } from '../../shared/platform-keys.mjs';
 import { emptyStack, addCard, addText, setText, moveItem, removeItem, resolveTop, clearStack, undo, canUndo, cardCount, summary, addArrow, removeArrow, removeArrowsOf, arrowsOf, MAX_TEXT } from '../../shared/stack.mjs';
-import { arrowPath, visible } from '../../shared/arrow-geometry.mjs';
+import { arrowPath, visible, routePoints } from '../../shared/arrow-geometry.mjs';
+import { ribbonOf } from '../../shared/ribbon.mjs';
 import { mountFloatingBar } from './floating-bar.js';
 import { imageUrl } from '../../shared/card-image.mjs';
 
@@ -92,21 +93,35 @@ export function mountStackWindow({ root, printedStats = () => null, say = () => 
   // ---- the arrows (Kevin, 2026-11-17): one SVG layer over the page, drawn again every animation frame while there is an arrow (or one is being drawn) and the window is out, so an arrow follows its cards
   // when they glide or the list scrolls. The path comes from shared/arrow-geometry.mjs. An arrow whose card is not on screen (scrolled out of the list, or a real card that left the table) is hidden.
   const layer = svgEl('svg', { class: 'stack-arrows', width: window.innerWidth, height: window.innerHeight, fill: 'none', 'aria-hidden': 'true' });
-  const defs = svgEl('defs');
-  const head2 = svgEl('marker', { id: 'stack-arrowhead', viewBox: '0 0 12 12', markerWidth: 13, markerHeight: 13, refX: 9, refY: 6, orient: 'auto', markerUnits: 'userSpaceOnUse' });
-  head2.append(svgEl('path', { d: 'M1 1 L11 6 L1 11 L3.5 6 Z', fill: 'currentColor' }));
-  defs.append(head2);
-  const dot = svgEl('marker', { id: 'stack-arrowdot', viewBox: '0 0 10 10', markerWidth: 10, markerHeight: 10, refX: 5, refY: 5, orient: 'auto', markerUnits: 'userSpaceOnUse' }); // (a small dot where the arrow starts)
-  dot.append(svgEl('circle', { cx: 5, cy: 5, r: 4, fill: 'currentColor' }));
-  defs.append(dot);
-  layer.append(defs);
   document.body.append(layer);
   window.addEventListener('resize', () => { layer.setAttribute('width', String(window.innerWidth)); layer.setAttribute('height', String(window.innerHeight)); });
-  const groups = new Map(); // arrow id -> { g, halo, line, hit }
+  const groups = new Map(); // arrow id -> { g, line, origin, body, marks, hit }
   let draft = null; // an arrow being drawn: { from, x, y, path }
   let frameId = 0;
   let hoverTarget = null; // the element the arrow being drawn would point at (it gets a mark)
-  const draftPath = svgEl('path', { class: 'stack-arrow-draft', fill: 'none', 'marker-start': 'url(#stack-arrowdot)', 'marker-end': 'url(#stack-arrowhead)' });
+  // Since 2026-12-06 (log entry 441) each arrow is a ribbon like the target arrows (shared/ribbon.mjs) along the same square-cornered route: thin at the card, a large head,
+  // chevrons flowing toward the target, still under reduced motion. .stack-arrow-line stays as the invisible centre path (the checks read it).
+  const still = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const ribbonParts = (className) => {
+    const g = svgEl('g', { class: className });
+    const line = svgEl('path', { class: 'stack-arrow-line', fill: 'none', stroke: 'none' });
+    const origin = svgEl('circle', { class: 'stack-arrow-origin', fill: 'currentColor' });
+    const body = svgEl('path', { class: 'stack-arrow-body', fill: 'currentColor' });
+    const marks = svgEl('path', { class: 'stack-arrow-marks', fill: '#ffffff' });
+    g.append(line, origin, body, marks);
+    return { g, line, origin, body, marks };
+  };
+  const drawRibbon = (parts, path, phase) => {
+    const ribbon = path ? ribbonOf(routePoints(path.points), { phase, size: 0.35 }) : null; // (thin: the stack window is a compact area, Kevin 2026-12-06)
+    parts.line.setAttribute('d', path?.d ?? '');
+    parts.hit?.setAttribute('d', path?.d ?? '');
+    parts.body.setAttribute('d', ribbon?.body ?? '');
+    parts.marks.setAttribute('d', ribbon?.marks ?? '');
+    if (ribbon) { parts.origin.setAttribute('cx', String(ribbon.origin.x)); parts.origin.setAttribute('cy', String(ribbon.origin.y)); parts.origin.setAttribute('r', String(ribbon.origin.r)); }
+    parts.origin.style.display = ribbon ? '' : 'none';
+  };
+  const draftParts = ribbonParts('stack-arrow-draft');
+  const draftPath = draftParts.g;
   draftPath.style.display = 'none';
   layer.append(draftPath);
 
@@ -132,16 +147,17 @@ export function mountStackWindow({ root, printedStats = () => null, say = () => 
     if (!rect || !visible(rect)) return null;
     return arrowPath(source, { kind: 'card', rect });
   }
-  function frame() {
+  function frame(now = performance.now()) {
     frameId = 0;
     if (!open) return;
+    const phase = still.matches ? 0 : (now / 1000) * 38;
     const listBox = list.getBoundingClientRect();
     for (const arrow of stack.arrows) {
       const parts = groups.get(arrow.id);
       if (!parts) continue;
       const path = pathFor(arrow, listBox);
       parts.g.classList.toggle('arrow-gone', !path); // (fades out and in, rather than popping)
-      if (path) for (const element of [parts.halo, parts.line, parts.hit]) element.setAttribute('d', path.d);
+      if (path) drawRibbon(parts, path, phase);
     }
     if (draft) {
       // aiming near the list's top or bottom edge scrolls it, faster the closer to the edge (Kevin's friends, 2026-11-26: there was no way to scroll while aiming)
@@ -155,7 +171,7 @@ export function mountStackWindow({ root, printedStats = () => null, say = () => 
       const edge = whole ? pinTo(whole, listBox) : null;
       const path = edge ? arrowPath({ left: edge.left, right: edge.right, width: edge.width, top: edge.top, bottom: edge.bottom, height: edge.height }, { kind: 'point', x: draft.x, y: draft.y }) : null;
       draftPath.style.display = path ? '' : 'none';
-      if (path) draftPath.setAttribute('d', path.d);
+      if (path) drawRibbon(draftParts, path, phase);
     } else draftPath.style.display = 'none';
     if (stack.arrows.length > 0 || draft) frameId = requestAnimationFrame(frame);
   }
@@ -165,18 +181,17 @@ export function mountStackWindow({ root, printedStats = () => null, say = () => 
     for (const [arrowId, parts] of groups) if (!wanted.has(arrowId)) { parts.g.remove(); groups.delete(arrowId); }
     for (const arrow of stack.arrows) {
       if (groups.has(arrow.id)) continue;
-      const g = svgEl('g', { class: 'stack-arrow' });
+      const parts = ribbonParts('stack-arrow');
+      const { g } = parts;
       g.dataset.id = arrow.id;
-      const halo = svgEl('path', { class: 'stack-arrow-halo', fill: 'none' });
-      const line = svgEl('path', { class: 'stack-arrow-line', fill: 'none', 'marker-start': 'url(#stack-arrowdot)', 'marker-end': 'url(#stack-arrowhead)' });
       const hit = svgEl('path', { class: 'stack-arrow-hit', fill: 'none' });
       hit.addEventListener('contextmenu', (event) => {
         event.preventDefault();
         openCardMenu({ title: 'Arrow', items: [{ id: 'remove', label: 'Remove' }], x: event.clientX, y: event.clientY, returnFocus: tab, onPick: () => act((s) => removeArrow(s, arrow.id), 'Arrow removed.') });
       });
-      g.append(halo, line, hit);
+      g.append(hit);
       layer.insertBefore(g, draftPath);
-      groups.set(arrow.id, { g, halo, line, hit });
+      groups.set(arrow.id, { ...parts, hit });
     }
     scheduleFrame();
   }
