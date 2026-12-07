@@ -13,8 +13,8 @@
 <header class="top">
   <div class="wrap">
     <p class="crumb"><a href="/">Overloaded</a> / build log</p>
-    <h1>Build log <span class="version">Version 0.442</span></h1>
-    <p class="lede">442 entries, Oct 25 to Dec 6, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
+    <h1>Build log <span class="version">Version 0.443</span></h1>
+    <p class="lede">443 entries, Oct 25 to Dec 6, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
   </div>
 </header>
 
@@ -26,7 +26,7 @@
 <a class="week-link" href="#week-1" data-target="week-1"><span class="wl-name">Week 1</span><span class="wl-range">Nov 9 to Nov 15</span><span class="wl-count">103</span></a>
 <a class="week-link" href="#week-2" data-target="week-2"><span class="wl-name">Week 2</span><span class="wl-range">Nov 16 to Nov 22</span><span class="wl-count">56</span></a>
 <a class="week-link" href="#week-3" data-target="week-3"><span class="wl-name">Week 3</span><span class="wl-range">Nov 23 to Nov 29</span><span class="wl-count">60</span></a>
-<a class="week-link" href="#week-4" data-target="week-4"><span class="wl-name">Week 4</span><span class="wl-range">Nov 30 to Dec 6</span><span class="wl-count">113</span></a>
+<a class="week-link" href="#week-4" data-target="week-4"><span class="wl-name">Week 4</span><span class="wl-range">Nov 30 to Dec 6</span><span class="wl-count">114</span></a>
 <a class="week-link" href="#reflection" data-target="reflection"><span class="wl-name">Reflection</span><span class="wl-range">misreads and decisions</span></a>
 <a class="week-link" href="#feedback" data-target="feedback"><span class="wl-name">Feedback</span><span class="wl-range">180 things friends asked for</span></a>
 <a class="week-link" href="#todo" data-target="todo"><span class="wl-name">To-do list</span><span class="wl-range">38 open, 94 done</span></a>
@@ -5592,7 +5592,7 @@
 </div>
 </section>
 <section class="week collapsed" id="week-4" aria-labelledby="week-4-title">
-<h2 class="week-head" id="week-4-title"><button type="button" aria-expanded="false" aria-controls="week-4-days"><span class="wname">Week 4</span><span class="range">Nov 30 to Dec 6</span><span class="week-count">113 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
+<h2 class="week-head" id="week-4-title"><button type="button" aria-expanded="false" aria-controls="week-4-days"><span class="wname">Week 4</span><span class="range">Nov 30 to Dec 6</span><span class="week-count">114 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
 <div class="days" id="week-4-days">
 <div class="day">
 <h3 class="day-title">Tuesday 1 December <span class="day-count">10</span></h3>
@@ -7435,7 +7435,7 @@
 </div>
 </div>
 <div class="day">
-<h3 class="day-title">Sunday 6 December <span class="day-count">6</span></h3>
+<h3 class="day-title">Sunday 6 December <span class="day-count">7</span></h3>
 <div class="entries">
 <article class="entry" id="entry-437" data-n="437">
   <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-437-body">
@@ -7535,6 +7535,23 @@
 <ul><li>The snap unit checks (9 of 9, one of them on the two numbers) and the solo page check, whose picture step now expects the picture half a cell right of Forest's edge (473 of 473). Screenshots of the thinner stack arrows and of the half pull with its guide.</li><li>Three suites of the full run had failed: the <code>/logs/</code> page (not yet rebuilt from the new entries), the ping check (it expected the old 3-pixel ring that entry 441 changed on purpose) and the deck page check, which had expected two footer links since the version link was added in entry 437. Claude updated the two checks.</li><li>Claude's mistakes: a shell edit put a comment in the middle of a line of the stack window and cut off its end. Claude saw it in the printed line, rewrote the line, and <code>node --check</code> passed before any test ran. It made the same mistake in the deck check (a <code>//</code> comment in the middle of a line), and the next full run failed to load that suite; Claude fixed it and the deck check passed (292 of 292), with the other 140 suites passing in that run. The Shared view live check passed again after the changes (67 of 67). Claude also started the solo check while the full run was going; both use port 5194, so the precon check failed for that reason alone, and the full run was repeated on its own.</li></ul>
 <p class="sub"><strong>Decisions</strong></p>
 <ul><li>How snapping feels is still to be tried by me; the two numbers are where to tune it.</li></ul>
+  </div></div></div>
+</article>
+<article class="entry" id="entry-443" data-n="443">
+  <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-443-body">
+    <span class="num">443</span>
+    <span class="head-text"><span class="title">Snapping to every edge, and zooming while carrying a card</span><span class="sum">&quot;the snapping only appears when you drag a card from a specific side which shouldn't be the case, i think it should account for the other edges of the cards too instead of left &amp; bottom.&quot;</span></span>
+    <span class="caret" aria-hidden="true"></span>
+  </button></h4>
+  <div class="body" id="entry-443-body"><div class="body-in"><div class="body-pad">
+<p class="sub"><strong>What I asked for</strong></p>
+<ul><li>&quot;the snapping only appears when you drag a card from a specific side which shouldn't be the case, i think it should account for the other edges of the cards too instead of left &amp; bottom.&quot;</li><li>&quot;one thing i want you to fix is this situation where im zoomed into the shared table, i hold and drag a card and while im holding onto it, i zoom out; the card is still large comparatively. this should be fixed and this also messes up releasing the card where you want after zooming out.&quot;</li></ul>
+<p class="sub"><strong>What changed</strong></p>
+<ul><li>Snapping used to compare only a card's left edge and its bottom edge. Now any edge of the carried card lines up with any edge on the same axis of a nearby card: left or right with left or right, top or bottom with top or bottom. So two cards can sit side by side or one under the other with their edges touching. It uses the real picture sizes, tapped cards included, and the guide line is drawn on the edge they share (<code>shared/snap-cells.mjs</code>, <code>frontend/src/board-drag.js</code>). The range (1 cell) and the half pull from entry 442 are unchanged.</li><li>Zooming while carrying: the picture now grows and shrinks with the table, and the card lands on the outline under it. Two things were wrong. The picture kept the size it had when I picked the card up, and the drop counted cells from the screen point where I grabbed the card, which is somewhere else on the table after a zoom. Now the start of the drag is kept as a place on the table, and the picture is scaled by how much the table zoomed. The drag also notices a zoom without the mouse moving, so the card follows at once (<code>frontend/src/board-drag.js</code>).</li></ul>
+<p class="sub"><strong>What I checked</strong></p>
+<ul><li>The snap unit checks, rewritten for edges (15 of 15), and the solo page check (474 of 474). Its new step carries Sol Ring with its right edge one cell short of Forest's left edge: the card lands with the two edges together, and the guide is on Forest's edge. A screenshot of that step showed the guide on Forest's left edge.</li><li>The Shared view live check with two browsers has a new step (68 of 68, no new accounts): zoomed in to 60%, Alice picks up her Grizzly Bears and zooms out to 33% with the wheel without moving the mouse. The picture shrank to the card's size (51 by 37 pixels), stayed over its outline, and the card landed on that outline. To make sure the step really catches the bug, Claude ran it once against a copy with the fix turned off: it failed the way I saw it (the picture stayed 93 by 67 pixels and the card landed 2 cells off), and the real file was put back and its hash checked.</li><li>Claude's mistakes, all in the new test step: the first try pressed where the Bears had been left off screen by an earlier step, and the second turned the wheel over the floating action bar that an earlier step leaves on the table (the wheel over the bar never zooms). It found both by printing what was under the pointer; the step now presses Fit first and hides the bar for the step only. One of its edits also missed because those lines end differently in the file.</li><li>Not explained yet: in two of the ten live runs a different earlier step failed once (the snap drop in a run with screenshots, and a Bonesplitter attach), and one run with the fix turned off stopped after 52 checks. The same steps passed in the other runs.</li></ul>
+<p class="sub"><strong>Decisions</strong></p>
+<ul><li>Shift's line lock still uses the screen point where the drag began, so holding Shift while zooming in the middle of a drag can move the card off its line. Left for now, since it is rare.</li></ul>
   </div></div></div>
 </article>
 </div>
@@ -7655,7 +7672,7 @@
   </button></h4>
   <div class="body" id="feedback-7-body"><div class="body-in"><div class="body-pad">
 <p>A friend played live tables in the Shared view and sent eleven points. I gave them to the AI as they were written.</p>
-<ul><li><strong>Filter the precons by color,</strong> one mana symbol per color and one for colorless, as many as you like. Done (entry 378).</li><li><strong>Cards snapping to the X or Y of other cards while moving one,</strong> off by default with a switch in Settings. On the to-do list (entry 378). Done (entry 441): &quot;Snap to other cards&quot; in Settings &gt; General, with a glowing guide line.</li><li><strong>R rotates a card.</strong> Done (entry 378).</li><li><strong>&quot;Skip to end step&quot; in place of &quot;Next turn&quot;,</strong> which becomes &quot;Next turn&quot; once clicked. Done (entry 378).</li><li><strong>Player counters in the Shared view,</strong> like the other views. Done (entry 378): on each player's pill.</li><li><strong>Searching in Add counter closed the list.</strong> Changed (entry 378), but never reproduced, so the fix is a guess.</li><li><strong>Tapped piles on the right of the pile, also for the player across the table.</strong> Done (entry 378).</li><li><strong>The outline of a pile across the table was off-centre.</strong> Done (entry 378).</li><li><strong>The keyword notes should grow with the Alt picture's zoom.</strong> Done (entry 378).</li><li><strong>The player across the table had trouble putting cards in piles and tapping.</strong> Done (entry 378).</li><li><strong>Other players' P/T not shown.</strong> Done (entry 378).</li></ul>
+<ul><li><strong>Filter the precons by color,</strong> one mana symbol per color and one for colorless, as many as you like. Done (entry 378).</li><li><strong>Cards snapping to the X or Y of other cards while moving one,</strong> off by default with a switch in Settings. On the to-do list (entry 378). Done (entry 441): &quot;Snap to other cards&quot; in Settings &gt; General, with a glowing guide line. My own follow-ups on 2026-12-06: a lighter pull and half the range (entry 442), then &quot;the snapping only appears when you drag a card from a specific side which shouldn't be the case, i think it should account for the other edges of the cards too instead of left &amp; bottom&quot;, so every edge counts now (entry 443).</li><li><strong>R rotates a card.</strong> Done (entry 378).</li><li><strong>&quot;Skip to end step&quot; in place of &quot;Next turn&quot;,</strong> which becomes &quot;Next turn&quot; once clicked. Done (entry 378).</li><li><strong>Player counters in the Shared view,</strong> like the other views. Done (entry 378): on each player's pill.</li><li><strong>Searching in Add counter closed the list.</strong> Changed (entry 378), but never reproduced, so the fix is a guess.</li><li><strong>Tapped piles on the right of the pile, also for the player across the table.</strong> Done (entry 378).</li><li><strong>The outline of a pile across the table was off-centre.</strong> Done (entry 378).</li><li><strong>The keyword notes should grow with the Alt picture's zoom.</strong> Done (entry 378).</li><li><strong>The player across the table had trouble putting cards in piles and tapping.</strong> Done (entry 378).</li><li><strong>Other players' P/T not shown.</strong> Done (entry 378).</li></ul>
   </div></div></div>
 </article>
 <article class="entry" id="feedback-8" data-n="•">

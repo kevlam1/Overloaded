@@ -9726,6 +9726,25 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 **Decisions**
 - How snapping feels is still to be tried by me; the two numbers are where to tune it.
 
+## 443. Snapping to every edge, and zooming while carrying a card (2026-12-06)
+
+**What I asked for**
+- "the snapping only appears when you drag a card from a specific side which shouldn't be the case, i think it should account for the other edges of the cards too instead of left & bottom."
+- "one thing i want you to fix is this situation where im zoomed into the shared table, i hold and drag a card and while im holding onto it, i zoom out; the card is still large comparatively. this should be fixed and this also messes up releasing the card where you want after zooming out."
+
+**What changed**
+- Snapping used to compare only a card's left edge and its bottom edge. Now any edge of the carried card lines up with any edge on the same axis of a nearby card: left or right with left or right, top or bottom with top or bottom. So two cards can sit side by side or one under the other with their edges touching. It uses the real picture sizes, tapped cards included, and the guide line is drawn on the edge they share (`shared/snap-cells.mjs`, `frontend/src/board-drag.js`). The range (1 cell) and the half pull from entry 442 are unchanged.
+- Zooming while carrying: the picture now grows and shrinks with the table, and the card lands on the outline under it. Two things were wrong. The picture kept the size it had when I picked the card up, and the drop counted cells from the screen point where I grabbed the card, which is somewhere else on the table after a zoom. Now the start of the drag is kept as a place on the table, and the picture is scaled by how much the table zoomed. The drag also notices a zoom without the mouse moving, so the card follows at once (`frontend/src/board-drag.js`).
+
+**What I checked**
+- The snap unit checks, rewritten for edges (15 of 15), and the solo page check (474 of 474). Its new step carries Sol Ring with its right edge one cell short of Forest's left edge: the card lands with the two edges together, and the guide is on Forest's edge. A screenshot of that step showed the guide on Forest's left edge.
+- The Shared view live check with two browsers has a new step (68 of 68, no new accounts): zoomed in to 60%, Alice picks up her Grizzly Bears and zooms out to 33% with the wheel without moving the mouse. The picture shrank to the card's size (51 by 37 pixels), stayed over its outline, and the card landed on that outline. To make sure the step really catches the bug, Claude ran it once against a copy with the fix turned off: it failed the way I saw it (the picture stayed 93 by 67 pixels and the card landed 2 cells off), and the real file was put back and its hash checked.
+- Claude's mistakes, all in the new test step: the first try pressed where the Bears had been left off screen by an earlier step, and the second turned the wheel over the floating action bar that an earlier step leaves on the table (the wheel over the bar never zooms). It found both by printing what was under the pointer; the step now presses Fit first and hides the bar for the step only. One of its edits also missed because those lines end differently in the file.
+- Not explained yet: in two of the ten live runs a different earlier step failed once (the snap drop in a run with screenshots, and a Bonesplitter attach), and one run with the fix turned off stopped after 52 checks. The same steps passed in the other runs.
+
+**Decisions**
+- Shift's line lock still uses the screen point where the drag began, so holding Shift while zooming in the middle of a drag can move the card off its line. Left for now, since it is rare.
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-03, entry 371) From entry 339 on, Claude added my own notes to the feedback page as Lists 6 to 20, as if they were feedback from playtesters. I never said they were.
 - (2026-11-24, entry 277) Claude told me the tool docks remembered their layout (entries 273 and 276) when the code stored "[object Object]"; the audit for the spec found it.
