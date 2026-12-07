@@ -19,7 +19,7 @@ function make(tag, className, text) {
   return element;
 }
 
-export function mountPlayersPanel({ root, store, key = 'overloaded.playersBar', room = null, docking = null, onHoldLife = null, onMenu = null, onFocus = () => {}, chipStep = () => null }) {
+export function mountPlayersPanel({ root, store, key = 'overloaded.playersBar', room = null, docking = null, onHoldLife = null, onLifeStep = null, onMenu = null, onFocus = () => {}, chipStep = () => null }) {
   const head = make('div', 'players-head');
   head.setAttribute('role', 'button');
   head.tabIndex = 0;
@@ -39,7 +39,18 @@ export function mountPlayersPanel({ root, store, key = 'overloaded.playersBar', 
     const status = make('span', 'pp-status'); status.hidden = true; // (Reconnecting..., Away N min, Conceded)
     const tag = make('span', 'pp-tag'); tag.hidden = true; // (Their turn, Next)
     const life = make('strong', 'pp-life');
-    top.append(name, status, tag, life);
+    // (Kevin, 2026-12-07: life as easy to change as on the Shared view's pills) - and + beside every player's life, shown while the card is pointed at or focused; Shift: 5
+    const lifeBox = make('span', 'pp-lifebox');
+    const steps = [];
+    if (onLifeStep) for (const sign of [-1, 1]) {
+      const button = make('button', 'pp-life-step', sign < 0 ? '−' : '+');
+      button.type = 'button';
+      button.addEventListener('click', (event) => { event.stopPropagation(); onLifeStep(uid, sign * (event.shiftKey ? 5 : 1)); });
+      button.addEventListener('keydown', (event) => event.stopPropagation()); // (Enter on a button is not a click on the card)
+      steps.push(button);
+    }
+    lifeBox.append(...(steps.length ? [steps[0], life, steps[1]] : [life]));
+    top.append(name, status, tag, lifeBox);
     const sub = make('div', 'pp-sub');
     const chipsBox = make('div', 'pp-chips counter-chips');
     const summary = make('ul', 'pp-summary');
@@ -49,7 +60,7 @@ export function mountPlayersPanel({ root, store, key = 'overloaded.playersBar', 
     if (onMenu) item.addEventListener('contextmenu', (event) => onMenu(uid, event)); // (the table page: ask to see their library or hand)
     item.addEventListener('click', () => { if (life.dataset.held) { delete life.dataset.held; return; } if (item.dataset.clickable === 'true') onFocus(item.dataset.focused === 'true' ? null : uid); });
     item.addEventListener('keydown', (event) => { if ((event.key === 'Enter' || event.key === ' ') && item.dataset.clickable === 'true') { event.preventDefault(); item.click(); } });
-    row = { item, name, status, tag, life, sub, chipsBox, summary, chips: mountCounterChips(chipsBox, { onStep: chipStep(uid) }) }; // (your own chips can be changed: chipStep gives their onStep, 2026-12-04 feedback)
+    row = { item, name, status, tag, life, steps, sub, chipsBox, summary, chips: mountCounterChips(chipsBox, { onStep: chipStep(uid) }) }; // (your own chips can be changed: chipStep gives their onStep, 2026-12-04 feedback)
     rows.set(uid, row);
     return row;
   }
@@ -79,6 +90,7 @@ export function mountPlayersPanel({ root, store, key = 'overloaded.playersBar', 
         row.tag.hidden = !row.tag.textContent;
         if (Number.isFinite(player.life)) showLife(row.life, player.life); else row.life.textContent = '';
         row.life.setAttribute('aria-label', `Life ${player.life}`);
+        for (const button of row.steps) { button.setAttribute('aria-label', `${button.textContent === '+' ? 'Gain' : 'Lose'} 1 life for ${player.name} (Shift: 5)`); button.hidden = !Number.isSafeInteger(player.life); }
         // each commander on a line of its own, with no tax (2026-12-03 feedback: the card shows the commanders and nothing else of the board)
         const commanders = (player.commanders ?? []).map((c) => c.name).filter(Boolean);
         const counts = player.hand === undefined ? '' : `Hand ${player.hand} · Library ${player.library}`;

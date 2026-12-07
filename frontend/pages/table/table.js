@@ -2292,7 +2292,7 @@ const toolDocks = createToolDocks({
   onFloat: () => { for (const bar of floatingBars) bar.relayout(); },
   store,
 });
-playersPanel = mountPlayersPanel({ root: $('players-panel'), store, onHoldLife: askLife, onMenu: askMenu, chipStep: (uid) => (uid === myUid ? stepCounter : null), room: columnRoom, docking: toolDocks.dockingFor('players'), onFocus: (uid) => { if (sharedOn) showHomeOf(uid ?? myUid); else focusSeat(uid ?? myUid); } });
+playersPanel = mountPlayersPanel({ root: $('players-panel'), store, onHoldLife: askLife, onLifeStep: (uid, delta) => { const life = lifeOf(uid); if (Number.isSafeInteger(life)) changeLife(uid, life + delta); }, onMenu: askMenu, chipStep: (uid) => (uid === myUid ? stepCounter : null), room: columnRoom, docking: toolDocks.dockingFor('players'), onFocus: (uid) => { if (sharedOn) showHomeOf(uid ?? myUid); else focusSeat(uid ?? myUid); } });
 floatingBars.push(playersPanel);
 // The Players section of the rail (the redesign, Kevin 2026-11-24): a seat card per player in turn order from you, with their life, commanders and tax, cards held,
 // counters and a summary of their battlefield. Sidebar view: a click on a card shows that board large; your own card is always there (Kevin, 2026-11-26), marked while your board is large.

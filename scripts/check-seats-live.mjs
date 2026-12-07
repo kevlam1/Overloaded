@@ -144,6 +144,25 @@ try {
       const banner = await waitFor(async () => (await bob.eval("document.querySelector('.roll-banner.shown')?.textContent ?? ''")) || null, 15000, 250).catch(() => '');
       record('Alice rolls a D20 from the battlefield menu; Bob sees "Alice rolled ... on a D20"', /^Alice rolled an? \d+ on a D20\.$/.test(banner ?? ''), banner);
     }
+    if (seats === 2) { // (Kevin, 2026-12-07: life as easy to change in Grid and Sidebar view as on the Shared view) Alice points at Bob's card in the Players panel and presses +, then Shift and -
+      const press = async (sign, modifiers = 0) => {
+        const at = await alice.eval(`(() => { const row = [...document.querySelectorAll('#players-panel .pp-row')].find((r) => r.querySelector('.pp-name')?.textContent.includes('Bob')); if (!row) return null; const r = row.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + 12 }; })()`);
+        if (!at) return null;
+        await alice.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: at.x, y: at.y }); await sleep(200);
+        const b = await alice.eval(`(() => { const row = [...document.querySelectorAll('#players-panel .pp-row')].find((r) => r.querySelector('.pp-name')?.textContent.includes('Bob')); const button = [...row.querySelectorAll('.pp-life-step')].find((x) => x.textContent === '${sign}'); const r = button?.getBoundingClientRect(); return r && r.width > 0 ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : null; })()`);
+        if (!b) return null;
+        for (const type of ['mouseMoved', 'mousePressed', 'mouseReleased']) await alice.send('Input.dispatchMouseEvent', { type, x: b.x, y: b.y, button: type === 'mouseMoved' ? 'none' : 'left', clickCount: 1, modifiers });
+        return true;
+      };
+      const bobLife = () => bob.eval("document.getElementById('life')?.textContent.trim() ?? ''");
+      const plus = await press('+');
+      const up = await waitFor(async () => ((await bobLife()) === '41') || null, 15000, 250).catch(() => false); if (process.argv.includes('--screenshot')) await alice.screenshot('scratch-seats-lifestep.png', { clip: { x: 1180, y: 40, width: 370, height: 260, scale: 2 } });
+      const minus = await press('−', 8);
+      const down = await waitFor(async () => ((await bobLife()) === '36') || null, 15000, 250).catch(() => false);
+      const shown = await alice.eval("(() => { const row = [...document.querySelectorAll('#players-panel .pp-row')].find((r) => r.querySelector('.pp-name')?.textContent.includes('Bob')); return { panel: row?.querySelector('.pp-life')?.textContent.trim(), focused: row?.dataset.focused ?? null }; })()");
+      record("Alice changes Bob's life from the Players panel: + on his card gives 41, Shift and - takes 5 more off (36), on his page too", Boolean(plus && up && minus && down) && shown.panel === '36' && shown.focused !== 'true', JSON.stringify({ plus, up, minus, down, life: await bobLife(), ...shown }));
+      await alice.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 5, y: 5 });
+    }
     // Bob plays a land so his battlefield has a card to see turned
     await bob.eval(`document.querySelector('#hand .card').click()`);
     await sleep(300);
