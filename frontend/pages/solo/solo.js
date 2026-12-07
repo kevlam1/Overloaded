@@ -2,6 +2,7 @@
 // and moves, tested in Node); this file reads the buttons and draws the result. Pictures come from Scryfall's picture server
 // (shared/card-image.mjs) and are only requested when a card is on the page. Card names go into the page as text, never as
 // markup. Nothing here is saved: a refresh deals a new game.
+import { mountSnapSetting, snapToCards } from '../../src/snap-setting.js';
 import { pickClick, isMacPlatform as isMacForPick } from '../../../shared/platform-keys.mjs';
 import '../../src/tooltip.js'; // (styled hover tips in place of the browser's own)
 import { mountLookSettings } from '../../src/look-settings.js';
@@ -693,6 +694,7 @@ mountPileStyle($('pile-style-settings'));
 mountPtSetting($('pile-style-settings'));
 mountAttachSetting($('pile-style-settings'));
 mountAutoTaxSetting($('pile-style-settings'));
+mountSnapSetting($('pile-style-settings')); // (snap to other cards, off by default: log entry 441)
 // The kind of mulligan for the solo table (Kevin, 2026-12-01): a choice kept in this browser, with what it does written under it.
 {
   const host = $('mulligan-settings');
@@ -1415,7 +1417,7 @@ mountViewerReorder({ root: $('viewer'), isEnabled: () => Boolean(game), onMove: 
   const list = game.zones[found.zone]; const from = list.findIndex((card) => card.uid === uid); let to = list.findIndex((card) => card.uid === target) + (after ? 1 : 0); if (from < to) to--;
   apply(() => reorderZone(game, uid, to), `Moved ${found.card.n} in ${ZONE_WORDS[found.zone] ?? found.zone}.`);
 } });
-mountBoardDrag({ board: () => $('battlefield'), followersOf: (uid) => (game ? attachmentsOf(game.zones.battlefield, uid, attachable).map((card) => card.uid) : []), onDrop: dropOnBoard, groupOf: (uid) => (multi.size > 1 && multi.has(uid) ? [...multi] : null), hand: () => $('hand-section'), onDropHand: dropOnHand, onHandOver: (over) => handView.carry(over), onReorderHand: reorderInHand, handZone: () => handView.zone(), handHit: (x, y) => handView.over(x, y), zoneSource, pileAt, onDropPile: dropOnPile, isEnabled: () => Boolean(game) });
+mountBoardDrag({ board: () => $('battlefield'), snapOn: snapToCards, followersOf: (uid) => (game ? attachmentsOf(game.zones.battlefield, uid, attachable).map((card) => card.uid) : []), onDrop: dropOnBoard, groupOf: (uid) => (multi.size > 1 && multi.has(uid) ? [...multi] : null), hand: () => $('hand-section'), onDropHand: dropOnHand, onHandOver: (over) => handView.carry(over), onReorderHand: reorderInHand, handZone: () => handView.zone(), handHit: (x, y) => handView.over(x, y), zoneSource, pileAt, onDropPile: dropOnPile, isEnabled: () => Boolean(game) });
 
 $('new-game').addEventListener('click', async () => { if (await askConfirm({ title: 'Start a new game?', message: 'This one will be lost.', confirmLabel: 'New game', returnFocus: $('new-game') })) { play('shuffle'); deal({ pause: SHUFFLE_PAUSE_MS }); } });
 // the life total is the number itself: click, right-click, Shift for 5, hold to set (src/life-control.js)

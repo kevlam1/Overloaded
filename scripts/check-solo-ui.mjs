@@ -1490,6 +1490,25 @@ try {
   check('while a card is held over a spot that overlaps another card it is outlined like any spot (nothing is refused), and a picture follows the pointer', outline && outline.cls === 'cell-highlight' && outline.col === '44' && outline.row === '10' && outline.ghost === 1, JSON.stringify(outline));
   await mouseAt('mouseReleased', await cellCenter(44, 10), 0); await sleep(80);
   check('dropping it there plays it on top: both cards stay, overlapping', (await cellOfCard('Forest')) === '40,8' && (await cellOfCard('Sol Ring')) === '44,10' && (await $text('status')) === 'Played Sol Ring.' && (await onTopName()) === 'Sol Ring' && await dragStateGone(), `${await cellOfCard('Forest')} ${await cellOfCard('Sol Ring')} | ${await $text('status')}`);
+  { // Snap to other cards (Settings, off by default; Kevin, 2026-12-03; log entry 441): Sol Ring carried one cell from Forest's column (40) takes that column, with a guide line
+    const snapBox = await ev(`(() => { const b = document.getElementById('snap-cards'); return b ? { on: b.checked } : null; })()`);
+    await ev(`document.getElementById('snap-cards').click()`);
+    let held = null;
+    const r = await boardRect(); const from = await centerOfSelector(cardAt('Sol Ring'));
+    const to = { x: from.x - 3 * r.width / boardCols, y: from.y + 20 * r.height / boardRows }; // (44,10) -> (41,30)
+    await dragTo(from, to, { release: false, during: async () => { held = await ev(`(() => { const h = document.querySelector('.cell-highlight'); return { col: h?.dataset.col, row: h?.dataset.row, x: document.querySelectorAll('#battlefield > .snap-guide[data-axis="x"]').length, y: document.querySelectorAll('#battlefield > .snap-guide[data-axis="y"]').length, ghostLeft: Math.round(document.querySelector('.drag-ghost')?.getBoundingClientRect().left ?? -1), forestLeft: Math.round(document.querySelector(${JSON.stringify(cardAt('Forest'))})?.getBoundingClientRect().left ?? -2) }; })()`); } });
+    if (realPictures) await browser.screenshot('scratch-solo-snap.png');
+    await mouseAt('mouseReleased', to, 0); await sleep(80);
+    check('Snap to other cards is off at first; switched on, a card carried one cell from another\'s column is outlined on that column, with one guide line', snapBox?.on === false && held?.col === '40' && held?.row === '30' && held?.x === 1 && held?.y === 0, JSON.stringify({ snapBox, held }));
+    // (Kevin, 2026-12-06: a lighter pull: the picture goes half the way, so its left edge is half a cell right of Forest's; it was all the way before)
+    const halfCell = r.width / boardCols / 2;
+    check('...and the picture carried is pulled half way toward that column (its left edge half a cell right of Forest\'s, within 2 pixels)', Math.abs((held?.ghostLeft ?? 0) - ((held?.forestLeft ?? 99) + halfCell)) <= 2, JSON.stringify({ ...held, halfCell }));
+    check('...let go, it lands on that column, and the guide is gone', (await cellOfCard('Sol Ring')) === '40,30' && (await count('.snap-guide')) === 0, await cellOfCard('Sol Ring'));
+    await ev(`document.getElementById('snap-cards').click()`);
+    await dragBy('Sol Ring', 1, 0);
+    check('...switched off again, a card one cell from that column stays where it is dropped', (await cellOfCard('Sol Ring')) === '41,30', await cellOfCard('Sol Ring'));
+    await dragBy('Sol Ring', 3, -20); // (back to 44,10 for the checks below)
+  }
   { // the cards on the battlefield ask for the normal size of their picture (Kevin, 2026-11-16: the small one looked blurry)
     const boardPictures = await ev("[...document.querySelectorAll('#battlefield > .card .face img')].map((i) => i.getAttribute('src') ?? '')");
     check('the pictures of the cards on the battlefield are the normal size, not the small blurry one', boardPictures.length === 2 && boardPictures.every((s) => s === '' || s.includes('/normal/')), JSON.stringify(boardPictures));

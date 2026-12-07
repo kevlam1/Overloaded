@@ -643,6 +643,30 @@ try {
     const got = await waitFor(async () => { const t = await alice.eval("(() => [...document.querySelectorAll('.plane-pill.mine .counter-chip')].map((c) => c.textContent).join('|'))()"); return t !== before && /1/.test(t) ? t : null; }, 15000, 250).catch(() => null);
     record("Bob gives Alice a poison counter from her counters panel: her own pill shows it", Boolean(got), JSON.stringify({ before, got, bob: await bob.eval("document.getElementById('status').textContent") }));
   }
+  { // Snap to other cards (Settings, off by default; log entry 441), on the shared table: Alice plays a card from her hand one column right of her Grizzly Bears and lower down;
+    // with snap on it lands in the Bears' column, the guide is gone afterwards, and Bob sees it there
+    await alice.eval(`document.getElementById('snap-cards').click()`);
+    const bearsCell = bears && await placeOf(alice, bears.uid);
+    const card = await alice.eval(`(() => { const c = document.querySelector('#hand > .card'); if (!c) return null; const r = c.getBoundingClientRect(); return { x: r.left + r.width / 2, y: Math.min(r.top + 30, innerHeight - 8), uid: c.dataset.uid }; })()`);
+    let guideSeen = null;
+    if (bearsCell && card) {
+      // (the screen point of the middle of a card's block, from a probe box put in the board's own grid: right at any zoom and turn, which cellPoint is not after the quarter turns above)
+      const to = await alice.eval(`(() => { const b = document.getElementById('battlefield'); const p = document.createElement('div'); p.style.cssText = 'grid-column: ${bearsCell[0] + 2} / span 7; grid-row: ${bearsCell[1] + 15} / span 10; visibility: hidden; pointer-events: none;'; b.append(p); const r = p.getBoundingClientRect(); p.remove(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()`);
+      await mouse(alice, 'mouseMoved', card.x, card.y); await sleep(60); await mouse(alice, 'mousePressed', card.x, card.y, 1);
+      for (let n = 1; n <= 14; n++) { await mouse(alice, 'mouseMoved', card.x + ((to.x - card.x) * n) / 14, card.y + ((to.y - card.y) * n) / 14, 1); await sleep(16); }
+      await sleep(250);
+      guideSeen = await alice.eval(`document.querySelectorAll('#battlefield > .snap-guide[data-axis="x"]').length`);
+      if (process.argv.includes('--screenshot')) { // (a close-up of the Bears, the carried card and the guide: the table is zoomed far out here)
+        const box = await alice.eval(`(() => { const rs = [document.querySelector('#battlefield > .card[data-uid="${bears.uid}"]'), document.querySelector('.drag-ghost'), document.querySelector('#battlefield > .snap-guide')].filter(Boolean).map((e) => e.getBoundingClientRect()); const l = Math.min(...rs.map((r) => r.left)) - 30; const t = Math.min(...rs.map((r) => r.top)) - 30; return { x: Math.max(0, l), y: Math.max(0, t), width: Math.max(...rs.map((r) => r.right)) + 30 - l, height: Math.max(...rs.map((r) => r.bottom)) + 30 - t }; })()`);
+        await alice.screenshot('scratch-shared-snap.png', { clip: { ...box, scale: 4 } });
+      }
+      await mouse(alice, 'mouseReleased', to.x, to.y); await sleep(800);
+    }
+    const landed = card && await placeOf(alice, card.uid);
+    const onBob = landed && await waitFor(async () => { const p = await bob.eval(`(() => { const c = document.querySelector('#battlefield .plane-layer > .card[data-uid="${card.uid}"]'); return c ? [Number(c.dataset.col), Number(c.dataset.row)] : null; })()`); return p && p[0] === landed[0] ? p : null; }, 15000, 250).catch(() => null);
+    record('Snap to other cards on, Alice drops a card one column off her Grizzly Bears: a guide shows while she carries it, it lands in their column, and Bob sees it there', Boolean(bearsCell && landed && onBob) && guideSeen === 1 && landed[0] === bearsCell[0] && (await alice.eval(`document.querySelectorAll('.snap-guide').length`)) === 0, JSON.stringify({ bearsCell, landed, onBob, guideSeen }));
+    await alice.eval(`document.getElementById('snap-cards').click()`); // (off again)
+  }
   record('no page errors', ![alice, bob].some((b) => b.logs.some((l) => /^exception:/.test(l))), [alice, bob].flatMap((b) => b.logs).filter((l) => /^exception:/.test(l)).join(' | ').slice(0, 300));
   newAccounts += [alice, bob].reduce((n, page) => n + page.events.filter((e) => e.method === 'Network.requestWillBeSent' && /accounts:signUp/.test(e.params?.request?.url ?? '')).length, 0); // (every new anonymous account, the bots' included)
   if (!KEEP) accounts.push(...(await accountsOf(alice)), ...(await accountsOf(bob))); // (kept accounts are reused next time, not deleted)
