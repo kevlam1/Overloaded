@@ -10020,6 +10020,22 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - The whole suite, 142 of 142. Not run yet: the Shared view's live check, which now expects Space and a drag not to move the table; Claude held it back because it was the afternoon of the show and tell and I had said no live checks in the hour before class.
 - Claude's first version also kept Alt from working in a window and while a search box had focus; the token check caught it before anything was committed.
 
+## 459. Clearer words in Settings, and "card preview" everywhere (2026-12-07)
+
+**What I asked for**
+- "push to main." (done first: `73ce020..b1c5c6a`)
+- "need you to just go through the wordings in the settings. some dont sound very intuitive and others sound too much like \"big picture\", maybe there are better ways to word things"
+- After Claude's list of proposed changes: "all looks good, can you also review the first-time help if you havent already? perhaps have it be dynamic so if a user changes the keybinds it matches it? thanks. push to main once all is done."
+
+**What changed**
+- One name for one feature: the card preview. The Table tab has "Preview key" (Hold or Toggle), Keybinds has a Card preview section with "Preview a card", "Turn the preview left" and "Turn the preview right", and the help says "Hold to preview a card". No "big picture" anywhere I can see.
+- Clearer words: "Stacked copies" instead of "Pile" (pile also means the library and graveyard), tooltips like "Up: names showing" instead of "(T) Vertical", "Snap to other cards", "Half turns (Shared view)", "Turn timer", "Lowered hand", "Across from you" and "Across, whole area" for other players' boards, "Your turn alert" and "Commander cast" for the sound sliders, "View sideboard (2)", and hints for commander tax, commander damage, Effects and several keybinds that say what happens in plain words. "Next turn" no longer mentions a Pass turn button, which no longer exists.
+- The first-time help was already brought up to date in entry 457 and already shows my own keys, so only its preview line changed.
+
+**What I checked**
+- Claude took screenshots of the Table, Hand, Look and sound and Keybinds pages of Settings. The Settings check (26) and the solo table check (476) passed after Claude updated the checks that look for the old words; the solo check read a pile's count after "Sideboard:", so it now reads the last number. The whole suite passed, 142 of 142.
+- Not run: the live seats and Shared view checks, which name some of the renamed settings; they are updated but wait for after class.
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-07, entry 454) Claude blamed the flaky Bonesplitter step on the page twice (the hand rising under the pointer, then a cell that was not a whole number) before logging showed it was its own check reading Bob's card with the same number, a trap already written in CLAUDE.md.
 - (2026-12-07, entry 454) Claude's first changes for the pill and the draws broke two things it then had to fix: every floating bar snapped back to its default when let go, and dragging a card along the hand stopped reordering it. The full test run caught both.
