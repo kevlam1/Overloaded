@@ -16,7 +16,7 @@ This is how I am planning Overloaded. The open work comes first, then what I dro
 - [x] **Your-turn handoff.** Built in log entry 464.
 - [x] **Death and exile.** Built in log entry 465.
 - [x] **Game over and a recap.** Built in log entry 466.
-- [ ] **The Monarch token:** whoever has it on their board is the Monarch; only one per table, with "Move it to your pointer" or "Take it".
+- [x] **The Monarch token.** Built in log entry 467.
 - [ ] **Day and night:** the Day/Night token sets the table's light; offers to place the token and to turn daybound cards.
 - [ ] **Rules batch 5, pasted once:** until end of turn, quick chat, priority, combat lanes, sleeves and playmats (shapes in the plan of log entry 463).
 - [ ] **Mana from tapping** (the card list change on or after Dec 10) **and deck stats additions** (sources per color, opening-hand land odds).
@@ -44,6 +44,7 @@ This is how I am planning Overloaded. The open work comes first, then what I dro
 - [ ] **The live Houston mulligan step is flaky (log entry 421):** in check-seats-live, Bob's Mulligan press found 7 cards and the status "Back at your game." once on 2026-12-05, then 62 of 62 on the next run. Likely the press came while his page was catching up with the table.
 - [x] **Explained 2026-12-07 (log entry 454), see the item above.** **The live Bonesplitter step is flaky (log entries 406 and 418):** it drags the first Grizzly Bears of Alice's hand to a cell and drops a Bonesplitter on it; on some deals the sword lands on another Grizzly Bears (in a pile or near the cell), so the check measures the wrong host. Failed twice and passed once on 2026-12-05 with the same code. The check should pick an empty cell and the Bears it played.
 - [ ] **A flaky step (log entry 414):** "a foil card carried by the pointer is still foil" in check-history-and-select-ui failed in the full runs of entries 414 and 417 (the second with nothing else running) and passed 48 of 48 five times alone. A timing problem under load; worth a closer look.
+- [ ] **The Bonesplitter step failed again (log entry 467), a new way:** in 1 of 3 runs of check-shared-live (screenshot mode), Alice's Grizzly Bears landed at cell 48,98 instead of 60,20, so there was no host to drop the sword on; both reruns passed. Not the cause explained in entry 454. It fits the older guess above (the drag starts while the camera still glides after "See the whole table", 400 ms): wait until the camera stops before dragging.
 - [ ] **The solo check's `--screenshot` mode stops with `no menu item "Move to"` (found 2026-12-06, log entry 441).** It happens without the day's changes too (checked with them set aside), after the snap step, and the plain run passes. The real card pictures that mode loads probably change a later step's menu. Not looked into.
 
 ## Next, before the Dec 7 show and tell (proposed, not agreed)

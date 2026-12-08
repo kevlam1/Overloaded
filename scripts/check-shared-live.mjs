@@ -756,6 +756,39 @@ try {
     record("in the Shared view, Bob puts a card into his graveyard: on Alice's plane (motion on) one ghost with its picture starts where his card was, Bob (reduced motion) sees none, and nothing is left after", Boolean(newest && was) && died && ghosts.alice.length === 1 && !/exile/.test(g.kind) && g.picture && Math.hypot(g.at[0] - was.x, g.at[1] - was.y) <= 3 && ghosts.bob.length === 0 && ghosts.aliceLeft === 0, JSON.stringify({ newest, was, died, ...ghosts }));
     await alice.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
   }
+  { // The Monarch token in the Shared view (Kevin, 2026-12-08): the player whose home it is over is the Monarch; asking for a second one moves the one that is out to the pointer
+    const uidOf = async (page) => (await authOf(page)).uid;
+    const monarchOf = async (page) => (await rest('GET', `tables/${code}/public/${await uidOf(page)}/pc/monarch`, aliceAuth.token)).json ?? null;
+    const monarchCount = async () => { let n = 0; for (const page of [alice, bob]) n += Object.values((await rest('GET', `tables/${code}/public/${await uidOf(page)}/battlefield`, aliceAuth.token)).json ?? {}).filter((card) => card?.n === 'The Monarch').length; return n; };
+    const emptyIn = (page, name) => page.eval(`(() => { const home = document.querySelector('#battlefield .plane-home[data-name="${name}"]'); if (!home) return null; const r = home.getBoundingClientRect(); for (let fy = 0.3; fy < 0.9; fy += 0.15) for (let fx = 0.2; fx < 0.9; fx += 0.1) { const x = r.left + fx * r.width, y = r.top + fy * r.height; const el = document.elementFromPoint(x, y); if (el && el.closest('#battlefield') && !el.closest('.card, button, .plane-pill, .plane-hand, .plane-piles, .plane-centre')) return { x, y }; } return null; })()`);
+    const makeMonarchAt = async (page, name) => {
+      await page.eval(`document.querySelector('.plane-button[aria-label="See the whole table"]')?.click()`); await sleep(500);
+      const at = await emptyIn(page, name);
+      if (!at) return 'no empty spot';
+      await page.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: at.x, y: at.y, button: 'none', buttons: 0 });
+      await page.send('Input.dispatchMouseEvent', { type: 'mousePressed', x: at.x, y: at.y, button: 'right', buttons: 2, clickCount: 1 });
+      await page.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: at.x, y: at.y, button: 'right', buttons: 0, clickCount: 1 });
+      await sleep(300);
+      const opened = await page.eval(`(() => { const b = [...document.querySelectorAll('.card-menu [role="menuitem"]')].find((x) => x.textContent.trim() === 'Create token...'); if (!b) return false; b.click(); return true; })()`);
+      if (!opened) return 'no Create token';
+      await waitFor(async () => ((await page.eval(`document.querySelectorAll('.token-tile').length`)) > 0) || null, 15000, 100).catch(() => {});
+      await page.eval(`(() => { const f = document.querySelector('.picker-filter'); f.value = 'The Monarch'; f.dispatchEvent(new Event('input', { bubbles: true })); })()`); // (it is not among the common tokens: the search finds it, as a player would)
+      await waitFor(async () => (await page.eval(`[...document.querySelectorAll('.token-tile')].some((tile) => tile.querySelector('strong')?.textContent === 'The Monarch')`)) || null, 10000, 100).catch(() => {});
+      const clicked = await page.eval(`(() => { const t = [...document.querySelectorAll('.token-tile')].find((tile) => tile.querySelector('strong')?.textContent === 'The Monarch'); if (!t) return false; t.click(); return true; })()`);
+      await sleep(300);
+      const said = await page.eval(`document.querySelector('.picker-message')?.textContent ?? ''`);
+      await page.send('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 }); await page.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 }); await sleep(200);
+      return clicked ? said : 'no Monarch tile';
+    };
+    const aliceSaid = await makeMonarchAt(alice, 'Alice');
+    const aliceRules = await waitFor(async () => ((await monarchOf(alice)) === 1 && (await monarchCount()) === 1) || null, 20000, 250).catch(() => false);
+    record('in the Shared view Alice makes The Monarch in her home: she is the Monarch', Boolean(aliceRules) && (await monarchOf(bob)) === null, JSON.stringify({ aliceSaid, alice: await monarchOf(alice), bob: await monarchOf(bob), tokens: await monarchCount() }));
+    const asked = bob.dialogs.length;
+    const bobSaid = await makeMonarchAt(bob, 'Bob');
+    const moved = await waitFor(async () => ((await monarchOf(bob)) === 1 && (await monarchOf(alice)) === null) || null, 20000, 250).catch(() => false);
+    record("Bob asks for a second one in his home: he is told it is out and asked; yes moves Alice's token to his pointer, so he is the Monarch and she is not, one token on the table", bobSaid === 'The Monarch is already out.' && bob.dialogs.slice(asked).some((d) => /already out/.test(d) && /Alice's board/.test(d)) && Boolean(moved) && (await monarchCount()) === 1, JSON.stringify({ bobSaid, dialogs: bob.dialogs.slice(asked), alice: await monarchOf(alice), bob: await monarchOf(bob), tokens: await monarchCount() }));
+    if (process.argv.includes('--screenshot')) await bob.screenshot('scratch-shared-monarch.png');
+  }
   const placeWarnings = [alice, bob].flatMap((b) => b.logs).filter((l) => l.includes('Overloaded: ')); // (a move on the table that could not be kept: table.js movePlane)
   if (placeWarnings.length) console.log('Table place warnings:', placeWarnings.slice(0, 5).join(' | '));
   record('no page errors', ![alice, bob].some((b) => b.logs.some((l) => /^exception:/.test(l))), [alice, bob].flatMap((b) => b.logs).filter((l) => /^exception:/.test(l)).join(' | ').slice(0, 300));

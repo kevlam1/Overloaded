@@ -15,6 +15,7 @@ import { commanderArrivals } from '../../../shared/effects.mjs';
 import { handoffStep } from '../../../shared/turn-handoff.mjs';
 import { gameOverState, gameOverWords, newRecap, noteRecap, endRecap, reopenRecap, recapView, readRecap, RECAP_KEY } from '../../../shared/match-recap.mjs';
 import { showGameOver, hideGameOver, showRecap } from '../../src/recap.js';
+import { isMonarchToken, monarchTokens, monarchHolder, monarchMarkChange } from '../../../shared/monarch.mjs';
 import { askConfirm } from '../../src/confirm-box.js';
 import { poke, watchPokes, sendMove, watchInbox, clearMove, markDead, askToSee, watchAsks, answerAsk, watchShown, closeShown, rejoinTable, watchMembers, watchMeta, watchPresence, watchServerOffset, watchConnection, startPresence, heartbeat, watchActivity, saveGame, writeShared, loadGame, watchPublic, saveStack, watchStack, savePlaneMove, clearPlaneEntries, watchPlane, setCarry, armCarry, watchCarry, concede, endMatch, leaveTable, takeOverHost } from '../../src/db.js';
 import { startKeepAlive } from '../../src/keep-alive.js';
@@ -123,7 +124,7 @@ import { showLife, lifeMenuItems, lifeChanges, lifeWords } from '../../../shared
 import { makeAsk, readAsks, makeShown, makeRefusal, readShown } from '../../../shared/peek.mjs';
 import { showPeek } from '../../src/peek-window.js';
 import { parseLife } from '../../../shared/life-input.mjs';
-import { NOTEPAD_ID, noteLook, createNotepad, editNotepad, MAX_NOTEPAD_TEXT, gatherCards, mayEnterCommand, NOT_A_COMMANDER, NOT_A_COMMANDER_TOAST, withDeckCommanders, MAX_LIFE, rotateCard, reorderZone, canDelete, deleteCard, setNote, changeCounter, addCard, changeCommanderDamage, setFaceDown, makeGame, draw, moveCard, shuffleLibrary, setTapped, turnOver, untapAll, beginTurn, adjustLife, boardCells, settleBoard, isLandCard, placeCard, placeStack, placeGroup, arrangeBoard, zoneCounts, reorderHand, createToken, createEmblem } from '../../../shared/zones.mjs';
+import { changePlayerCounter, NOTEPAD_ID, noteLook, createNotepad, editNotepad, MAX_NOTEPAD_TEXT, gatherCards, mayEnterCommand, NOT_A_COMMANDER, NOT_A_COMMANDER_TOAST, withDeckCommanders, MAX_LIFE, rotateCard, reorderZone, canDelete, deleteCard, setNote, changeCounter, addCard, changeCommanderDamage, setFaceDown, makeGame, draw, moveCard, shuffleLibrary, setTapped, turnOver, untapAll, beginTurn, adjustLife, boardCells, settleBoard, isLandCard, placeCard, placeStack, placeGroup, arrangeBoard, zoneCounts, reorderHand, createToken, createEmblem } from '../../../shared/zones.mjs';
 import { gameWrites, joinGame, readPublic, SERVER_TIME, taxToStore } from '../../../shared/game-sync.mjs';
 import { placeAll, stepFrom, setBoardSize, anchorAtPoint, BOARD_ROWS, CARD_COLS, CARD_ROWS } from '../../../shared/board-grid.mjs';
 import { openCounterPicker } from '../../src/counter-picker.js';
@@ -455,6 +456,7 @@ function render() {
   for (const zone of ['library', 'graveyard', 'exile', 'sideboard']) $(`pile-${zone}`).setAttribute('aria-pressed', String(viewing === zone));
   renderViewer();
   renderSelected();
+  noteMonarch(); // (who holds The Monarch: shared/monarch.mjs)
 }
 
 function renderViewer() {
@@ -1248,6 +1250,61 @@ async function renderOpponents() {
   for (const [uid, before, after] of arrivals) celebrate(uid, before, after); // (after everything is drawn, so the effect is on the card where it now is)
   cardExitsShown(theirExits); // (after everything is drawn: each ghost starts where the card was and flies to where its pile is now)
   noteMatch(); // (game over and the recap: what every board shows now)
+  noteMonarch();
+}
+
+// ---- the Monarch token (Kevin, 2026-12-08; shared/monarch.mjs) ----
+// Whoever has "The Monarch" token on their board is the Monarch: in Seats and Grid the player whose battlefield it is on, in the Shared view the player whose home it is over.
+// Each page sets or clears only its OWN Monarch mark (pc.monarch), and only when the holder changes, so a player who marked themselves by hand keeps it until a token turns
+// up on someone else's board. Only one token is used: making a second one offers to move the one that is out (moveMonarch).
+let monarchSeen; // the holder this page saw last (undefined: not looked yet, which counts as a change, so a refresh agrees with the table)
+let monarchMatch = null;
+// The first Monarch token on the table, in seat order (the same on every page), with who holds it: { token: { owner, uid } | null, holder: uid | null }.
+function monarchNow() {
+  const fields = {};
+  for (const [uid] of seatedMembers()) {
+    if (uid === myUid) { if (game) fields[uid] = game.zones.battlefield; continue; }
+    const view = publicAll[uid]?.match === meta?.match ? opponents.get(uid)?.view : null;
+    if (view) fields[uid] = view.zones.battlefield;
+  }
+  const [token] = monarchTokens(fields);
+  if (!token) return { token: null, holder: null };
+  if (!sharedOn) return { token, holder: monarchHolder(token) };
+  const homes = Object.fromEntries(seatedMembers().map(([uid, member]) => [uid, homeOf(String(member.seat), seatList())]).filter(([, home]) => home));
+  const cell = (token.owner === myUid ? myPlaneCells() : theirPlaneCells(token.owner)).get(token.uid) ?? null;
+  return { token, holder: monarchHolder({ ...token, cell }, homes) };
+}
+function noteMonarch() {
+  if (meta?.status !== 'playing' || !game || !myUid) return;
+  if (monarchMatch !== meta.match) { monarchMatch = meta.match; monarchSeen = undefined; }
+  const { holder } = monarchNow();
+  const change = monarchMarkChange(monarchSeen, holder, myUid);
+  monarchSeen = holder;
+  if (change === null || Boolean(game.pc?.monarch) === change) return; // (already as it should be: nothing written, no history line)
+  queueMicrotask(() => { // (not in the middle of a redraw: apply redraws)
+    if (!game || Boolean(game.pc?.monarch) === change) return;
+    apply(() => changePlayerCounter(game, 'monarch', change ? 1 : -1), change ? 'You are the Monarch.' : `${members[holder]?.name ?? 'Another player'} is the Monarch now.`);
+  });
+}
+// A second Monarch token was asked for while one is out: say where it is, and offer to move it to the pointer (where the menu was opened). In the Shared view anyone
+// moves any card; in Seats and Grid my own token moves on my board, and another player's is sent to their graveyard (a token that leaves the battlefield is gone) and
+// a new one made on mine, which comes to the same thing.
+async function moveMonarch(there, spec, near) {
+  const whose = there.owner === myUid ? 'your board' : `${members[there.owner]?.name ?? 'another player'}'s board`;
+  if (!sharedOn && there.owner === myUid && !near) { say('The Monarch is already on your board.'); return; }
+  if (!(await askConfirm({ title: 'The Monarch is already out', message: `It is on ${whose}. Only one is used.`, confirmLabel: 'Move it to my pointer' }))) return;
+  if (!game) return;
+  if (sharedOn) {
+    const seat = String(members[there.owner]?.seat ?? '');
+    movePlane(seat, there.uid, near ?? planeCell(null, null, myHomeNow()));
+    say('Moved The Monarch.');
+    return;
+  }
+  if (there.owner === myUid) { apply(() => placeCard(game, there.uid, near.col, near.row), 'Moved The Monarch.'); return; }
+  await act(async () => {
+    await sendMove(tableCode, there.owner, there.uid, 'graveyard');
+    apply(() => createToken(game, spec, { near }).game, 'Took The Monarch.');
+  });
 }
 
 // ---- game over and the recap (Kevin, 2026-12-08; shared/match-recap.mjs, src/recap.js) ----
@@ -1373,6 +1430,15 @@ const mySeatNow = () => String(members[myUid]?.seat ?? '1');
 const myHomeNow = () => homeOf(mySeatNow(), seatList()) ?? { x: 0, y: 0, w: HOME_COLS, h: HOME_ROWS };
 const planeEntry = (seat, uid) => readPlaneEntry(planeRaw?.[seat]?.[uid], meta?.match);
 const byPlaneZ = (cards, seat) => [...cards].sort((a, b) => (planeEntry(seat, a.uid)?.z ?? 0) - (planeEntry(seat, b.uid)?.z ?? 0)); // (moved last, drawn on top)
+// Another player's cards on the Shared view's plane: uid -> { col, row } (their stored place, else their cell inside their home).
+function theirPlaneCells(uid) {
+  const view = opponents.get(uid)?.view;
+  const seat = String(members[uid]?.seat ?? '');
+  if (!view) return new Map();
+  const home = homeOf(seat, seatList());
+  const base = placeAll(view.zones.battlefield, isLandCard);
+  return new Map(view.zones.battlefield.map((card) => [card.uid, planeCell(base.get(card.uid), planeEntry(seat, card.uid), home)]));
+}
 function myPlaneCells() {
   const base = boardCells(game);
   const home = myHomeNow();
@@ -1828,9 +1894,7 @@ function renderPlane() {
     }
     if (entry.layer.parentElement !== board) homes.after(entry.layer);
     const seat = String(member.seat);
-    const home = homeOf(seat, seats);
-    const base = placeAll(view.zones.battlefield, isLandCard);
-    const cells = new Map(view.zones.battlefield.map((card) => [card.uid, planeCell(base.get(card.uid), planeEntry(seat, card.uid), home)]));
+    const cells = theirPlaneCells(uid);
     entry.layer.style.setProperty('--seat-color', playerColor(uid));
     entry.layer.dataset.facing = String(facingOf(seat, seats)); // (their cards face them: 2026-11-26 feedback)
     entry.nodes.place(entry.layer, byPlaneZ(view.zones.battlefield, seat), { battlefield: true, cells, sharp: 'large' });
@@ -2707,6 +2771,11 @@ async function openTokens(returnFocus, kind = 'token') {
       return `Made ${token.name}.`;
     }
     const spec = { n: token.name, tt: token.type, i: printing.id, ...(token.pt ? { pt: token.pt } : {}), ...(token.colors ? { cl: token.colors } : {}) };
+    if (isMonarchToken({ tok: true, n: token.name })) { // (only one Monarch token on the table: Kevin, 2026-12-08)
+      const { token: there } = monarchNow();
+      if (there) { setTimeout(() => moveMonarch(there, spec, near), 0); return 'The Monarch is already out.'; }
+      count = 1;
+    }
     const words = count > 1 ? `Created ${count} ${token.name} tokens.` : `Created a ${token.name} token.`;
     const before = game;
     if (!apply(() => { let next = game; for (let made = 0; made < count; made += 1) next = createToken(next, spec, { near: sharedOn ? null : near }).game; return next; }, words)) throw new Error(`Could not make ${token.name}.`);

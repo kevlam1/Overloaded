@@ -101,6 +101,38 @@ try {
   const ghosts = { alice: await alice.eval('window.__ghosts'), bob: await bob.eval('window.__ghosts'), aliceLeft: await alice.eval("document.querySelectorAll('.vfx-ghost, .vfx-ember').length") };
   record("Bob puts a card into his graveyard: Alice (motion on) sees one ghost with its picture leave Bob's board, Bob (reduced motion) sees none, and nothing is left after", played === true && died === true && Boolean(onAlice) && Boolean(ghostSeen) && ghosts.alice.length === 1 && !/exile/.test(ghosts.alice[0].kind) && ghosts.alice[0].picture && ghosts.alice[0].onBoard && ghosts.bob.length === 0 && ghosts.aliceLeft === 0, JSON.stringify({ played, died, onAlice, ...ghosts }));
   await alice.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+  // ---- The Monarch token (Kevin, 2026-12-08), in Grid view: whoever has it on their board is the Monarch, the others lose it, and only one is used ----
+  const aliceToken = (await authOf(alice)).token;
+  const uidOf = async (page) => (await authOf(page)).uid;
+  const monarchOf = async (page) => (await rest('GET', `tables/${code}/public/${await uidOf(page)}/pc/monarch`, aliceToken)).json ?? null;
+  const monarchTokensOf = async (page) => Object.values((await rest('GET', `tables/${code}/public/${await uidOf(page)}/battlefield`, aliceToken)).json ?? {}).filter((card) => card?.n === 'The Monarch').length;
+  const makeMonarch = async (page) => {
+    await page.eval("(() => { const b = document.getElementById('battlefield'); const r = b.getBoundingClientRect(); b.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: r.x + r.width - 30, clientY: r.y + 30 })); })()"); await sleep(300);
+    if (!(await pressItem(page, 'Create token...'))) return 'no Create token';
+    await waitFor(async () => ((await page.eval(`document.querySelectorAll('.token-tile').length`)) > 0) || null, 15000, 100).catch(() => {});
+    await page.eval(`(() => { const f = document.querySelector('.picker-filter'); f.value = 'The Monarch'; f.dispatchEvent(new Event('input', { bubbles: true })); })()`); // (it is not among the common tokens: the search finds it, as a player would)
+    await waitFor(async () => (await page.eval(`[...document.querySelectorAll('.token-tile')].some((tile) => tile.querySelector('strong')?.textContent === 'The Monarch')`)) || null, 10000, 100).catch(() => {});
+    const clicked = await page.eval(`(() => { const t = [...document.querySelectorAll('.token-tile')].find((tile) => tile.querySelector('strong')?.textContent === 'The Monarch'); if (!t) return false; t.click(); return true; })()`);
+    await sleep(300);
+    const said = await page.eval(`document.querySelector('.picker-message')?.textContent ?? ''`);
+    await page.send('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 }); await page.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 }); await sleep(200);
+    return clicked ? said : 'no Monarch tile';
+  };
+  // (c) Bob marks himself the Monarch by hand, with no token: a right-click on his life's grip and the Monarch row
+  await bob.eval("(() => { const g = document.getElementById('life-grip'); const r = g.getBoundingClientRect(); g.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: r.x + 6, clientY: r.y + r.height / 2 })); })()"); await sleep(300);
+  const handMark = await bob.eval(`(() => { const b = document.querySelector('.counter-panel .cp-row[data-id="counter:monarch"] .cp-count'); if (!b) return false; b.click(); return true; })()`);
+  await bob.send('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 }); await bob.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
+  const bobMarked = await waitFor(async () => ((await monarchOf(bob)) === 1) || null, 15000, 250).catch(() => false);
+  record('Bob marks himself the Monarch by hand (no token): it is stored', handMark && Boolean(bobMarked), JSON.stringify({ handMark, bob: await monarchOf(bob) }));
+  // (a) and (b) Alice makes The Monarch token: she is the Monarch, and Bob loses it on his own page
+  const aliceMade = await makeMonarch(alice);
+  const swapped = await waitFor(async () => ((await monarchOf(alice)) === 1 && (await monarchOf(bob)) === null) || null, 20000, 250).catch(() => false);
+  record("Alice makes The Monarch token: she becomes the Monarch, and Bob, marked by hand, loses it", Boolean(swapped) && (await monarchTokensOf(alice)) === 1, JSON.stringify({ aliceMade, alice: await monarchOf(alice), bob: await monarchOf(bob), tokens: await monarchTokensOf(alice) }));
+  // (d) Bob asks for another: he is told it is out and asked; yes takes Alice's away and makes his, so he is the Monarch and she is not, with one token on the table
+  const dialogsBefore = bob.dialogs.length;
+  const bobSaid = await makeMonarch(bob);
+  const taken = await waitFor(async () => ((await monarchOf(bob)) === 1 && (await monarchOf(alice)) === null && (await monarchTokensOf(alice)) === 0 && (await monarchTokensOf(bob)) === 1) || null, 20000, 250).catch(() => false);
+  record('Bob asks for a second Monarch: he is told it is out and asked to move it; yes: Alice\'s goes, his is made, he is the Monarch and she is not, one token on the table', bobSaid === 'The Monarch is already out.' && bob.dialogs.slice(dialogsBefore).some((d) => /already out/.test(d) && /Alice's board/.test(d)) && Boolean(taken), JSON.stringify({ bobSaid, dialogs: bob.dialogs.slice(dialogsBefore), alice: await monarchOf(alice), bob: await monarchOf(bob), tokens: [await monarchTokensOf(alice), await monarchTokensOf(bob)] }));
   // ---- Bob asks to see Alice's library; she allows it (the test browser says yes to every confirm box); Bob sees her cards, the top first ----
   await bob.eval("document.querySelector('.opponent .opp-pile').click()");
   const shown = await waitFor(async () => (await bob.eval("document.querySelectorAll('.peek-window .peek-card').length")) || null, 20000, 250).catch(() => 0);

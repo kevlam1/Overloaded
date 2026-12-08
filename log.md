@@ -10203,7 +10203,28 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - The two-browser lobby and deck check passed, 214 of 214, with 5 new steps. When Bob concedes, Alice's page says "You win!" with End the match, and Bob's says "Alice wins" without it. Alice's banner popped in with a glow and sparks, and Bob's, under reduced motion, didn't. The recap on the table shows Alice as Winner and Bob as Conceded. After End match both lobbies show it, and once closed nothing is kept. No new Firebase accounts were made.
 - On Alice's page Bob put 1 card onto the battlefield, and on his own page 0. The check writes a card straight into Bob's public board, which his own game never had, so each page counted what it saw.
 
+## 467. The Monarch token (2026-12-08)
+
+**What I asked for**
+- "Monarch token if used will set that relevant player's status to monarch if the monarch token is spawned in. The moment it lives on a player's playmat/board, all other players lose monarch and the new player receives it. This takes care of someone who has monarch status already but isnt using the token. ensure only 1 monarch token is used, if another player tries to spawn one it notifies it exists already and if they want to move it to their cursors location." The fifth step of the plan in entry 463.
+
+**What changed**
+- Whoever has The Monarch token on their board is the Monarch. In Seats and Grid that's the player whose battlefield it's on. In the Shared view it's the player whose home area the token sits over.
+- Each page sets or clears only its own Monarch mark, which the database already allowed, so there was nothing to paste. It writes only when the holder changes, with a line in the history ("You are the Monarch." or "Alice is the Monarch now.").
+- Someone who marked themselves the Monarch by hand keeps it until a token shows up on someone else's board.
+- Only one token is used. Asking for a second one says "The Monarch is already out." and asks "It is on Alice's board. Only one is used." with Move it to my pointer. In the Shared view the token moves to where I opened the menu. In Seats and Grid my own token moves on my board, and another player's goes to their graveyard (a token that leaves the battlefield is gone) and a new one is made on mine, which comes to the same thing.
+- The token picker makes one Monarch even when the count says more.
+
+**What I checked**
+- The Monarch unit tests pass, 20 of 20.
+- The two-browser life check passed in Grid view, 9 of 9. Bob marks himself the Monarch by hand. Alice makes the token, so she's the Monarch and Bob loses his mark on his own page. Bob asks for another, gets the confirm box and says yes: Alice's token goes, his is made, he's the Monarch, and there's one token on the table.
+- The two-browser Shared view check passed, 64 of 64. Alice makes the token in her home and is the Monarch. Bob asks for a second one, and his yes moves her token into his home, so he's the Monarch. Claude looked at a screenshot: the crown is on Bob's life.
+- Claude's first version of both checks looked for the Monarch among the picker's tiles and didn't find it, because the picker only shows the common tokens and the deck's own. The checks now type its name into the search, the way a player would.
+- In one of three runs of the Shared view check (in screenshot mode), the older Bonesplitter step failed: Alice's Grizzly Bears landed at cell 48,98 instead of 60,20, so there was nothing to drop the sword on. That step runs before the Monarch steps, and it passed in both reruns, one of them in screenshot mode. It's a different failure from the one explained in entry 454, so it's back on the to-do list.
+- Not checked: two Monarch tokens made at the same moment (every page counts the first in seat order), and the solo table, which has no Monarch.
+
 ## Where AI misread me, or I had to correct course
+- (2026-12-08, entry 467) Claude wrote both Monarch checks to click the Monarch's tile without checking that the token picker shows it. It only shows the common tokens and the deck's own, so both checks failed with "no Monarch tile" until they typed the name into the search. Claude also declared one name twice in a check, which Node caught at once.
 - (2026-12-08, entry 466) Claude's first recap chart started its scale at 0, which made a 5-point drop look flat, and gave each chart its own remembered turn, so the keyboard readout started at a turn the pointer had only passed over. A screenshot found the first and the new check found the second.
 - (2026-12-08, entry 465) On 2026-11-26 Claude wrote the commander burst to clean up with `removeProperty('scale')` without checking where anime.js puts a scale. It puts it in `transform`, so every commander that came in kept an invisible `transform: scale(1)` until now, and the check meant to catch it only looked at `scale`.
 - (2026-12-08, entry 463) Claude's first test for "can this life number be seen" only measured its size. On the other player's page the "−3" floated from an empty spot beside the stack window, from a visually hidden head one pixel wide. Its next rule went too far and treated my own life box on the solo table as hidden. The screenshot found the first and the solo check found the second.

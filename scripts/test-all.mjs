@@ -107,6 +107,7 @@ const suites = [
   { name: 'turn handoff: when it shows and what it says', cmd: node, args: ['scripts/test-turn-handoff.mjs'] },
   { name: 'death and exile: which cards left the battlefield', cmd: node, args: ['scripts/test-card-exits.mjs'] },
   { name: 'game over and the recap: who won, what was gathered', cmd: node, args: ['scripts/test-match-recap.mjs'] },
+  { name: 'the Monarch token: who holds it, whose mark changes', cmd: node, args: ['scripts/test-monarch.mjs'] },
   { name: 'asking to see a library or hand', cmd: node, args: ['scripts/test-peek.mjs'] },
   { name: 'cascade, reveal until and get basic land', cmd: node, args: ['scripts/test-library-reveal.mjs'] },
   { name: 'the hand: sorts, type order, fan layout, rearranging', cmd: node, args: ['scripts/test-hand.mjs'] },
