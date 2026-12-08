@@ -2,6 +2,8 @@
 // Delete empties the key (Escape cancelled until 2026-12-05, log entry 422); a click elsewhere cancels. Each action has two keys (a first and an alternate). The rules are in shared/keybinds.mjs, the saved keys in src/keybinds.js; this only draws the list and listens for the key.
 import { panKeysNow, setPanKey, resetPanKeys, panIsDefault } from './pan-key.js';
 import { PAN_SLOTS, panKeyOf, panKeyLabel } from '../../shared/pan-keys.mjs';
+import { previewKeysNow, setPreviewKey, resetPreviewKeys, previewIsDefault } from './preview-key.js';
+import { previewKeyOf, previewDefault } from '../../shared/preview-keys.mjs';
 import { SECTIONS, SLOTS, actionById, actionsFor, bindKey, clearKey, resetAction, resetAll, isDefault, keyLabel, normalizeKey } from '../../shared/keybinds.mjs';
 import { askConfirm } from './confirm-box.js';
 import { isMacPlatform, platformText } from '../../shared/platform-keys.mjs';
@@ -49,7 +51,7 @@ export function mountKeybindSettings(host, { keybinds, page = 'solo' }) {
   status.setAttribute('aria-live', 'polite');
 
   const say = (words) => { status.textContent = words; };
-  const labelOf = (id) => (id === 'panKey' ? 'Drag the table' : actionById(id)?.label ?? id);
+  const labelOf = (id) => (HELD[id]?.label ?? actionById(id)?.label ?? id);
 
   function stopListening() {
     if (!listening) return;
@@ -63,7 +65,7 @@ export function mountKeybindSettings(host, { keybinds, page = 'solo' }) {
     if (!listening) return;
     event.preventDefault();
     event.stopImmediatePropagation();
-    if (listening.id === 'panKey') { panKeyPressed(event, listening.slot); return; }
+    if (HELD[listening.id]) { heldKeyPressed(listening.id, event, listening.slot); return; }
     if (['Shift', 'Control', 'Alt', 'Meta', 'AltGraph'].includes(event.key)) return; // a modifier on its own: wait for the key
     const { id, slot } = listening;
     if (event.key === 'Escape' || event.key === 'Backspace' || event.key === 'Delete') { // (Escape empties it too: Kevin, 2026-12-05, log entry 422)
@@ -122,47 +124,56 @@ export function mountKeybindSettings(host, { keybinds, page = 'solo' }) {
     return button;
   }
 
-  // The keys held to drag the Shared view's table (List 9; Kevin, 2026-12-05, log entry 422: "have keybinds show [Ctrl] or [Space] and if a user didnt want one of them to exist then they
-  // could just press escape while editing one of them to remove it"): two key slots like every row, Ctrl and Space by default. Ctrl, Shift and Alt can be chosen on their own here, since
-  // they are held with a drag. Kept by src/pan-key.js. The table page only.
-  function panRow() {
+  // Rows of keys that are HELD rather than pressed (two slots like every row; Ctrl, Shift and Alt can be chosen on their own here, since they are held). Escape, Backspace or Delete empties a slot.
+  // panKey: the keys held to drag the Shared view's table (List 9; Kevin, 2026-12-05, log entry 422: "have keybinds show [Ctrl] or [Space] and if a user didnt want one of them to exist then they
+  // could just press escape while editing one of them to remove it"; Ctrl only by default since 2026-12-07), kept by src/pan-key.js, the table page only.
+  // previewKey: the keys held to show the big picture of a card (Kevin, 2026-12-07: Alt and Space by default, Space only on a Mac), kept by src/preview-key.js, both pages.
+  // A key chosen in one of the two rows leaves the other.
+  const HELD = {
+    panKey: { label: 'Drag the table', title: 'Drag the table while holding', hint: MAC ? 'Shared view. Control+click is a right-click.' : 'Shared view.', now: panKeysNow, set: setPanKey, reset: resetPanKeys, isDefault: panIsDefault, keyOf: panKeyOf,
+      defaultWords: 'Ctrl', refused: 'That key can’t drag the table.', said: (keys) => (keys.length ? `Drag the table while holding ${keys.join(' or ')}.` : 'Drag the table with the middle button only.') },
+    previewKey: { label: 'Show the big picture', title: 'Show it while holding', hint: 'Over a card. The wheel sizes it.', now: previewKeysNow, set: setPreviewKey, reset: resetPreviewKeys, isDefault: previewIsDefault, keyOf: previewKeyOf,
+      defaultWords: previewDefault(MAC).filter((each) => each !== null).map((each) => panKeyLabel(each, MAC)).join(' and '), refused: 'That key can’t show the picture.', said: (keys) => (keys.length ? `The big picture shows while holding ${keys.join(' or ')}.` : 'No key shows the big picture.') },
+  };
+  function heldRow(id) {
+    const held = HELD[id];
     const row = make('li', 'kb-row');
-    row.dataset.action = 'panKey';
+    row.dataset.action = id;
     const name = make('div', 'kb-name');
-    name.append(make('strong', '', 'Drag the table while holding'), make('span', 'kb-hint', MAC ? 'Shared view. Control+click is a right-click.' : 'Shared view.'));
+    name.append(make('strong', '', held.title), make('span', 'kb-hint', held.hint));
     const keys = make('div', 'kb-keys');
-    const now = panKeysNow();
+    const now = held.now();
     for (let slot = 0; slot < PAN_SLOTS; slot++) {
       const key = now[slot];
       const button = make('button', key === null ? 'kb-key kb-empty' : 'kb-key', key === null ? 'Add key' : panKeyLabel(key, MAC));
       button.type = 'button';
-      button.dataset.action = 'panKey';
+      button.dataset.action = id;
       button.dataset.slot = String(slot);
-      button.setAttribute('aria-label', key === null ? 'Drag the table: add a key' : `Drag the table: key ${panKeyLabel(key, MAC)}. Press to change it`);
-      button.addEventListener('click', () => startListening('panKey', slot, button));
+      button.setAttribute('aria-label', key === null ? `${held.label}: add a key` : `${held.label}: key ${panKeyLabel(key, MAC)}. Press to change it`);
+      button.addEventListener('click', () => startListening(id, slot, button));
       keys.append(button);
     }
     const reset = make('button', 'kb-reset secondary');
     reset.type = 'button';
-    reset.dataset.action = 'panKey';
-    reset.disabled = panIsDefault();
+    reset.dataset.action = id;
+    reset.disabled = held.isDefault();
     reset.title = reset.disabled ? 'Already the default keys' : 'Hold 1 second: back to the default keys';
-    reset.setAttribute('aria-label', 'Reset Drag the table to its default keys (hold 1 second)');
+    reset.setAttribute('aria-label', `Reset ${held.label} to its default keys (hold 1 second)`);
     reset.append(resetIcon());
-    holdToConfirm(reset, () => { resetPanKeys(); say('Drag the table is back to Ctrl and Space.'); draw(); });
+    holdToConfirm(reset, () => { held.reset(); say(`${held.label} is back to ${held.defaultWords}.`); draw(); });
     row.append(name, keys, reset);
     return row;
   }
-  // A key for the pan row: Escape (or Backspace, Delete) empties the slot, any other key the camera can use goes in it.
-  function panKeyPressed(event, slot) {
+  // A key for a held row: Escape (or Backspace, Delete) empties the slot, any other key that can be held goes in it.
+  function heldKeyPressed(id, event, slot) {
+    const held = HELD[id];
     const empty = ['Escape', 'Backspace', 'Delete'].includes(event.key);
-    const key = empty ? null : panKeyOf(event);
-    if (!empty && key === null) { say('That key can’t drag the table.'); return; } // (still listening)
-    setPanKey(slot, key);
+    const key = empty ? null : held.keyOf(event);
+    if (!empty && key === null) { say(held.refused); return; } // (still listening)
+    held.set(slot, key);
     stopListening();
-    const keys = panKeysNow().filter((each) => each !== null).map((each) => panKeyLabel(each, MAC));
-    say(keys.length ? `Drag the table while holding ${keys.join(' or ')}.` : 'Drag the table with the middle button only.');
-    draw('panKey', slot);
+    say(held.said(held.now().filter((each) => each !== null).map((each) => panKeyLabel(each, MAC))));
+    draw(id, slot);
   }
 
   // Draws the whole list again (the keys are what they are saved as); the key that was just changed gets the focus back.
@@ -173,7 +184,8 @@ export function mountKeybindSettings(host, { keybinds, page = 'solo' }) {
       const section = make('div', 'kb-group');
       section.append(make('h4', 'kb-group-title', platformText(group.title, MAC)));
       const list = make('ul', 'kb-list');
-      if (page === 'table' && group.id === 'table') list.append(panRow());
+      if (page === 'table' && group.id === 'table') list.append(heldRow('panKey'));
+      if (group.id === 'picture') list.append(heldRow('previewKey'));
       for (const action of actions) {
         const row = make('li', 'kb-row');
         row.dataset.action = action.id;

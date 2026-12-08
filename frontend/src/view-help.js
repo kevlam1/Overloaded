@@ -8,10 +8,12 @@ const MAC = isMacPlatform(globalThis.navigator);
 import { HELP_KEY, HELP, VIEWS, VIEW_TITLES, readSeen, writeSeen, shouldShow, markSeen, unmarkSeen, helpLines } from '../../shared/view-help.mjs';
 import { keybinds } from './keybinds.js';
 import { panKeysNow } from './pan-key.js';
+import { previewKeysNow } from './preview-key.js';
 import { panKeyLabel } from '../../shared/pan-keys.mjs';
 
 // The player's own keys for a line of the help (Kevin, 2026-12-07), read when the window opens.
-const keysOf = (name) => (name === 'pan' ? panKeysNow().filter(Boolean).map((key) => panKeyLabel(key, MAC)) : name === 'pick' ? [MAC ? 'Command' : 'Ctrl'] : keybinds.labels(name));
+const heldLabels = (keys) => keys.filter(Boolean).map((key) => panKeyLabel(key, MAC));
+const keysOf = (name) => (name === 'pan' ? heldLabels(panKeysNow()) : name === 'preview' ? heldLabels(previewKeysNow()) : name === 'pick' ? [MAC ? 'Command' : 'Ctrl'] : keybinds.labels(name));
 
 const store = makeSafeStore();
 const seen = () => readSeen(store.get(HELP_KEY));

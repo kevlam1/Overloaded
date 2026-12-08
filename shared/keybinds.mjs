@@ -17,7 +17,7 @@ export const SECTIONS = [
   { id: 'piles', title: 'Piles' },
   { id: 'sort', title: 'Hand sorting' },
   { id: 'windows', title: 'Windows' },
-  { id: 'picture', title: 'While Alt shows the big card' },
+  { id: 'picture', title: 'Big card picture' }, // ("While Alt shows the big card" until 2026-12-07: the key held for it is the player's choice now)
 ];
 
 const none = [null, null];

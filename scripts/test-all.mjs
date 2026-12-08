@@ -47,6 +47,7 @@ const suites = [
   { name: 'keybinds: which keys, swapping, saving, matching an event', cmd: node, args: ['scripts/test-keybinds.mjs'] },
   { name: 'platform keys: Option, Control and Command on a Mac', cmd: node, args: ['scripts/test-platform-keys.mjs'] },
   { name: 'the keys held to drag the table', cmd: node, args: ['scripts/test-pan-keys.mjs'] },
+  { name: 'the keys held for the big card picture', cmd: node, args: ['scripts/test-preview-keys.mjs'] },
   { name: 'target arrows: kept, added, drawn', cmd: node, args: ['scripts/test-target-arrows.mjs'] },
   { name: 'the ribbon every arrow is drawn with', cmd: node, args: ['scripts/test-ribbon.mjs'] },
   { name: 'a carried card snapping to the column or row of other cards', cmd: node, args: ['scripts/test-snap-cells.mjs'] },

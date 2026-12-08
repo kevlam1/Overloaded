@@ -2,7 +2,7 @@
 // Kevin, 2026-12-05, log entry 422: Settings > Keybinds shows [Ctrl] [Space], and Escape while setting one removes it). Two slots, like every keybind. Plain logic with no browser
 // code (scripts/test-pan-keys.mjs); src/pan-key.js keeps the choice in this browser and src/plane-camera.js listens for the keys.
 export const PAN_SLOTS = 2;
-export const PAN_DEFAULT = ['Control', 'Space'];
+export const PAN_DEFAULT = ['Control', null]; // (Ctrl and Space until 2026-12-07: Space became a key held for the big picture of a card, shared/preview-keys.mjs)
 export const PAN_MODIFIERS = ['Control', 'Shift', 'Alt']; // (held with a press on the empty table only: with a card they do other things)
 const REFUSED = new Set(['Escape', 'Meta', 'OS', 'AltGraph', 'Dead', 'Unidentified', 'Process', 'Enter', 'Tab', 'CapsLock']);
 
@@ -31,6 +31,7 @@ export function readPanKeys(savedList, savedChoice = null) {
   } catch { /* (nothing saved, or not a list) */ }
   if (savedChoice === 'ctrl') return ['Control', null];
   if (savedChoice === 'space') return [null, 'Space'];
+  if (savedChoice === 'both') return ['Control', 'Space'];
   return [...PAN_DEFAULT];
 }
 // The slots with one changed: a key put in another slot of the row leaves that slot (no key twice).

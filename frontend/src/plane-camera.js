@@ -1,8 +1,10 @@
 // The camera of the Shared view's plane (Kevin, 2026-11-25): the plane (the battlefield element, drawn at a fixed size) is moved and scaled inside a window that clips it.
-// The wheel zooms around the pointer (15% to 250%); the middle button, or the left one with a pan key held (Ctrl and Space by default, changed in Settings > Keybinds: src/pan-key.js; Ctrl, Shift and Alt on the empty table only), drags the plane; a small control has -, the zoom, +, Fit and Mine.
+// The wheel zooms around the pointer (15% to 250%); the middle button, or the left one with a pan key held (Ctrl by default, Space too until 2026-12-07, changed in Settings > Keybinds: src/pan-key.js; Ctrl, Shift and Alt on the empty table only), drags the plane; a small control has -, the zoom, +, Fit and Mine.
 // A CSS transform does it, so a card's on-screen box (getBoundingClientRect) already includes the zoom and the drag code's pointer-to-cell math keeps working.
 // Alt and the wheel stay the size of the Alt picture (src/card-hover.js). Kept in this browser per table. Glides between places, except under reduced motion.
 import { panKeysNow } from './pan-key.js';
+import { previewKeysNow } from './preview-key.js';
+import { bigPictureShown } from './card-hover.js';
 import { panKeyOf, pressPans, PAN_MODIFIERS } from '../../shared/pan-keys.mjs';
 import { makeSafeStore } from './safe-store.js';
 import { halfTurns } from './half-turn-setting.js';
@@ -18,7 +20,7 @@ export function mountPlaneCamera({ viewport, plane, controls, key, mine = () => 
   let view = { scale: 1, x: 0, y: 0, turn: 0 }; // turn: quarter turns clockwise of the plane about its middle (2026-11-26 feedback: the table seen from your own seat; Ctrl+Q and Ctrl+E turn it)
   let active = false;
   let pan = null;
-  const held = new Set(); // the pan keys other than Ctrl, Shift and Alt that are down now (Space by default)
+  const held = new Set(); // the pan keys other than Ctrl, Shift and Alt that are down now (none by default since 2026-12-07, when Space became a key for the big picture)
 
   const quarter = () => ((view.turn % 4) + 4) % 4;
   // a point of the plane (its own pixels) turned about the plane's middle by the view's quarter turns, and back
@@ -104,7 +106,7 @@ export function mountPlaneCamera({ viewport, plane, controls, key, mine = () => 
   );
 
   viewport.addEventListener('wheel', (event) => {
-    if (!active || event.altKey) return; // (Alt and the wheel size the Alt picture)
+    if (!active || bigPictureShown() || (event.altKey && previewKeysNow().includes('Alt'))) return; // (the wheel sizes the big picture while it shows, src/card-hover.js; Alt held for it never zooms the table)
     event.preventDefault();
     const box = viewport.getBoundingClientRect();
     zoomAt(Math.exp(-event.deltaY * 0.0015), event.clientX - box.left, event.clientY - box.top);

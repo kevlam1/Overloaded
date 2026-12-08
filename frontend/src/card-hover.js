@@ -3,6 +3,8 @@
 // picture for its address (Scryfall keeps the same card under /small/, /normal/ and /large/), so no card data is needed. It never takes the pointer, never shows on touch (a phone
 // has no pointer or Alt), appears at once and goes when Alt is let go or the pointer leaves the card, and hides on a click, a menu, Escape or a scroll (and stays hidden for that
 // card until Alt is let go or the pointer has left it).
+// The key is the player's choice since 2026-12-07 (Kevin: Option and the wheel zoom the whole page on a Mac): Settings > Keybinds, Alt and Space by default, Space only on a Mac
+// (src/preview-key.js). "Alt" in the notes below means whichever key is held for it.
 import { IMAGE_HOST } from '../../shared/card-image.mjs';
 import { makeSafeStore } from './safe-store.js';
 import { makeFoilLayer, setFoilLook } from './foil-layer.js';
@@ -10,6 +12,17 @@ import { keybinds } from './keybinds.js';
 import { manaIcon } from './mana-icon.js';
 import { scrollMoves } from './card-menu.js';
 import { isMacPlatform, platformText } from '../../shared/platform-keys.mjs';
+import { previewKeysNow } from './preview-key.js';
+import { previewKeyOf } from '../../shared/preview-keys.mjs';
+import { PAN_MODIFIERS } from '../../shared/pan-keys.mjs';
+
+let shownNow = false; // the big picture is on screen (the Shared view's wheel then sizes it instead of zooming the table)
+export const bigPictureShown = () => shownNow;
+// The key of a press if it is one of the keys held for the big picture, else null.
+const heldKeyOf = (event) => { const key = previewKeyOf(event); return key && previewKeysNow().includes(key) ? key : null; };
+// Space or a letter is left to a box being typed in, and in an open window to its focused button unless the pointer is on a card. Alt, Ctrl and Shift type nothing: they work anywhere, as Alt always did.
+const typing = (event) => Boolean(event.target?.closest?.('input, textarea, select, [contenteditable]'));
+const inWindow = (event) => Boolean(event.target?.closest?.('[role="dialog"], dialog, .confirm-overlay'));
 
 const SMALL = `${IMAGE_HOST}/small/`;
 const NORMAL = `${IMAGE_HOST}/normal/`;
@@ -116,14 +129,14 @@ export function mountCardHover(doc = document, { notesFor = null } = {}) {
   let suppressed = null; // after Escape or a click: not again for this card until Alt is let go or the pointer has left it
   let hasNotes = false;
 
-  const hide = () => { box.hidden = true; notes.hidden = true; notes.replaceChildren(); picture.removeAttribute('src'); current = null; turns = 0; };
+  const hide = () => { shownNow = false; box.hidden = true; notes.hidden = true; notes.replaceChildren(); picture.removeAttribute('src'); current = null; turns = 0; };
   const show = (button) => {
     const url = largeAddress(button);
     if (!url || !button.isConnected) return;
     current = button;
     setFoilLook(shine, button.dataset.foil ?? null);
     shine.hidden = !button.dataset.foil;
-    picture.onerror = () => { box.hidden = true; notes.hidden = true; }; // no larger picture: show nothing rather than a broken image
+    picture.onerror = () => { shownNow = false; box.hidden = true; notes.hidden = true; }; // no larger picture: show nothing rather than a broken image
     picture.src = url;
     hasNotes = fillNotes(button);
     placeFor(button);
@@ -156,6 +169,7 @@ export function mountCardHover(doc = document, { notesFor = null } = {}) {
     for (const property of ['position', 'width', 'height', 'left', 'top', 'rotate']) shine.style[property] = picture.style[property]; // the shine lies exactly over the picture
     box.dataset.turns = String(((turns % 4) + 4) % 4);
     box.hidden = false;
+    shownNow = true;
     if (hasNotes) placeNotes(rect, spot, boxWidth, boxHeight); else notes.hidden = true;
   };
   // The box is for the card under the pointer, while the picture is turned on. Holding Alt shows it (the usual way); Settings has a Toggle choice instead (Kevin, 2026-11-28:
@@ -182,17 +196,25 @@ export function mountCardHover(doc = document, { notesFor = null } = {}) {
   };
   const onMove = () => {};
   let altAlone = false; // Alt is down and no other key has been pressed with it yet
+  let downKey = null; // the held key for the picture that is down now (Alt, Space or the player's choice)
   const onAway = () => { if (current) { suppressed = current; hide(); } };
   // a scroll hides it only when it moves the card (the page, or a box holding the card): another player's move scrolled the open Game history, which hid it (List 9, 2026-12-05)
   const onScrollAway = (event) => { if (current && scrollMoves(event.target, current)) onAway(); };
   // Alt alone must not reach the browser: pressed and let go on its own it opens the browser's menu (and a held Alt can open it on release), so both its keydown and its keyup are
   // cancelled whenever no other key is part of the press.
   const onKeyDown = (event) => {
-    if (event.key === 'Alt') { event.preventDefault(); if (!event.repeat) altAlone = true; if (altMode() === 'hold') setAlt(true); } // (held: shown while it is down; toggle: it toggles when let go, if no other key was pressed with it: Alt and an arrow nudge a card)
-    else if (event.altKey) altAlone = false;
-    if (event.key === 'Alt') return;
-    else if (event.key === 'Escape') onAway();
-    else if (altHeld && event.altKey && current && !box.hidden && ['pictureLeft', 'pictureRight'].includes(keybinds.match('picture', event))) { // (with Alt held the table does not tap, so the keys are free to turn the picture; they are the player's own choices, Settings > Keybinds)
+    let held = heldKeyOf(event);
+    if (held && !PAN_MODIFIERS.includes(held) && held !== downKey && (typing(event) || (inWindow(event) && !over))) held = null; // (Space typed in a box, or pressed in a window away from a card)
+    if (held) {
+      if (held === 'Alt' || !PAN_MODIFIERS.includes(held)) event.preventDefault(); // (Alt would open the browser's menu; Space would scroll the page or press the focused button)
+      if (!PAN_MODIFIERS.includes(held)) event.stopImmediatePropagation(); // (Space or a letter held for the picture does nothing else on the table)
+      if (!event.repeat) { downKey = held; altAlone = true; }
+      if (altMode() === 'hold') setAlt(true); // (held: shown while it is down; toggle: it toggles when let go, if no other key was pressed with it: Alt and an arrow nudge a card)
+      return;
+    }
+    if (downKey) altAlone = false;
+    if (event.key === 'Escape') onAway();
+    else if (altHeld && downKey && current && !box.hidden && ['pictureLeft', 'pictureRight'].includes(keybinds.match('picture', event))) { // (with Alt held the table does not tap, so the keys are free to turn the picture; they are the player's own choices, Settings > Keybinds)
       // (only while Alt is really down: with Alt on as a toggle the picture stays up after Alt is let go, and then E and Q must tap as usual: List 9, 2026-12-05)
       event.preventDefault();
       event.stopImmediatePropagation(); // (the same keys tap on the table: while the picture is on they only turn it)
@@ -201,13 +223,17 @@ export function mountCardHover(doc = document, { notesFor = null } = {}) {
     }
   };
   const onKeyUp = (event) => {
-    if (event.key !== 'Alt') return;
-    event.preventDefault(); // (kept from the browser, which would open its menu)
+    const held = heldKeyOf(event);
+    if (!held) return;
+    if (held === 'Alt') event.preventDefault(); // (always: the browser would open its menu)
+    if (held !== downKey) return; // (Space let go in a box or a window is that window's: it presses its button)
+    if (!PAN_MODIFIERS.includes(held)) event.preventDefault(); // (Space let go would press the focused button)
+    downKey = null;
     if (altMode() === 'hold') setAlt(false); // (held: letting go hides it)
     else if (altAlone) setAlt(!altHeld); // (toggle: Alt pressed and let go on its own turns the picture on or off)
     altAlone = false;
   };
-  const onBlur = () => { altHeld = false; suppressed = null; hide(); };
+  const onBlur = () => { altHeld = false; downKey = null; suppressed = null; hide(); };
 
   // The wheel changes the size of the picture while it is shown (and only then: otherwise the wheel is left alone).
   const onWheel = (event) => {
@@ -259,7 +285,7 @@ export function mountAltModeSetting(host) {
   const label = document.createElement('label');
   const select = document.createElement('select');
   select.id = 'alt-mode-pick';
-  for (const [value, words] of [['hold', 'Hold Alt'], ['toggle', 'Press Alt to toggle']].map(([value, words]) => [value, platformText(words, isMacPlatform(globalThis.navigator))])) {
+  for (const [value, words] of [['hold', 'Hold the key'], ['toggle', 'Press the key to toggle']].map(([value, words]) => [value, platformText(words, isMacPlatform(globalThis.navigator))])) {
     const option = document.createElement('option');
     option.value = value; option.textContent = words; option.selected = value === altMode();
     select.append(option);

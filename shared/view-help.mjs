@@ -1,7 +1,7 @@
 // The first-time help for each view of the table (2026-11-26 feedback, step 5): a short window of the main keys and controls the first time a view opens, with "Don't show again".
 // Settings > About has a switch per view to show it again. Plain data and logic (scripts/test-view-help.mjs); frontend/src/view-help.js draws it. Kept in this browser only.
 // Keep every line a few words long (Kevin's rule for UI text), and true. A key written '@tap' is the player's own keys for that action (Settings > Keybinds; Kevin, 2026-12-07: the keys shown
-// should follow a change), '@pan' the keys held to drag the Shared view's table, '@pick' the key held to pick a card with a click (Ctrl, or Command on a Mac). helpLines() puts them in.
+// should follow a change), '@pan' the keys held to drag the Shared view's table, '@preview' the keys held for the big picture, '@pick' the key held to pick a card with a click (Ctrl, or Command on a Mac). helpLines() puts them in.
 export const HELP_KEY = 'overloaded.helpSeen';
 export const VIEWS = ['solo', 'grid', 'sidebar', 'shared'];
 export const VIEW_TITLES = { solo: 'Solo table', grid: 'Grid view', sidebar: 'Sidebar view', shared: 'Shared view' };
@@ -16,7 +16,7 @@ const CARDS = { heading: 'Cards', lines: [
   [['@flip'], 'Flip face down'],
   [['@view'], 'View details, or open a pile'],
   [['@pick', 'Click'], 'Pick several cards', 'plus'],
-  [['Alt'], 'Hold for a big picture'],
+  [['@preview'], 'Hold for a big picture'],
 ] };
 const TURN = { heading: 'Turn', lines: [
   [['@draw'], 'Draw (right-click Draw: 3)'],
