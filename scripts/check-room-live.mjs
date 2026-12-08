@@ -208,10 +208,10 @@ try {
   record('the host drags the seat card of Bob onto seat 2: they swap back', Boolean(await waitFor(async () => ((await seatIn(cleanup.bob.uid)) === '2' && (await seatIn(cleanup.carol.uid)) === '4' ? true : null), 20000, 250)));
   await waitFor(async () => ((await alice.eval(`Boolean(document.querySelector('#players [data-seat-action="ask"][data-target="${cleanup.carol.uid}"]'))`)) ? true : null), 15000, 200).catch(() => null);
   await alice.eval(`document.querySelector('#players [data-seat-action="ask"][data-target="${cleanup.carol.uid}"]')?.click()`);
-  // (the test browser answers every confirm box Yes and keeps its words in dialogs: Yes presses her Ready button, which opens her deck window, as she has no deck)
+  // (the test browser answers every confirm box Yes and keeps its words in dialogs: Yes presses her Ready button, which enlarges her deck list, as she has no deck)
   const asked = await waitFor(async () => carol.dialogs.find((words) => words.startsWith('Are you ready?')) ?? null, 20000, 250);
   record('the host asks Carol "Ready?": a popup asks her', Boolean(asked), JSON.stringify(carol.dialogs));
-  await carol.eval(`document.getElementById('deck-dialog')?.open && document.getElementById('deck-dialog').close()`);
+  await carol.eval(`document.querySelector('.room-deck.expanded') && document.getElementById('deck-expand').click()`);
   await alice.eval(`document.querySelector('#first-switch button[data-first="2"]').click()`);
   record('the host picks seat 2 to go first, and it is stored', Boolean(await waitFor(async () => ((await rest('GET', `tables/${code}/meta/first`, cleanup.alice.token)).json === '2' ? true : null), 20000, 250)));
   await alice.eval(`document.querySelector('#first-switch button[data-first="random"]').click()`);

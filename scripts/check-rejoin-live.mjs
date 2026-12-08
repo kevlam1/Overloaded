@@ -38,12 +38,11 @@ const pathIs = (browser, path) => waitFor(async () => (await browser.eval('locat
 // The match buttons (Leave, End the match) work once the table page knows the match is on and who you are.
 const matchReady = (browser) => waitFor(async () => (await browser.eval(`!document.getElementById('match-actions').hidden`)) || null, 25000, 200);
 const statusOf = (browser) => browser.eval(`document.getElementById('status')?.textContent ?? ''`).catch(() => '');
-const dialogOpen = (browser) => browser.eval(`document.getElementById('deck-dialog').open`);
+const listLarge = (browser) => browser.eval(`document.querySelector('.room-deck')?.classList.contains('expanded') ?? false`);
 async function readyUp(browser) {
   await click(browser, 'ready');
-  await waitFor(async () => (await dialogOpen(browser)) || null, 8000, 100);
-  await browser.eval(`(() => { const s = document.getElementById('deck-dialog-pick'); s.value = s.options[0].value; s.dispatchEvent(new Event('change')); })()`);
-  await click(browser, 'deck-dialog-ok');
+  await waitFor(async () => (await listLarge(browser)) || null, 8000, 100); // (Ready with no deck enlarges the deck list; the deck picked there makes you ready)
+  await browser.eval(`document.querySelector('#deck-tiles .deck-choice')?.click()`);
 }
 
 let server = null; let exitCode = 0;

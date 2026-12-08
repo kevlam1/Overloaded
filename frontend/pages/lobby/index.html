@@ -124,12 +124,13 @@
             <h3>Your deck</h3>
             <div id="deck-tabs" class="segmented deck-tabs" role="tablist" aria-label="Which decks" hidden>
               <button type="button" role="tab" id="tab-mine" aria-selected="true" aria-controls="deck-tiles">My decks</button>
-              <button type="button" role="tab" id="tab-precons" aria-selected="false" aria-controls="precon-tiles">Preconstructed</button>
+              <button type="button" role="tab" id="tab-precons" aria-selected="false" aria-controls="precon-tiles" title="Preconstructed decks">Precons</button>
             </div>
             <label for="deck-search" class="sr-only">Search your decks by name or commander</label>
             <input id="deck-search" type="search" placeholder="Search decks" autocomplete="off" spellcheck="false" hidden>
             <button id="deck-expand" type="button" class="deck-expand" aria-pressed="false" title="Enlarge"></button>
           </div>
+          <p id="deck-ready-hint" class="deck-ready-hint" role="status" hidden>Pick a deck to be ready.</p>
           <div class="field sr-only" id="deck-pick-field">
             <label for="deck-pick">Deck for this table</label>
             <select id="deck-pick" name="deck-pick" tabindex="-1" aria-hidden="true"></select>
@@ -145,11 +146,11 @@
         <div class="room-head">
           <div class="room-share">
             <span class="eyebrow">Table code</span>
-            <span class="room-code-line"><span id="code" class="code"></span><button id="copy-code" type="button" class="secondary copy-button">Copy code</button></span>
+            <span class="room-code-line"><span id="code" class="code"></span><button id="copy-code" type="button" class="secondary copy-button" aria-label="Copy the table code">Copy</button></span>
           </div>
           <div class="room-share room-share-link">
             <span class="eyebrow">Invite link</span>
-            <span class="room-code-line"><span id="link" class="link"></span><button id="copy-link" type="button" class="secondary copy-button">Copy link</button></span>
+            <span class="room-code-line"><span id="link" class="link"></span><button id="copy-link" type="button" class="secondary copy-button" aria-label="Copy the invite link">Copy</button></span>
           </div>
           <div class="room-share room-format">
             <span class="eyebrow" id="format-label">Format</span>
@@ -168,7 +169,7 @@
             </div>
           </div>
           <div class="room-share room-first">
-            <span class="eyebrow" id="first-label">First</span>
+            <span class="eyebrow" id="first-label">Goes first</span>
             <div id="first-switch" class="segmented" role="group" aria-labelledby="first-label">
               <button type="button" data-first="random" title="A random player goes first">Random</button>
               <button type="button" data-first="1" title="Seat 1 goes first">1</button>
@@ -188,7 +189,7 @@
             </div>
           </div>
           <div class="room-share room-limit">
-            <span class="eyebrow" id="limit-label">Bracket limit</span>
+            <span class="eyebrow" id="limit-label">Max bracket</span>
             <div id="limit-switch" class="segmented" role="group" aria-labelledby="limit-label">
               <button type="button" data-limit="any">Any</button>
               <button type="button" data-limit="1">1</button>
@@ -210,10 +211,10 @@
         </div>
 
         <div class="room-bar">
-          <button id="leave-table" type="button" class="secondary">Leave the table</button>
+          <button id="leave-table" type="button" class="secondary">Leave table</button>
           <div id="start-box" class="room-start" hidden>
             <p id="start-note" class="hint"></p>
-            <button id="start" type="button">Start the match</button>
+            <button id="start" type="button">Start match</button>
           </div>
           <button id="ready" type="button">Ready</button>
         </div>
@@ -223,21 +224,6 @@
       </section>
     </main>
 
-    <dialog id="deck-dialog" aria-labelledby="deck-dialog-title">
-      <form method="dialog" id="deck-dialog-form">
-        <h2 id="deck-dialog-title">Choose a deck</h2>
-        <p id="deck-dialog-text">Pick the deck you will play, then get ready.</p>
-        <div class="field sr-only" id="deck-dialog-field">
-          <label for="deck-dialog-pick">Deck</label>
-          <select id="deck-dialog-pick" name="deck-dialog-pick" tabindex="-1" aria-hidden="true"></select>
-        </div>
-        <div id="deck-dialog-tiles" class="deck-choices" role="group" aria-label="Your saved decks"></div>
-        <div class="actions">
-          <button id="deck-dialog-ok" type="submit" value="ok">Use this deck and get ready</button>
-          <button id="deck-dialog-cancel" type="submit" value="cancel" class="secondary">Cancel</button>
-        </div>
-      </form>
-    </dialog>
 
     <!-- The deck importer, in its own window over the lobby. It is a plain layer, not a native dialog, because the importer's menus and its picture of a card are drawn on the page itself and would hide behind a modal dialog. -->
     <div id="import-overlay" class="import-overlay" role="dialog" aria-modal="true" aria-labelledby="import-title" hidden>

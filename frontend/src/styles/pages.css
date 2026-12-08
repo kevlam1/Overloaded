@@ -270,6 +270,9 @@ body.deck-expanded::after { content: ""; position: fixed; inset: 0; z-index: 59;
 @keyframes deck-dim { from { opacity: 0; } }
 body[data-screen="room"] .room-deck.expanded { position: fixed; inset: 3vh max(2rem, 4vw); z-index: 60; max-height: none; margin: 0; padding: 1.2rem 1.4rem; border: 1px solid var(--line-strong); border-radius: 16px; background: var(--surface-1); box-shadow: 0 1.5rem 4rem rgba(0, 0, 0, 0.6); }
 body[data-screen="room"] .room-deck.expanded > .deck-choices { flex: 1 1 auto; max-height: none; }
+/* Ready pressed with no deck enlarges the list and says what to do (2026-12-07) */
+.deck-ready-hint { margin: 0 0 0.6rem; padding: 0.45rem 0.8rem; border-radius: 8px; background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--text); font-weight: 600; }
+.deck-ready-hint[hidden] { display: none; }
 @keyframes deck-grow { from { opacity: 0; scale: 0.97; } to { opacity: 1; scale: 1; } }
 @media (prefers-reduced-motion: reduce) { body[data-screen="room"] .room-deck.expanded { animation: none; } }
 
@@ -349,3 +352,27 @@ body[data-screen] main #room-wait[hidden] { display: none; }
 #paste .paste-label { display: block; margin: 0.9rem 0 0.35rem; font-weight: 600; }
 /* the line over the name box says who sees it instead of repeating "Name" under "Your name" (review, Kevin 2026-12-06); the box is named by the heading */
 body[data-screen="start"] #who label.name-note { color: var(--muted); font-weight: 400; }
+/* ---- The lobby resized (Kevin, 2026-12-07: "consider resizing anything, most important thing is keeping the order of the seats the same"). The seats keep their
+   "1 2 / 4 3" places and get shorter, with the number on the name's line; each table setting sits on one line with its label; the page heading is kept for
+   screen readers only (the Lobby tab already says where you are). The height saved goes to the deck list, which a 1366 x 650 window used to hide. ---- */
+@media (min-width: 60rem) and (min-height: 36rem) {
+  body[data-screen="room"] #page-title { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  body[data-screen="room"] > main { padding-top: 0.9rem; }
+  body[data-screen="room"] .seat { height: 6.3rem; padding: 0.5rem 0.75rem 0.55rem; }
+  body[data-screen="room"] .seat::before { top: 0.5rem; left: 0.65rem; }
+  body[data-screen="room"] .seat.empty-seat { height: 4.4rem; } /* (a row of empty seats is shorter; a row with a player in it takes the player's height) */
+  body[data-screen="room"] .seat:not(.empty-seat) .seat-namerow { min-height: 1.9rem; padding-left: 2.4rem; padding-right: 3.8rem; } /* (beside the number, clear of Host) */
+  /* (a filled seat is a grid: name and commander on top, the pills at the bottom left, the buttons at the bottom right; it used to wrap into a second column) */
+  body[data-screen="room"] .seat:not(.empty-seat) { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto 1fr; column-gap: 0.5rem; }
+  body[data-screen="room"] .seat:not(.empty-seat) > .seat-body { grid-column: 1 / -1; grid-row: 1; }
+  body[data-screen="room"] .seat:not(.empty-seat) > .seat-pills { grid-column: 1; grid-row: 2; align-self: end; margin: 0; }
+  body[data-screen="room"] .seat:not(.empty-seat) > .seat-tools { grid-column: 2; grid-row: 2; align-self: end; margin: 0; flex-wrap: nowrap; }
+  body[data-screen="room"] .room-side { gap: 0.7rem; }
+  body[data-screen="room"] .room-side .room-head { gap: 0.55rem; }
+  body[data-screen="room"] .room-side .room-head .code { font-size: 1.8rem; }
+  body[data-screen="room"] .room-side :is(.room-format, .room-view, .room-first) { display: grid; grid-template-columns: 4.4rem minmax(0, 1fr); align-items: center; column-gap: 0.5rem; }
+  body[data-screen="room"] .room-side :is(.room-format, .room-view, .room-first) .eyebrow { line-height: 1.25; } /* (Mulligan and Max bracket have more buttons: their labels stay above) */
+  body[data-screen="room"] .room-side .segmented button { min-height: 1.65rem; padding: 0 0.35rem; font-size: 0.85rem; }
+  body[data-screen="room"] .room-side .color-pick { padding: 0.7rem 1rem; }
+  body[data-screen="room"] .room-side .color-pick .color-title { margin: 0 0 0.45rem; }
+}

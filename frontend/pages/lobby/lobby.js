@@ -26,7 +26,7 @@ import { friendlyMessage } from '../../../shared/friendly-error.mjs';
 import { codeFromPath, linkForCode, tablePathForCode } from '../../../shared/lobby-link.mjs';
 import { readFormat, formatTitle, FORMATS } from '../../../shared/formats.mjs';
 import { LIBRARY_KEY, LEGACY_KEY, readLibrary, decksOfFormat, removeDeck, serializeLibrary } from '../../../shared/deck-library.mjs';
-import { deckFieldsOf, defaultDeckFor, deckChoiceLabel, isReady, seatDeckText, seatBracket, seatCommander, seatArtId, bracketLimitOf, overBracketLimit } from '../../../shared/lobby-deck.mjs';
+import { deckFieldsOf, deckChoiceLabel, isReady, seatDeckText, seatBracket, seatCommander, seatArtId, bracketLimitOf, overBracketLimit } from '../../../shared/lobby-deck.mjs';
 
 const $ = (id) => document.getElementById(id);
 const nameInput = $('name');
@@ -118,11 +118,12 @@ let myUid = null;
 let currentHost = null;
 let currentMembers = {};
 let currentMeta = null;
-let readyAfterImport = false; // Ready was pressed with no deck, which opened the importer
+let readyAfterPick = false; // Ready was pressed with no deck, which enlarged the deck list: the deck picked next (a tile, a precon or an import) makes you ready
 let savingDefaultColor = null; // the table whose default color is being saved as your pick (once)
 let chosenDeckId = null; // the saved deck (an id in this browser's library) you brought to this table, or null
 let restoringDeck = null; // the promise of putting the remembered deck back (a database write), while it is still going
 let restoredFor = null; // the table whose remembered deck has been looked at already
+let showChosenTile = false; // the remembered deck was just put back: its tile is scrolled into view
 let currentPresence = {};
 let deckQuery = ''; // what is typed in the deck search box
 let deckTab = 'mine'; // the deck tab shown: your decks or the preconstructed ones
@@ -284,7 +285,7 @@ let loadingCards = false;
 function ensureCards() {
   if (cardsByName || loadingCards) return;
   loadingCards = true;
-  loadCardList().then((cards) => { cardsByName = new Map(cards.map((card) => [card.n, card])); renderPlayers(); drawTiles(); if ($('deck-dialog').open) drawDialogTiles(); }).catch(() => { loadingCards = false; /* seats stay without art; the next table or refresh tries again */ });
+  loadCardList().then((cards) => { cardsByName = new Map(cards.map((card) => [card.n, card])); renderPlayers(); drawTiles(); }).catch(() => { loadingCards = false; /* seats stay without art; the next table or refresh tries again */ });
 }
 // The art of the first commander a player named: the whole text first (one name may hold an ampersand), then each name split at " & ". Only our own card list ever gives the picture id.
 // Your OWN seat uses the printing your saved deck names for its commander (Kevin, 2026-11-26), from this browser's deck library; other players' seats use the printing
@@ -603,8 +604,8 @@ function renderStart() {
   const canStart = everyone.length >= 2 && ready === everyone.length;
   $('start').disabled = !canStart;
   $('start-note').textContent = everyone.length < 2
-    ? 'You need at least two players to start.'
-    : canStart ? 'Everyone is ready. Press Start.' : `${ready} of ${everyone.length} players are ready. The match can start when everyone is.`;
+    ? 'Needs at least 2 players.'
+    : canStart ? 'Everyone is ready.' : `${ready} of ${everyone.length} ready.`; // (shorter words, 2026-12-07)
 }
 
 function stopPresenceParts() {
@@ -729,7 +730,7 @@ async function pickPrecon(deck) {
   const read = await importerModule.openText({ name: deck.name, text: deck.text, format: 'commander' }, { save: false });
   const borrowed = read ? importerModule.borrowedDeck() : null;
   if (!borrowed) { say(`${deck.name} could not be read. Try View.`, true); return; }
-  await run(async () => { await bringDeck(`${BORROWED}${deck.id}`, borrowed); say(`Using ${deck.name}.`); });
+  await run(async () => { await bringDeck(`${BORROWED}${deck.id}`, borrowed); say(`Using ${deck.name}.`); await readyIfAsked(); });
   refreshDeckPicker();
   shrinkDeckList();
 }
@@ -764,22 +765,16 @@ async function useBorrowed() {
   setImportButtons();
   $('import-overlay').hidden = true;
   for (const part of pageParts()) part.inert = false;
-  const wantedReady = readyAfterImport;
-  readyAfterImport = false;
   await run(async () => {
     if (currentMeta?.status !== 'lobby') return;
     await bringDeck(id, borrowed);
-    if (wantedReady) { await setReady(currentCode); say('You are ready.'); }
+    await readyIfAsked();
   });
   refreshDeckPicker();
   shrinkDeckList();
 }
 for (const [id, tab] of [['tab-mine', 'mine'], ['tab-precons', 'precons']]) $(id).addEventListener('click', () => { if (deckTab === tab) { if (tab === 'precons') drawPrecons({ retry: true }); return; } deckTab = tab; deckQuery = ''; $('deck-search').value = ''; drawTiles(); if (tab === 'precons') drawPrecons({ retry: true }); });
 
-function drawDialogTiles() {
-  const decks = decksOfFormat(readMyLibrary(), currentMeta?.format);
-  drawDeckTiles($('deck-dialog-tiles'), decks, $('deck-dialog-pick').value || null, { byName: cardsByName, onPick: (id) => { $('deck-dialog-pick').value = id; drawDialogTiles(); } });
-}
 $('deck-search').addEventListener('input', () => { deckQuery = $('deck-search').value; drawTiles(); });
 
 // A format change by the host: a deck of the old format is no longer yours at this table, and nobody is ready for the new format yet. Each player does this for themselves (the database only lets you write your own entry).
@@ -833,39 +828,38 @@ async function refreshDeckPicker() {
       // (seen in the two-browser check, one run in about six, 2026-11-06). The Ready button waits for this.
       restoringDeck = bringDeck(remembered).catch(() => { /* the table may have started or closed: the picker just shows no choice */ }).finally(() => { restoringDeck = null; });
       await restoringDeck;
+      // Back from a match (Kevin, 2026-12-07: "all the players who go back with me should still have their last played deck the same and selected"): a precon used
+      // without saving it is chosen on the Preconstructed tab, so that tab is the one shown (My decks showed nothing chosen); either tab scrolls to the deck.
+      if (chosenDeckId === remembered) { if (remembered.startsWith(BORROWED) && currentMeta?.format === 'commander') deckTab = 'precons'; showChosenTile = true; }
     }
   }
   if (!decks.some((entry) => entry.id === chosenDeckId)) chosenDeckId = null;
   $('deck-pick-field').hidden = decks.length === 0;
   fillDeckSelect($('deck-pick'), decks, chosenDeckId, true);
   drawTiles();
+  if (showChosenTile) { showChosenTile = false; scrollToChosen(); }
   const borrowed = borrowedHere();
   $('deck-note').textContent = decks.length === 0 ? `You have no saved ${formatTitle(format)} deck.` : borrowed && borrowed.id === chosenDeckId ? `Using the precon ${borrowed.deck.name} (not in your decks).` : '';
 }
 
-function openDeckDialog() {
-  const dialog = $('deck-dialog');
-  if (dialog.open) return;
-  const format = currentMeta?.format;
-  const library = readMyLibrary();
-  const decks = decksOfFormat(library, format);
-  if (decks.length === 0) { readyAfterImport = true; openImporter(); return; } // nothing to choose from: go straight to importing one (and be ready once it is brought)
-  $('deck-dialog-field').hidden = false;
-  fillDeckSelect($('deck-dialog-pick'), decks, defaultDeckFor(library, format)?.id ?? null, false);
-  drawDialogTiles();
-  dialog.returnValue = ''; // Escape closes without setting one, so an earlier "ok" must not linger
-  dialog.showModal();
+// Ready with no deck (Kevin, 2026-12-07: "fix the pop up so it shows the maximized deck chooser instead of the copy and paste"): the deck list is enlarged, with
+// your decks, the Import a deck card and (at a Commander table) the precons. The deck picked there makes you ready; shrinking the list without one does not.
+// (Until then a popup listed your decks, and with none saved Ready went straight to the importer's box to paste into.)
+function chooseDeckToBeReady() {
+  readyAfterPick = true;
+  enlargeDeckList();
+  $('deck-ready-hint').hidden = false;
+  say('Pick a deck to be ready.');
 }
-
-$('deck-dialog').addEventListener('close', () => {
-  if ($('deck-dialog').returnValue !== 'ok') return;
-  run(async () => {
-    await bringDeck($('deck-dialog-pick').value);
-    refreshDeckPicker();
-    await setReady(currentCode);
-    say('You are ready.');
-  });
-});
+// The deck just brought makes you ready when Ready asked for one
+async function readyIfAsked() {
+  if (!readyAfterPick) return;
+  readyAfterPick = false;
+  $('deck-ready-hint').hidden = true;
+  await setReady(currentCode);
+  say('You are ready.');
+}
+const forgetReadyAsk = () => { readyAfterPick = false; $('deck-ready-hint').hidden = true; };
 
 $('deck-pick').addEventListener('change', () => run(async () => {
   const id = $('deck-pick').value;
@@ -874,6 +868,7 @@ $('deck-pick').addEventListener('change', () => run(async () => {
   try {
     const { changed } = await bringDeck(id);
     say(changed && wasReady ? 'Not ready: press Ready again.' : '');
+    await readyIfAsked();
   } catch (error) {
     $('deck-pick').value = chosenDeckId ?? '';
     throw error;
@@ -889,7 +884,7 @@ $('ready').addEventListener('click', () => run(async () => {
   }
   if (restoringDeck) await restoringDeck; // the remembered deck is still being sent again: wait for it instead of asking
   if (!decksHere().some((entry) => entry.id === chosenDeckId)) chosenDeckId = null;
-  if (!chosenDeckId) { openDeckDialog(); return; }
+  if (!chosenDeckId) { chooseDeckToBeReady(); return; }
   await setReady(currentCode);
   say('You are ready.');
 }));
@@ -912,7 +907,6 @@ async function openImporter(editId = null) {
   if (!currentCode || !FORMATS.includes(currentMeta?.format)) return;
   usingPrecon = null; // (usePrecon sets it again after opening)
   setImportButtons();
-  if ($('deck-dialog').open) $('deck-dialog').close();
   libraryBeforeImport = new Set(readMyLibrary().decks.map((entry) => entry.id));
   listScroll = visibleChoices()?.scrollTop ?? 0;
   if (editId) $('import-overlay').dataset.opening = '1'; else delete $('import-overlay').dataset.opening; // (Edit: the panel stays hidden until the deck shows, so the box to paste into does not flash first; Kevin 2026-11-27)
@@ -936,14 +930,12 @@ async function closeImporter() {
   for (const part of pageParts()) part.inert = false;
   const before = libraryBeforeImport ?? new Set();
   const added = readMyLibrary().decks.filter((entry) => !before.has(entry.id) && entry.format === currentMeta?.format).at(-1);
-  const wantedReady = readyAfterImport;
-  readyAfterImport = false;
   await run(async () => {
     if (added && currentMeta?.status === 'lobby') {
       deckTab = 'mine'; // (a precon just added: show it chosen among your decks)
       await bringDeck(added.id);
-      // Ready was pressed with no deck, which opened this window: with the new deck brought, the player is ready, as they asked (2026-11-26 feedback)
-      if (wantedReady) { await setReady(currentCode); say('You are ready.'); }
+      // Ready was pressed with no deck, and the deck was imported from the enlarged list: with the new deck brought, the player is ready, as they asked (2026-11-26 feedback)
+      await readyIfAsked();
     } else if (chosenDeckId && currentMeta?.status === 'lobby') await bringDeck(chosenDeckId).catch(() => {});
   });
   refreshDeckPicker();
@@ -957,7 +949,20 @@ new MutationObserver(() => { setImportButtons(); }).observe($('deck-app'), { att
 // its scroll is kept when the window opens and put back when it closes without choosing; choosing a deck shrinks an enlarged list.
 let listScroll = 0;
 let shrinkDeckList = () => {}; // (set by the enlarge block at the end of this file)
+let enlargeDeckList = () => {};
 const visibleChoices = () => [$('deck-tiles'), $('precon-tiles')].find((element) => element && !element.hidden);
+// (the precons arrive from the network the first time, so their tile is looked for a few times)
+function scrollToChosen(tries = 20) {
+  const list = visibleChoices();
+  const tile = list?.querySelector('.chosen');
+  if (tile) { // (only the list scrolls, never the page)
+    const above = tile.getBoundingClientRect().top - list.getBoundingClientRect().top;
+    const below = tile.getBoundingClientRect().bottom - list.getBoundingClientRect().bottom;
+    if (above < 0) list.scrollTop += above - 8; else if (below > 0) list.scrollTop += below + 8;
+    return;
+  }
+  if (tries > 0) setTimeout(() => scrollToChosen(tries - 1), 150);
+}
 function restoreListScroll() { const top = listScroll; requestAnimationFrame(() => { const list = visibleChoices(); if (list) list.scrollTop = top; }); }
 // Leaving the window without Use Deck: a precon open in it is neither used nor saved; a deck just imported is still brought, as with Done
 function leaveImporter() {
@@ -1229,10 +1234,12 @@ if (roomCode) startRoom(roomCode); else startStart().then(newTableFromLink);
   };
   if (button && section) {
     setLarge(false);
-    button.addEventListener('click', () => setLarge(!section.classList.contains('expanded')));
-    document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && !event.defaultPrevented && section.classList.contains('expanded') && !document.querySelector('#import-overlay:not([hidden])')) setLarge(false); }); // (an Escape that closed the import window leaves it large)
+    // (shrinking it by hand, with the button or Escape, takes back a Ready that asked for a deck)
+    button.addEventListener('click', () => { const on = !section.classList.contains('expanded'); if (!on) forgetReadyAsk(); setLarge(on); });
+    document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && !event.defaultPrevented && section.classList.contains('expanded') && !document.querySelector('#import-overlay:not([hidden])')) { forgetReadyAsk(); setLarge(false); } }); // (an Escape that closed the import window leaves it large)
     // (a precon opens the import window and leaves it large, so the window comes back to it; a precon is chosen, and the list shrinks, by Use Deck or usePrecon)
     section.addEventListener('click', (event) => { if (section.classList.contains('expanded') && event.target.closest?.('#deck-tiles button[aria-pressed]')) setTimeout(() => setLarge(false), 150); });
     shrinkDeckList = () => setLarge(false);
+    enlargeDeckList = () => setLarge(true);
   }
 }

@@ -1,5 +1,5 @@
-// The lobby's deck picker, Ready button and "Choose a deck" popup, with two real browsers against the REAL project (about 1 minute).
-// Alice (host) has two Commander decks and a Standard deck saved in her browser; Bob has none at first. Checks: the popup when
+// The lobby's deck picker, Ready button and the deck list it enlarges, with two real browsers against the REAL project (about 1 minute).
+// Alice (host) has two Commander decks and a Standard deck saved in her browser; Bob has none at first. Checks: the enlarged list when
 // Ready is pressed with no deck (and with none to offer), the seat lines others see (commander, bracket, Ready), that choosing a
 // different deck takes your ready mark back, that a refresh puts your deck and ready mark back, and that the database holds the
 // commander and bracket but never a deck list.
@@ -53,7 +53,9 @@ const seed = async (browser, library) => {
 const row = (browser, who) => browser.eval(`(() => { const li = Array.from(document.querySelectorAll('#players li')).find((x) => x.textContent.includes(${JSON.stringify(who)})); if (!li) return ''; const copy = li.cloneNode(true); copy.querySelector('.seat-tools')?.remove(); return copy.textContent; })()`); // (without the host's seat tools: their Ready? button is not a Ready mark)
 const rowHas = (browser, who, ...parts) => waitFor(async () => { const t = await row(browser, who); return parts.every((p) => t.includes(p)) ? t : null; }, 15000, 200);
 const choose = (browser, id, value) => browser.eval(`(() => { const s = document.getElementById(${JSON.stringify(id)}); s.value = ${JSON.stringify(value)}; s.dispatchEvent(new Event('change')); })()`);
-const dialogOpen = (browser) => browser.eval(`document.getElementById('deck-dialog').open`);
+const listLarge = (browser) => browser.eval(`document.querySelector('.room-deck')?.classList.contains('expanded') ?? false`);
+const hintShown = (browser) => browser.eval(`!document.getElementById('deck-ready-hint').hidden`);
+const pickTile = (browser, id) => browser.eval(`document.querySelector('#deck-tiles .deck-choice[data-id="${id}"]')?.click()`);
 const readyText = (browser) => text(browser, 'ready');
 const statusText = (browser) => text(browser, 'status');
 const memberEntry = async (token, code, uid) => (await rest('GET', `tables/${code}/members/${uid}`, token)).json;
@@ -99,22 +101,23 @@ try {
   record("Alice's picker starts with no deck chosen", (await alice.eval(`document.getElementById('deck-pick').value`)) === '');
   record('before anything is chosen the seats show no commander and nobody is ready', !(await row(alice, 'Alice')).includes('Krenko') && !(await row(alice, 'Alice')).includes('Ready'), await row(alice, 'Alice'));
 
-  // Ready with no deck chosen opens the popup.
+  // Ready with no deck chosen enlarges the deck list (Kevin, 2026-12-07; it was a popup).
   await click(alice, 'ready');
-  await waitFor(async () => (await dialogOpen(alice)) || null, 5000, 100);
-  record('Ready with no deck chosen opens the "Choose a deck" popup', await dialogOpen(alice));
-  record("the popup offers Alice's two Commander decks and not her Standard deck, the selected one first",(await alice.eval(`Array.from(document.getElementById('deck-dialog-pick').options).map((x) => x.value).join()`)) === `${goblinsId},${partnersId}`);
-  await alice.eval(`document.getElementById('deck-dialog').close()`); // Escape does the same: no deck is set
+  await waitFor(async () => (await listLarge(alice)) || null, 5000, 100);
+  record('Ready with no deck chosen enlarges the deck list and says to pick one', (await listLarge(alice)) && (await hintShown(alice)));
+  record("the list shows Alice's two Commander decks and not her Standard deck", (await alice.eval(`Array.from(document.querySelectorAll('#deck-tiles .deck-choice')).map((x) => x.dataset.id).join()`)) === `${goblinsId},${partnersId}`);
+  if (process.argv.includes('--screenshot')) { await sleep(600); await alice.screenshot('scratch-lobby-ready-list.png'); }
+  await click(alice, 'deck-expand'); // Escape does the same: no deck is set
   await sleep(500);
-  record('closing the popup without choosing sets no deck and Alice is not ready', !(await row(alice, 'Alice')).includes('Ready') && !(await row(alice, 'Alice')).includes('Krenko'));
+  record('shrinking the list without choosing sets no deck and Alice is not ready', !(await listLarge(alice)) && !(await hintShown(alice)) && !(await row(alice, 'Alice')).includes('Ready') && !(await row(alice, 'Alice')).includes('Krenko'));
 
-  // Ready and a deck, through the popup.
+  // Ready and a deck, through the enlarged list.
   await click(alice, 'ready');
-  await waitFor(async () => (await dialogOpen(alice)) || null, 5000, 100);
-  await choose(alice, 'deck-dialog-pick', goblinsId);
-  await click(alice, 'deck-dialog-ok');
+  await waitFor(async () => (await listLarge(alice)) || null, 5000, 100);
+  await pickTile(alice, goblinsId);
   const aliceRow = await rowHas(alice, 'Alice', 'Krenko, Mob Boss', 'Bracket 3', 'Ready');
-  record('choosing a deck in the popup brings it to the table and makes Alice ready', Boolean(aliceRow), aliceRow ?? await row(alice, 'Alice'));
+  record('picking a deck in the enlarged list brings it to the table and makes Alice ready', Boolean(aliceRow), aliceRow ?? await row(alice, 'Alice'));
+  record('...and the list goes back to its size', Boolean(await waitFor(async () => (!(await listLarge(alice)) && !(await hintShown(alice))) || null, 3000, 100)));
   const bobSeesAlice = await rowHas(bob, 'Alice', 'Krenko, Mob Boss', 'Bracket 3', 'Ready');
   record("Bob's page shows Alice's commander, bracket and Ready mark (a second browser, live)", Boolean(bobSeesAlice), bobSeesAlice ?? await row(bob, 'Alice'));
   if (process.argv.includes('--screenshot')) { await sleep(800); await bob.screenshot('scratch-lobby-room.png'); }
@@ -125,14 +128,18 @@ try {
   record("Alice's member entry holds only name, seat, ready, commander, bracket and her color (her default is saved as her pick since 2026-11-26, so it cannot shift)", entry && Object.keys(entry).sort().join() === 'bracket,color,commander,name,ready,seat' && entry.commander === 'Krenko, Mob Boss' && entry.bracket === 3 && entry.ready === 1 && entry.color === 'gold', JSON.stringify(entry));
   record("Bob's browser can read it but it holds no card list", !JSON.stringify(await memberEntry(cleanup.bob.token, code, cleanup.alice.uid)).includes('Island'));
 
-  // Bob: no deck of this format. The popup says so and offers a link.
+  // Bob: no deck of this format. Ready enlarges the list, which offers the Import a deck card (it went straight to the importer until 2026-12-07).
   await click(bob, 'ready');
+  await waitFor(async () => (await listLarge(bob)) || null, 8000, 100);
+  record('with no deck to offer, Ready enlarges the list with the Import a deck card, and the importer stays closed', (await bob.eval(`Boolean(document.getElementById('deck-tiles-import')) && document.getElementById('import-overlay').hidden`)));
+  await click(bob, 'deck-tiles-import');
   await waitFor(async () => (await bob.eval(`!document.getElementById('import-overlay').hidden`)) || null, 8000, 100);
   await waitFor(async () => (await bob.eval(`Boolean(document.getElementById('deck-text'))`)) || null, 15000, 100); // (the importer loads when the window first opens)
-  const bobImport = await bob.eval(`({ open: !document.getElementById('import-overlay').hidden, dialogClosed: !document.getElementById('deck-dialog').open, onPaste: Boolean(document.getElementById('deck-text')), title: document.getElementById('import-title').textContent })`);
-  record('with no deck to offer, pressing Ready opens the import window on its box to paste into (not the choose-a-deck popup)', bobImport.open && bobImport.dialogClosed && bobImport.onPaste && bobImport.title === 'Import a deck', JSON.stringify(bobImport));
+  const bobImport = await bob.eval(`({ open: !document.getElementById('import-overlay').hidden, onPaste: Boolean(document.getElementById('deck-text')), title: document.getElementById('import-title').textContent })`);
+  record('the Import a deck card opens the import window on its box to paste into', bobImport.open && bobImport.onPaste && bobImport.title === 'Import a deck', JSON.stringify(bobImport));
   if (process.argv.includes('--screenshot')) { await sleep(300); await bob.screenshot('scratch-lobby-import.png'); }
   await bob.eval(`document.getElementById('import-close').click()`);
+  await click(bob, 'deck-expand'); // (Cancel leaves the list large, where he was)
   record("Bob's page also says it under the picker, and offers the Import a deck card", /no saved Commander deck/.test(await text(bob, 'deck-note')) && (await bob.eval(`Boolean(document.getElementById('deck-tiles-import')) && document.getElementById('deck-pick-field').hidden && document.getElementById('import-overlay').hidden`)));
 
   // Bob saves a deck (as if imported in another tab) and comes back: the refresh puts him back at his seat.
@@ -148,7 +155,7 @@ try {
   record("on Bob's own page his seat shows the art of the printing his deck names for Ezuri", String(bobArt).includes(`${EZURI_PRINTING}.jpg`) && String(bobArt).includes('/art_crop/'), String(bobArt));
   await click(bob, 'ready');
   const bobReady = await rowHas(alice, 'Bob', 'Ready');
-  record('Ready with a deck chosen needs no popup and shows Bob as ready on Alice\'s page', Boolean(bobReady) && !(await dialogOpen(bob)));
+  record('Ready with a deck chosen does not enlarge the list and shows Bob as ready on Alice\'s page', Boolean(bobReady) && !(await listLarge(bob)));
   if (process.argv.includes('--screenshot')) {
     await alice.eval(`document.getElementById('table').scrollIntoView()`); await sleep(300);
     await alice.screenshot('scratch-lobby-table.png');
@@ -200,7 +207,7 @@ try {
   // A page that is still loading (or is not the lobby screen) has no start box yet: report that, with where the page is, instead of throwing out of a retry loop.
   const startState = (browser) => browser.eval(`(() => { const box = document.getElementById('start-box'); const button = document.getElementById('start'); const note = document.getElementById('start-note'); if (!box || !button || !note) return { missing: true, url: location.pathname, boxHidden: true, disabled: true, note: '' }; return { boxHidden: box.hidden, disabled: button.disabled, note: note.textContent }; })()`);
   const early = await startState(alice);
-  record('the host sees a Start button that waits, and says how many are ready', !early.boxHidden && early.disabled && /1 of 2 players are ready/.test(early.note), JSON.stringify(early));
+  record('the host sees a Start button that waits, and says how many are ready', !early.boxHidden && early.disabled && /1 of 2 ready/.test(early.note), JSON.stringify(early));
   record('the other player sees no Start button', (await startState(bob)).boxHidden);
   await click(alice, 'ready');
   const enabled = await waitFor(async () => { const s = await startState(alice); return !s.disabled ? s : null; }, 10000, 200);
@@ -208,6 +215,7 @@ try {
   await alice.eval(`document.querySelector('#view-switch button[data-view="grid"]').click()`); await sleep(400); // (a new table is Shared since 2026-12-03; this check is about the Grid layout)
   await alice.eval(`document.querySelector('#first-switch button[data-first="1"]').click()`); // (who goes first: Random by default since 2026-11-27; the turn checks below expect seat 1)
   await waitFor(async () => ((await rest('GET', `tables/${code}/meta/first`, cleanup.alice.token)).json === '1' ? true : null), 15000, 250);
+  const [aliceDeckAtStart, bobDeckAtStart] = [await alice.eval(`document.getElementById('deck-pick').value`), await bob.eval(`document.getElementById('deck-pick').value`)]; // (the decks they play: still chosen after End match, below)
   await click(alice, 'start');
   const onTable = (browser) => waitFor(async () => (new RegExp(`^/table/${code}$`).test(await browser.eval('location.pathname')) ? true : null), 20000, 200);
   record("Alice's browser is taken to the table page when the match starts", Boolean(await onTable(alice)));
@@ -924,13 +932,17 @@ try {
   record('the database says lobby, match 2', Boolean(lobbyAgain), JSON.stringify(lobbyAgain));
   const lobbyRows = await waitFor(async () => { const r = await players(alice); return r.length === 2 && r.every((t) => !t.includes('Ready')) ? r : null; }, 20000, 250);
   record('back in the lobby both players are still seated and nobody is ready (the marks were for match 1)', Boolean(lobbyRows), JSON.stringify(await players(alice)));
+  // (Kevin, 2026-12-07: "all the players who go back with me should still have their last played deck the same and selected")
+  const chosenTile = (page) => waitFor(async () => (await page.eval(`(() => { const id = document.getElementById('deck-pick').value; const tile = document.querySelector('#deck-tiles .deck-choice.chosen'); return id && tile && tile.dataset.id === id && !document.getElementById('deck-tiles').hidden ? id : null; })()`)), 15000, 250);
+  const [aliceKept, bobKept] = [await chosenTile(alice), await chosenTile(bob)];
+  record('...and each still has the deck they played, chosen and shown on its tile', aliceKept === aliceDeckAtStart && bobKept === bobDeckAtStart, JSON.stringify({ aliceKept, bobKept, aliceDeckAtStart, bobDeckAtStart }));
 
   await click(alice, 'ready');
   await rowHas(alice, 'Alice', 'Ready');
   await click(bob, 'ready');
   await rowHas(bob, 'Bob', 'Ready');
   const canStartAgain = await waitFor(async () => (await startState(alice)).disabled === false ? true : null, 20000, 250);
-  record('both ready again with the decks they brought (remembered, no popup) and the host can start', Boolean(canStartAgain) && !(await dialogOpen(alice)) && !(await dialogOpen(bob)), JSON.stringify({ alice: await startState(alice), aliceDialog: await dialogOpen(alice).catch(() => 'n/a'), bobDialog: await dialogOpen(bob).catch(() => 'n/a') }));
+  record('both ready again with the decks they brought (remembered, the list not enlarged) and the host can start', Boolean(canStartAgain) && !(await listLarge(alice)) && !(await listLarge(bob)), JSON.stringify({ alice: await startState(alice), aliceList: await listLarge(alice).catch(() => 'n/a'), bobList: await listLarge(bob).catch(() => 'n/a') }));
   await click(alice, 'start');
   await pathIs(alice, `/table/${code}`);
   await pathIs(bob, `/table/${code}`);

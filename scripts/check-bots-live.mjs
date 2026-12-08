@@ -66,7 +66,7 @@ try {
   await sleep(1500);
   const startNote = await text(browser, 'start-note');
   const startDisabled = await browser.eval(`document.getElementById('start').disabled`);
-  record('with the bots ready and the host not, Start waits and says that 3 of 4 are ready', startDisabled === true && /3 of 4 players are ready/.test(startNote), startNote);
+  record('with the bots ready and the host not, Start waits and says that 3 of 4 are ready', startDisabled === true && /3 of 4 ready/.test(startNote), startNote);
   record('the bots show as there (not "Disconnected"): each has a presence', !(await seatLines(browser)).some((l) => /Disconnected/.test(l.text)));
 
   await press(browser, 'remove', 3);
