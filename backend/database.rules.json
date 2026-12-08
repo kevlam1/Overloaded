@@ -390,6 +390,30 @@
                 "py": {
                   ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 0 && newData.val() <= 4000"
                 },
+                "eo": {
+                  ".validate": "newData.hasChildren(['n']) && (newData.hasChild('p') || newData.hasChild('t') || newData.hasChild('k') || newData.hasChild('x'))",
+                  "n": {
+                    ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 1 && newData.val() <= 100000"
+                  },
+                  "p": {
+                    ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= -1000000000000 && newData.val() <= 1000000000000 && newData.val() !== 0"
+                  },
+                  "t": {
+                    ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= -1000000000000 && newData.val() <= 1000000000000 && newData.val() !== 0"
+                  },
+                  "k": {
+                    ".validate": "newData.hasChildren()",
+                    "$s": {
+                      ".validate": "$s.matches(/^k[0-5]$/) && newData.isString() && newData.val().matches(/^[a-z0-9][a-z0-9'-]{1,23}$/)"
+                    }
+                  },
+                  "x": {
+                    ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 40"
+                  },
+                  "$other": {
+                    ".validate": false
+                  }
+                },
                 "$other": {
                   ".validate": false
                 },
@@ -723,6 +747,45 @@
                 "fk": {
                   ".validate": "newData.parent().child('f').val() === 1 && (newData.val() === 'morph' || newData.val() === 'megamorph' || newData.val() === 'disguise' || newData.val() === 'manifest' || newData.val() === 'cloak')"
                 }
+              }
+            },
+            "atk": {
+              ".validate": "newData.hasChildren(['n', 'a'])",
+              "n": {
+                ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 1 && newData.val() <= 100000"
+              },
+              "a": {
+                ".validate": "newData.hasChildren()",
+                "$c": {
+                  ".validate": "$c.matches(/^c[1-9][0-9]{0,5}$/) && newData.isString() && newData.val().matches(/^[A-Za-z0-9]{1,128}(:c[1-9][0-9]{0,5})?$/)"
+                }
+              },
+              "$other": {
+                ".validate": false
+              }
+            },
+            "say": {
+              ".validate": "newData.hasChildren(['i', 'at'])",
+              "i": {
+                ".validate": "newData.isString() && newData.val().matches(/^[a-z0-9-]{1,24}$/)"
+              },
+              "at": {
+                ".validate": "newData.isNumber() && newData.val() === now"
+              },
+              "$other": {
+                ".validate": false
+              }
+            },
+            "pr": {
+              ".validate": "newData.hasChildren(['s', 'r'])",
+              "s": {
+                ".validate": "newData.isString() && newData.val().matches(/^s[1-9][0-9]{0,8}$/)"
+              },
+              "r": {
+                ".validate": "newData.isString() && (newData.val() === 'p' || newData.val() === 'h')"
+              },
+              "$other": {
+                ".validate": false
               }
             },
             "$other": {
@@ -1503,6 +1566,62 @@
               "$other": {
                 ".validate": false
               }
+            }
+          }
+        },
+        "fx": {
+          "$owner": {
+            ".read": "auth != null && auth.uid === $owner && root.child('tables').child($code).child('members').child(auth.uid).exists()",
+            "$from": {
+              "$card": {
+                ".write": "auth != null && root.child('tables').child($code).child('members').child(auth.uid).exists() && ((auth.uid === $from && $from !== $owner && root.child('tables').child($code).child('members').child($owner).exists() && root.child('tables').child($code).child('meta').child('status').val() === 'playing' && root.child('tables').child($code).child('meta').child('createdAt').val() + 28800000 > now && root.child('tables').child($code).child('activity').child('lastActive').val() + root.child('tables').child($code).child('meta').child('idleLimit').val() > now) || (auth.uid === $owner && !newData.exists()))",
+                ".validate": "$card.matches(/^c[1-9][0-9]{0,5}$/) && newData.hasChildren(['eo', 'm'])",
+                "eo": {
+                  ".validate": "newData.hasChildren(['n']) && (newData.hasChild('p') || newData.hasChild('t') || newData.hasChild('k') || newData.hasChild('x'))",
+                  "n": {
+                    ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 1 && newData.val() <= 100000"
+                  },
+                  "p": {
+                    ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= -1000000000000 && newData.val() <= 1000000000000 && newData.val() !== 0"
+                  },
+                  "t": {
+                    ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= -1000000000000 && newData.val() <= 1000000000000 && newData.val() !== 0"
+                  },
+                  "k": {
+                    ".validate": "newData.hasChildren()",
+                    "$s": {
+                      ".validate": "$s.matches(/^k[0-5]$/) && newData.isString() && newData.val().matches(/^[a-z0-9][a-z0-9'-]{1,23}$/)"
+                    }
+                  },
+                  "x": {
+                    ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 40"
+                  },
+                  "$other": {
+                    ".validate": false
+                  }
+                },
+                "m": {
+                  ".validate": "newData.isNumber() && newData.val() === root.child('tables').child($code).child('meta').child('match').val()"
+                },
+                "$other": {
+                  ".validate": false
+                }
+              }
+            }
+          }
+        },
+        "look": {
+          ".read": "auth != null && root.child('tables').child($code).child('members').child(auth.uid).exists()",
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid && root.child('tables').child($code).child('members').child(auth.uid).exists() && root.child('tables').child($code).child('meta').child('createdAt').val() + 28800000 > now && root.child('tables').child($code).child('activity').child('lastActive').val() + root.child('tables').child($code).child('meta').child('idleLimit').val() > now && (root.child('tables').child($code).child('meta').child('status').val() === 'lobby' || newData.child('sl').val() === data.child('sl').val())",
+            "sl": {
+              ".validate": "newData.isString() && newData.val().length <= 60000 && newData.val().matches(/^data:image\\/(webp|jpeg);base64,[A-Za-z0-9+\\/]+={0,2}$/)"
+            },
+            "mat": {
+              ".validate": "newData.isString() && newData.val().length <= 280000 && newData.val().matches(/^data:image\\/(webp|jpeg);base64,[A-Za-z0-9+\\/]+={0,2}$/)"
+            },
+            "$other": {
+              ".validate": false
             }
           }
         }

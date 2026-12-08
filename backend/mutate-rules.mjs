@@ -586,6 +586,62 @@ console.log(`${M.length} mutations apply cleanly`);
     ['batch4 arrows: at anything', arrow('t', '.validate'), "newData.val().matches(/^[A-Za-z0-9]{1,128}(:c[1-9][0-9]{0,5})?$/)", 'true'],
   );
 }
+// The fifth batched rules change (2026-12-08, log entry 469, docs/rules-batch5-plan.md): until end of turn on a card (eo) and on another player's (fx), combat lanes (atk),
+// quick chat (say), priority (pr), sleeves and playmats (look), each condition broken on its own. Run them alone: ONLY_TESTS=test-rules-batch5.mjs node mutate-rules.mjs batch5
+{
+  const match = "newData.val() === root.child('tables').child($code).child('meta').child('match').val()";
+  const eo = (...p) => at('public', '$uid', 'battlefield', '$i', 'eo', ...p);
+  const fx = (...p) => at('fx', '$owner', '$from', '$card', ...p);
+  const any = "(newData.hasChild('p') || newData.hasChild('t') || newData.hasChild('k') || newData.hasChild('x'))";
+  const key = "newData.val().matches(/^[a-z0-9][a-z0-9'-]{1,23}$/)";
+  M.push(
+    ['batch5 eo: without its turn', eo('.validate'), "newData.hasChildren(['n'])", 'true'],
+    ['batch5 eo: a turn and no effect', eo('.validate'), any, 'true'],
+    ['batch5 eo: turn 0', eo('n', '.validate'), '>= 1', '>= 0'],
+    ['batch5 eo: +0', eo('p', '.validate'), ' && newData.val() !== 0', ''],
+    ['batch5 eo: fractions', eo('t', '.validate'), 'newData.val() % 1 === 0 && ', ''],
+    ['batch5 eo: slot k6', eo('k', '$s', '.validate'), '[0-5]', '[0-6]'],
+    ['batch5 eo: number keys', eo('k', '$s', '.validate'), '$s.matches(/^k[0-5]$/) && ', ''],
+    ['batch5 eo: any keyword text', eo('k', '$s', '.validate'), key, 'true'],
+    ['batch5 eo: a long note', eo('x', '.validate'), '<= 40', '<= 41'],
+    ['batch5 eo: anything else', eo('$other', '.validate'), 'false', 'true'],
+    ['batch5 fx: anyone reads it', at('fx', '$owner', '.read'), 'auth.uid === $owner && ', ''],
+    ['batch5 fx: by a stranger', fx('.write'), "root.child('tables').child($code).child('members').child(auth.uid).exists() && ", ''],
+    ['batch5 fx: in another name', fx('.write'), 'auth.uid === $from && ', ''],
+    ['batch5 fx: to yourself', fx('.write'), '$from !== $owner && ', ''],
+    ['batch5 fx: to someone not there', fx('.write'), "root.child('tables').child($code).child('members').child($owner).exists() && ", ''],
+    ['batch5 fx: the owner writes effects', fx('.write'), '(auth.uid === $owner && !newData.exists())', '(auth.uid === $owner)'],
+    ['batch5 fx: in the lobby too', fx('.write'), "=== 'playing'", "!== 'none'"],
+    ['batch5 fx: past the 8 hours', fx('.write'), '+ 28800000 > now', '+ 288000000 > now'],
+    ['batch5 fx: any card name', fx('.validate'), '$card.matches(/^c[1-9][0-9]{0,5}$/) && ', ''],
+    ['batch5 fx: no effect', fx('.validate'), "newData.hasChildren(['eo', 'm'])", "newData.hasChildren(['m'])"],
+    ['batch5 fx: any match', fx('m', '.validate'), match, 'true'],
+    ['batch5 fx: an effect that is not one', fx('eo', '.validate'), any, 'true'],
+    ['batch5 fx: anything else', fx('$other', '.validate'), 'false', 'true'],
+    ['batch5 atk: without its turn', at('public', '$uid', 'atk', '.validate'), "newData.hasChildren(['n', 'a'])", "newData.hasChildren(['a'])"],
+    ['batch5 atk: any attacker', at('public', '$uid', 'atk', 'a', '$c', '.validate'), '$c.matches(/^c[1-9][0-9]{0,5}$/) && ', ''],
+    ['batch5 atk: at anything', at('public', '$uid', 'atk', 'a', '$c', '.validate'), 'newData.val().matches(/^[A-Za-z0-9]{1,128}(:c[1-9][0-9]{0,5})?$/)', 'true'],
+    ['batch5 atk: anything else', at('public', '$uid', 'atk', '$other', '.validate'), 'false', 'true'],
+    ['batch5 say: without its time', at('public', '$uid', 'say', '.validate'), "newData.hasChildren(['i', 'at'])", "newData.hasChildren(['i'])"],
+    ['batch5 say: any time', at('public', '$uid', 'say', 'at', '.validate'), 'newData.val() === now', 'newData.val() > 0'],
+    ['batch5 say: any text', at('public', '$uid', 'say', 'i', '.validate'), 'newData.val().matches(/^[a-z0-9-]{1,24}$/)', 'true'],
+    ['batch5 say: anything else', at('public', '$uid', 'say', '$other', '.validate'), 'false', 'true'],
+    ['batch5 pr: without its item', at('public', '$uid', 'pr', '.validate'), "newData.hasChildren(['s', 'r'])", "newData.hasChildren(['r'])"],
+    ['batch5 pr: any item', at('public', '$uid', 'pr', 's', '.validate'), 'newData.val().matches(/^s[1-9][0-9]{0,8}$/)', 'true'],
+    ['batch5 pr: any answer', at('public', '$uid', 'pr', 'r', '.validate'), "(newData.val() === 'p' || newData.val() === 'h')", 'true'],
+    ['batch5 pr: anything else', at('public', '$uid', 'pr', '$other', '.validate'), 'false', 'true'],
+    ['batch5 look: anyone reads it', at('look', '.read'), "root.child('tables').child($code).child('members').child(auth.uid).exists()", 'true'],
+    ['batch5 look: in another name', at('look', '$uid', '.write'), 'auth.uid === $uid && ', ''],
+    ['batch5 look: by a stranger', at('look', '$uid', '.write'), "root.child('tables').child($code).child('members').child(auth.uid).exists() && ", ''],
+    ['batch5 look: past the 8 hours', at('look', '$uid', '.write'), '+ 28800000 > now', '+ 288000000 > now'],
+    ['batch5 look: the sleeve in a match', at('look', '$uid', '.write'), "=== 'lobby'", "!== 'none'"],
+    ['batch5 look: a big sleeve', at('look', '$uid', 'sl', '.validate'), '<= 60000', '<= 60100'],
+    ['batch5 look: a big playmat', at('look', '$uid', 'mat', '.validate'), '<= 280000', '<= 280100'],
+    ['batch5 look: PNG too', at('look', '$uid', 'mat', '.validate'), '(webp|jpeg)', '(webp|jpeg|png)'],
+    ['batch5 look: not base64', at('look', '$uid', 'mat', '.validate'), '[A-Za-z0-9+\\/]+={0,2}$', '.+$'],
+    ['batch5 look: anything else', at('look', '$uid', '$other', '.validate'), 'false', 'true'],
+  );
+}
 
 const only = process.argv[2]; // optional: run only mutations whose name contains this text (an empty text means all)
 const skip = Number(process.argv[3] ?? 0); // optional: skip this many mutations from the start of the list, to finish a run that was stopped (the log says how far it got)

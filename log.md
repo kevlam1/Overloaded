@@ -10242,7 +10242,31 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - The two-browser Shared view check passed, 65 of 65, with one new step: Alice makes the token and both tables are lit by day. Claude looked at the screenshot. No new Firebase accounts were made.
 - The first full test run failed in the table layout check: it reads the felt's first layer as the size of one cell mark, and Claude had put the light layers first. They're now the last layers, still under every card, with the cell marks drawn over the tint. The layout check passed again (165 of 165), and so did the day and night check, with a new screenshot.
 
+## 469. Rules batch 5: one paste for five features (2026-12-08)
+
+**What I asked for**
+- The second phase of the plan in entry 463. Until end of turn, quick chat, priority, combat lanes, and sleeves and playmats each need the database to accept something new, so they go into one rules change that I paste once.
+
+**What changed**
+- `backend/database.rules.json` accepts six new things. The shapes, limits and cost are in `docs/rules-batch5-plan.md`.
+  - An effect until end of turn on a battlefield card: the turn it's for, a power and toughness change, up to 6 keywords and a note of up to 40 characters.
+  - An effect on another player's card, sent the way a move goes through the inbox. Their page puts it on the card.
+  - Attacks, quick chat (a preset's name and the server's time, so no free text), and passing or holding priority on a stack item.
+  - A sleeve and a playmat picture for each player, WebP or JPEG only, at most about 44 KB and 205 KB. The sleeve can only change in the lobby. The playmat can change any time.
+- Nothing on the site uses them yet. Until I paste, a page's write of these is refused and the page carries on without it.
+
+**What I checked**
+- Before this, the full test run passed, 150 of 150, with day and night in, and entry 468 went to development.
+- The new rules tests pass on the local emulator, 71 of 71. Every older rules test still passes. Two older structure checks needed updating: the seven card lists are the same except that a battlefield card can now hold an effect, and a player's public branch has three new keys.
+- The mutation run broke each of the 45 new conditions on its own. 44 were caught the first time. One wasn't: no test sent an effect for another player's card with the effect missing. Claude added that test and the rerun caught it.
+- The new rules aren't published yet. `npm run test:live` will say the file and the console don't match until I paste.
+
+**Decisions**
+- Effects on another player's card get their own branch instead of the inbox. An inbox entry is keyed by card, so an effect sent to a card that was also being moved would overwrite the move.
+- The keywords in an effect are stored under the names k0 to k5, because Firebase reads keys 0 to 5 back as a list.
+
 ## Where AI misread me, or I had to correct course
+- (2026-12-08, entry 469) Claude's first batch 5 rules tests left one condition untested: an effect sent to another player's card with no effect in it. The mutation run found it.
 - (2026-12-08, entry 468) Claude's first day and night test used three function names that don't exist and had a branch that would have passed without checking anything, and its new browser check read a list of page errors the test browser doesn't keep, so "no page errors" could never fail. Both were caught before they ran. Its first script for the solo page also failed on a misread of where the redraw ends; nothing was written to that file until it was fixed. And it put the light layers first on the felt without checking what else reads those layers; the table layout check did, and failed.
 - (2026-12-08, entry 467) Claude wrote both Monarch checks to click the Monarch's tile without checking that the token picker shows it. It only shows the common tokens and the deck's own, so both checks failed with "no Monarch tile" until they typed the name into the search. Claude also declared one name twice in a check, which Node caught at once.
 - (2026-12-08, entry 466) Claude's first recap chart started its scale at 0, which made a 5-point drop look flat, and gave each chart its own remembered turn, so the keyboard readout started at a turn the pointer had only passed over. A screenshot found the first and the new check found the second.

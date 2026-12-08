@@ -60,7 +60,7 @@ A multi-page site with a backend, not one `index.html`. The pieces and the folde
 - `docs/features-live.md`: the database rules and their batches (with rollbacks), the lobby, the table page, Seats and Shared views, presence, heartbeat, takeover, ping, the API key restriction.
 - `docs/tooling.md`: the stack in detail, the test runner and check scripts, the version number, the `/logs/` page, repo files.
 - `docs/course.md`: the course page and the week dates.
-- `docs/todo.md` (open items), `docs/feedback.md` (friends' requests only), `docs/design-notes.md`, `docs/scryfall.md`, `docs/live-play.md`, `docs/deck-import.md`, `docs/game-flow.md`, `docs/layout.md`, `docs/menus.md`, `docs/tokens-counters.md`, `docs/rules-batch-plan.md`, `docs/fan-content.md`, `docs/private-lobby.md`.
+- `docs/todo.md` (open items), `docs/feedback.md` (friends' requests only), `docs/design-notes.md`, `docs/scryfall.md`, `docs/live-play.md`, `docs/deck-import.md`, `docs/game-flow.md`, `docs/layout.md`, `docs/menus.md`, `docs/tokens-counters.md`, `docs/rules-batch-plan.md`, `docs/rules-batch5-plan.md`, `docs/fan-content.md`, `docs/private-lobby.md`.
 - `PRODUCT_BEHAVIOR_SPEC.md` (what the site does, 2026-11-24, with the preservation checklist in section 15 and known problems in section 17) and `REDESIGN_AUDIT.md` (2026-11-26: the redesign checked against both; nothing MUST PRESERVE was lost; what changed on purpose, what is new, what is still open). Read both before another large change.
 - `log.md`: the build log in my first-person voice. `README.md`: what it is.
 - Before changing a feature, read its section in the matching `docs/features-*.md`, newest note first.

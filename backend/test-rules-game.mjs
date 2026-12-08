@@ -75,13 +75,15 @@ const structureChecks = () => {
   check('the counters the live table offers are exactly the player counters these rules accept', JSON.stringify([...PUBLISHED_COUNTERS].sort()) === JSON.stringify([...acceptedCounters].sort()), `offered ${PUBLISHED_COUNTERS} / accepted ${acceptedCounters}`);
   check('and every other player counter is still waiting for a rules change (so the list above is the only place to change)', PLAYER_COUNTERS.filter((kind) => !PUBLISHED_COUNTERS.includes(kind)).every((kind) => !acceptedCounters.includes(kind)));
   // (2026-11-27) the battlefield's tapped mark alone may also be written by another player in the Shared view; apart from that one permission the seven lists are the same
-  const withoutTapWrite = (zone) => { const copy = structuredClone(rules[branchOf(zone)].$uid[zone]); delete copy.$i?.x?.['.write']; return JSON.stringify(copy); };
+  // (2026-12-08, rules batch 5) ...and a battlefield card alone may hold an effect until end of turn (eo), tested in test-rules-batch5.mjs
+  const withoutTapWrite = (zone) => { const copy = structuredClone(rules[branchOf(zone)].$uid[zone]); delete copy.$i?.x?.['.write']; if (zone === 'battlefield') delete copy.$i?.eo; return JSON.stringify(copy); };
   const blocks = ALL_LISTS.map(withoutTapWrite);
   check('the seven list rules exist', blocks.every((block) => block && block.length > 500));
-  check('the seven list rules are identical, but for the Shared view tap on the battlefield', blocks.every((block) => block === blocks[0]));
+  check('the seven list rules are identical, but for the Shared view tap and the effect until end of turn on the battlefield', blocks.every((block) => block === blocks[0]));
   check('...which only the battlefield has', ALL_LISTS.filter((zone) => rules[branchOf(zone)].$uid[zone].$i?.x?.['.write']).join() === 'battlefield');
+  check('only the battlefield takes an effect until end of turn', ALL_LISTS.filter((zone) => rules[branchOf(zone)].$uid[zone]?.$i?.eo).join() === 'battlefield');
   check('a list has only its own object check and the card rule (so nothing else can hide in one)', Object.keys(JSON.parse(blocks[0])).join() === '.validate,$i' && JSON.parse(blocks[0])['.validate'] === 'newData.hasChildren()');
-  check('the public branch has exactly the keys the pages write', Object.keys(rules.public.$uid).filter((key) => !key.startsWith('.') && key !== '$other').sort().join() === 'ack,ar,battlefield,cd,command,counts,exile,graveyard,life,log,match,mulligans,next,pass,pc,phase,ping,tax,turn'); // (ar: the target arrows, log entry 428)
+  check('the public branch has exactly the keys the pages write', Object.keys(rules.public.$uid).filter((key) => !key.startsWith('.') && key !== '$other').sort().join() === 'ack,ar,atk,battlefield,cd,command,counts,exile,graveyard,life,log,match,mulligans,next,pass,pc,phase,ping,pr,say,tax,turn'); // (ar: the target arrows, log entry 428)
   check('the private branch has exactly the three hidden lists', Object.keys(rules.private.$uid).filter((key) => !key.startsWith('.') && key !== '$other').sort().join() === 'hand,library,sideboard');
   const listCard = { ...JSON.parse(blocks[0]).$i }; delete listCard['.validate'];
   const pingCard = { ...rules.public.$uid.ping.card }; delete pingCard['.validate'];
