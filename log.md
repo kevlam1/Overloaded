@@ -10145,6 +10145,24 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - Not checked with two browsers: the Shared view pills. They use the same code, and the Shared view hides the life box, so the pill is the copy that floats.
 - The full test run passed: all 143 suites.
 
+## 464. The turn handoff (2026-12-08)
+
+**What I asked for**
+- "Your-turn handoff." The second step of the plan in entry 463.
+
+**What changed**
+- When the turn passes to me, a band in my color wipes across my area with "Your turn" and the turn number, then wipes away. It takes about a second and a half and doesn't block any clicks.
+- When it passes to someone else, everyone else sees a thinner band across that player's area with "Bob's turn". In the Shared view the band goes across the whole table I can see.
+- It only shows when a page sees the turn change. Loading or refreshing the page doesn't replay it, and the first turn of a match is left to the who-goes-first reveal. Taking a pass back shows nothing.
+- On the solo table, Next turn shows "Your turn" with the turn number.
+- Under reduced motion the band fades in and out in place. With Effects off there is none. The your-turn sound is unchanged.
+
+**What I checked**
+- The new unit tests pass, 11 of 11.
+- The solo effects check passed, 15 of 15, with four new steps: the band after Next turn, gone after its sweep, reduced motion, and Effects off. Claude's first version clicked Next turn once and failed. On the solo table that button first skips to the End step, so the check now clicks until the turn number changes.
+- I saw screenshots of both bands: the gold "Your turn / Turn 2" across the solo board, and a thin teal "Bob's turn".
+- The two-browser lobby and deck check passed, 209 of 209, with a new step. When Alice passes, Bob's page sweeps "Your turn / Turn 2" once and Alice's page sweeps "Bob's turn" once. No new Firebase accounts were made.
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-08, entry 463) Claude's first test for "can this life number be seen" only measured its size. On the other player's page the "−3" floated from an empty spot beside the stack window, from a visually hidden head one pixel wide. Its next rule went too far and treated my own life box on the solo table as hidden. The screenshot found the first and the solo check found the second.
 - (2026-12-07, entry 454) Claude blamed the flaky Bonesplitter step on the page twice (the hand rising under the pointer, then a cell that was not a whole number) before logging showed it was its own check reading Bob's card with the same number, a trap already written in CLAUDE.md.

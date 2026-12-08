@@ -13,7 +13,7 @@ This is how I am planning Overloaded. The open work comes first, then what I dro
 
 ## The 2026-12-08 feature set (log entry 463, in this order)
 - [x] **Life change feedback.** Built in log entry 463.
-- [ ] **Your-turn handoff:** a sweep with "Your turn" in my color, a thinner one with "Bob's turn" for the others, once per turn and never on a refresh.
+- [x] **Your-turn handoff.** Built in log entry 464.
 - [ ] **Death and exile:** a card that goes to a graveyard darkens, sheds embers and flies to the pile; one that goes to exile flashes white and rises. Other players' cards too.
 - [ ] **Game over and a recap:** a "Bob wins" banner when one player is left, and a recap of the match, also in the lobby after End match.
 - [ ] **The Monarch token:** whoever has it on their board is the Monarch; only one per table, with "Move it to your pointer" or "Take it".

@@ -6,7 +6,7 @@ import { mountSnapSetting, snapToCards } from '../../src/snap-setting.js';
 import { pickClick, isMacPlatform as isMacForPick } from '../../../shared/platform-keys.mjs';
 import '../../src/tooltip.js'; // (styled hover tips in place of the browser's own)
 import { mountLookSettings } from '../../src/look-settings.js';
-import { commanderBurst, sortHop, mountEffectSettings } from '../../src/vfx.js';
+import { commanderBurst, sortHop, mountEffectSettings, turnSweep } from '../../src/vfx.js';
 import { commanderArrivals } from '../../../shared/effects.mjs';
 import { askConfirm } from '../../src/confirm-box.js';
 import { makeSafeStore } from '../../src/safe-store.js';
@@ -588,6 +588,7 @@ function goNextTurn() {
   say(`Turn ${game.turn}: ${untapped}${drewName ? ` and you drew ${drewName}` : '. Your library is empty, so nothing was drawn'}.`, result.short);
   render();
   if (!result.short) flyDrawn(result.drawn[0]);
+  turnSweep($('my-board'), { mine: true, title: 'Your turn', line: `Turn ${game.turn}` }); // (the turn handoff, src/vfx.js; 2026-12-08)
 }
 
 let mulliganing = false; // the animation is running: another click waits

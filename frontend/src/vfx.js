@@ -182,6 +182,29 @@ function rollLife(element, from, to, base) {
 }
 watchLifeShown(lifeEffect);
 
+// The turn passed (shared/turn-handoff.mjs decides when, and what it says; Kevin, 2026-12-08): a band in the player's color wipes across `area` (my board, their seat,
+// or the table) with "Your turn" and the turn number, or a thinner one with "Bob's turn", then wipes away, about a second and a half. It takes no clicks, and a newer
+// pass replaces one still showing. Under reduced motion it fades in and out in place. Drawn by CSS animations (overlays.css), removed after.
+export function turnSweep(area, { mine = false, title = '', line = '', color = 'var(--gold)' } = {}) {
+  if (!settings.on || !title || !area?.isConnected) return;
+  const box = area.getBoundingClientRect();
+  const left = Math.max(0, box.left);
+  const right = Math.min(window.innerWidth, box.right);
+  const top = Math.max(0, box.top);
+  const bottom = Math.min(window.innerHeight, box.bottom);
+  if (right - left < 60 || bottom - top < 30) return; // (the area is off the screen)
+  for (const old of document.querySelectorAll('.vfx-turn')) old.remove();
+  const band = piece(`vfx-turn${mine ? ' mine' : ''}${moving() ? '' : ' still'}`, { left: `${left}px`, top: `${(top + bottom) / 2}px`, width: `${right - left}px`, '--vfx-color': color });
+  const words = document.createElement('div');
+  words.className = 'vfx-turn-words';
+  const big = document.createElement('strong');
+  big.textContent = title;
+  words.append(big);
+  if (mine && line) { const small = document.createElement('span'); small.textContent = line; words.append(small); }
+  band.append(words);
+  setTimeout(() => band.remove(), 1600);
+}
+
 // Settings: an Effects switch and the commander sound, added to the end of `host` (Settings > General). Changing them makes no sound and no effect.
 export function mountEffectSettings(host) {
   if (!host) return;

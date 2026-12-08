@@ -143,6 +143,20 @@
 .vfx-life-delta.loss { color: var(--danger); }
 .vfx-life-delta.big { font-size: 1.65rem; }
 
+/* the turn handoff (vfx.js turnSweep, shared/turn-handoff.mjs, 2026-12-08): a band in the player's color across an area, centred on it, that wipes in from the left and away
+   to the right; mine is taller, with the turn number; under reduced motion (.still) it fades in and out in place. It takes no clicks (the effect layer). */
+.vfx-turn { height: 42px; translate: 0 -50%; display: grid; place-items: center; background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--vfx-color) 34%, transparent) 20%, color-mix(in srgb, var(--vfx-color) 34%, transparent) 80%, transparent); border-block: 1px solid; border-image: linear-gradient(90deg, transparent, var(--vfx-color) 25%, var(--vfx-color) 75%, transparent) 1; animation: vfx-turn-wipe 1.5s cubic-bezier(0.3, 0.7, 0.4, 1) forwards; }
+.vfx-turn.mine { height: 86px; background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--vfx-color) 46%, transparent) 18%, color-mix(in srgb, var(--vfx-color) 46%, transparent) 82%, transparent); }
+.vfx-turn.still { animation: vfx-turn-fade 1.5s linear forwards; }
+.vfx-turn-words { display: grid; justify-items: center; gap: 2px; color: var(--text); text-shadow: 0 1px 3px rgb(0 0 0 / 0.8); white-space: nowrap; animation: vfx-turn-words 1.5s cubic-bezier(0.3, 0.7, 0.4, 1) forwards; }
+.vfx-turn.still .vfx-turn-words { animation: none; }
+.vfx-turn-words strong { font-size: 1.05rem; font-weight: 700; letter-spacing: 0.02em; }
+.vfx-turn.mine .vfx-turn-words strong { font-size: 2.1rem; font-weight: 800; }
+.vfx-turn-words span { font-size: 0.74rem; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; opacity: 0.85; }
+@keyframes vfx-turn-wipe { 0% { clip-path: inset(0 100% 0 0); } 22% { clip-path: inset(0 0 0 0); } 74% { clip-path: inset(0 0 0 0); opacity: 1; } 100% { clip-path: inset(0 0 0 100%); opacity: 0.5; } }
+@keyframes vfx-turn-words { 0% { translate: -28px 0; opacity: 0; } 24% { translate: 0 0; opacity: 1; } 74% { translate: 0 0; opacity: 1; } 100% { translate: 28px 0; opacity: 0; } }
+@keyframes vfx-turn-fade { 0% { opacity: 0; } 15%, 80% { opacity: 1; } 100% { opacity: 0; } }
+
 /* the closed-table window (src/closed-table.js): the confirm window's look, with a code box under the two buttons */
 .closed-table .confirm-buttons { justify-content: stretch; }
 .closed-table .confirm-buttons > * { flex: 1; display: inline-flex; align-items: center; justify-content: center; text-align: center; }

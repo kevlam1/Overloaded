@@ -9,8 +9,9 @@ import '../../src/tooltip.js'; // (styled hover tips in place of the browser's o
 import { mountLookSettings } from '../../src/look-settings.js';
 import { showClosedTable } from '../../src/closed-table.js';
 import { setMyColor } from '../../src/accent.js';
-import { commanderBurst, sortHop, mountEffectSettings } from '../../src/vfx.js';
+import { commanderBurst, sortHop, mountEffectSettings, turnSweep } from '../../src/vfx.js';
 import { commanderArrivals } from '../../../shared/effects.mjs';
+import { handoffStep } from '../../../shared/turn-handoff.mjs';
 import { askConfirm } from '../../src/confirm-box.js';
 import { poke, watchPokes, sendMove, watchInbox, clearMove, markDead, askToSee, watchAsks, answerAsk, watchShown, closeShown, rejoinTable, watchMembers, watchMeta, watchPresence, watchServerOffset, watchConnection, startPresence, heartbeat, watchActivity, saveGame, writeShared, loadGame, watchPublic, saveStack, watchStack, savePlaneMove, clearPlaneEntries, watchPlane, setCarry, armCarry, watchCarry, concede, endMatch, leaveTable, takeOverHost } from '../../src/db.js';
 import { startKeepAlive } from '../../src/keep-alive.js';
@@ -859,6 +860,9 @@ const baseTitle = document.title;
 let turnNote = ''; // what starting my turn did, for the banner
 let lastStartTried = null; // the turn my page last tried to start, so a refused start is not tried again in a loop
 let lastStartMatch = null; // the match that number belongs to: a new match starts the memory afresh
+let handoffSeen = null; // the turn this page last drew, for the turn handoff (shared/turn-handoff.mjs): the first one is only remembered, so a refresh never replays it
+// Where the handoff sweeps: the whole table I can see on the Shared view, else my seat or theirs (the table when their seat is not drawn).
+const handoffArea = (uid) => (sharedOn ? $('my-board') : uid === myUid ? $('seat-me') : document.querySelector(`.opponent[data-uid="${uid}"]`) ?? $('seats-stage'));
 const capital = (text) => `${text.charAt(0).toUpperCase()}${text.slice(1)}`;
 // A player's color (Kevin, 2026-11-25: picked in the lobby, else their seat's default; shared/player-colors.mjs), as a CSS value.
 const playerColor = (uid) => colorValue(tableColors(members)[uid]);
@@ -916,6 +920,9 @@ function renderTurn() {
   const wanted = turnToStart(info, members[myUid]?.seat, game);
   // A player who has conceded does not start turns (a pass can only name them if they conceded after it was written).
   if (wanted !== null && wanted !== lastStartTried && !conceded(myUid)) { lastStartTried = wanted; startMyTurn(wanted); return; } // apply() draws the page again
+  const handoff = handoffStep(handoffSeen, { match: meta?.match ?? null, turn: info.turn, uid: info.uid, name: info.name }, myUid);
+  handoffSeen = handoff.seen;
+  if (handoff.show && !introRunning) turnSweep(handoffArea(handoff.show.uid), { ...handoff.show, color: playerColor(handoff.show.uid) }); // (the turn handoff, src/vfx.js; 2026-12-08)
   $('turn').textContent = String(info.turn);
   $('turn-whose').textContent = capital(whoseWords(info, myUid));
   const nextSeat = nextSeatAfter(members, info.seat, conceded);

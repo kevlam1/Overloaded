@@ -810,6 +810,8 @@ try {
   const aliceDialogsBefore = alice.dialogs.length;
   await bob.eval(`window.__plays = []; HTMLMediaElement.prototype.play = function () { window.__plays.push(new URL(this.src).pathname); return Promise.resolve(); };`);
   const aliceSkipWords = (await turnFacts(alice)).pass;
+  // (every turn handoff band each page draws from here on, 2026-12-08)
+  for (const page of [alice, bob]) await page.eval("window.__sweeps = []; new MutationObserver((list) => { for (const m of list) for (const n of m.addedNodes) if (n.classList?.contains('vfx-turn')) window.__sweeps.push({ mine: n.classList.contains('mine'), words: [...n.querySelectorAll('strong, span')].map((x) => x.textContent), width: Math.round(n.getBoundingClientRect().width) }); }).observe(document.body, { childList: true, subtree: true })");
   await click(alice, 'pass-turn');
   record('on your turn the button first reads Skip to end step, and then Next turn', aliceSkipWords === 'Skip to end step' && (await waitFor(async () => ((await turnFacts(alice)).pass === 'Next turn') || null, 10000, 200).catch(() => false)) === true, aliceSkipWords);
   await click(alice, 'pass-turn');
@@ -826,6 +828,8 @@ try {
   record("Bob's page plays the your-turn sound once when his turn begins by itself (Alice's page plays none)", JSON.stringify(await bob.eval(`window.__plays`)) === '["/sfx/yourturn.mp3"]' && !String(JSON.stringify(await alice.eval(`window.__plays`))).includes('yourturn'), JSON.stringify(await bob.eval(`window.__plays`)));
   const aliceAfterPass = await waitFor(async () => { const f = await turnFacts(alice); return f.banner === "Turn 2: Bob's turn" && !f.mine && f.whose === "Bob's turn" ? f : null; }, 20000, 250);
   record("Alice's banner is plain again (Turn 2: Bob's turn), her button now skips Bob's turn, she can take her pass back, and her title is the plain one", Boolean(aliceAfterPass) && aliceAfterPass.pass === "Skip Bob's turn" && aliceAfterPass.takeBack && !/^Your turn/.test(aliceAfterPass.title) && aliceAfterPass.turn === '2', JSON.stringify(aliceAfterPass));
+  const sweeps = { alice: await alice.eval('window.__sweeps'), bob: await bob.eval('window.__sweeps') };
+  record("the turn handoff: Bob's page sweeps \"Your turn\" with the turn number once, Alice's a thinner \"Bob's turn\" once", JSON.stringify(sweeps.bob.map((s) => [s.mine, s.words])) === JSON.stringify([[true, ['Your turn', 'Turn 2']]]) && JSON.stringify(sweeps.alice.map((s) => [s.mine, s.words])) === JSON.stringify([[false, ["Bob's turn"]]]) && sweeps.bob[0].width > 200 && sweeps.alice[0].width > 200, JSON.stringify(sweeps));
   // The turn clock (2026-11-20): counts up from the pass, from the database's clock, the same on every page.
   const clockSecs = (page) => page.eval(`(() => { const e = document.getElementById('turn-clock'); const m = e && !e.hidden ? /(\\d+):(\\d\\d)/.exec(e.textContent) : null; return m ? Number(m[1]) * 60 + Number(m[2]) : null; })()`);
   const clockA = await clockSecs(alice);

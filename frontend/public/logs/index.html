@@ -13,8 +13,8 @@
 <header class="top">
   <div class="wrap">
     <p class="crumb"><a href="/">Overloaded</a> / build log</p>
-    <h1>Build log <span class="version">Version 0.463</span></h1>
-    <p class="lede">463 entries, Oct 25 to Dec 8, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
+    <h1>Build log <span class="version">Version 0.464</span></h1>
+    <p class="lede">464 entries, Oct 25 to Dec 8, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
   </div>
 </header>
 
@@ -27,10 +27,10 @@
 <a class="week-link" href="#week-2" data-target="week-2"><span class="wl-name">Week 2</span><span class="wl-range">Nov 16 to Nov 22</span><span class="wl-count">56</span></a>
 <a class="week-link" href="#week-3" data-target="week-3"><span class="wl-name">Week 3</span><span class="wl-range">Nov 23 to Nov 29</span><span class="wl-count">60</span></a>
 <a class="week-link" href="#week-4" data-target="week-4"><span class="wl-name">Week 4</span><span class="wl-range">Nov 30 to Dec 6</span><span class="wl-count">117</span></a>
-<a class="week-link" href="#week-5" data-target="week-5"><span class="wl-name">Week 5</span><span class="wl-range">Dec 7 to Dec 13</span><span class="wl-count">17</span></a>
+<a class="week-link" href="#week-5" data-target="week-5"><span class="wl-name">Week 5</span><span class="wl-range">Dec 7 to Dec 13</span><span class="wl-count">18</span></a>
 <a class="week-link" href="#reflection" data-target="reflection"><span class="wl-name">Reflection</span><span class="wl-range">misreads and decisions</span></a>
 <a class="week-link" href="#feedback" data-target="feedback"><span class="wl-name">Feedback</span><span class="wl-range">180 things friends asked for</span></a>
-<a class="week-link" href="#todo" data-target="todo"><span class="wl-name">To-do list</span><span class="wl-range">42 open, 98 done</span></a>
+<a class="week-link" href="#todo" data-target="todo"><span class="wl-name">To-do list</span><span class="wl-range">41 open, 99 done</span></a>
     </div>
     <div class="tools">
       <label class="search"><span class="visually-hidden">Search the log</span><input id="log-search" type="search" placeholder="Search the log" autocomplete="off"></label>
@@ -7611,7 +7611,7 @@
 </div>
 </section>
 <section class="week collapsed" id="week-5" aria-labelledby="week-5-title">
-<h2 class="week-head" id="week-5-title"><button type="button" aria-expanded="false" aria-controls="week-5-days"><span class="wname">Week 5</span><span class="range">Dec 7 to Dec 13</span><span class="week-count">17 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
+<h2 class="week-head" id="week-5-title"><button type="button" aria-expanded="false" aria-controls="week-5-days"><span class="wname">Week 5</span><span class="range">Dec 7 to Dec 13</span><span class="week-count">18 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
 <div class="days" id="week-5-days">
 <div class="day">
 <h3 class="day-title">Monday 7 December <span class="day-count">16</span></h3>
@@ -7865,7 +7865,7 @@
 </div>
 </div>
 <div class="day">
-<h3 class="day-title">Tuesday 8 December <span class="day-count">1</span></h3>
+<h3 class="day-title">Tuesday 8 December <span class="day-count">2</span></h3>
 <div class="entries">
 <article class="entry" id="entry-463" data-n="463">
   <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-463-body">
@@ -7882,6 +7882,21 @@
 <ul><li>When a life total changes, every copy of it on screen flashes: green for a gain, red for a loss.</li><li>The number rolls to the new total, and the change (&quot;+3&quot;, &quot;−7&quot;) floats up from it. A loss of 5 or more shakes the number, and a smaller change gives it a little pop.</li><li>It works for every player's total, mine and the ones that come from the database. The function that writes a life total now says when it changed, and the effects code listens. No page needed code of its own, and nothing new is stored.</li><li>The number's text is the new total at once. The rolling numbers are drawn over it, so checks and screen readers read the right number.</li><li>The change floats once, not from every copy of the number:<ul><li>It floats from my life box, a pill in the Shared view, or the players list when that is the only place the total shows.</li><li>It never floats from my nameplate, which repeats my life box.</li></ul></li><li>Under reduced motion only the flash and the change show, and the change fades in place. With Effects off in Settings nothing shows.</li><li>A new solo game is not counted as a gain of life.</li></ul>
 <p class="sub"><strong>What I checked</strong></p>
 <ul><li>The new unit tests pass, 23 of 23. With the big-loss line broken on purpose, they failed on that check, and the file came back unchanged.</li><li>The solo effects check passed, 11 of 11, with four new steps:<ul><li>a loss of 5;</li><li>a gain of 1;</li><li>reduced motion;</li><li>Effects off.</li></ul><p>Each step checks the flash, the roll, what floats, and that nothing is left behind. Claude's first Effects-off step expected the wrong total (its own arithmetic). The page was right.</p></li><li>I saw a screenshot of the solo table 120 ms into a loss of 5: the number rolling in red and &quot;−5&quot; rising from it.</li><li>The two-browser life check passed, 5 of 5, with a new step. Bob drains 3 in Grid view, and each page floats &quot;−3&quot; and &quot;+3&quot; exactly once, including the synced one. The screenshot of Bob's page shows his &quot;+3&quot; over his life box and Alice's &quot;−3&quot; over her total in the players list. No new Firebase accounts were made.</li><li>Not checked with two browsers: the Shared view pills. They use the same code, and the Shared view hides the life box, so the pill is the copy that floats.</li><li>The full test run passed: all 143 suites.</li></ul>
+  </div></div></div>
+</article>
+<article class="entry" id="entry-464" data-n="464">
+  <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-464-body">
+    <span class="num">464</span>
+    <span class="head-text"><span class="title">The turn handoff</span><span class="sum">&quot;Your-turn handoff.&quot; The second step of the plan in entry 463.</span></span>
+    <span class="caret" aria-hidden="true"></span>
+  </button></h4>
+  <div class="body" id="entry-464-body"><div class="body-in"><div class="body-pad">
+<p class="sub"><strong>What I asked for</strong></p>
+<ul><li>&quot;Your-turn handoff.&quot; The second step of the plan in entry 463.</li></ul>
+<p class="sub"><strong>What changed</strong></p>
+<ul><li>When the turn passes to me, a band in my color wipes across my area with &quot;Your turn&quot; and the turn number, then wipes away. It takes about a second and a half and doesn't block any clicks.</li><li>When it passes to someone else, everyone else sees a thinner band across that player's area with &quot;Bob's turn&quot;. In the Shared view the band goes across the whole table I can see.</li><li>It only shows when a page sees the turn change. Loading or refreshing the page doesn't replay it, and the first turn of a match is left to the who-goes-first reveal. Taking a pass back shows nothing.</li><li>On the solo table, Next turn shows &quot;Your turn&quot; with the turn number.</li><li>Under reduced motion the band fades in and out in place. With Effects off there is none. The your-turn sound is unchanged.</li></ul>
+<p class="sub"><strong>What I checked</strong></p>
+<ul><li>The new unit tests pass, 11 of 11.</li><li>The solo effects check passed, 15 of 15, with four new steps: the band after Next turn, gone after its sweep, reduced motion, and Effects off. Claude's first version clicked Next turn once and failed. On the solo table that button first skips to the End step, so the check now clicks until the turn number changes.</li><li>I saw screenshots of both bands: the gold &quot;Your turn / Turn 2&quot; across the solo board, and a thin teal &quot;Bob's turn&quot;.</li><li>The two-browser lobby and deck check passed, 209 of 209, with a new step. When Alice passes, Bob's page sweeps &quot;Your turn / Turn 2&quot; once and Alice's page sweeps &quot;Bob's turn&quot; once. No new Firebase accounts were made.</li></ul>
   </div></div></div>
 </article>
 </div>
@@ -8052,7 +8067,7 @@
 </div></div></div>
 </section>
 <section class="week collapsed" id="todo" aria-labelledby="todo-title">
-<h2 class="week-head" id="todo-title"><button type="button" aria-expanded="false" aria-controls="todo-days"><span class="wname">To-do list</span><span class="range">42 open, 98 done</span><span class="caret" aria-hidden="true"></span></button></h2>
+<h2 class="week-head" id="todo-title"><button type="button" aria-expanded="false" aria-controls="todo-days"><span class="wname">To-do list</span><span class="range">41 open, 99 done</span><span class="caret" aria-hidden="true"></span></button></h2>
 <div class="days" id="todo-days"><div class="day">
 <div class="todo-intro"><p>This is how I am planning Overloaded. The open work comes first, then what I dropped or parked, then the finished items of the earlier versions of this list, shortened. The detail of each finished item is in <code>log.md</code> (the entry numbers are in <code>CLAUDE.md</code>), and the longer wording of this list is in the git history of this file. My design notes are in <code>docs/design-notes.md</code>.</p></div>
 <div class="entries">
@@ -8066,14 +8081,14 @@
 <ul class="todo-list"><li class="todo todo-done"><span class="visually-hidden">Done: </span>Hosting: Vercel, which builds <code>main</code> and serves https://overloaded-spell.vercel.app.</li><li class="todo todo-done"><span class="visually-hidden">Done: </span>Live play: Firebase Realtime Database with anonymous sign-in and Security Rules, no server (<code>docs/live-play.md</code>).</li><li class="todo todo-done"><span class="visually-hidden">Done: </span>No accounts: a name per lobby, and decks kept in the browser as text.</li><li class="todo todo-done"><span class="visually-hidden">Done: </span>Casual play only: no rules engine, players move their own cards.</li><li class="todo todo-done"><span class="visually-hidden">Done: </span>Formats: Commander and Standard. The host picks the seats, and a match needs two ready players.</li><li class="todo todo-done"><span class="visually-hidden">Done: </span>Card data: our own list built from Scryfall's bulk files during Vercel's build, with no Scryfall request while playing (<code>docs/scryfall.md</code>).</li><li class="todo todo-open"><span class="visually-hidden">Open: </span>At the start of every session, check the &quot;Unknowns to check when their trigger happens&quot; table in <code>CLAUDE.md</code>.</li></ul>
   </div></div></div>
 </article>
-<article class="entry" id="todo-2" data-n="7">
+<article class="entry" id="todo-2" data-n="6">
   <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="todo-2-body">
-    <span class="num">7</span>
-    <span class="head-text"><span class="title">The 2026-12-08 feature set (log entry 463, in this order)</span><span class="sum">7 open, 1 done</span></span>
+    <span class="num">6</span>
+    <span class="head-text"><span class="title">The 2026-12-08 feature set (log entry 463, in this order)</span><span class="sum">6 open, 2 done</span></span>
     <span class="caret" aria-hidden="true"></span>
   </button></h4>
   <div class="body" id="todo-2-body"><div class="body-in"><div class="body-pad">
-<ul class="todo-list"><li class="todo todo-done"><span class="visually-hidden">Done: </span><strong>Life change feedback.</strong> Built in log entry 463.</li><li class="todo todo-open"><span class="visually-hidden">Open: </span><strong>Your-turn handoff:</strong> a sweep with &quot;Your turn&quot; in my color, a thinner one with &quot;Bob's turn&quot; for the others, once per turn and never on a refresh.</li><li class="todo todo-open"><span class="visually-hidden">Open: </span><strong>Death and exile:</strong> a card that goes to a graveyard darkens, sheds embers and flies to the pile; one that goes to exile flashes white and rises. Other players' cards too.</li><li class="todo todo-open"><span class="visually-hidden">Open: </span><strong>Game over and a recap:</strong> a &quot;Bob wins&quot; banner when one player is left, and a recap of the match, also in the lobby after End match.</li><li class="todo todo-open"><span class="visually-hidden">Open: </span><strong>The Monarch token:</strong> whoever has it on their board is the Monarch; only one per table, with &quot;Move it to your pointer&quot; or &quot;Take it&quot;.</li><li class="todo todo-open"><span class="visually-hidden">Open: </span><strong>Day and night:</strong> the Day/Night token sets the table's light; offers to place the token and to turn daybound cards.</li><li class="todo todo-open"><span class="visually-hidden">Open: </span><strong>Rules batch 5, pasted once:</strong> until end of turn, quick chat, priority, combat lanes, sleeves and playmats (shapes in the plan of log entry 463).</li><li class="todo todo-open"><span class="visually-hidden">Open: </span><strong>Mana from tapping</strong> (the card list change on or after Dec 10) <strong>and deck stats additions</strong> (sources per color, opening-hand land odds).</li></ul>
+<ul class="todo-list"><li class="todo todo-done"><span class="visually-hidden">Done: </span><strong>Life change feedback.</strong> Built in log entry 463.</li><li class="todo todo-done"><span class="visually-hidden">Done: </span><strong>Your-turn handoff.</strong> Built in log entry 464.</li><li class="todo todo-open"><span class="visually-hidden">Open: </span><strong>Death and exile:</strong> a card that goes to a graveyard darkens, sheds embers and flies to the pile; one that goes to exile flashes white and rises. Other players' cards too.</li><li class="todo todo-open"><span class="visually-hidden">Open: </span><strong>Game over and a recap:</strong> a &quot;Bob wins&quot; banner when one player is left, and a recap of the match, also in the lobby after End match.</li><li class="todo todo-open"><span class="visually-hidden">Open: </span><strong>The Monarch token:</strong> whoever has it on their board is the Monarch; only one per table, with &quot;Move it to your pointer&quot; or &quot;Take it&quot;.</li><li class="todo todo-open"><span class="visually-hidden">Open: </span><strong>Day and night:</strong> the Day/Night token sets the table's light; offers to place the token and to turn daybound cards.</li><li class="todo todo-open"><span class="visually-hidden">Open: </span><strong>Rules batch 5, pasted once:</strong> until end of turn, quick chat, priority, combat lanes, sleeves and playmats (shapes in the plan of log entry 463).</li><li class="todo todo-open"><span class="visually-hidden">Open: </span><strong>Mana from tapping</strong> (the card list change on or after Dec 10) <strong>and deck stats additions</strong> (sources per color, opening-hand land odds).</li></ul>
   </div></div></div>
 </article>
 <article class="entry" id="todo-3" data-n="5">
