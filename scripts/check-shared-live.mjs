@@ -298,6 +298,24 @@ try {
   const landed = await alice.eval(`(() => { const c = document.querySelector('#battlefield > .card[data-uid="${aliceCard}"]'); return c ? { col: Number(c.dataset.col), row: Number(c.dataset.row) } : null; })()`);
   record(`zoomed to ${zoom}, Alice drags it back into her home and it lands on the cell under the pointer`, zoom !== '100%' && visible && Boolean(landed) && Math.abs(landed.col - target.col) <= 1 && Math.abs(landed.row - target.row) <= 1 && landed.row >= 80, JSON.stringify({ zoom, visible, landed, target }));
   if (process.argv.includes('--screenshot')) await alice.screenshot('scratch-shared-zoom.png');
+  // (Kevin, 2026-12-07) with the card preview toggled on, the wheel zooms the board, not the preview; holding the preview key and scrolling sizes the preview instead
+  {
+    const setMode = (mode) => alice.eval(`localStorage.setItem('overloaded.altMode', '${mode}')`);
+    const altKey = (type) => alice.send('Input.dispatchKeyEvent', { type, key: 'Alt', code: 'AltLeft', windowsVirtualKeyCode: 18, modifiers: type === 'keyUp' ? 0 : 1 });
+    const wheelAt = (p) => alice.send('Input.dispatchMouseEvent', { type: 'mouseWheel', x: p.x, y: p.y, deltaX: 0, deltaY: -120 });
+    const state = () => alice.eval(`({ zoom: document.querySelector('.plane-zoom').textContent, size: localStorage.getItem('overloaded.hoverScale'), up: !document.getElementById('card-hover').hidden })`);
+    await setMode('toggle');
+    const card = await cardCentre(alice, `#battlefield > .card[data-uid="${aliceCard}"]`);
+    await mouse(alice, 'mouseMoved', card.x, card.y); await sleep(200);
+    await altKey('rawKeyDown'); await altKey('keyUp'); await sleep(300);
+    const before = await state();
+    await wheelAt(card); await sleep(400);
+    const afterWheel = await state();
+    await altKey('rawKeyDown'); await wheelAt(card); await sleep(300); await altKey('keyUp'); await sleep(300);
+    const afterHeld = await state();
+    record('Toggle preview on over a card: the wheel zooms the board and leaves the preview size; with Alt held it sizes the preview and the board stays', before.up && afterWheel.zoom !== before.zoom && afterWheel.size === before.size && afterHeld.size !== afterWheel.size && afterHeld.zoom === afterWheel.zoom && afterHeld.up, JSON.stringify({ before, afterWheel, afterHeld }));
+    await altKey('rawKeyDown'); await altKey('keyUp'); await setMode('hold'); await mouse(alice, 'mouseMoved', 5, 5); await sleep(200);
+  }
   // (2026-11-26 feedback, step 7) Bob taps Alice's card and gives her a life: both land in her game
   await bob.eval(`document.querySelector('.plane-button[aria-label="See the whole table"]').click()`); await sleep(500);
   const hers = await cardCentre(bob, `#battlefield .plane-layer > .card[data-uid="${aliceCard}"]`);
