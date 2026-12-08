@@ -13,8 +13,8 @@
 <header class="top">
   <div class="wrap">
     <p class="crumb"><a href="/">Overloaded</a> / build log</p>
-    <h1>Build log <span class="version">Version 0.456</span></h1>
-    <p class="lede">456 entries, Oct 25 to Dec 7, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
+    <h1>Build log <span class="version">Version 0.457</span></h1>
+    <p class="lede">457 entries, Oct 25 to Dec 7, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
   </div>
 </header>
 
@@ -27,7 +27,7 @@
 <a class="week-link" href="#week-2" data-target="week-2"><span class="wl-name">Week 2</span><span class="wl-range">Nov 16 to Nov 22</span><span class="wl-count">56</span></a>
 <a class="week-link" href="#week-3" data-target="week-3"><span class="wl-name">Week 3</span><span class="wl-range">Nov 23 to Nov 29</span><span class="wl-count">60</span></a>
 <a class="week-link" href="#week-4" data-target="week-4"><span class="wl-name">Week 4</span><span class="wl-range">Nov 30 to Dec 6</span><span class="wl-count">117</span></a>
-<a class="week-link" href="#week-5" data-target="week-5"><span class="wl-name">Week 5</span><span class="wl-range">Dec 7 to Dec 13</span><span class="wl-count">10</span></a>
+<a class="week-link" href="#week-5" data-target="week-5"><span class="wl-name">Week 5</span><span class="wl-range">Dec 7 to Dec 13</span><span class="wl-count">11</span></a>
 <a class="week-link" href="#reflection" data-target="reflection"><span class="wl-name">Reflection</span><span class="wl-range">misreads and decisions</span></a>
 <a class="week-link" href="#feedback" data-target="feedback"><span class="wl-name">Feedback</span><span class="wl-range">180 things friends asked for</span></a>
 <a class="week-link" href="#todo" data-target="todo"><span class="wl-name">To-do list</span><span class="wl-range">35 open, 97 done</span></a>
@@ -7611,10 +7611,10 @@
 </div>
 </section>
 <section class="week collapsed" id="week-5" aria-labelledby="week-5-title">
-<h2 class="week-head" id="week-5-title"><button type="button" aria-expanded="false" aria-controls="week-5-days"><span class="wname">Week 5</span><span class="range">Dec 7 to Dec 13</span><span class="week-count">10 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
+<h2 class="week-head" id="week-5-title"><button type="button" aria-expanded="false" aria-controls="week-5-days"><span class="wname">Week 5</span><span class="range">Dec 7 to Dec 13</span><span class="week-count">11 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
 <div class="days" id="week-5-days">
 <div class="day">
-<h3 class="day-title">Monday 7 December <span class="day-count">10</span></h3>
+<h3 class="day-title">Monday 7 December <span class="day-count">11</span></h3>
 <div class="entries">
 <article class="entry" id="entry-447" data-n="447">
   <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-447-body">
@@ -7770,6 +7770,21 @@
 <ul><li>The Crosses and Graph paper patterns on the battlefield are about half as strong as before, in both the dark and the light theme. Dots are unchanged. The graph paper has its own color now, because it shared one with the dots.</li></ul>
 <p class="sub"><strong>What I checked</strong></p>
 <ul><li>Claude took close-up screenshots of both patterns in both themes, before and after: the marks are clearly fainter and still visible. Its first screenshots showed only the &quot;Nothing to play yet&quot; page, because the test browser had no deck; it loaded one and took them again.</li><li>The unit suites (114) and the solo table check (476) passed. No live checks, since it is one style change.</li></ul>
+  </div></div></div>
+</article>
+<article class="entry" id="entry-457" data-n="457">
+  <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-457-body">
+    <span class="num">457</span>
+    <span class="head-text"><span class="title">Fainter patterns and None, every key in the menus, and the help brought up to date</span><span class="sum">&quot;lower the opacity of all three patterns (i dont think this should take long since you're just changing a number probably) by a little more.&quot;</span></span>
+    <span class="caret" aria-hidden="true"></span>
+  </button></h4>
+  <div class="body" id="entry-457-body"><div class="body-in"><div class="body-pad">
+<p class="sub"><strong>What I asked for</strong></p>
+<ul><li>&quot;lower the opacity of all three patterns (i dont think this should take long since you're just changing a number probably) by a little more.&quot;</li><li>&quot;add another option for patterns called \&quot;None\&quot; which has no pattern.&quot;</li><li>&quot;I need you to go through all first-time help pop ups for all views and solo table and see if anything needs changes or updates.&quot;</li><li>&quot;for rotate 90 degrees option from right clicking should show the [R] symbol like tap [E] but is missing [Q], like Flip [F]. these should also be dynamic if a player changes their keybinds in settings. see if anything else needs to show the related keybind&quot;</li></ul>
+<p class="sub"><strong>What changed</strong></p>
+<ul><li>Dots, Crosses and Graph paper are each a little fainter again, in both themes, and Settings &gt; Battlefield has a fourth choice, None, which shows the felt alone.</li><li>A line of a right-click menu now shows every key of its action: Tap shows E / Q, Rotate 90° shows R, View details shows V on a card of the battlefield, the hand or the command zone, and the View line of the library, graveyard and exile shows V plus the pile's own key if I set one. The keys are read from my keybinds each time a menu opens, so a change in Settings shows at once.</li><li>Claude went through the four first-time help windows (Solo, Grid, Sidebar, Shared) against the code. They showed the default keys even after a rebind, so now they show my own keys. In the Shared view, &quot;Ctrl + Drag&quot; left out Space and the middle button. In Grid and Sidebar, &quot;Next turn: Pass to the next player&quot; was out of date, since on my turn the button first says Skip to end step. All four now also list V (View details, or open a pile) and Ctrl+Click (pick several cards; Command on a Mac). The help window scrolls on a short screen, since the Shared one is about 760 pixels tall.</li><li>The rest of the help matched the code: the right-click on Draw draws 3, a pile is held then dragged, Ctrl+Q and Ctrl+E turn the table, Fit and Mine, Ping card, and a click on a player in Sidebar.</li></ul>
+<p class="sub"><strong>What I checked</strong></p>
+<ul><li>Claude took screenshots of the menus with the default keys and after a rebind (Tap on T showed T, Rotate with no key showed none, View library on L showed V / L), of all four help windows, of the Shared help at 1366 by 700, and of the four patterns in both themes.</li><li>The whole suite ran: 140 of 141 passed. The one failure was the effects check of the hand hop, which looked at the hand at one moment, 120 ms after a sort, and missed the short hop while every suite ran at once. It passed 4 times out of 4 on its own; it now watches every frame for 600 ms and passed twice.</li></ul>
   </div></div></div>
 </article>
 </div>

@@ -9985,6 +9985,24 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - Claude took close-up screenshots of both patterns in both themes, before and after: the marks are clearly fainter and still visible. Its first screenshots showed only the "Nothing to play yet" page, because the test browser had no deck; it loaded one and took them again.
 - The unit suites (114) and the solo table check (476) passed. No live checks, since it is one style change.
 
+## 457. Fainter patterns and None, every key in the menus, and the help brought up to date (2026-12-07)
+
+**What I asked for**
+- "lower the opacity of all three patterns (i dont think this should take long since you're just changing a number probably) by a little more."
+- "add another option for patterns called \"None\" which has no pattern."
+- "I need you to go through all first-time help pop ups for all views and solo table and see if anything needs changes or updates."
+- "for rotate 90 degrees option from right clicking should show the [R] symbol like tap [E] but is missing [Q], like Flip [F]. these should also be dynamic if a player changes their keybinds in settings. see if anything else needs to show the related keybind"
+
+**What changed**
+- Dots, Crosses and Graph paper are each a little fainter again, in both themes, and Settings > Battlefield has a fourth choice, None, which shows the felt alone.
+- A line of a right-click menu now shows every key of its action: Tap shows E / Q, Rotate 90° shows R, View details shows V on a card of the battlefield, the hand or the command zone, and the View line of the library, graveyard and exile shows V plus the pile's own key if I set one. The keys are read from my keybinds each time a menu opens, so a change in Settings shows at once.
+- Claude went through the four first-time help windows (Solo, Grid, Sidebar, Shared) against the code. They showed the default keys even after a rebind, so now they show my own keys. In the Shared view, "Ctrl + Drag" left out Space and the middle button. In Grid and Sidebar, "Next turn: Pass to the next player" was out of date, since on my turn the button first says Skip to end step. All four now also list V (View details, or open a pile) and Ctrl+Click (pick several cards; Command on a Mac). The help window scrolls on a short screen, since the Shared one is about 760 pixels tall.
+- The rest of the help matched the code: the right-click on Draw draws 3, a pile is held then dragged, Ctrl+Q and Ctrl+E turn the table, Fit and Mine, Ping card, and a click on a player in Sidebar.
+
+**What I checked**
+- Claude took screenshots of the menus with the default keys and after a rebind (Tap on T showed T, Rotate with no key showed none, View library on L showed V / L), of all four help windows, of the Shared help at 1366 by 700, and of the four patterns in both themes.
+- The whole suite ran: 140 of 141 passed. The one failure was the effects check of the hand hop, which looked at the hand at one moment, 120 ms after a sort, and missed the short hop while every suite ran at once. It passed 4 times out of 4 on its own; it now watches every frame for 600 ms and passed twice.
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-07, entry 454) Claude blamed the flaky Bonesplitter step on the page twice (the hand rising under the pointer, then a cell that was not a whole number) before logging showed it was its own check reading Bob's card with the same number, a trap already written in CLAUDE.md.
 - (2026-12-07, entry 454) Claude's first changes for the pill and the draws broke two things it then had to fix: every floating bar snapped back to its default when let go, and dragging a card along the hand stopped reordering it. The full test run caught both.
