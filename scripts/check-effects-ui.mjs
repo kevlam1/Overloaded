@@ -61,7 +61,7 @@ try {
   const heard = await plays();
   check('casting the commander draws the burst (rings, sparks, its name) and plays one commander sound', cast === true && during.rings === 2 && during.sparks === 18 && during.name === 'Krenko, Mob Boss' && heard.length === 1 && /^\/sfx\/commander-play-/.test(heard[0]), JSON.stringify({ cast, during, heard }));
   await sleep(1800);
-  check('the effect leaves nothing behind: the layer is empty and the card keeps no size of its own', (await pieces()).all === 0 && (await ev(`document.querySelector('#battlefield > .card').style.scale`)) === '');
+  check('the effect leaves nothing behind: the layer is empty and the card keeps no size or transform of its own', (await pieces()).all === 0 && (await ev(`(() => { const c = document.querySelector('#battlefield > .card'); return c.style.scale + c.style.transform; })()`)) === '');
 
   await menuTo('#battlefield > .card', ['Command zone', 'Move to command zone']);
   await motion('reduce');
@@ -89,7 +89,7 @@ try {
 
   // a changed life total (2026-12-08): the arrow keys on the number, Shift for 5
   const lifeKey = (key, shiftKey = false) => ev(`document.getElementById('life').dispatchEvent(new KeyboardEvent('keydown', { key: '${key}', shiftKey: ${shiftKey}, bubbles: true, cancelable: true }))`);
-  const lifeLook = () => ev(`(() => { const n = document.getElementById('life'); const d = document.querySelector('.vfx-life-delta'); return { text: n.textContent, classes: [...n.classList].filter((c) => c.startsWith('life-fx')).sort(), roll: n.dataset.roll ?? null, delta: d ? { text: d.textContent, kind: d.className, moved: d.style.translate !== '' } : null, deltas: document.querySelectorAll('.vfx-life-delta').length, inline: [n.style.translate, n.style.scale, n.style.getPropertyValue('--life-base')].join('|') }; })()`);
+  const lifeLook = () => ev(`(() => { const n = document.getElementById('life'); const d = document.querySelector('.vfx-life-delta'); return { text: n.textContent, classes: [...n.classList].filter((c) => c.startsWith('life-fx')).sort(), roll: n.dataset.roll ?? null, delta: d ? { text: d.textContent, kind: d.className, moved: d.style.translate !== '' } : null, deltas: document.querySelectorAll('.vfx-life-delta').length, inline: [n.style.translate, n.style.transform, n.style.getPropertyValue('--life-base')].join('|') }; })()`);
   await motion('no-preference');
   const lifeAt = Number(await ev(`document.getElementById('life').textContent`));
   await lifeKey('ArrowDown', true);
@@ -142,6 +142,43 @@ try {
   await nextTurnClick();
   await sleep(200);
   check('with Effects off: no band', (await sweepLook()).count === 0);
+  await ev(`(() => { const c = document.getElementById('effects-on'); c.checked = true; c.dispatchEvent(new Event('change')); })()`);
+
+  // death and exile (2026-12-08): a card of the hand is played, then sent from the battlefield to the graveyard or exile with its menu
+  const NOT_COMMANDER = '#battlefield > .card:not([aria-label^="Krenko"])';
+  const ghostLook = () => ev(`(() => { const g = [...document.querySelectorAll('.vfx-ghost')]; const c = (x) => { const r = x.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }; return { ghosts: g.map((x) => x.className), pictures: g.filter((x) => x.querySelector('img')?.getAttribute('src')).length, embers: document.querySelectorAll('.vfx-ember').length, rings: document.querySelectorAll('.vfx-ring').length, at: g[0] ? c(g[0]) : null, pile: g[0] ? c(document.getElementById(/exile/.test(g[0].className) ? 'pile-exile' : 'pile-graveyard')) : null }; })()`);
+  const playOne = async () => { await menuTo('#hand > .card', ['Play', 'Battlefield', 'Cast']); await sleep(300); return ev(`document.querySelectorAll(${JSON.stringify(NOT_COMMANDER)}).length`); };
+  const far = (look) => (look.at && look.pile ? Math.hypot(look.at[0] - look.pile[0], look.at[1] - look.pile[1]) : null);
+  await motion('no-preference');
+  const played = await playOne();
+  const moved = await menuTo(NOT_COMMANDER, ['Graveyard']);
+  await sleep(120);
+  const dying = await ghostLook();
+  if (process.argv.includes('--screenshot')) await browser.screenshot('scratch-death.png');
+  await sleep(480);
+  const landing = await ghostLook();
+  check('a card put into the graveyard leaves a ghost with its picture where it was, with embers, and the ghost flies toward the graveyard',
+    played > 0 && moved === true && dying.ghosts.length === 1 && /graveyard/.test(dying.ghosts[0]) && dying.pictures === 1 && dying.embers === 12 && far(landing) !== null && far(landing) < far(dying) - 40, JSON.stringify({ played, moved, dying, landing: { at: landing.at, far: far(landing), from: far(dying) } }));
+  await sleep(900);
+  check('the ghost leaves nothing behind', JSON.stringify(await ghostLook()).includes('"ghosts":[],"pictures":0,"embers":0,"rings":0'));
+  await playOne();
+  await menuTo(NOT_COMMANDER, ['Exile']);
+  await sleep(150);
+  const exiled = await ghostLook();
+  if (process.argv.includes('--screenshot')) await browser.screenshot('scratch-exile.png');
+  check('a card exiled: a white ghost with a ring and no embers', exiled.ghosts.length === 1 && /exile/.test(exiled.ghosts[0]) && exiled.rings === 1 && exiled.embers === 0, JSON.stringify(exiled));
+  await sleep(1300);
+  await motion('reduce');
+  await playOne();
+  await menuTo(NOT_COMMANDER, ['Graveyard']);
+  await sleep(150);
+  check('under reduced motion: no ghost (the card simply goes)', (await ghostLook()).ghosts.length === 0);
+  await motion('no-preference');
+  await ev(`(() => { const c = document.getElementById('effects-on'); c.checked = false; c.dispatchEvent(new Event('change')); })()`);
+  await playOne();
+  await menuTo(NOT_COMMANDER, ['Exile']);
+  await sleep(150);
+  check('with Effects off: no ghost', (await ghostLook()).ghosts.length === 0);
   await ev(`(() => { const c = document.getElementById('effects-on'); c.checked = true; c.dispatchEvent(new Event('change')); })()`);
   const errors = browser.logs.filter((line) => /exception|uncaught|error/i.test(line));
   check('no page errors', errors.length === 0, errors.slice(0, 3).join(' | '));

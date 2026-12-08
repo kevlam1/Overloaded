@@ -735,6 +735,27 @@ try {
     const cellPx = seen?.outline ? seen.outline[2] / 10 : 0; // (a card's block is 10 cells on its long side)
     record('zoomed in, Alice picks up her Grizzly Bears and zooms out with the wheel: the picture shrinks with the table, stays over its outline, and lands on that outline when let go', Boolean(seen?.ghost && seen.outline && landed) && seen.zoom !== seen.before && near(seen.ghost[0], seen.card[0], 2) && near(seen.ghost[1], seen.card[1], 2) && near(seen.ghost[2], seen.outline[0], cellPx * 1.5) && near(seen.ghost[3], seen.outline[1], cellPx * 1.5) && landed[0] === seen.cell[0] && landed[1] === seen.cell[1], JSON.stringify({ seen, landed }));
   }
+  { // Death and exile (2026-12-08): Bob puts a card into his graveyard; on Alice's plane (motion on) a ghost starts where his card was; Bob (reduced motion) sees none
+    await alice.eval(`document.querySelector('.plane-button[aria-label="See the whole table"]')?.click()`); await sleep(600);
+    await alice.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] });
+    for (const page of [alice, bob]) await page.eval("window.__ghosts = []; new MutationObserver((list) => { for (const m of list) for (const n of m.addedNodes) if (n.classList?.contains('vfx-ghost')) { const r = n.getBoundingClientRect(); window.__ghosts.push({ kind: n.className, picture: Boolean(n.querySelector('img')?.getAttribute('src')), at: [r.left + r.width / 2, r.top + r.height / 2] }); } }).observe(document.body, { childList: true, subtree: true })");
+    const bobOwn = () => bob.eval(`[...document.querySelectorAll('#battlefield > .card')].map((c) => c.dataset.uid)`);
+    const had = await bobOwn();
+    await play(bob);
+    const newest = await waitFor(async () => (await bobOwn()).find((uid) => !had.includes(uid)) ?? null, 15000, 250).catch(() => null);
+    const theirs = `#battlefield .plane-layer > .card[data-uid="${newest}"]`;
+    const shownOnAlice = newest && await waitFor(async () => (await cardCentre(alice, theirs)) ?? null, 15000, 250).catch(() => null);
+    await sleep(600);
+    const was = shownOnAlice && await cardCentre(alice, theirs);
+    await bob.eval(`document.querySelector('#battlefield > .card[data-uid="${newest}"]')?.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 600, clientY: 400 }))`); await sleep(200);
+    const died = await bob.eval(`(() => { const b = [...document.querySelectorAll('[role="menuitem"]')].find((b) => b.textContent.trim() === 'Graveyard'); if (!b) return false; b.click(); return true; })()`);
+    await waitFor(async () => (await alice.eval('window.__ghosts.length')) || null, 15000, 50).catch(() => 0);
+    await sleep(1500);
+    const ghosts = { alice: await alice.eval('window.__ghosts'), bob: await bob.eval('window.__ghosts'), aliceLeft: await alice.eval("document.querySelectorAll('.vfx-ghost, .vfx-ember').length") };
+    const g = ghosts.alice[0];
+    record("in the Shared view, Bob puts a card into his graveyard: on Alice's plane (motion on) one ghost with its picture starts where his card was, Bob (reduced motion) sees none, and nothing is left after", Boolean(newest && was) && died && ghosts.alice.length === 1 && !/exile/.test(g.kind) && g.picture && Math.hypot(g.at[0] - was.x, g.at[1] - was.y) <= 3 && ghosts.bob.length === 0 && ghosts.aliceLeft === 0, JSON.stringify({ newest, was, died, ...ghosts }));
+    await alice.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+  }
   const placeWarnings = [alice, bob].flatMap((b) => b.logs).filter((l) => l.includes('Overloaded: ')); // (a move on the table that could not be kept: table.js movePlane)
   if (placeWarnings.length) console.log('Table place warnings:', placeWarnings.slice(0, 5).join(' | '));
   record('no page errors', ![alice, bob].some((b) => b.logs.some((l) => /^exception:/.test(l))), [alice, bob].flatMap((b) => b.logs).filter((l) => /^exception:/.test(l)).join(' | ').slice(0, 300));

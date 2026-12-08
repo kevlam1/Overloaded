@@ -86,6 +86,21 @@ try {
   const floated = { alice: (await alice.eval('window.__deltas')).sort(), bob: (await bob.eval('window.__deltas')).sort() };
   const both = JSON.stringify(['+3', `${String.fromCharCode(0x2212)}3`]);
   record('each page shows the drain once for each player: "-3" over Alice\'s life and "+3" over Bob\'s, the synced one too', JSON.stringify(floated.alice) === both && JSON.stringify(floated.bob) === both, JSON.stringify(floated));
+  // ---- Death and exile (2026-12-08): Bob sends a card to his graveyard; Alice, with motion on, sees a ghost leave Bob's board; Bob, under reduced motion, sees none ----
+  await alice.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] });
+  for (const page of [alice, bob]) await page.eval("window.__ghosts = []; new MutationObserver((list) => { for (const m of list) for (const n of m.addedNodes) if (n.classList?.contains('vfx-ghost')) { const r = n.getBoundingClientRect(); const x = r.left + r.width / 2, y = r.top + r.height / 2; const board = document.querySelector('.opponent')?.getBoundingClientRect(); window.__ghosts.push({ kind: n.className, picture: Boolean(n.querySelector('img')?.getAttribute('src')), onBoard: Boolean(board && x >= board.left && x <= board.right && y >= board.top && y <= board.bottom) }); } }).observe(document.body, { childList: true, subtree: true })");
+  const menuOn = async (page, selector, words) => { await page.eval(`document.querySelector(${JSON.stringify(selector)}).dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 600, clientY: 400 }))`); await sleep(150); const hit = await page.eval(`(() => { const b = [...document.querySelectorAll('[role="menuitem"]')].find((b) => ${JSON.stringify(words)}.includes(b.textContent.trim())); if (!b) return false; b.click(); return true; })()`); await sleep(150); return hit ? true : page.eval(`[...document.querySelectorAll('[role="menuitem"]')].map((b) => b.textContent.trim())`); };
+  const BOB_CARD = '#battlefield > .card:not([aria-label^="Ezuri"])';
+  const theirsBefore = await alice.eval("document.querySelectorAll('.opponent .card').length");
+  const played = await menuOn(bob, '#hand > .card', ['Play', 'Battlefield', 'Cast']);
+  const onAlice = await waitFor(async () => (await alice.eval("document.querySelectorAll('.opponent .card').length")) > theirsBefore || null, 15000, 100).catch(() => false);
+  await sleep(800);
+  const died = await menuOn(bob, BOB_CARD, ['Graveyard']);
+  const ghostSeen = await waitFor(async () => (await alice.eval('window.__ghosts.length')) || null, 15000, 50).catch(() => 0);
+  await sleep(1500);
+  const ghosts = { alice: await alice.eval('window.__ghosts'), bob: await bob.eval('window.__ghosts'), aliceLeft: await alice.eval("document.querySelectorAll('.vfx-ghost, .vfx-ember').length") };
+  record("Bob puts a card into his graveyard: Alice (motion on) sees one ghost with its picture leave Bob's board, Bob (reduced motion) sees none, and nothing is left after", played === true && died === true && Boolean(onAlice) && Boolean(ghostSeen) && ghosts.alice.length === 1 && !/exile/.test(ghosts.alice[0].kind) && ghosts.alice[0].picture && ghosts.alice[0].onBoard && ghosts.bob.length === 0 && ghosts.aliceLeft === 0, JSON.stringify({ played, died, onAlice, ...ghosts }));
+  await alice.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
   // ---- Bob asks to see Alice's library; she allows it (the test browser says yes to every confirm box); Bob sees her cards, the top first ----
   await bob.eval("document.querySelector('.opponent .opp-pile').click()");
   const shown = await waitFor(async () => (await bob.eval("document.querySelectorAll('.peek-window .peek-card').length")) || null, 20000, 250).catch(() => 0);

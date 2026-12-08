@@ -1,7 +1,9 @@
 // Visual effects, drawn with anime.js (MIT, added 2026-11-26 at Kevin's request): the commander burst, the hop of a sorted hand and a changed life total. The settings (on or off, which commander
 // sound) are kept in this browser (shared/effects.mjs). Under prefers-reduced-motion nothing moves: the commander sound still plays, the card simply appears.
-// Every effect is drawn on its own layer over the page or on the separate `scale` and `translate` properties of a card's parts, never on a card's `transform`
-// (the hand fan and a tapped card's turn live there) and never on a battlefield card's `translate` (a pile's offsets live there), and every style it sets is removed after.
+// Every effect is drawn on its own layer over the page, or on a part of a card or a number, and every style it sets is removed after; never on a battlefield card's
+// `translate` (a pile's offsets live there). NOTE (checked in anime.js 4.5.0's source, 2026-12-08): anime writes `scale` and `rotate` into the element's `transform`
+// (its validTransforms list), and only `translate` into the CSS property of that name. So an effect that animates `scale` or `rotate` puts the element's own inline
+// `transform` back when it ends (keepTransform), never removeProperty('scale'), which left `transform: scale(1)` on a commander's card from 2026-11-26 to 2026-12-08.
 import { animate } from 'animejs';
 import { makeSafeStore } from './safe-store.js';
 import { play } from './sound.js';
@@ -24,6 +26,11 @@ function effectLayer() {
   }
   return layer;
 }
+// What an animation of `scale` or `rotate` calls when it ends: the element's inline `transform` as it was before (none, as a rule), since anime writes those into it.
+const keepTransform = (element) => {
+  const own = element.style.transform;
+  return () => { if (own) element.style.transform = own; else element.style.removeProperty('transform'); };
+};
 // (a style key that starts with -- is a CSS variable: setProperty, since assigning it as a field does nothing)
 const piece = (className, style = {}) => {
   const node = document.createElement('div');
@@ -48,7 +55,7 @@ export function commanderBurst(card, { color = 'var(--gold)', name = '' } = {}) 
   const keep = (node) => { made.push(node); return node; };
 
   // the card lands: a little larger, then its size (the `scale` property only)
-  animate(card, { scale: [1.28, 1], duration: 620, ease: 'outBack(2.2)', onComplete: () => { card.style.removeProperty('scale'); } });
+  animate(card, { scale: [1.28, 1], duration: 620, ease: 'outBack(2.2)', onComplete: keepTransform(card) });
   // the glow: a frame the shape of the card that flares and fades
   const glow = keep(piece('vfx-glow', { left: `${box.left}px`, top: `${box.top}px`, width: `${box.width}px`, height: `${box.height}px`, '--vfx-color': color }));
   animate(glow, { opacity: [0, 1, 0], scale: [1.35, 1, 1.06], duration: 900, ease: 'outQuad' });
@@ -143,7 +150,7 @@ function lifeEffect(element, from, to) {
   if (!moving()) return;
   rollLife(element, from, to, base);
   if (change.big) animate(element, { translate: ['0px 0px', '-5px 0px', '5px 0px', '-4px 0px', '3px 0px', '0px 0px'], duration: 420, ease: 'linear', onComplete: () => { element.style.removeProperty('translate'); } });
-  else animate(element, { scale: [1.22, 1], duration: 380, ease: 'outBack(2)', onComplete: () => { element.style.removeProperty('scale'); } });
+  else animate(element, { scale: [1.22, 1], duration: 380, ease: 'outBack(2)', onComplete: keepTransform(element) });
 }
 function floatLifeChange(box, change) {
   const label = piece(`vfx-life-delta ${change.kind}${change.big ? ' big' : ''}`, { left: `${box.left + box.width / 2}px`, top: `${box.top}px` });
@@ -181,6 +188,65 @@ function rollLife(element, from, to, base) {
   roll.frame = requestAnimationFrame(step);
 }
 watchLifeShown(lifeEffect);
+
+// Death and exile (Kevin, 2026-12-08; shared/card-exits.mjs finds the cards): a card that left the battlefield for a graveyard leaves a ghost where it was, which darkens,
+// sheds embers and flies into that player's graveyard; one that went to exile flashes a cold white, rises and flies into the exile; a token that left (it stops existing)
+// darkens, sheds embers and fades where it was. Any player's cards. The page reads each card's place with cardPlace BEFORE it draws the move (the card is gone after),
+// then calls cardExit once it has drawn it. The picture is never changed: the dark and the white are a veil drawn over it. Under reduced motion or with Effects off nothing
+// is drawn (the card simply goes, as before). A card dropped on a pile already flies into it (src/card-fly.js): the pages do not call this for a drop.
+export const MAX_EXITS = 24; // (a board wipe: the first 24 cards get a ghost)
+// Where a card element is on the screen: { x, y, w, h, turn, src } (its middle, its upright size, 90 when tapped, the picture it shows), or null when it is not on screen.
+export function cardPlace(card) {
+  if (!card?.isConnected) return null;
+  const box = card.getBoundingClientRect();
+  if (box.width < 4 || box.height < 4) return null;
+  const tapped = card.classList.contains('tapped');
+  const picture = card.querySelector(':scope > .face img');
+  return { x: box.left + box.width / 2, y: box.top + box.height / 2, w: tapped ? box.height : box.width, h: tapped ? box.width : box.height, turn: tapped ? 90 : 0, src: picture?.currentSrc || picture?.src || '' };
+}
+export function cardExit(place, { to = 'graveyard', pile = null } = {}) {
+  if (!moving() || !place) return;
+  const made = [];
+  const keep = (node) => { made.push(node); return node; };
+  const ghost = keep(piece(`vfx-ghost ${to}`, { left: `${place.x - place.w / 2}px`, top: `${place.y - place.h / 2}px`, width: `${place.w}px`, height: `${place.h}px`, transform: `rotate(${place.turn}deg)` })); // (anime reads and animates rotate and scale in `transform`)
+  if (place.src) { const picture = document.createElement('img'); picture.alt = ''; picture.referrerPolicy = 'no-referrer'; picture.src = place.src; ghost.append(picture); }
+  const veil = document.createElement('div');
+  veil.className = 'vfx-ghost-veil';
+  ghost.append(veil);
+  const exile = to === 'exile';
+  if (exile) {
+    animate(veil, { opacity: [0, 0.9, 0.3], duration: 460, ease: 'outQuad' });
+    const size = Math.max(place.w, place.h);
+    const ring = keep(piece('vfx-ring', { left: `${place.x - size / 2}px`, top: `${place.y - size / 2}px`, width: `${size}px`, height: `${size}px`, '--vfx-color': '#e4f4ff' }));
+    animate(ring, { scale: [0.4, 1.7], opacity: [0.9, 0], borderWidth: ['5px', '1px'], duration: 620, ease: 'outExpo' });
+  } else {
+    animate(veil, { opacity: [0, 0.74], duration: 320, ease: 'outQuad' });
+    for (let index = 0; index < 12; index++) { // embers: small sparks that rise from the card and drift
+      const ember = keep(piece('vfx-ember', { left: `${place.x + (Math.random() - 0.5) * place.w * 0.9}px`, top: `${place.y + (Math.random() - 0.1) * place.h * 0.45}px` }));
+      animate(ember, { translate: ['0px 0px', `${Math.round((Math.random() - 0.5) * 30)}px ${-Math.round(30 + Math.random() * 50)}px`], scale: [1, 0.3], opacity: [0, 1, 0], duration: 650 + Math.random() * 350, delay: Math.random() * 220, ease: 'outQuad' });
+    }
+  }
+  const target = to !== 'gone' && pile?.isConnected ? pile.getBoundingClientRect() : null;
+  if (target && target.width > 0 && target.height > 0) {
+    const dx = Math.round(target.left + target.width / 2 - place.x);
+    const dy = Math.round(target.top + target.height / 2 - place.y);
+    const shrink = Math.max(0.2, Math.min(1, Math.min(target.width, target.height * 0.72) / place.w));
+    const hold = exile ? 200 : 300;
+    animate(ghost, {
+      translate: [{ to: exile ? '0px -16px' : '0px 0px', duration: hold, ease: 'outQuad' }, { to: `${dx}px ${dy}px`, duration: 440, ease: 'inOutQuad' }],
+      scale: [{ to: 1, duration: hold }, { to: shrink, duration: 440, ease: 'inOutQuad' }],
+      rotate: [{ to: `${place.turn}deg`, duration: hold }, { to: '0deg', duration: 440 }],
+      opacity: [{ to: 1, duration: hold + 280 }, { to: 0.1, duration: 160 }],
+    });
+  } else {
+    animate(ghost, { scale: [{ to: 1, duration: 300 }, { to: 0.86, duration: 420, ease: 'inQuad' }], opacity: [{ to: 1, duration: 300 }, { to: 0, duration: 420 }] }); // (a token, or no pile on screen: it fades where it was)
+  }
+  setTimeout(() => { for (const node of made) node.remove(); }, 1250);
+}
+// Plays the exits a page found: [{ to, place, pile }], at most MAX_EXITS of them.
+export function cardExitsShown(exits) {
+  for (const exit of (exits ?? []).slice(0, MAX_EXITS)) cardExit(exit.place, { to: exit.to, pile: exit.pile });
+}
 
 // The turn passed (shared/turn-handoff.mjs decides when, and what it says; Kevin, 2026-12-08): a band in the player's color wipes across `area` (my board, their seat,
 // or the table) with "Your turn" and the turn number, or a thinner one with "Bob's turn", then wipes away, about a second and a half. It takes no clicks, and a newer

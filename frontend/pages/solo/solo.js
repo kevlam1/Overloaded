@@ -6,7 +6,8 @@ import { mountSnapSetting, snapToCards } from '../../src/snap-setting.js';
 import { pickClick, isMacPlatform as isMacForPick } from '../../../shared/platform-keys.mjs';
 import '../../src/tooltip.js'; // (styled hover tips in place of the browser's own)
 import { mountLookSettings } from '../../src/look-settings.js';
-import { commanderBurst, sortHop, mountEffectSettings, turnSweep } from '../../src/vfx.js';
+import { commanderBurst, sortHop, mountEffectSettings, turnSweep, cardPlace, cardExitsShown, MAX_EXITS } from '../../src/vfx.js';
+import { cardExits } from '../../../shared/card-exits.mjs';
 import { commanderArrivals } from '../../../shared/effects.mjs';
 import { askConfirm } from '../../src/confirm-box.js';
 import { makeSafeStore } from '../../src/safe-store.js';
@@ -323,6 +324,7 @@ function placeModify() {
 }
 
 // ---- doing things ----
+let droppedOnPile = false; // the next apply() is a card let go over a pile: its picture already flies in (dropOnPile), so no ghost
 // Runs a move on the game; the old game is never changed, so a refused move leaves everything as it was.
 // Returns whether the move was made (a refused move leaves the game as it was).
 function apply(run, message = '') {
@@ -337,8 +339,12 @@ function apply(run, message = '') {
     made = false;
     say(error.message, true);
   }
+  // cards that left the battlefield for the graveyard or exile: their places, read before the move is drawn (src/vfx.js cardExit; not for a card dropped on a pile, which flies in already)
+  const exits = made && before && game && !droppedOnPile ? cardExits(before.zones, game.zones).slice(0, MAX_EXITS).map((exit) => ({ ...exit, place: cardPlace(document.querySelector(`#battlefield > .card[data-uid="${exit.uid}"]`)), pile: exit.to === 'gone' ? null : $(`pile-${exit.to}`) })) : [];
+  droppedOnPile = false;
   render();
   if (made && before) celebrate(before, game);
+  cardExitsShown(exits);
   return made;
 }
 // A commander came from the command zone onto the battlefield: its effect and sound (src/vfx.js), once the card is drawn in its place.
@@ -1336,7 +1342,7 @@ function dropOnPile({ uid, from, to, slot = null, element = null, flying = null,
   }
   if (found && uids && from === 'battlefield' && uids.length > 1 && ZONE_WORDS[to] && to !== 'battlefield') { // a whole pile of the battlefield, or picked cards of it, let go over a pile: every card goes there (Kevin, 2026-11-24: only the top card went; List 9, 2026-12-05: the same for picked cards)
     const moving = uids.filter((each) => game.zones.battlefield.some((card) => card.uid === each));
-    if (flying) flyAway(flying, element ?? $(`pile-${to}`));
+    if (flying) { flyAway(flying, element ?? $(`pile-${to}`)); droppedOnPile = true; }
     selected = null; multi.clear();
     apply(() => moving.reduce((g, each) => moveCard(g, each, to, to === 'command' ? {} : { position: 'top' }), game), whole ? `Moved the pile of ${moving.length} ${found.card.n} to ${ZONE_WORDS[to]}.` : `Moved ${moving.length} cards to ${ZONE_WORDS[to]}.`);
     return;
@@ -1344,7 +1350,7 @@ function dropOnPile({ uid, from, to, slot = null, element = null, flying = null,
   if (found && to === 'command' && (slot === 1 || slot === 2)) commandSlots.set(uid, slot);
   if (found && from === 'command' && to === 'command') { flying?.remove(); render(); say(slot ? `Put ${found.card.n} in command zone slot ${slot}.` : ''); return; } // (moved from one slot to the other)
   if (!found || found.zone !== from || from === to || !ZONE_WORDS[to]) { flying?.remove(); return; }
-  if (flying) flyAway(flying, element ?? $(`pile-${to}`)); // the picture carried flies into the pile
+  if (flying) { flyAway(flying, element ?? $(`pile-${to}`)); droppedOnPile = true; } // the picture carried flies into the pile (and no ghost for it)
 
   if (from === 'library' && to === 'hand') play('draw');
   const name = from === 'library' ? 'the top card of your library' : found.card.n;

@@ -9,7 +9,8 @@ import '../../src/tooltip.js'; // (styled hover tips in place of the browser's o
 import { mountLookSettings } from '../../src/look-settings.js';
 import { showClosedTable } from '../../src/closed-table.js';
 import { setMyColor } from '../../src/accent.js';
-import { commanderBurst, sortHop, mountEffectSettings, turnSweep } from '../../src/vfx.js';
+import { commanderBurst, sortHop, mountEffectSettings, turnSweep, cardPlace, cardExitsShown, MAX_EXITS } from '../../src/vfx.js';
+import { cardExits } from '../../../shared/card-exits.mjs';
 import { commanderArrivals } from '../../../shared/effects.mjs';
 import { handoffStep } from '../../../shared/turn-handoff.mjs';
 import { askConfirm } from '../../src/confirm-box.js';
@@ -605,6 +606,7 @@ function renderHistory() {
   historyBar.set(mergeHistory(publicAll, { names, me: myUid, match: meta?.match ?? null }));
 }
 
+let droppedOnPile = false; // the next apply() is a card let go over a pile: its picture already flies in (dropOnPile), so no ghost
 // Runs a move on the game; the old game is never changed, so a refused move leaves everything as it was.
 // Returns whether the move was made (a refused move leaves the game as it was). note: what the history should know that the game does not say ('shuffle').
 function apply(run, message = '', { note = null } = {}) {
@@ -619,12 +621,20 @@ function apply(run, message = '', { note = null } = {}) {
     made = false;
     say(error.message, true);
   }
+  // cards that left my battlefield for the graveyard or exile: their places, read before the move is drawn (src/vfx.js cardExit; not for a card dropped on a pile, which flies in already)
+  const exits = made && before && game && !droppedOnPile ? exitsOf(myUid, before.zones, game.zones) : [];
+  droppedOnPile = false;
   render();
   sync();
   if (made) logMove(before, game, note);
   if (made && before && game) celebrate(myUid, before.zones, game.zones);
+  cardExitsShown(exits);
   return made;
 }
+// Death and exile (2026-12-08): the cards of `owner` that left the battlefield for a graveyard or exile between two snapshots of their zones, each with its place on the
+// screen now (so call this BEFORE the move is drawn) and the pile it goes to: mine, or theirs (the same buttons on the Shared view's plane).
+const pileOf = (owner, zone) => (owner === myUid ? $(`pile-${zone}`) : document.querySelector(`.opp-pile[data-owner="${owner}"][data-zone="${zone}"]`));
+const exitsOf = (owner, before, after) => cardExits(before, after).slice(0, MAX_EXITS).map((exit) => ({ ...exit, place: cardPlace(cardElement(owner, exit.uid)), pile: exit.to === 'gone' ? null : pileOf(owner, exit.to) }));
 // A commander came from the command zone onto the battlefield: its effect and sound for everyone at the table (src/vfx.js). My own moves are seen here in apply(); another
 // player's are seen when their public branch changes (renderOpponents), by comparing it with the last one this page saw: nothing extra is written, so no rule is needed.
 function cardElement(owner, uid) {
@@ -1175,6 +1185,7 @@ async function renderOpponents() {
   document.body.dataset.seats = String(Math.min(others.length, 3) + 1); // 2, 3 or 4: the layout of the Seats table
   const panels = [];
   const arrivals = []; // [uid, zones before, zones now] of players whose public branch changed
+  const theirExits = []; // their cards that went to a graveyard or exile (src/vfx.js cardExit), shown once everything is drawn
   const turnNow = game !== null ? currentTurnInfo() : null; // worked out once for all the panels, not once per player
   for (const [uid, member] of others) {
     const panel = opponentPanel(uid);
@@ -1188,6 +1199,8 @@ async function renderOpponents() {
     // A player with no game for this match (a test bot, or someone still loading) is drawn as a BLANK game: starting life, an empty battlefield grid, empty piles (Kevin, 2026-11-23: so the
     // grid of every seat can be seen and tested with bots). Nothing is written: it is only how this page draws them.
     const dealt = publicAll[uid]?.match === meta.match ? readPublic(publicAll[uid], known) : null;
+    const lastSeen = dealt ? seenZones.get(uid) : null; // (death and exile: their cards that left, with their places, read before this redraws their board or the plane)
+    if (lastSeen?.match === meta.match) theirExits.push(...exitsOf(uid, lastSeen.zones, dealt.zones));
     const view = dealt ?? readPublic({ life: meta?.format === 'commander' ? 40 : 20 }, known);
     panel.view = view;
     panel.name = member.name;
@@ -1230,6 +1243,7 @@ async function renderOpponents() {
   layoutSeats();
   if (sharedOn && game) renderPlane(); // (the other players' cards on the Shared view's plane come with their public branches)
   for (const [uid, before, after] of arrivals) celebrate(uid, before, after); // (after everything is drawn, so the effect is on the card where it now is)
+  cardExitsShown(theirExits); // (after everything is drawn: each ghost starts where the card was and flies to where its pile is now)
 }
 
 // ---- the size of a battlefield's grid (Kevin, 2026-11-20): it fills its room from the far left to the piles with SQUARE cells, 40 rows (cards one size up from the solo table's 50) and as many columns as
@@ -2837,7 +2851,7 @@ function dropOnPile({ uid, from, to, slot = null, element = null, flying = null,
   }
   if (found && uids && from === 'battlefield' && uids.length > 1 && ZONE_WORDS[to] && to !== 'battlefield') { // a whole pile of the battlefield, or picked cards of it, let go over a pile: every card goes there (Kevin, 2026-11-24: only the top card went; List 9, 2026-12-05: the same for picked cards)
     const moving = uids.filter((each) => game.zones.battlefield.some((card) => card.uid === each));
-    if (flying) flyAway(flying, element ?? $(`pile-${to}`));
+    if (flying) { flyAway(flying, element ?? $(`pile-${to}`)); droppedOnPile = true; }
     selected = null; multi.clear();
     apply(() => moving.reduce((g, each) => moveCard(g, each, to, to === 'command' ? {} : { position: 'top' }), game), whole ? `Moved the pile of ${moving.length} ${found.card.n} to ${ZONE_WORDS[to]}.` : `Moved ${moving.length} cards to ${ZONE_WORDS[to]}.`);
     return;
@@ -2845,7 +2859,7 @@ function dropOnPile({ uid, from, to, slot = null, element = null, flying = null,
   if (found && to === 'command' && (slot === 1 || slot === 2)) commandSlots.set(uid, slot);
   if (found && from === 'command' && to === 'command') { flying?.remove(); render(); say(slot ? `Put ${found.card.n} in command slot ${slot}.` : ''); return; } // (moved from one slot to the other)
   if (!found || found.zone !== from || from === to || !ZONE_WORDS[to]) { flying?.remove(); return; }
-  if (flying) flyAway(flying, element ?? $(`pile-${to}`)); // the picture carried flies into the pile
+  if (flying) { flyAway(flying, element ?? $(`pile-${to}`)); droppedOnPile = true; } // the picture carried flies into the pile (and no ghost for it)
   if (from === 'library' && to === 'hand') play('draw');
   const name = from === 'library' ? 'the top card of your library' : found.card.n;
   apply(() => moveCard(game, uid, to, to === 'command' ? {} : { position: 'top' }), `Moved ${name} to ${ZONE_WORDS[to]}.`);

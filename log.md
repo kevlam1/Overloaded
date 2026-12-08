@@ -10163,7 +10163,29 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - I saw screenshots of both bands: the gold "Your turn / Turn 2" across the solo board, and a thin teal "Bob's turn".
 - The two-browser lobby and deck check passed, 209 of 209, with a new step. When Alice passes, Bob's page sweeps "Your turn / Turn 2" once and Alice's page sweeps "Bob's turn" once. No new Firebase accounts were made.
 
+## 465. Death and exile (2026-12-08)
+
+**What I asked for**
+- "Death and exile, curious how well you can do this, looks like you may need to adjust some things." The third step of the plan in entry 463.
+
+**What changed**
+- When a card goes from the battlefield to a graveyard, a ghost of it stays where it was for a moment. It darkens and sheds a few embers, then flies into that player's graveyard and shrinks into it.
+- A card going to exile gets a cold white flash and a ring, then rises into the exile pile. A token that leaves has no pile, so it shrinks and fades where it was.
+- It works for other players' cards too, in Grid and Seats and on the Shared view's table. A card I drag onto a pile myself already flies there, so it doesn't get a second ghost.
+- The ghost is a copy of the card's picture with a veil drawn over it, so the picture itself is never changed. A board wipe shows at most 24 ghosts. Nothing shows under reduced motion or with Effects off.
+- The adjusting it needed: the solo and table pages now note where each card is on screen before they redraw the battlefield, and the table does the same for every other player before redrawing their board.
+- Claude also fixed a leftover of its own from 2026-11-26. The commander's arrival burst left an invisible `transform: scale(1)` on the card, because anime.js writes a scale into `transform`, not into the `scale` property. Nothing looked different (a tapped commander still turned), but an effect shouldn't leave anything on a card. The burst and the life pop now put back the card's own transform when they end.
+
+**What I checked**
+- The new unit tests pass, 10 of 10.
+- The solo effects check passed, 20 of 20, with new steps: the graveyard ghost with its picture and embers flying toward the pile, nothing left after, the exile ring with no embers, and no ghost under reduced motion or with Effects off. The burst and life steps now also check that the card's `transform` is left empty.
+- A broken copy with the old ending of the burst and the life pop failed 2 of those checks. The file was restored, with the same hash as before.
+- Claude looked at screenshots of the dark ghost halfway to the graveyard and the white exile ghost with its ring.
+- Two browsers in Grid view (the life live check, 6 of 6): Bob put a card into his graveyard, and Alice's page drew one ghost with its picture, starting on Bob's board. Bob's page, under reduced motion, drew none, and nothing was left after.
+- Two browsers in the Shared view (62 of 62): the ghost on Alice's table started exactly where Bob's card had been. Neither run made a new Firebase account.
+
 ## Where AI misread me, or I had to correct course
+- (2026-12-08, entry 465) On 2026-11-26 Claude wrote the commander burst to clean up with `removeProperty('scale')` without checking where anime.js puts a scale. It puts it in `transform`, so every commander that came in kept an invisible `transform: scale(1)` until now, and the check meant to catch it only looked at `scale`.
 - (2026-12-08, entry 463) Claude's first test for "can this life number be seen" only measured its size. On the other player's page the "−3" floated from an empty spot beside the stack window, from a visually hidden head one pixel wide. Its next rule went too far and treated my own life box on the solo table as hidden. The screenshot found the first and the solo check found the second.
 - (2026-12-07, entry 454) Claude blamed the flaky Bonesplitter step on the page twice (the hand rising under the pointer, then a cell that was not a whole number) before logging showed it was its own check reading Bob's card with the same number, a trap already written in CLAUDE.md.
 - (2026-12-07, entry 454) Claude's first changes for the pill and the draws broke two things it then had to fix: every floating bar snapped back to its default when let go, and dragging a card along the hand stopped reordering it. The full test run caught both.
