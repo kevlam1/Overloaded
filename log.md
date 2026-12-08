@@ -10036,6 +10036,48 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - Claude took screenshots of the Table, Hand, Look and sound and Keybinds pages of Settings. The Settings check (26) and the solo table check (476) passed after Claude updated the checks that look for the old words; the solo check read a pile's count after "Sideboard:", so it now reads the last number. The whole suite passed, 142 of 142.
 - Not run: the live seats and Shared view checks, which name some of the renamed settings; they are updated but wait for after class.
 
+## 460. The wheel and a toggled preview, Ready opens the big deck list, a roomier lobby (2026-12-07)
+
+**What I asked for**
+- "while card preview is on the toggled setting, scrolling on a card should not enlarge the preview if im trying to zoom into the board for shared view, find another way to make this work if i want to zoom into the card preview without trying to zoom into the board and vice versa"
+- "when i try to ready without a selected deck, fix the pop up so it shows the maximized deck chooser instead of the copy and paste and stuff."
+- "fix the text and such in the lobby screen, especially where the deck chooser is. even better, consider resizing anything, most important thing is keeping the order of the seats the same, other than that its open to changes for all else."
+- "if i end match, all the players who go back with me should still have their last played deck the same and selected."
+
+**What changed**
+- The wheel sizes the card preview only while a preview key is held down, in Hold and in Toggle. With the preview toggled on and no key held, the wheel goes to the page, so on the Shared view it zooms the board. To size the preview, I hold its key and scroll; letting go of the key leaves a toggled preview on.
+- Ready with no deck now enlarges the deck list, with "Pick a deck to be ready." above it. The deck I pick there (one of mine, a precon, or one I import) makes me ready. Shrinking the list with its button or Escape cancels that. The old "Choose a deck" popup is gone, and so is the jump straight to the paste box when I have no saved deck: the big list shows Import a deck and the precons instead.
+- After End match, a saved deck was already sent again by itself (the live check below shows it). What Claude changed: a precon I used without saving it now opens on the Precons tab, where it shows as chosen (My decks showed nothing chosen), and the list scrolls to the chosen deck.
+- The lobby on a computer screen:
+  - The "Lobby" heading is now only for screen readers (the Lobby tab already says it).
+  - The seats are shorter, with the seat number on the name's line, the pills at the bottom left and the buttons at the bottom right. A row of empty seats is shorter still. The seat order "1 2 / 4 3" did not change.
+  - Format, View and Goes first each sit on one line with their label.
+  - All that height goes to the deck list.
+- Shorter words: "Leave table", "Start match", "Precons", "Goes first", "Max bracket", "Copy" for both copy buttons, and the start note "0 of 2 ready." instead of "0 of 2 players are ready. The match can start when everyone is."
+
+**What I checked**
+- Claude measured a real two-player table:
+  - At 1280 x 800 nothing scrolls any more, and the deck list shows a full row.
+  - At 1366 x 650 the deck list went from hidden to a visible row. The settings column still scrolls a little there.
+  - Claude looked at screenshots at 1280 x 800, 1366 x 650 and 1920 x 1080, for both players.
+- The live lobby deck check passed, 208 of 208, with new checks:
+  - Ready with no deck enlarges the list.
+  - Picking a deck there makes me ready.
+  - Shrinking it does not.
+  - With no saved deck, the big list offers Import a deck.
+  - After End match, both players still have the deck they played chosen on its tile.
+- The history and selection check has a new check for the wheel with Toggle on. Run against a copy with the old rule, it failed, so it really tests the change.
+- The lobby page check passed, 68 of 68, after Claude took the old popup's heading out of it. The whole suite passed, 142 of 142.
+- The live rejoin (19 of 19), bots (9 of 9) and room (64 of 64) checks passed. The room check failed once while it waited for a precon to be read; it passed the next two runs.
+- Not checked:
+  - The board zoom on the Shared view: the live Shared view and seats checks still wait for my OK.
+  - A precon brought back after End match with two browsers.
+- Claude's mistakes:
+  - Its first seat layout put the bracket pill in the middle of the seat; the screenshot showed it.
+  - One of its edits put backticks in a shell string and lost text, the trap in my CLAUDE.md.
+  - A find-and-replace in a check left a misspelled function name, which the check run caught.
+  - Its first full test run had too short a time limit and was cut off.
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-07, entry 454) Claude blamed the flaky Bonesplitter step on the page twice (the hand rising under the pointer, then a cell that was not a whole number) before logging showed it was its own check reading Bob's card with the same number, a trap already written in CLAUDE.md.
 - (2026-12-07, entry 454) Claude's first changes for the pill and the draws broke two things it then had to fix: every floating bar snapped back to its default when let go, and dragging a card along the hand stopped reordering it. The full test run caught both.
