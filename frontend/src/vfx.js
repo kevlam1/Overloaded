@@ -40,6 +40,30 @@ const piece = (className, style = {}) => {
   return node;
 };
 
+// The game is over (shared/match-recap.mjs, src/recap.js): the banner pops in, with a glow the shape of the banner and sparks along it in the winner's color. No sound.
+// Only when this page saw the game end (never on a refresh), and nothing under reduced motion or with Effects off. The banner keeps no transform or opacity of its own after.
+export function winBurst(banner, { color = 'var(--gold)' } = {}) {
+  if (!moving() || !banner?.isConnected) return;
+  const box = banner.getBoundingClientRect();
+  if (box.width === 0 || box.height === 0) return;
+  const made = [];
+  const keep = (node) => { made.push(node); return node; };
+  const restore = keepTransform(banner);
+  animate(banner, { scale: [0.86, 1], opacity: [0, 1], duration: 520, ease: 'outBack(1.8)', onComplete: () => { restore(); banner.style.removeProperty('opacity'); } });
+  const glow = keep(piece('vfx-glow', { left: `${box.left}px`, top: `${box.top}px`, width: `${box.width}px`, height: `${box.height}px`, borderRadius: '12px', '--vfx-color': color }));
+  animate(glow, { opacity: [0, 1, 0], scale: [1.12, 1, 1.03], duration: 950, ease: 'outQuad' });
+  for (let index = 0; index < 26; index++) { // sparks from along the banner, up or down and outward, never flat along it
+    const x = box.left + Math.random() * box.width;
+    const y = box.top + box.height / 2;
+    const angle = (Math.random() < 0.5 ? -1 : 1) * (35 + Math.random() * 110);
+    const spark = keep(piece('vfx-spark', { left: `${x}px`, top: `${y}px`, rotate: `${angle}deg`, '--vfx-color': color }));
+    const reach = box.height * (0.9 + Math.random() * 1.1);
+    const to = `${Math.round(Math.cos(angle * Math.PI / 180) * reach)}px ${Math.round(Math.sin(angle * Math.PI / 180) * reach)}px`;
+    animate(spark, { translate: ['0px 0px', to], scale: [1, 0.2], opacity: [1, 0], duration: 560 + Math.random() * 280, delay: Math.random() * 160, ease: 'outCubic' });
+  }
+  setTimeout(() => { for (const node of made) node.remove(); }, 1500);
+}
+
 // A commander came onto the battlefield (mine or another player's): its sound, and around its card two rings, a glow the shape of the card, sparks and its name.
 // `card` is the card's element (or null when it cannot be seen: then only the sound), `color` the player's color, `name` the card's name.
 export function commanderBurst(card, { color = 'var(--gold)', name = '' } = {}) {

@@ -9,10 +9,12 @@ import '../../src/tooltip.js'; // (styled hover tips in place of the browser's o
 import { mountLookSettings } from '../../src/look-settings.js';
 import { showClosedTable } from '../../src/closed-table.js';
 import { setMyColor } from '../../src/accent.js';
-import { commanderBurst, sortHop, mountEffectSettings, turnSweep, cardPlace, cardExitsShown, MAX_EXITS } from '../../src/vfx.js';
+import { commanderBurst, sortHop, mountEffectSettings, turnSweep, cardPlace, cardExitsShown, MAX_EXITS, winBurst } from '../../src/vfx.js';
 import { cardExits } from '../../../shared/card-exits.mjs';
 import { commanderArrivals } from '../../../shared/effects.mjs';
 import { handoffStep } from '../../../shared/turn-handoff.mjs';
+import { gameOverState, gameOverWords, newRecap, noteRecap, endRecap, reopenRecap, recapView, readRecap, RECAP_KEY } from '../../../shared/match-recap.mjs';
+import { showGameOver, hideGameOver, showRecap } from '../../src/recap.js';
 import { askConfirm } from '../../src/confirm-box.js';
 import { poke, watchPokes, sendMove, watchInbox, clearMove, markDead, askToSee, watchAsks, answerAsk, watchShown, closeShown, rejoinTable, watchMembers, watchMeta, watchPresence, watchServerOffset, watchConnection, startPresence, heartbeat, watchActivity, saveGame, writeShared, loadGame, watchPublic, saveStack, watchStack, savePlaneMove, clearPlaneEntries, watchPlane, setCarry, armCarry, watchCarry, concede, endMatch, leaveTable, takeOverHost } from '../../src/db.js';
 import { startKeepAlive } from '../../src/keep-alive.js';
@@ -1107,6 +1109,7 @@ function checkStart() {
   dockPlayers(false);
   clearCorner();
   $('blocked').hidden = true;
+  finishRecap(); // (the match ended: its recap is kept for the lobby)
   // The match is over (the host ended it): everyone goes back to the lobby to get ready for the next one.
   if (meta.status === 'lobby' && !endingMatch) location.assign(`/lobby/${tableCode}`); // (the host who ends it goes once End match has freed the leavers' seats)
 }
@@ -1244,6 +1247,66 @@ async function renderOpponents() {
   if (sharedOn && game) renderPlane(); // (the other players' cards on the Shared view's plane come with their public branches)
   for (const [uid, before, after] of arrivals) celebrate(uid, before, after); // (after everything is drawn, so the effect is on the card where it now is)
   cardExitsShown(theirExits); // (after everything is drawn: each ghost starts where the card was and flies to where its pile is now)
+  noteMatch(); // (game over and the recap: what every board shows now)
+}
+
+// ---- game over and the recap (Kevin, 2026-12-08; shared/match-recap.mjs, src/recap.js) ----
+// The game is over when at most one seated player is neither conceded nor marked dead. Every page works that out from the member fields, and gathers its own recap
+// of the match from what it already sees (everyone's life, battlefield and commander damage), kept in the tab so a refresh keeps it and the lobby can show it.
+let recap = null; // this match's recap, as this page gathered it
+let recapText = ''; // what was last kept in the tab (written only when it changes)
+let overSeen = null; // whether the game was over at this page's last look (null: not looked yet, so a refresh shows the banner without its burst)
+let bannerHidden = false; // Hide was pressed: not again unless the game goes on and ends again
+const seatedMembers = () => Object.entries(members).filter(([, member]) => ['1', '2', '3', '4'].includes(String(member?.seat))).sort((a, b) => Number(a[1].seat) - Number(b[1].seat));
+const damageTaken = (cd) => Object.values(cd ?? {}).reduce((sum, value) => sum + (Number.isSafeInteger(value) ? value : 0), 0);
+function keepRecap() {
+  const text = recap ? JSON.stringify(recap) : '';
+  if (!recap || text === recapText) return;
+  recapText = text;
+  try { sessionStorage.setItem(RECAP_KEY(tableCode, recap.match), text); } catch {} // (a full or blocked store: the recap is only on this page)
+}
+function noteMatch() {
+  if (meta?.status !== 'playing' || !game || !Number.isSafeInteger(meta.match)) return;
+  if (recap?.match !== meta.match) {
+    let kept = null;
+    try { kept = readRecap(sessionStorage.getItem(RECAP_KEY(tableCode, meta.match))); } catch {}
+    recap = kept?.match === meta.match ? kept : newRecap(meta.match, Date.now());
+    recapText = ''; overSeen = null; bannerHidden = false;
+  }
+  const players = seatedMembers().map(([uid, member]) => {
+    const look = { uid, name: member.name ?? '', color: playerColor(uid), out: hasConceded(member, meta) ? 'conceded' : isMarkedDead(member, meta) ? 'dead' : null };
+    if (uid === myUid) return { ...look, life: game.life, battlefield: game.zones.battlefield.map((card) => card.uid), cd: damageTaken(game.cd) };
+    const view = publicAll[uid]?.match === meta.match ? opponents.get(uid)?.view : null; // (no game of this match yet: only their name and whether they are out)
+    return view ? { ...look, life: view.life, battlefield: view.zones.battlefield.map((card) => card.uid), cd: damageTaken(view.cd) } : look;
+  });
+  recap = noteRecap(recap, { turn: currentTurnInfo()?.turn, players });
+  const state = gameOverState(members, meta);
+  if (state.over && recap.endedAt === null) recap = endRecap(recap, Date.now(), state.winner);
+  else if (!state.over && recap.endedAt !== null) recap = reopenRecap(recap); // (a player marked dead by mistake was unmarked: the game goes on)
+  keepRecap();
+  renderGameOver(state);
+}
+function renderGameOver(state) {
+  const was = overSeen;
+  overSeen = state.over;
+  const hosting = host === myUid;
+  $('end-match').classList.toggle('ending-ready', state.over && hosting);
+  if (!state.over) { hideGameOver(); bannerHidden = false; return; }
+  if (bannerHidden) return;
+  const names = Object.fromEntries(Object.entries(members).map(([uid, member]) => [uid, member?.name ?? '']));
+  const color = state.winner ? playerColor(state.winner) : null;
+  const made = showGameOver({ ...gameOverWords(state, names, myUid, hosting), color, host: hosting, onRecap: openMatchRecap, onEnd: () => $('end-match').click(), onHide: () => { bannerHidden = true; } });
+  if (made && was === false) winBurst(made, { color: color ?? 'var(--gold)' }); // (only when this page saw the game end: never on a load or a refresh)
+}
+function openMatchRecap() {
+  if (recap) showRecap(recapView(recap, seatedMembers().map(([uid]) => uid), Date.now()));
+}
+// The match ended (the host's End match): nothing more is noted, and the recap stays in the tab for the lobby, which shows it once.
+function finishRecap() {
+  hideGameOver();
+  if (!recap) return;
+  if (recap.endedAt === null) recap = endRecap(recap, Date.now(), null);
+  keepRecap();
 }
 
 // ---- the size of a battlefield's grid (Kevin, 2026-11-20): it fills its room from the far left to the piles with SQUARE cells, 40 rows (cards one size up from the solo table's 50) and as many columns as
@@ -2140,6 +2203,7 @@ $('end-match').addEventListener('click', () => act(async () => {
   if (!(await askConfirm({ title: 'End the match for everyone?', message: 'Everyone goes back to the lobby, and the games on the table are not kept.', confirmLabel: 'End the match', returnFocus: $('end-match') }))) return;
   endingMatch = true; // (leaving the page at the status change cut off End match's second write, which frees the seats of players who left: List 9, 2026-12-04)
   try { await endMatch(tableCode); } finally { endingMatch = false; }
+  finishRecap();
   location.assign(`/lobby/${tableCode}`); // the table's status changed, and every other table page takes its player back to the lobby
 }));
 $('leave').addEventListener('click', () => act(async () => {

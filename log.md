@@ -10184,7 +10184,27 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - Two browsers in Grid view (the life live check, 6 of 6): Bob put a card into his graveyard, and Alice's page drew one ghost with its picture, starting on Bob's board. Bob's page, under reduced motion, drew none, and nothing was left after.
 - Two browsers in the Shared view (62 of 62): the ghost on Alice's table started exactly where Bob's card had been. Neither run made a new Firebase account.
 
+## 466. Game over and the recap (2026-12-08)
+
+**What I asked for**
+- "End-of-game recap is good, im not sure if there's a way to signify the game has ended." The fourth step of the plan in entry 463.
+
+**What changed**
+- The game is over when at most one player is left who hasn't conceded or been marked dead. Every page works that out from what it already knows, so nothing new is stored in the database.
+- Then everyone sees a banner at the top: "You win!" for the winner, "Bob wins" for everyone else, or "Nobody is left". It has See the recap, and for the host, End the match, because that button is otherwise inside Settings. Hide puts the banner away.
+- A page that sees the game end pops the banner in with a glow and sparks in the winner's color. A refresh doesn't replay it, and reduced motion or Effects off skip it.
+- The recap shows the winner, how many turns, how long the game took, and a row per player: a small chart of their life over the turns, their life at the end, their biggest single hit, the commander damage they took, the cards they put onto the battlefield, and whether they won, died or conceded and on which turn. Pointing at a chart shows everyone's life at that turn, and the arrow keys do the same.
+- Each page gathers these numbers itself while the game runs and keeps them in the browser tab, so a refresh keeps them. After End match the recap opens once in the lobby, with no winner if the host ended the game early. Closing it forgets it.
+- Each player gets their own small chart instead of every line in one chart. Claude ran a color check on our ten player colors, and several pairs (Rose and Jade, Emerald and Jade) can't be told apart as lines, even with full color vision. So each row's name says whose line it is.
+
+**What I checked**
+- The recap unit tests pass, 43 of 43. One of Claude's own expected numbers was wrong at first (the last life change in a turn); the code was right.
+- A new browser check of the banner and the recap window passed, 11 of 11, with a made-up three-player game. Claude looked at screenshots in the dark and light themes. The first screenshots showed flat lines (the scale started at 0, so 40 to 35 was 3 pixels high) and a long name pushing the table sideways. Both are fixed.
+- The two-browser lobby and deck check passed, 214 of 214, with 5 new steps. When Bob concedes, Alice's page says "You win!" with End the match, and Bob's says "Alice wins" without it. Alice's banner popped in with a glow and sparks, and Bob's, under reduced motion, didn't. The recap on the table shows Alice as Winner and Bob as Conceded. After End match both lobbies show it, and once closed nothing is kept. No new Firebase accounts were made.
+- On Alice's page Bob put 1 card onto the battlefield, and on his own page 0. The check writes a card straight into Bob's public board, which his own game never had, so each page counted what it saw.
+
 ## Where AI misread me, or I had to correct course
+- (2026-12-08, entry 466) Claude's first recap chart started its scale at 0, which made a 5-point drop look flat, and gave each chart its own remembered turn, so the keyboard readout started at a turn the pointer had only passed over. A screenshot found the first and the new check found the second.
 - (2026-12-08, entry 465) On 2026-11-26 Claude wrote the commander burst to clean up with `removeProperty('scale')` without checking where anime.js puts a scale. It puts it in `transform`, so every commander that came in kept an invisible `transform: scale(1)` until now, and the check meant to catch it only looked at `scale`.
 - (2026-12-08, entry 463) Claude's first test for "can this life number be seen" only measured its size. On the other player's page the "−3" floated from an empty spot beside the stack window, from a visually hidden head one pixel wide. Its next rule went too far and treated my own life box on the solo table as hidden. The screenshot found the first and the solo check found the second.
 - (2026-12-07, entry 454) Claude blamed the flaky Bonesplitter step on the page twice (the hand rising under the pointer, then a cell that was not a whole number) before logging showed it was its own check reading Bob's card with the same number, a trap already written in CLAUDE.md.

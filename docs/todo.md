@@ -15,7 +15,7 @@ This is how I am planning Overloaded. The open work comes first, then what I dro
 - [x] **Life change feedback.** Built in log entry 463.
 - [x] **Your-turn handoff.** Built in log entry 464.
 - [x] **Death and exile.** Built in log entry 465.
-- [ ] **Game over and a recap:** a "Bob wins" banner when one player is left, and a recap of the match, also in the lobby after End match.
+- [x] **Game over and a recap.** Built in log entry 466.
 - [ ] **The Monarch token:** whoever has it on their board is the Monarch; only one per table, with "Move it to your pointer" or "Take it".
 - [ ] **Day and night:** the Day/Night token sets the table's light; offers to place the token and to turn daybound cards.
 - [ ] **Rules batch 5, pasted once:** until end of turn, quick chat, priority, combat lanes, sleeves and playmats (shapes in the plan of log entry 463).

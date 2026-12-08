@@ -502,3 +502,40 @@ body.dragging-card #viewer { opacity: 0; pointer-events: none; transition: opaci
 @media (prefers-reduced-motion: reduce) {
   .settings-menu .settings-card input[type="checkbox"].set-switch, .settings-menu .settings-card input[type="checkbox"].set-switch::before, .settings-menu .set-seg .set-seg-button { transition: none; }
 }
+
+/* Game over and the recap (src/recap.js, Kevin 2026-12-08): the banner when at most one player is left, and the recap window (the table, and the lobby after End match) */
+.game-over { position: fixed; left: 50%; top: 64px; z-index: 56; translate: -50% 0; display: flex; align-items: center; gap: 14px; max-width: calc(100vw - 32px); padding: 10px 8px 10px 16px; border: 1px solid var(--line); border-left: 4px solid var(--winner, var(--gold)); border-radius: 12px; background: var(--surface-glass); box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45); }
+.game-over-words { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.game-over-title { color: var(--text); font-size: 1.15rem; line-height: 1.2; }
+.game-over-line { color: var(--muted); font-size: 0.78rem; }
+.game-over-actions { display: flex; gap: 8px; }
+.game-over-hide { width: 28px; height: 28px; padding: 0; border: 0; border-radius: 6px; background: none; color: var(--muted); font-size: 1.2rem; line-height: 1; cursor: pointer; }
+.game-over-hide:hover, .game-over-hide:focus-visible { background: var(--surface-3); color: var(--text); }
+#end-match.ending-ready { box-shadow: 0 0 0 2px var(--gold); }
+.recap-layer { position: fixed; inset: 0; z-index: 61; display: grid; place-items: center; background: rgba(0, 0, 0, 0.45); }
+.recap-window { position: relative; display: flex; flex-direction: column; width: min(58rem, calc(100vw - 32px)); max-height: calc(100vh - 64px); border: 1px solid var(--line); border-radius: 14px; background: var(--surface-1, var(--bg)); box-shadow: 0 30px 80px rgba(0, 0, 0, 0.5); }
+.recap-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--line); }
+.recap-title { margin: 0; font-size: 1.05rem; }
+.recap-sub { margin: 2px 0 0; color: var(--muted); font-size: 0.8rem; }
+.recap-body { overflow: auto; padding: 6px 16px 12px; }
+.recap-table { width: 100%; border-collapse: collapse; color: var(--text-2); font-size: 0.85rem; }
+.recap-table th { padding: 8px; border-bottom: 1px solid var(--line); color: var(--muted); font-size: 0.72rem; font-weight: 600; text-align: left; white-space: nowrap; }
+.recap-table td { padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+.recap-table tbody tr:last-child td { border-bottom: 0; }
+.recap-table th:nth-child(n + 3):not(:last-child), .recap-num { text-align: right; }
+.recap-num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.recap-who { color: var(--text); white-space: nowrap; }
+.recap-dot { display: inline-block; width: 10px; height: 10px; margin-right: 8px; border-radius: 50%; vertical-align: -1px; }
+.recap-result { color: var(--muted); white-space: nowrap; }
+.recap-chart { display: block; overflow: visible; border-radius: 4px; cursor: crosshair; }
+.recap-chart:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.recap-zero { stroke: var(--line-strong); stroke-width: 1; }
+.recap-end { stroke: var(--surface-1); stroke-width: 2; }
+.recap-cross { stroke: var(--muted); stroke-width: 1; }
+.recap-tip { position: absolute; z-index: 1; min-width: 8rem; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-2); box-shadow: 0 10px 24px rgba(0, 0, 0, 0.4); font-size: 0.8rem; pointer-events: none; }
+.recap-tip-head { margin-bottom: 4px; color: var(--muted); font-size: 0.72rem; }
+.recap-tip-row { display: flex; align-items: center; gap: 8px; }
+.recap-tip-key { flex: none; width: 12px; height: 2px; border-radius: 1px; }
+.recap-tip-row strong { min-width: 2.2rem; color: var(--text); font-variant-numeric: tabular-nums; }
+.recap-tip-name { overflow: hidden; max-width: 11rem; color: var(--muted); text-overflow: ellipsis; white-space: nowrap; }
+.recap-name { display: inline-block; overflow: hidden; max-width: 11rem; text-overflow: ellipsis; vertical-align: bottom; }

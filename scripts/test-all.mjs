@@ -106,6 +106,7 @@ const suites = [
   { name: 'life change effect: gain, loss, big hit, the roll', cmd: node, args: ['scripts/test-life-fx.mjs'] },
   { name: 'turn handoff: when it shows and what it says', cmd: node, args: ['scripts/test-turn-handoff.mjs'] },
   { name: 'death and exile: which cards left the battlefield', cmd: node, args: ['scripts/test-card-exits.mjs'] },
+  { name: 'game over and the recap: who won, what was gathered', cmd: node, args: ['scripts/test-match-recap.mjs'] },
   { name: 'asking to see a library or hand', cmd: node, args: ['scripts/test-peek.mjs'] },
   { name: 'cascade, reveal until and get basic land', cmd: node, args: ['scripts/test-library-reveal.mjs'] },
   { name: 'the hand: sorts, type order, fan layout, rearranging', cmd: node, args: ['scripts/test-hand.mjs'] },
@@ -152,6 +153,7 @@ if (!quick) {
   suites.push({ name: 'Play face down and its 2/2 list in headless Chrome (needs the card list)', cmd: node, args: ['scripts/check-face-down-ui.mjs'] });
   suites.push({ name: 'the first-time help of a view in headless Chrome (needs the card list)', cmd: node, args: ['scripts/check-view-help-ui.mjs'] });
   suites.push({ name: 'effects in headless Chrome: the commander burst and the hand hop (needs the card list)', cmd: node, args: ['scripts/check-effects-ui.mjs'] });
+  suites.push({ name: 'game over and the recap window in headless Chrome', cmd: node, args: ['scripts/check-recap-ui.mjs'] });
   suites.push({ name: 'the Settings menu and keybinds in headless Chrome (needs the card list)', cmd: node, args: ['scripts/check-settings-ui.mjs'] });
   suites.push({ name: 'the opening-hand screen in headless Chrome (needs the card list)', cmd: node, args: ['scripts/check-opening-ui.mjs'] });
   suites.push({ name: 'the precons on the deck page and the solo table in headless Chrome (needs the card list)', cmd: node, args: ['scripts/check-precons-ui.mjs'] });

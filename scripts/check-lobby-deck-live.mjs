@@ -912,10 +912,26 @@ try {
   record('during the match every player sees Concede and Leave in the menu, and only the host sees End the match', Boolean(buttonsReady) && (await shown(alice, 'concede')) && (await shown(alice, 'leave')) && (await shown(bob, 'leave')) && !(await shown(bob, 'end-match')));
   for (const page of [alice, bob]) await page.eval(`document.getElementById('settings-close').click()`);
   if (process.argv.includes('--screenshot')) { await alice.eval(`window.scrollTo(0, 0)`); await sleep(300); await alice.screenshot('scratch-match-buttons.png'); }
+  await motion(alice, 'no-preference'); // (the game-over burst, 2026-12-08: Alice with motion on, Bob without)
+  for (const page of [alice, bob]) await page.eval("window.__burst = { sparks: 0, glows: 0 }; new MutationObserver((list) => { for (const m of list) for (const n of m.addedNodes) { if (n.classList?.contains('vfx-spark')) window.__burst.sparks++; if (n.classList?.contains('vfx-glow')) window.__burst.glows++; } }).observe(document.body, { childList: true, subtree: true })");
   await click(bob, 'concede'); // the page asks first; the test browser says yes
   const conceded = await waitFor(async () => (await players(alice)).some((t) => t.includes('Bob') && t.includes('(conceded)')) ? true : null, 20000, 250);
   record("Bob concedes: Alice's page shows him as conceded, the database has his match number, and his own button is off", Boolean(conceded) && (await rest('GET', `tables/${code}/members/${cleanup.bob.uid}/conceded`, cleanup.alice.token)).json === 1 && (await bob.eval(`document.getElementById('concede').disabled`)) === true);
   record("...and Alice, who did not concede, is not marked", !(await players(alice)).some((t) => t.includes('Alice') && t.includes('(conceded)')));
+  // ---- Game over (2026-12-08): with Bob out, Alice is the only one left. Both pages say so, only the host's banner can end the match, and the recap lists both ----
+  const bannerOf = (page) => page.eval(`(() => { const b = document.querySelector('.game-over'); return b ? { title: b.querySelector('.game-over-title')?.textContent, line: b.querySelector('.game-over-line')?.textContent, end: Boolean(b.querySelector('.game-over-end')) } : null; })()`);
+  const banners = { alice: await waitFor(async () => (await bannerOf(alice)) ?? null, 15000, 200).catch(() => null), bob: await waitFor(async () => (await bannerOf(bob)) ?? null, 15000, 200).catch(() => null) };
+  record('Bob conceded and Alice is the only one left: her page says "You win!" with End the match, Bob\'s says "Alice wins" without it', banners.alice?.title === 'You win!' && banners.alice.end && banners.bob?.title === 'Alice wins' && !banners.bob.end, JSON.stringify(banners));
+  await sleep(1700);
+  const bursts = { alice: await alice.eval('window.__burst'), bob: await bob.eval('window.__burst'), left: await alice.eval("document.querySelectorAll('.vfx-spark, .vfx-glow').length"), style: await alice.eval("document.querySelector('.game-over')?.getAttribute('style') ?? null") };
+  record('Alice (motion on) saw her banner pop in with one glow and sparks, Bob (reduced motion) saw none, and the banner keeps no transform or opacity after', bursts.alice.glows === 1 && bursts.alice.sparks > 0 && bursts.bob.glows === 0 && bursts.bob.sparks === 0 && bursts.left === 0 && /^--winner: #[0-9a-f]{6};?$/i.test(bursts.style ?? ''), JSON.stringify(bursts));
+  await motion(alice, 'reduce');
+  const recapOf = (page) => waitFor(async () => (await page.eval(`(() => { const w = document.querySelector('.recap-window'); if (!w) return null; return { title: w.querySelector('.recap-title').textContent, rows: [...w.querySelectorAll('tbody tr')].map((r) => [r.querySelector('.recap-name').textContent, r.querySelector('.recap-result').textContent, r.querySelectorAll('.recap-chart path, .recap-chart circle').length > 0]) }; })()`)) ?? null, 15000, 200).catch(() => null);
+  await alice.eval(`document.querySelector('.game-over-recap')?.click()`);
+  const tableRecap = await recapOf(alice);
+  if (process.argv.includes('--screenshot')) { await sleep(300); await alice.screenshot('scratch-recap-table.png'); }
+  record("Alice opens the recap: Alice wins, her row says Winner and Bob's says he conceded, each with a life line", tableRecap?.title === 'Alice wins' && JSON.stringify(tableRecap.rows.map((r) => [r[0], r[1].replace(/turn \d+/, 'turn N')])) === JSON.stringify([['Alice', 'Winner'], ['Bob', 'Conceded, turn N']]) && tableRecap.rows.every((r) => r[2]), JSON.stringify(tableRecap));
+  await alice.eval(`document.querySelector('.recap-close')?.click()`);
 
   // A conceded player is skipped by Pass turn, and a conceded player's page does not start a turn even if a record names them.
   const bobTurnBefore = (await rest('GET', bobPath('turn'), cleanup.alice.token)).json;
@@ -934,6 +950,13 @@ try {
   record("...and so does Bob's, without pressing anything", Boolean(await pathIs(bob, `/lobby/${code}`)));
   const lobbyAgain = await waitFor(async () => { const m = (await rest('GET', `tables/${code}/meta`, cleanup.alice.token)).json; return m?.status === 'lobby' && m.match === 2 ? m : null; }, 15000, 250);
   record('the database says lobby, match 2', Boolean(lobbyAgain), JSON.stringify(lobbyAgain));
+  const lobbyRecaps = { alice: await recapOf(alice), bob: await recapOf(bob) };
+  if (process.argv.includes('--screenshot')) await bob.screenshot('scratch-recap-lobby.png');
+  record('back in the lobby, each page shows the recap of the match: "Alice wins", Winner and Conceded', ['alice', 'bob'].every((who) => lobbyRecaps[who]?.title === 'Alice wins' && lobbyRecaps[who].rows.map((r) => r[1].replace(/turn \d+/, 'turn N')).join('|') === 'Winner|Conceded, turn N'), JSON.stringify(lobbyRecaps));
+  for (const page of [alice, bob]) await page.eval(`document.querySelector('.recap-close')?.click()`);
+  await sleep(300);
+  const keptRecaps = await Promise.all([alice, bob].map((page) => page.eval("Object.keys(sessionStorage).filter((key) => key.startsWith('overloaded.recap.')).length + document.querySelectorAll('.recap-window').length")));
+  record('...and once closed it is gone: no window, nothing kept in the tab', keptRecaps.every((n) => n === 0), JSON.stringify(keptRecaps));
   const lobbyRows = await waitFor(async () => { const r = await players(alice); return r.length === 2 && r.every((t) => !t.includes('Ready')) ? r : null; }, 20000, 250);
   record('back in the lobby both players are still seated and nobody is ready (the marks were for match 1)', Boolean(lobbyRows), JSON.stringify(await players(alice)));
   // (Kevin, 2026-12-07: "all the players who go back with me should still have their last played deck the same and selected")

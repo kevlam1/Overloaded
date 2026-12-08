@@ -19,6 +19,8 @@ import { loadCardList } from '../../src/card-list.js';
 import { mountSiteHeader } from '../../src/site-header.js';
 import { showClosedTable } from '../../src/closed-table.js';
 import { setMyColor } from '../../src/accent.js';
+import { RECAP_KEY, readRecap, recapView } from '../../../shared/match-recap.mjs';
+import { showRecap } from '../../src/recap.js';
 import { makeSafeStore } from '../../src/safe-store.js';
 import { normalizeCode, isValidCode } from '../../../shared/table-code.mjs';
 import { cleanPlayerName } from '../../../shared/player-name.mjs';
@@ -621,9 +623,25 @@ function stopPresenceParts() {
   $('start-box').hidden = true;
 }
 
+// The recap of the match this tab just played (src/recap.js, Kevin 2026-12-08): shown once when the lobby opens after End match. Closing it forgets it, and older
+// recaps of this table kept in the tab are removed when the lobby looks (only the newest is ever shown).
+let recapLooked = false;
+function showLastRecap(meta) {
+  if (recapLooked || meta?.status !== 'lobby' || !Number.isSafeInteger(meta.match) || !currentCode) return;
+  recapLooked = true;
+  const key = RECAP_KEY(currentCode, meta.match - 1);
+  let kept = null;
+  try {
+    kept = readRecap(sessionStorage.getItem(key));
+    for (const name of Object.keys(sessionStorage)) if (name.startsWith(RECAP_KEY(currentCode, '')) && name !== key) sessionStorage.removeItem(name);
+  } catch {}
+  if (kept) showRecap(recapView(kept, [], Date.now()), { onClose: () => { try { sessionStorage.removeItem(key); } catch {} } });
+}
+
 function startPresenceParts(code, uid) {
   stopPresenceParts();
   currentCode = code;
+  recapLooked = false; // (another table: its own recap, if any)
   myUid = uid;
   stopHostWatch = watchMeta(code, (meta) => {
     const formatChanged = meta?.format !== currentMeta?.format;
@@ -631,6 +649,7 @@ function startPresenceParts(code, uid) {
     if (meta?.format !== undefined) lastFormat = meta.format;
     currentMeta = meta ?? null;
     currentHost = meta?.host ?? null;
+    showLastRecap(meta);
     readyBots();
     tidySeats();
     $('table-format').textContent = formatTitle(meta?.format); // text, never markup: another client could have written any string
