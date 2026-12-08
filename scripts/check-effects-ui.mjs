@@ -79,8 +79,10 @@ try {
 
   // sorting the hand: A-Z, then Sort once
   const sorted = await ev(`(() => { const az = [...document.querySelectorAll('.hand-bar button')].find((b) => b.textContent.startsWith('A-Z')); if (!az) return 'no A-Z'; az.click(); const once = [...document.querySelectorAll('.hand-bar button')].find((b) => /^Sort the hand once/.test(b.title ?? '')); if (!once || once.hidden) return 'auto'; once.click(); return 'once'; })()`);
-  await sleep(120);
-  const hopping = await ev(`[...document.querySelectorAll('#hand > .card > .face')].filter((f) => f.style.translate && f.style.translate !== '0px 0px' && f.style.translate !== 'none').length`);
+  // (the most cards seen hopping in any frame of 600 ms: one look at 120 ms missed the short hop when the whole suite ran at once, 2026-12-07)
+  await ev(`window.__hop = 0; (() => { const t0 = performance.now(); const f = () => { window.__hop = Math.max(window.__hop, [...document.querySelectorAll('#hand > .card > .face')].filter((x) => x.style.translate && x.style.translate !== '0px 0px' && x.style.translate !== 'none').length); if (performance.now() - t0 < 600) requestAnimationFrame(f); }; f(); })()`);
+  await sleep(650);
+  const hopping = await ev('window.__hop');
   await sleep(1200);
   const after = await ev(`[...document.querySelectorAll('#hand > .card > .face')].filter((f) => f.style.translate).length`);
   check('sorting the hand makes the cards hop, and they settle with no style left on them', hopping > 0 && after === 0, JSON.stringify({ sorted, hopping, after }));
