@@ -1,4 +1,4 @@
-// Visual effects, drawn with anime.js (MIT, added 2026-11-26 at Kevin's request): the commander burst and the hop of a sorted hand. The settings (on or off, which commander
+// Visual effects, drawn with anime.js (MIT, added 2026-11-26 at Kevin's request): the commander burst, the hop of a sorted hand and a changed life total. The settings (on or off, which commander
 // sound) are kept in this browser (shared/effects.mjs). Under prefers-reduced-motion nothing moves: the commander sound still plays, the card simply appears.
 // Every effect is drawn on its own layer over the page or on the separate `scale` and `translate` properties of a card's parts, never on a card's `transform`
 // (the hand fan and a tapped card's turn live there) and never on a battlefield card's `translate` (a pile's offsets live there), and every style it sets is removed after.
@@ -6,6 +6,8 @@ import { animate } from 'animejs';
 import { makeSafeStore } from './safe-store.js';
 import { play } from './sound.js';
 import { EFFECTS_KEY, COMMANDER_SOUNDS, readEffects, writeEffects, commanderSoundFor } from '../../shared/effects.mjs';
+import { lifeChange, rollValue, ROLL_MS } from '../../shared/life-fx.mjs';
+import { watchLifeShown, lifeText } from '../../shared/life-moves.mjs';
 
 const store = makeSafeStore();
 let settings = readEffects(store.get(EFFECTS_KEY));
@@ -92,6 +94,93 @@ export function sortHop(cards) {
     onComplete: () => { for (const part of parts) part.style.removeProperty('translate'); },
   });
 }
+
+// A life total changed on screen (any player's: shared/life-moves.mjs `showLife` calls this, see shared/life-fx.mjs; Kevin, 2026-12-08). Every copy of the number that
+// can be seen flashes green or red; the number rolls to the new total; a big loss shakes it; and the change, "+3" or "-7", floats up ONCE per change, not from every copy:
+// from the main copy (the life box, a pill on the Shared view, a player's panel) or, when none can be seen (another player in Seats and Grid), from the players list;
+// never from your nameplate, which repeats your life box. Under reduced motion only the flash and the change, which fades in place.
+// The element's own text is the new total all along (checks and screen readers read it): the roll is drawn by its ::after from data-roll, over its hidden text.
+const LIST_LIFE = 'pp-life'; // (the players list: it floats a change only when no main copy did)
+const PLATE_LIFE = 'plate-life'; // (your nameplate: a flash only)
+const lifeTimers = new WeakMap(); // element -> the timer that ends its flash
+const lifeRolls = new WeakMap(); // element -> its roll, cut short by a newer change
+let mainFloats = []; // { key: 'old>new', at }: the changes a main copy floated just now (the players list skips those)
+// The element's box when it can be seen, or null: hidden, see-through, or clipped away by a parent (a visually hidden head is 1 pixel wide and clipped, yet has a box).
+function seenBox(element) {
+  if (element.checkVisibility && !element.checkVisibility({ opacityProperty: true, visibilityProperty: true })) return null;
+  const box = element.getBoundingClientRect();
+  let [left, top, right, bottom] = [Math.max(0, box.left), Math.max(0, box.top), Math.min(window.innerWidth, box.right), Math.min(window.innerHeight, box.bottom)];
+  for (let node = element.parentElement; node && node !== document.body && right - left >= 4 && bottom - top >= 4; node = node.parentElement) {
+    const style = getComputedStyle(node);
+    if ((style.overflowX === 'visible' && style.overflowY === 'visible' && style.clip === 'auto') || style.display === 'contents') continue; // (display: contents has no box and clips nothing)
+    const outer = node.getBoundingClientRect();
+    [left, top, right, bottom] = [Math.max(left, outer.left), Math.max(top, outer.top), Math.min(right, outer.right), Math.min(bottom, outer.bottom)];
+  }
+  return right - left >= 4 && bottom - top >= 4 ? box : null;
+}
+function lifeEffect(element, from, to) {
+  const change = lifeChange(from, to);
+  if (!change || !settings.on || !element?.isConnected) return;
+  const box = seenBox(element);
+  if (!box) return; // (not on screen)
+  // the flash: a color that fades back (CSS, nothing moves), started again by every change
+  element.classList.remove('life-fx-gain', 'life-fx-loss');
+  const base = getComputedStyle(element).color; // (its own color, read with no flash on: the rolling number fades back to it)
+  void element.offsetWidth;
+  element.classList.add(`life-fx-${change.kind}`);
+  clearTimeout(lifeTimers.get(element));
+  lifeTimers.set(element, setTimeout(() => element.classList.remove('life-fx-gain', 'life-fx-loss'), 950));
+  const key = `${from}>${to}`;
+  const now = performance.now();
+  mainFloats = mainFloats.filter((entry) => now - entry.at < 600);
+  if (element.classList.contains(LIST_LIFE)) {
+    // (the main copy may be drawn just after the list: wait a moment, then float only if none did)
+    setTimeout(() => { const later = seenBox(element); if (later && !mainFloats.some((entry) => entry.key === key && performance.now() - entry.at < 600)) floatLifeChange(later, change); }, 120);
+  } else if (!element.classList.contains(PLATE_LIFE)) {
+    mainFloats.push({ key, at: now });
+    floatLifeChange(box, change);
+  }
+  if (!moving()) return;
+  rollLife(element, from, to, base);
+  if (change.big) animate(element, { translate: ['0px 0px', '-5px 0px', '5px 0px', '-4px 0px', '3px 0px', '0px 0px'], duration: 420, ease: 'linear', onComplete: () => { element.style.removeProperty('translate'); } });
+  else animate(element, { scale: [1.22, 1], duration: 380, ease: 'outBack(2)', onComplete: () => { element.style.removeProperty('scale'); } });
+}
+function floatLifeChange(box, change) {
+  const label = piece(`vfx-life-delta ${change.kind}${change.big ? ' big' : ''}`, { left: `${box.left + box.width / 2}px`, top: `${box.top}px` });
+  label.textContent = change.text;
+  const height = label.offsetHeight;
+  const below = box.top - height < 4; // (a number at the very top of the window: the change shows under it, and goes down)
+  label.style.top = `${below ? box.bottom + 2 : box.top - height - 2}px`;
+  const half = label.offsetWidth / 2;
+  label.style.left = `${Math.max(half + 4, Math.min(box.left + box.width / 2, window.innerWidth - half - 4))}px`;
+  if (moving()) animate(label, { opacity: [0, 1, 1, 0], translate: below ? ['-50% 0px', '-50% 18px'] : ['-50% 0px', '-50% -26px'], duration: 1150, ease: 'outQuad' });
+  else animate(label, { opacity: [0, 1, 1, 0], duration: 1400, ease: 'linear' });
+  setTimeout(() => label.remove(), 1500);
+}
+function rollLife(element, from, to, base) {
+  const previous = lifeRolls.get(element);
+  if (previous) cancelAnimationFrame(previous.frame);
+  const start = previous ? previous.value : from; // (a change during a roll goes on from the number showing)
+  if (getComputedStyle(element).position === 'static') element.classList.add('life-fx-rel');
+  if (!previous) element.style.setProperty('--life-base', base); // (during a roll the element's own color reads as the hidden text's: keep the first one)
+  element.classList.add('life-fx-rolling');
+  const roll = { frame: 0, value: start };
+  const show = (value) => { roll.value = value; element.dataset.roll = lifeText(value); };
+  lifeRolls.set(element, roll);
+  const began = performance.now();
+  const step = (now) => {
+    const progress = (now - began) / ROLL_MS;
+    if (progress >= 1 || !element.isConnected || lifeRolls.get(element) !== roll) {
+      if (lifeRolls.get(element) === roll) { lifeRolls.delete(element); element.classList.remove('life-fx-rolling', 'life-fx-rel'); element.style.removeProperty('--life-base'); delete element.dataset.roll; }
+      return;
+    }
+    show(rollValue(start, to, progress));
+    roll.frame = requestAnimationFrame(step);
+  };
+  show(start);
+  roll.frame = requestAnimationFrame(step);
+}
+watchLifeShown(lifeEffect);
 
 // Settings: an Effects switch and the commander sound, added to the end of `host` (Settings > General). Changing them makes no sound and no effect.
 export function mountEffectSettings(host) {

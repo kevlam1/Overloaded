@@ -86,6 +86,39 @@ try {
   await sleep(1200);
   const after = await ev(`[...document.querySelectorAll('#hand > .card > .face')].filter((f) => f.style.translate).length`);
   check('sorting the hand makes the cards hop, and they settle with no style left on them', hopping > 0 && after === 0, JSON.stringify({ sorted, hopping, after }));
+
+  // a changed life total (2026-12-08): the arrow keys on the number, Shift for 5
+  const lifeKey = (key, shiftKey = false) => ev(`document.getElementById('life').dispatchEvent(new KeyboardEvent('keydown', { key: '${key}', shiftKey: ${shiftKey}, bubbles: true, cancelable: true }))`);
+  const lifeLook = () => ev(`(() => { const n = document.getElementById('life'); const d = document.querySelector('.vfx-life-delta'); return { text: n.textContent, classes: [...n.classList].filter((c) => c.startsWith('life-fx')).sort(), roll: n.dataset.roll ?? null, delta: d ? { text: d.textContent, kind: d.className, moved: d.style.translate !== '' } : null, deltas: document.querySelectorAll('.vfx-life-delta').length, inline: [n.style.translate, n.style.scale, n.style.getPropertyValue('--life-base')].join('|') }; })()`);
+  await motion('no-preference');
+  const lifeAt = Number(await ev(`document.getElementById('life').textContent`));
+  await lifeKey('ArrowDown', true);
+  await sleep(120);
+  const hit = await lifeLook();
+  if (process.argv.includes('--screenshot')) await browser.screenshot('scratch-life.png');
+  check('losing 5 life: the number flashes red and rolls, the text is already the new total, and a big "-5" floats up from it',
+    hit.text === String(lifeAt - 5) && hit.classes.includes('life-fx-loss') && hit.classes.includes('life-fx-rolling') && Number(hit.roll) <= lifeAt && Number(hit.roll) >= lifeAt - 5 && hit.deltas === 1 && hit.delta.text === `${String.fromCharCode(0x2212)}5` && /loss big/.test(hit.delta.kind) && hit.delta.moved, JSON.stringify({ lifeAt, hit }));
+  await sleep(1600);
+  const settled = await lifeLook();
+  check('the life effect leaves nothing behind: no class, no rolling number, no style, no floating change', settled.classes.length === 0 && settled.roll === null && settled.deltas === 0 && settled.inline === '||' && settled.text === String(lifeAt - 5), JSON.stringify(settled));
+  await lifeKey('ArrowUp');
+  await sleep(120);
+  const gain = await lifeLook();
+  check('gaining 1 life: a green flash and a small "+1"', gain.classes.includes('life-fx-gain') && gain.delta?.text === '+1' && /gain/.test(gain.delta.kind) && !/big/.test(gain.delta.kind), JSON.stringify(gain));
+  await sleep(1600);
+  await motion('reduce');
+  await lifeKey('ArrowDown', true);
+  await sleep(120);
+  const still = await lifeLook();
+  check('under reduced motion: the flash and the change, which fades in place; no roll, no shake', still.classes.join() === 'life-fx-loss' && still.roll === null && still.delta?.text === `${String.fromCharCode(0x2212)}5` && !still.delta.moved && still.inline === '||', JSON.stringify(still));
+  await sleep(1600);
+  await motion('no-preference');
+  await ev(`(() => { const c = document.getElementById('effects-on'); c.checked = false; c.dispatchEvent(new Event('change')); })()`);
+  await lifeKey('ArrowDown');
+  await sleep(120);
+  const off = await lifeLook();
+  check('with Effects off: the life total changes with no effect', off.classes.length === 0 && off.deltas === 0 && off.roll === null && off.text === String(lifeAt - 10), JSON.stringify(off));
+  await ev(`(() => { const c = document.getElementById('effects-on'); c.checked = true; c.dispatchEvent(new Event('change')); })()`);
   const errors = browser.logs.filter((line) => /exception|uncaught|error/i.test(line));
   check('no page errors', errors.length === 0, errors.slice(0, 3).join(' | '));
 } finally {

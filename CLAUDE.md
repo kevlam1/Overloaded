@@ -56,7 +56,7 @@ A multi-page site with a backend, not one `index.html`. The pieces and the folde
 ## Where the details are
 - `docs/features-cards.md`: the card list build and its cache, list formats, alternate titles, printings, foil, card rules and rulings, mana icons, top commanders.
 - `docs/features-decks.md`: the parser and matcher, the deck page and importer, saved decks, sample deck and precons, deck fields.
-- `docs/features-table.md`: game zones, the solo table and its layout, the hand, piles, the stack window, history, counters, turns, two-sided cards, sounds, keybinds, Settings, mulligans, dice, attaching.
+- `docs/features-table.md`: game zones, the solo table and its layout, the hand, piles, the stack window, history, counters, turns, two-sided cards, sounds, keybinds, Settings, mulligans, dice, attaching, effects and the 2026-12-08 feature set.
 - `docs/features-live.md`: the database rules and their batches (with rollbacks), the lobby, the table page, Seats and Shared views, presence, heartbeat, takeover, ping, the API key restriction.
 - `docs/tooling.md`: the stack in detail, the test runner and check scripts, the version number, the `/logs/` page, repo files.
 - `docs/course.md`: the course page and the week dates.

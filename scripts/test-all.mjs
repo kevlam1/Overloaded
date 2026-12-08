@@ -103,6 +103,7 @@ const suites = [
   { name: 'the floating action bar: where it sits, snaps and is stored', cmd: node, args: ['scripts/test-bar-place.mjs'] },
   { name: 'the life total: clicks, keys, typed numbers', cmd: node, args: ['scripts/test-life-input.mjs'] },
   { name: 'life options: gain, drain, exchange, notation', cmd: node, args: ['scripts/test-life-moves.mjs'] },
+  { name: 'life change effect: gain, loss, big hit, the roll', cmd: node, args: ['scripts/test-life-fx.mjs'] },
   { name: 'asking to see a library or hand', cmd: node, args: ['scripts/test-peek.mjs'] },
   { name: 'cascade, reveal until and get basic land', cmd: node, args: ['scripts/test-library-reveal.mjs'] },
   { name: 'the hand: sorts, type order, fan layout, rearranging', cmd: node, args: ['scripts/test-hand.mjs'] },

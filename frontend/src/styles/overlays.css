@@ -127,6 +127,22 @@
 .vfx-spark { width: 16px; height: 3px; margin: -1.5px 0 0; border-radius: 3px; transform-origin: 0 50%; background: linear-gradient(90deg, transparent, var(--vfx-color) 40%, #fff); }
 .vfx-name { padding: 4px 12px; border: 1px solid var(--vfx-color); border-radius: 999px; background: color-mix(in srgb, var(--surface-1) 88%, transparent); color: var(--text); font-weight: 700; font-size: var(--text-sm); white-space: nowrap; translate: -50% 0; opacity: 0; box-shadow: 0 6px 20px rgb(0 0 0 / 0.35); }
 
+/* a changed life total (vfx.js lifeEffect, shared/life-fx.mjs, 2026-12-08): the number flashes green or red and fades back (a color only, so also under reduced motion);
+   while it rolls its own text is hidden and its ::after shows the rolling number from data-roll, in the same font and place; the change floats from the main copy */
+.life-fx-gain { animation: life-flash-gain 0.9s ease-out; }
+.life-fx-loss { animation: life-flash-loss 0.9s ease-out; }
+@keyframes life-flash-gain { 0%, 35% { color: var(--ok); } }
+@keyframes life-flash-loss { 0%, 35% { color: var(--danger); } }
+.life-fx-rel { position: relative; }
+.life-fx-rolling { color: transparent !important; }
+.life-fx-rolling::after { content: attr(data-roll); position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; white-space: nowrap; color: var(--life-base, var(--text)); pointer-events: none; }
+.life-fx-rolling.life-fx-gain::after { animation: life-flash-gain 0.9s ease-out; }
+.life-fx-rolling.life-fx-loss::after { animation: life-flash-loss 0.9s ease-out; }
+.vfx-life-delta { padding: 0 4px; font-family: var(--font-num); font-size: 1.2rem; font-weight: 800; line-height: 1.1; white-space: nowrap; translate: -50% 0; opacity: 0; text-shadow: 0 1px 3px rgb(0 0 0 / 0.75); }
+.vfx-life-delta.gain { color: var(--ok); }
+.vfx-life-delta.loss { color: var(--danger); }
+.vfx-life-delta.big { font-size: 1.65rem; }
+
 /* the closed-table window (src/closed-table.js): the confirm window's look, with a code box under the two buttons */
 .closed-table .confirm-buttons { justify-content: stretch; }
 .closed-table .confirm-buttons > * { flex: 1; display: inline-flex; align-items: center; justify-content: center; text-align: center; }

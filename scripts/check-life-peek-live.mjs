@@ -73,12 +73,19 @@ try {
   const lifeOn = (page) => page.eval("Number(document.getElementById('life').dataset.exact ?? document.getElementById('life').textContent)");
   // ---- Drain 3 from the battlefield menu, in Grid view: Alice's own page shows her life go down, Bob's goes up ----
   const [aliceBefore, bobBefore] = [await lifeOn(alice), await lifeOn(bob)];
+  // (every floating life change each page draws from here on, 2026-12-08)
+  for (const page of [alice, bob]) await page.eval("window.__deltas = []; new MutationObserver((list) => { for (const m of list) for (const n of m.addedNodes) if (n.classList?.contains('vfx-life-delta')) window.__deltas.push(n.textContent); }).observe(document.body, { childList: true, subtree: true })");
   await bob.eval("(() => { const b = document.getElementById('battlefield'); const r = b.getBoundingClientRect(); b.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: r.x + r.width - 30, clientY: r.y + 30 })); })()"); await sleep(300);
   const opened = (await pressItem(bob, 'Life')) && (await pressItem(bob, 'Drain X...'));
   await sleep(300);
   await bob.eval("(() => { const f = document.querySelector('.number-box-input'); f.value = '3'; f.dispatchEvent(new Event('input')); document.querySelector('.number-box').requestSubmit(); })()");
-  const drained = await waitFor(async () => ((await lifeOn(alice)) === aliceBefore - 3) || null, 15000, 250).catch(() => null);
+  const drained = await waitFor(async () => ((await lifeOn(alice)) === aliceBefore - 3) || null, 15000, 100).catch(() => null);
+  if (process.argv.includes("--screenshot")) { await waitFor(async () => (await bob.eval("document.querySelectorAll('.vfx-life-delta').length")) >= 2 || null, 3000, 30).catch(() => {}); await bob.screenshot("scratch-life-live.png"); }
   record('Bob drains 3 from the battlefield menu in Grid view: Alice loses 3 on her own page, Bob gains 3', opened && Boolean(drained) && (await lifeOn(bob)) === bobBefore + 3, JSON.stringify({ opened, aliceBefore, alice: await lifeOn(alice), bobBefore, bob: await lifeOn(bob), status: await bob.eval("document.getElementById('status').textContent") }));
+  await sleep(1500);
+  const floated = { alice: (await alice.eval('window.__deltas')).sort(), bob: (await bob.eval('window.__deltas')).sort() };
+  const both = JSON.stringify(['+3', `${String.fromCharCode(0x2212)}3`]);
+  record('each page shows the drain once for each player: "-3" over Alice\'s life and "+3" over Bob\'s, the synced one too', JSON.stringify(floated.alice) === both && JSON.stringify(floated.bob) === both, JSON.stringify(floated));
   // ---- Bob asks to see Alice's library; she allows it (the test browser says yes to every confirm box); Bob sees her cards, the top first ----
   await bob.eval("document.querySelector('.opponent .opp-pile').click()");
   const shown = await waitFor(async () => (await bob.eval("document.querySelectorAll('.peek-window .peek-card').length")) || null, 20000, 250).catch(() => 0);

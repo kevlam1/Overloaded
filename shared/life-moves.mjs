@@ -90,10 +90,20 @@ export function lifeWords(id, x, name = '') {
   return '';
 }
 
+// A page can be told when a total it shows changes: fn(element, before, after), called after the new total is written (frontend/src/vfx.js draws the life effect, 2026-12-08).
+// The first total written into an element is not a change, and neither is the same total written again. One watcher at a time; null stops it.
+let lifeWatcher = null;
+export function watchLifeShown(fn) { lifeWatcher = typeof fn === 'function' ? fn : null; }
+// Forgets the total an element shows, so the next one written is not a change (a new game is not a gain of life).
+export function forgetLifeShown(element) { if (element) delete element.dataset.exact; }
+
 // Writes a life total into an element: the text (notation from NOTATION_FROM), the exact number in data-exact and, when it is in notation, in the tip.
 export function showLife(element, life) {
   if (!element) return;
+  const shown = element.dataset.exact;
+  const before = shown === undefined || shown === '' ? null : Number(shown);
   element.textContent = lifeText(life);
   element.dataset.exact = String(life);
   if (Math.abs(life) >= NOTATION_FROM) element.title = life.toLocaleString('en-US'); else if (element.title && /^[-\d,]+$/.test(element.title)) element.removeAttribute('title');
+  if (lifeWatcher && Number.isFinite(before) && Number.isFinite(life) && before !== life) lifeWatcher(element, before, life);
 }

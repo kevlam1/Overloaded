@@ -10103,7 +10103,50 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - The seats check passed, 73 of 73, at 2, 3 and 4 seats, including the renamed Settings rows from entry 459.
 - No new Firebase accounts were made.
 
+## 463. A plan for thirteen table features, and the first one: life change feedback (2026-12-08)
+
+**What I asked for**
+- I asked Claude for ideas to make a game feel better, then picked the ones I want: "Do combat lanes, curious how that would look. / Life change feedback. / Death and exile, curious how well you can do this, looks like you may need to adjust some things. / Your-turn handoff. / Mana pool from lands; this is amazing, just curious how you will deal with cards like nyxbloom ancient, wild growth, etc." Also until end of turn ("yes yes yes, please make this but you must take extra care in making it clear and non-obtrusive"), quick chat with more options, a priority ping that works with the stack window, an end-of-game recap with a way to show the game has ended, deck stats, my own sleeves and playmats that the other players see, day and night for werewolves, and a Monarch token that makes whoever has it the Monarch, with only one per table. "These are the things i want, do them".
+- On copying the stack: "i thought we could already do this by highlighting cards and copying and pasting; no need to make this if we can already do it."
+
+**Decisions**
+- Claude put the whole set at about two weeks of careful work, more than the time left before Canvas closes on Dec 13. I chose its "safe first" order:
+  1. The six features that need no database change: life feedback, the turn handoff, death and exile, game over and the recap, the Monarch, day and night.
+  2. One rules batch that I paste once: until end of turn, quick chat, priority, combat lanes, sleeves and playmats.
+  3. Mana from tapping, whose card list change waits until Dec 10 or later so the list changes at most once a week.
+- `main` only gets pieces that are finished and checked. What isn't done by Dec 13 lands after.
+- Until end of turn: anyone can put it on any card. On another player's card it goes through the inbox, like moving their card.
+- The mana pool never empties by itself. Only the Empty button empties it.
+- Copy stack is dropped: Ctrl+C and Ctrl+V of picked cards already does it.
+- For mana, Claude printed what the card data says each card makes. It isn't enough. Sol Ring says `C` but makes two, and Nyxbloom Ancient and Mana Reflection say nothing about tripling or doubling. So the plan reads each card's rules text when the card list is built.
+
+**What changed**
+- When a life total changes, every copy of it on screen flashes: green for a gain, red for a loss.
+- The number rolls to the new total, and the change ("+3", "−7") floats up from it. A loss of 5 or more shakes the number, and a smaller change gives it a little pop.
+- It works for every player's total, mine and the ones that come from the database. The function that writes a life total now says when it changed, and the effects code listens. No page needed code of its own, and nothing new is stored.
+- The number's text is the new total at once. The rolling numbers are drawn over it, so checks and screen readers read the right number.
+- The change floats once, not from every copy of the number:
+  - It floats from my life box, a pill in the Shared view, or the players list when that is the only place the total shows.
+  - It never floats from my nameplate, which repeats my life box.
+- Under reduced motion only the flash and the change show, and the change fades in place. With Effects off in Settings nothing shows.
+- A new solo game is not counted as a gain of life.
+
+**What I checked**
+- The new unit tests pass, 23 of 23. With the big-loss line broken on purpose, they failed on that check, and the file came back unchanged.
+- The solo effects check passed, 11 of 11, with four new steps:
+  - a loss of 5;
+  - a gain of 1;
+  - reduced motion;
+  - Effects off.
+
+  Each step checks the flash, the roll, what floats, and that nothing is left behind. Claude's first Effects-off step expected the wrong total (its own arithmetic). The page was right.
+- I saw a screenshot of the solo table 120 ms into a loss of 5: the number rolling in red and "−5" rising from it.
+- The two-browser life check passed, 5 of 5, with a new step. Bob drains 3 in Grid view, and each page floats "−3" and "+3" exactly once, including the synced one. The screenshot of Bob's page shows his "+3" over his life box and Alice's "−3" over her total in the players list. No new Firebase accounts were made.
+- Not checked with two browsers: the Shared view pills. They use the same code, and the Shared view hides the life box, so the pill is the copy that floats.
+- The full test run passed: all 143 suites.
+
 ## Where AI misread me, or I had to correct course
+- (2026-12-08, entry 463) Claude's first test for "can this life number be seen" only measured its size. On the other player's page the "−3" floated from an empty spot beside the stack window, from a visually hidden head one pixel wide. Its next rule went too far and treated my own life box on the solo table as hidden. The screenshot found the first and the solo check found the second.
 - (2026-12-07, entry 454) Claude blamed the flaky Bonesplitter step on the page twice (the hand rising under the pointer, then a cell that was not a whole number) before logging showed it was its own check reading Bob's card with the same number, a trap already written in CLAUDE.md.
 - (2026-12-07, entry 454) Claude's first changes for the pill and the draws broke two things it then had to fix: every floating bar snapped back to its default when let go, and dragging a card along the hand stopped reordering it. The full test run caught both.
 - (2026-12-07, entry 451) Claude linked my real `node_modules` into a throwaway copy of the repo; removing the copy deleted part of it, and `npm install` had to restore it.
@@ -10230,3 +10273,4 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - (2026-11-06, entry 97) Commander damage is one entry and one node per player, so it can be moved into a specific player's panel later without changing the logic. Poison 10 and commander damage 21 from one commander are shown as lethal but never enforced.
 - (2026-11-06, entry 98) Summoning sickness is hybrid: automatic on a creature that comes in without printed haste, cleared by one click, and ended by the owner's next turn. "Doesn't untap" is set by hand only, because the card data cannot tell. Passing the turn is one small record on the passer's own branch, so it needs no database rule.
 - (2026-11-06, entry 99) Starting a turn at a table does not draw or untap for the player: players draw their own card and untap with the buttons, because some turns have exceptions. Only the turn number and summoning sickness are automatic.
+- (2026-12-08, entry 463) Copy stack was dropped from the feature list: copying picked cards with Ctrl+C and Ctrl+V already does it. The rest of the list goes in a safe order: no database change first, then one rules batch, then mana from tapping, with whatever is not done by Dec 13 landing after.

@@ -11,6 +11,16 @@ This is how I am planning Overloaded. The open work comes first, then what I dro
 - [x] Card data: our own list built from Scryfall's bulk files during Vercel's build, with no Scryfall request while playing (`docs/scryfall.md`).
 - [ ] At the start of every session, check the "Unknowns to check when their trigger happens" table in `CLAUDE.md`.
 
+## The 2026-12-08 feature set (log entry 463, in this order)
+- [x] **Life change feedback.** Built in log entry 463.
+- [ ] **Your-turn handoff:** a sweep with "Your turn" in my color, a thinner one with "Bob's turn" for the others, once per turn and never on a refresh.
+- [ ] **Death and exile:** a card that goes to a graveyard darkens, sheds embers and flies to the pile; one that goes to exile flashes white and rises. Other players' cards too.
+- [ ] **Game over and a recap:** a "Bob wins" banner when one player is left, and a recap of the match, also in the lobby after End match.
+- [ ] **The Monarch token:** whoever has it on their board is the Monarch; only one per table, with "Move it to your pointer" or "Take it".
+- [ ] **Day and night:** the Day/Night token sets the table's light; offers to place the token and to turn daybound cards.
+- [ ] **Rules batch 5, pasted once:** until end of turn, quick chat, priority, combat lanes, sleeves and playmats (shapes in the plan of log entry 463).
+- [ ] **Mana from tapping** (the card list change on or after Dec 10) **and deck stats additions** (sources per color, opening-hand land odds).
+
 ## The Dec 7 show and tell (2026-12-01)
 - [ ] **Raise the sign-up quota for the day.** Firebase console, Authentication, Settings, Sign-up quota: 500 per hour, starting Dec 7 about two hours before class (Pacific time), for 1 day. The default is 100 new accounts an hour from one IP, and a class on campus Wi-Fi shares one. It is temporary by design; nothing is paid. Run no live checks in the hour before class.
 - [ ] **Play a real game with friends on the live site** (2 to 4 players, real browsers, not bots, on the table page), and fix what breaks. Every view is covered by the live checks with bots and two browsers, but not by a whole game with real people.
