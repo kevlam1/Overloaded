@@ -205,7 +205,7 @@
 .settings-menu .sort-columns .type-name { min-width: 0; line-height: 1.25; }
 .settings-menu .type-num { flex: none; width: 22px; height: 22px; margin: 0; font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1; }
 /* (Kevin, 2026-11-28) the help, reorganised: an intro line, then short sections, each key a key cap */
-.confirm-box.view-help { width: min(30rem, 92vw); padding: 20px 22px 18px; }
+.confirm-box.view-help { width: min(30rem, 92vw); max-height: calc(100vh - 24px); overflow-y: auto; padding: 20px 22px 18px; } /* (scrolls on a short screen: the Shared view's help is about 760 px tall, 2026-12-07) */
 .confirm-box.view-help .view-help-title { margin: 0 0 4px; font-size: 1.25rem; }
 .view-help-intro { margin: 0 0 14px; color: var(--muted); font-size: var(--text-sm); }
 .view-help-sections { display: grid; gap: 12px; margin: 0 0 16px; }

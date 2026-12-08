@@ -5,7 +5,13 @@ import { makeSafeStore } from './safe-store.js';
 import { isMacPlatform, keyName, platformText } from '../../shared/platform-keys.mjs';
 
 const MAC = isMacPlatform(globalThis.navigator);
-import { HELP_KEY, HELP, VIEWS, VIEW_TITLES, readSeen, writeSeen, shouldShow, markSeen, unmarkSeen } from '../../shared/view-help.mjs';
+import { HELP_KEY, HELP, VIEWS, VIEW_TITLES, readSeen, writeSeen, shouldShow, markSeen, unmarkSeen, helpLines } from '../../shared/view-help.mjs';
+import { keybinds } from './keybinds.js';
+import { panKeysNow } from './pan-key.js';
+import { panKeyLabel } from '../../shared/pan-keys.mjs';
+
+// The player's own keys for a line of the help (Kevin, 2026-12-07), read when the window opens.
+const keysOf = (name) => (name === 'pan' ? panKeysNow().filter(Boolean).map((key) => panKeyLabel(key, MAC)) : name === 'pick' ? [MAC ? 'Command' : 'Ctrl'] : keybinds.labels(name));
 
 const store = makeSafeStore();
 const seen = () => readSeen(store.get(HELP_KEY));
@@ -27,12 +33,12 @@ export function showHelpOnce(view) {
   title.id = 'view-help-title';
   const intro = make('p', 'view-help-intro', help.intro);
   const list = make('div', 'view-help-sections');
-  const joiners = { then: '+', plus: '+' }; // (keys pressed together or in turn; several keys otherwise mean any of them)
+  const joiners = { then: '+', plus: '+', next: 'then' }; // (keys pressed together or in turn; several keys otherwise mean any of them)
   for (const section of help.sections) {
     const block = make('section', 'view-help-section');
     block.append(make('h3', 'view-help-heading', section.heading));
     const rows = make('dl', 'view-help-list');
-    for (const [keys, words, join] of section.lines) {
+    for (const [keys, words, join] of helpLines(section.lines, keysOf)) {
       const dt = make('dt');
       keys.forEach((key, index) => { if (index) dt.append(make('span', 'view-help-join', joiners[join] ?? 'or')); dt.append(make('kbd', 'view-help-key', keyName(key, MAC))); });
       rows.append(dt, make('dd', '', platformText(words, MAC)));
