@@ -10003,6 +10003,23 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - Claude took screenshots of the menus with the default keys and after a rebind (Tap on T showed T, Rotate with no key showed none, View library on L showed V / L), of all four help windows, of the Shared help at 1366 by 700, and of the four patterns in both themes.
 - The whole suite ran: 140 of 141 passed. The one failure was the effects check of the hand hop, which looked at the hand at one moment, 120 ms after a sort, and missed the short hop while every suite ran at once. It passed 4 times out of 4 on its own; it now watches every frame for 600 ms and passed twice.
 
+## 458. A key of my choice for the big card picture, and Space for it on a Mac (2026-12-07)
+
+**What I asked for**
+- "be able to change the button to hold to see the enlarged image (Alt on windows). lets make space the default for mac since option + scroll to make the card preview larger or smaller resizes the page instead which i dont want. we can remove space from the default key for moving the camera on shared view, that i give access for since we are moving its purpose. we can have alt to still preview card image on windows aka we'll have both space and alt"
+
+**What changed**
+- Settings > Keybinds has a Big card picture section with a new row, "Show it while holding", with two keys: Alt and Space on Windows, Space only on a Mac. Space works like Alt did: hold it over a card for the big picture, the wheel makes it bigger or smaller, and Q and E turn it. Held, Space no longer scrolls the page or presses the button that has focus.
+- In a window (the token window, a pile), Space shows the picture when the pointer is on a card, and otherwise still presses the window's button. Space typed in a search box stays a space. Alt works anywhere, as before.
+- Dragging the Shared view's table is Ctrl by default now, plus the middle button. A key held for the big picture never also drags the table: choosing a key in one row takes it from the other.
+- In the Shared view the wheel sizes the big picture while it shows, instead of zooming the table.
+- The Hold or Toggle choice says "Hold the key" and "Press the key to toggle", and the first-time help shows my keys for the big picture.
+
+**What I checked**
+- Claude's check on the solo table, on Windows and on a pretend Mac, 19 of 19: Space shows and hides the picture, the wheel makes it bigger, Space and E turn the picture without tapping the card, Space did not press the Draw button that had focus (with Space not one of the keys, the same press drew a card, so the check means something), Alt works on Windows and Option does not on a Mac, Shift chosen in Settings works and the help then says Alt or Shift. A screenshot of the new row.
+- The whole suite, 142 of 142. Not run yet: the Shared view's live check, which now expects Space and a drag not to move the table; Claude held it back because it was the afternoon of the show and tell and I had said no live checks in the hour before class.
+- Claude's first version also kept Alt from working in a window and while a search box had focus; the token check caught it before anything was committed.
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-07, entry 454) Claude blamed the flaky Bonesplitter step on the page twice (the hand rising under the pointer, then a cell that was not a whole number) before logging showed it was its own check reading Bob's card with the same number, a trap already written in CLAUDE.md.
 - (2026-12-07, entry 454) Claude's first changes for the pill and the draws broke two things it then had to fix: every floating bar snapped back to its default when let go, and dragging a card along the hand stopped reordering it. The full test run caught both.
