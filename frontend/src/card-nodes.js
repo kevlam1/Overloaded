@@ -300,7 +300,7 @@ export function makeCardNodes({ onSelect = () => {}, isSelected = () => false, r
     if (!readOnly && card.faceDown === true) button.dataset.real = imageUrl(card.p ?? card.i, 'normal', card.turned === true ? 'back' : 'front') ?? ''; else delete button.dataset.real;
     const printed = printedStats(card);
     const marks = marksSentence(card, printed);
-    button.setAttribute('aria-label', `${readOnly && card.faceDown ? 'A face-down card' : card.n}${card.faceDown ? ', face down' : ''}${card.foil ? ', foil' : ''}${card.xd ? ', exiled face down' : ''}${card.turned && !card.tok ? ', turned over' : ''}${card.tapped ? ', tapped' : ''}${card.noUntap ? ", doesn't untap" : ''}${card.sick ? ', summoning sick' : ''}${marks ? `. ${marks}` : ''}`);
+    button.setAttribute('aria-label', `${readOnly && card.faceDown ? 'A face-down card' : card.n}${card.faceDown ? ', face down' : ''}${card.foil ? ', foil' : ''}${card.xd ? ', exiled face down' : ''}${card.turned && (!card.tok || card.b === 1) ? ', turned over' : ''}${card.tapped ? ', tapped' : ''}${card.noUntap ? ", doesn't untap" : ''}${card.sick ? ', summoning sick' : ''}${marks ? `. ${marks}` : ''}`);
     updateBadges(button, card, Boolean(onBadge) && !readOnly, isCopy(card));
     updateMarks(button, card, Boolean(onMark) && !readOnly, printed, onBattlefield);
     // a tag on a card in a graveyard or exile (Kevin, 2026-11-29): a strip across the bottom of the card, the whole words in its title; as text, never markup (it is another player's text)

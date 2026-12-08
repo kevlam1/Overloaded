@@ -296,6 +296,16 @@ export function turnSweep(area, { mine = false, title = '', line = '', color = '
 }
 
 // Settings: an Effects switch and the commander sound, added to the end of `host` (Settings > General). Changing them makes no sound and no effect.
+// Day and night (shared/day-night.mjs, src/day-night.js): the table's light, as body[data-light] ("day", "night", or none), drawn as layers of the felt under the cards
+// (styles/game-shell.css). It fades over 1.4 s when a page sees the token turn; at once on a first look (a refresh) and with Effects off. Reduced motion keeps the fade: nothing moves.
+export function tableLight(light, { fade = true } = {}) {
+  const body = document.body;
+  const now = light === 'day' || light === 'night' ? light : '';
+  if ((body.dataset.light ?? '') === now) return;
+  body.classList.toggle('light-instant', !fade || !settings.on);
+  if (now) body.dataset.light = now; else delete body.dataset.light;
+}
+
 export function mountEffectSettings(host) {
   if (!host) return;
   const save = () => store.set(EFFECTS_KEY, writeEffects(settings));

@@ -14,6 +14,7 @@
 // any card that is not exactly this shape, and the picture ids must be Scryfall ids.
 import { validPass } from './turn-order.mjs';
 import { isCounterKey } from './counter-catalog.mjs';
+import { isDayNightToken } from './day-night.mjs';
 import { ZONES, MAX_LIFE, MAX_TURN, COUNTER_KINDS, MAX_COUNTER_KINDS, MAX_COUNT, MAX_MODIFIER, MAX_NOTE, MAX_TOKEN_TEXT, PLAYER_COUNTERS, PLAYER_FLAGS, COMMANDER_SEATS, TOKEN_POWER_TOUGHNESS, TOKEN_COLORS, isFaceDownKind } from './zones.mjs';
 
 export const PUBLIC_ZONES = ['battlefield', 'graveyard', 'exile', 'command'];
@@ -124,6 +125,8 @@ export function unpackCard(raw, lookup = () => null) {
     // A token that copies a turned-over card shows the back picture of the card it copies. It is no two-sided card (no b), so the mark
     // means only "draw the back picture"; a card that has no such picture shows its name instead.
     ...(token && raw.bk === 1 ? { turned: true } : {}),
+    // The one token with a back face of its own: Day // Night (shared/day-night.mjs). Its Night picture is the printing's /back/ picture, so the mark above shows it.
+    ...(token && isDayNightToken({ tok: true, n: raw.n, t: raw.tt }) ? { b: 1 } : {}),
     ...(token ? { tok: true, ...(raw.pt ? { pt: raw.pt } : {}), ...(raw.cl ? { cl: raw.cl } : {}) } : {}),
     ...('ct' in raw ? { ct: { ...raw.ct } } : {}),
     ...('mp' in raw ? { mp: raw.mp } : {}),

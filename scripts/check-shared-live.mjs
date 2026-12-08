@@ -761,7 +761,7 @@ try {
     const monarchOf = async (page) => (await rest('GET', `tables/${code}/public/${await uidOf(page)}/pc/monarch`, aliceAuth.token)).json ?? null;
     const monarchCount = async () => { let n = 0; for (const page of [alice, bob]) n += Object.values((await rest('GET', `tables/${code}/public/${await uidOf(page)}/battlefield`, aliceAuth.token)).json ?? {}).filter((card) => card?.n === 'The Monarch').length; return n; };
     const emptyIn = (page, name) => page.eval(`(() => { const home = document.querySelector('#battlefield .plane-home[data-name="${name}"]'); if (!home) return null; const r = home.getBoundingClientRect(); for (let fy = 0.3; fy < 0.9; fy += 0.15) for (let fx = 0.2; fx < 0.9; fx += 0.1) { const x = r.left + fx * r.width, y = r.top + fy * r.height; const el = document.elementFromPoint(x, y); if (el && el.closest('#battlefield') && !el.closest('.card, button, .plane-pill, .plane-hand, .plane-piles, .plane-centre')) return { x, y }; } return null; })()`);
-    const makeMonarchAt = async (page, name) => {
+    const makeMonarchAt = async (page, name, tokenName = 'The Monarch') => { // (tokenName: the day-and-night step below makes Day with it)
       await page.eval(`document.querySelector('.plane-button[aria-label="See the whole table"]')?.click()`); await sleep(500);
       const at = await emptyIn(page, name);
       if (!at) return 'no empty spot';
@@ -772,9 +772,9 @@ try {
       const opened = await page.eval(`(() => { const b = [...document.querySelectorAll('.card-menu [role="menuitem"]')].find((x) => x.textContent.trim() === 'Create token...'); if (!b) return false; b.click(); return true; })()`);
       if (!opened) return 'no Create token';
       await waitFor(async () => ((await page.eval(`document.querySelectorAll('.token-tile').length`)) > 0) || null, 15000, 100).catch(() => {});
-      await page.eval(`(() => { const f = document.querySelector('.picker-filter'); f.value = 'The Monarch'; f.dispatchEvent(new Event('input', { bubbles: true })); })()`); // (it is not among the common tokens: the search finds it, as a player would)
-      await waitFor(async () => (await page.eval(`[...document.querySelectorAll('.token-tile')].some((tile) => tile.querySelector('strong')?.textContent === 'The Monarch')`)) || null, 10000, 100).catch(() => {});
-      const clicked = await page.eval(`(() => { const t = [...document.querySelectorAll('.token-tile')].find((tile) => tile.querySelector('strong')?.textContent === 'The Monarch'); if (!t) return false; t.click(); return true; })()`);
+      await page.eval(`(() => { const f = document.querySelector('.picker-filter'); f.value = ${JSON.stringify(tokenName)}; f.dispatchEvent(new Event('input', { bubbles: true })); })()`); // (it is not among the common tokens: the search finds it, as a player would)
+      await waitFor(async () => (await page.eval(`[...document.querySelectorAll('.token-tile')].some((tile) => tile.querySelector('strong')?.textContent === ${JSON.stringify(tokenName)})`)) || null, 10000, 100).catch(() => {});
+      const clicked = await page.eval(`(() => { const t = [...document.querySelectorAll('.token-tile')].find((tile) => tile.querySelector('strong')?.textContent === ${JSON.stringify(tokenName)}); if (!t) return false; t.click(); return true; })()`);
       await sleep(300);
       const said = await page.eval(`document.querySelector('.picker-message')?.textContent ?? ''`);
       await page.send('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 }); await page.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 }); await sleep(200);
@@ -788,6 +788,12 @@ try {
     const moved = await waitFor(async () => ((await monarchOf(bob)) === 1 && (await monarchOf(alice)) === null) || null, 20000, 250).catch(() => false);
     record("Bob asks for a second one in his home: he is told it is out and asked; yes moves Alice's token to his pointer, so he is the Monarch and she is not, one token on the table", bobSaid === 'The Monarch is already out.' && bob.dialogs.slice(asked).some((d) => /already out/.test(d) && /Alice's board/.test(d)) && Boolean(moved) && (await monarchCount()) === 1, JSON.stringify({ bobSaid, dialogs: bob.dialogs.slice(asked), alice: await monarchOf(alice), bob: await monarchOf(bob), tokens: await monarchCount() }));
     if (process.argv.includes('--screenshot')) await bob.screenshot('scratch-shared-monarch.png');
+    // Day and night in the Shared view (Kevin, 2026-12-08): Alice makes the Day/Night token in her home, and both tables are lit by day; nothing is asked (no daybound cards)
+    const dayFrom = [alice.dialogs.length, bob.dialogs.length];
+    const daySaid = await makeMonarchAt(alice, 'Alice', 'Day');
+    const lit = await waitFor(async () => ((await alice.eval("document.body.dataset.light ?? ''")) === 'day' && (await bob.eval("document.body.dataset.light ?? ''")) === 'day') || null, 20000, 250).catch(() => false);
+    record('in the Shared view Alice makes the Day/Night token: both tables are lit by day, and nothing is asked', Boolean(lit) && alice.dialogs.length === dayFrom[0] && bob.dialogs.length === dayFrom[1], JSON.stringify({ daySaid, alice: await alice.eval("document.body.dataset.light ?? ''"), bob: await bob.eval("document.body.dataset.light ?? ''") }));
+    if (process.argv.includes('--screenshot')) { await sleep(1600); await bob.screenshot('scratch-shared-day.png'); }
   }
   const placeWarnings = [alice, bob].flatMap((b) => b.logs).filter((l) => l.includes('Overloaded: ')); // (a move on the table that could not be kept: table.js movePlane)
   if (placeWarnings.length) console.log('Table place warnings:', placeWarnings.slice(0, 5).join(' | '));

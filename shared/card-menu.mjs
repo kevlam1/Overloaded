@@ -3,6 +3,7 @@
 // action with their own apply() so a refused move leaves the game as it was.
 import { isNotepad, FACE_DOWN_KINDS, isFaceDownKind, removeEmblem, isEmblem, emblemCount, moveCard, setTapped, setFaceDown, changeCounter, turnOver, rotateCard, copyAsToken, exactCopy, deleteCard, faceName, setNoUntap, setSick, markSickByFace, heldTapped, setNote, NUMBER_LIMIT } from './zones.mjs';
 import { canPing } from './ping.mjs';
+import { isDayNightToken } from './day-night.mjs';
 import { counterMenuItems, counterLabel, COUNTER_GROUPS } from './counter-catalog.mjs';
 
 export const ZONE_NAMES = { library: 'your library', hand: 'your hand', battlefield: 'the battlefield', graveyard: 'your graveyard', exile: 'exile', command: 'the command zone', sideboard: 'your sideboard' };
@@ -15,7 +16,7 @@ export const COUNTER_ASK = { max: NUMBER_LIMIT, unit: 'counters', title: 'Add ho
 export const turnLabel = () => 'Flip double-faced card';
 export const flipLabel = () => 'Flip';
 export const flipMessage = (card) => (card.faceDown ? `Flipped ${card.n} face up.` : `Flipped ${card.n} face down.`);
-export const turnMessage = (card) => `Turned ${card.n} ${card.turned ? 'back to its front' : 'over'}.`;
+export const turnMessage = (card) => (isDayNightToken(card) ? (card.turned ? 'It is day.' : 'It is night.') : `Turned ${card.n} ${card.turned ? 'back to its front' : 'over'}.`);
 
 // "Doesn't untap" (the untap step skips the card) and "Summoning sick" (a reminder): two toggles the player sets by hand, because the card data
 // cannot tell which cards say so or which have haste from somewhere else. The same words are used by the menu and by the buttons.

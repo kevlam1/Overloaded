@@ -133,6 +133,48 @@ try {
   const bobSaid = await makeMonarch(bob);
   const taken = await waitFor(async () => ((await monarchOf(bob)) === 1 && (await monarchOf(alice)) === null && (await monarchTokensOf(alice)) === 0 && (await monarchTokensOf(bob)) === 1) || null, 20000, 250).catch(() => false);
   record('Bob asks for a second Monarch: he is told it is out and asked to move it; yes: Alice\'s goes, his is made, he is the Monarch and she is not, one token on the table', bobSaid === 'The Monarch is already out.' && bob.dialogs.slice(dialogsBefore).some((d) => /already out/.test(d) && /Alice's board/.test(d)) && Boolean(taken), JSON.stringify({ bobSaid, dialogs: bob.dialogs.slice(dialogsBefore), alice: await monarchOf(alice), bob: await monarchOf(bob), tokens: [await monarchTokensOf(alice), await monarchTokensOf(bob)] }));
+  // ---- Day and night (Kevin, 2026-12-08), in Grid view: the Day/Night token lights both tables; Bob's page asks Bob about his own daybound card ----
+  const CATHAR = 'Brutal Cathar // Moonrage Brute'; // (daybound, with a back face, in the real card list)
+  const lightOn = (page) => page.eval("document.body.dataset.light ?? ''");
+  const bobBoard = async () => Object.values((await rest('GET', `tables/${code}/public/${await uidOf(bob)}/battlefield`, aliceToken)).json ?? {});
+  const tableMenu = (page) => page.eval("(() => { const b = document.getElementById('battlefield'); const r = b.getBoundingClientRect(); b.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: r.x + r.width - 30, clientY: r.y + 30 })); })()").then(() => sleep(300));
+  const escapeOn = async (page) => { await page.send('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 }); await page.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 }); await sleep(200); };
+  // (a) Bob adds a daybound card (Add a card) and no token is out: his page asks "It becomes day", yes places the token, and both tables are lit by day
+  let bobFrom = bob.dialogs.length;
+  await tableMenu(bob);
+  const adderOpen = await pressItem(bob, 'Add a card...');
+  await waitFor(async () => (await bob.eval(`Boolean(document.querySelector('input[aria-label="Search every card by name"]'))`)) || null, 15000, 100).catch(() => {});
+  await bob.eval(`(() => { const f = document.querySelector('input[aria-label="Search every card by name"]'); f.value = 'Brutal Cathar'; f.dispatchEvent(new Event('input', { bubbles: true })); })()`);
+  await waitFor(async () => (await bob.eval(`Boolean(document.querySelector('button[aria-label="Add ${CATHAR}"]'))`)) || null, 15000, 100).catch(() => {});
+  const catharAdded = await bob.eval(`(() => { const b = document.querySelector('button[aria-label="Add ${CATHAR}"]'); if (!b) return false; b.click(); return true; })()`);
+  await sleep(500); await escapeOn(bob);
+  const dayOut = await waitFor(async () => ((await bobBoard()).some((c) => c?.n === 'Day // Night' && c.bk === undefined) && (await lightOn(alice)) === 'day' && (await lightOn(bob)) === 'day') || null, 20000, 250).catch(() => false);
+  record('Bob adds a daybound card with no token out: his page asks "It becomes day", yes places the Day/Night token, and both tables are lit by day', adderOpen && catharAdded && bob.dialogs.slice(bobFrom).some((d) => /It becomes day/.test(d)) && Boolean(dayOut), JSON.stringify({ adderOpen, catharAdded, dialogs: bob.dialogs.slice(bobFrom), alice: await lightOn(alice), bob: await lightOn(bob), board: (await bobBoard()).map((c) => c?.n) }));
+  // (b) Alice asks for one too: it says where the one that is out is, and makes none
+  await tableMenu(alice);
+  await pressItem(alice, 'Create token...');
+  await waitFor(async () => ((await alice.eval(`document.querySelectorAll('.token-tile').length`)) > 0) || null, 15000, 100).catch(() => {});
+  await alice.eval(`(() => { const f = document.querySelector('.picker-filter'); f.value = 'Day'; f.dispatchEvent(new Event('input', { bubbles: true })); })()`);
+  await waitFor(async () => (await alice.eval(`[...document.querySelectorAll('.token-tile')].some((t) => t.querySelector('strong')?.textContent === 'Day')`)) || null, 10000, 100).catch(() => {});
+  await alice.eval(`[...document.querySelectorAll('.token-tile')].find((t) => t.querySelector('strong')?.textContent === 'Day')?.click()`); await sleep(400);
+  const aliceTold = await alice.eval(`document.querySelector('.picker-message')?.textContent ?? ''`);
+  await escapeOn(alice);
+  const aliceDays = Object.values((await rest('GET', `tables/${code}/public/${await uidOf(alice)}/battlefield`, aliceToken)).json ?? {}).filter((c) => c?.n === 'Day // Night').length;
+  record('Alice asks for a Day/Night token too: she is told it is already on Bob’s board, and none is made', aliceTold === 'Day and night is already on Bob’s board.' && aliceDays === 0, JSON.stringify({ aliceTold, aliceDays }));
+  // (c) Bob flips the token: night on both tables; Alice sees its Night picture; Bob's page asks to turn his Cathar, and yes turns it
+  bobFrom = bob.dialogs.length;
+  await bob.eval(`(() => { const c = [...document.querySelectorAll('#battlefield > .card')].find((e) => (e.getAttribute('aria-label') ?? '').startsWith('Day // Night')); const r = c.getBoundingClientRect(); c.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: r.x + r.width / 2, clientY: r.y + r.height / 2 })); })()`); await sleep(300);
+  const flipped = await pressItem(bob, 'Flip double-faced card');
+  const nightOut = await waitFor(async () => { const board = await bobBoard(); return board.some((c) => c?.n === 'Day // Night' && c.bk === 1) && board.some((c) => c?.n === CATHAR && c.bk === 1) && (await lightOn(alice)) === 'night' && (await lightOn(bob)) === 'night' ? true : null; }, 20000, 250).catch(() => false);
+  const aliceSeesNight = await waitFor(async () => (await alice.eval(`[...document.querySelectorAll('.opponent .card')].some((c) => (c.getAttribute('aria-label') ?? '').startsWith('Day // Night') && (c.querySelector('img')?.src ?? '').includes('/back/'))`)) || null, 15000, 250).catch(() => false);
+  record("Bob flips the token: both tables are lit by night, Alice sees its Night picture, and Bob's page asks to turn his Brutal Cathar; yes turns it", flipped && Boolean(nightOut) && Boolean(aliceSeesNight) && bob.dialogs.slice(bobFrom).some((d) => /It is night/.test(d)) && !alice.dialogs.some((d) => /It is night/.test(d)), JSON.stringify({ flipped, dialogs: bob.dialogs.slice(bobFrom), alice: await lightOn(alice), bob: await lightOn(bob), board: (await bobBoard()).map((c) => [c?.n, c?.bk]) }));
+  if (process.argv.includes('--screenshot')) { await sleep(1600); await alice.screenshot('scratch-grid-night.png'); }
+  // (d) Bob refreshes: still night, lit at once, and nothing asked
+  bobFrom = bob.dialogs.length;
+  await bob.goto(`http://127.0.0.1:${PORT}/table/${code}`);
+  const nightAgain = await waitFor(async () => ((await lightOn(bob)) === 'night') || null, 30000, 250).catch(() => false);
+  await sleep(1500);
+  record('Bob refreshes: his table is lit by night at once (no fade) and nothing is asked', Boolean(nightAgain) && (await bob.eval("document.body.classList.contains('light-instant')")) && bob.dialogs.length === bobFrom, JSON.stringify({ light: await lightOn(bob), dialogs: bob.dialogs.slice(bobFrom) }));
   // ---- Bob asks to see Alice's library; she allows it (the test browser says yes to every confirm box); Bob sees her cards, the top first ----
   await bob.eval("document.querySelector('.opponent .opp-pile').click()");
   const shown = await waitFor(async () => (await bob.eval("document.querySelectorAll('.peek-window .peek-card').length")) || null, 20000, 250).catch(() => 0);

@@ -66,6 +66,8 @@ import { makeCardNodes } from '../../src/card-nodes.js';
 import { mountMarksPanel } from '../../src/marks-panel.js';
 import { openCardMenu, closeCardMenu } from '../../src/card-menu.js';
 import { loadTokens } from '../../src/token-data.js';
+import { isDayNightToken, dayNightTokens } from '../../../shared/day-night.mjs';
+import { dayNightWatcher } from '../../src/day-night.js';
 import { openTokenPicker } from '../../src/token-picker.js';
 import { mountCounterChips } from '../../src/counter-chips.js';
 import { mountLifeControl } from '../../src/life-control.js';
@@ -266,6 +268,7 @@ function render() {
   for (const zone of ['library', 'graveyard', 'exile', 'sideboard']) $(`pile-${zone}`).setAttribute('aria-pressed', String(viewing === zone));
   renderViewer();
   renderSelected();
+  noteDayNight(); // (the table's light: shared/day-night.mjs)
 }
 
 function renderViewer() {
@@ -515,8 +518,27 @@ function markOnCard(uid, hit) {
   }
 }
 
+// ---- day and night (Kevin, 2026-12-08; shared/day-night.mjs, src/day-night.js): the Day/Night token lights the table, and the page offers to turn my daybound cards ----
+let soloMatch = 0; // (a new game starts day and night over)
+const dayNight = dayNightWatcher({
+  turn: (uids, words) => apply(() => uids.reduce((next, uid) => turnOver(next, uid), game), words.done),
+  place: () => { placeDayNight(); },
+});
+function noteDayNight() {
+  if (!game) return;
+  const [token] = dayNightTokens({ me: game.zones.battlefield });
+  dayNight.note(token ?? null, game.zones.battlefield, soloMatch);
+}
+async function placeDayNight() {
+  const data = await loadTokens();
+  const row = data?.tokens.find((each) => isDayNightToken({ tok: true, n: each.name, t: each.type }));
+  if (!row || !game) { say('Tokens didn\u2019t load. Check your connection.', true); return; }
+  if (dayNightTokens({ me: game.zones.battlefield }).length) return;
+  apply(() => createToken(game, { n: row.name, tt: row.type, i: row.printings[0].id }).game, 'It is day: placed the Day/Night token.');
+}
 function deal({ pause = 0 } = {}) {
   game = makeGame(deck, lookup);
+  soloMatch += 1;
   deckEnd = game.nextUid;
   undoState = emptyUndo();
   phaseStep = 0;
@@ -948,6 +970,10 @@ async function openTokens(returnFocus, kind = 'token') {
       return `Made ${token.name}.`;
     }
     const spec = { n: token.name, tt: token.type, i: printing.id, ...(token.pt ? { pt: token.pt } : {}), ...(token.colors ? { cl: token.colors } : {}) };
+    if (isDayNightToken({ tok: true, n: token.name, t: token.type })) { // (one Day/Night token: shared/day-night.mjs)
+      if (dayNightTokens({ me: game.zones.battlefield }).length) return 'Day and night is already on your board.';
+      count = 1;
+    }
     const words = count > 1 ? `Created ${count} ${token.name} tokens.` : `Created a ${token.name} token.`;
     if (!apply(() => { let next = game; for (let made = 0; made < count; made += 1) next = createToken(next, spec, { near }).game; return next; }, words)) throw new Error(`Could not make ${token.name}.`);
     return words.replace('Created', 'Made');

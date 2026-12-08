@@ -25,6 +25,7 @@ import { scrubText } from './player-name.mjs';
 import { isCounterKey, PT_COUNTERS } from './counter-catalog.mjs';
 import { validCell, cellOf, cellOf as boardCellOf, cellOrder, firstEmptyCell, centerCell, placeAll, arrangeAll, overlaps, nearbyFreeBlock, CARD_COLS, CARD_ROWS, TAP_GAP, BOARD_COLS, MAX_COL, MAX_ROW } from './board-grid.mjs';
 import { stackKey, stackCellFor, snapToStack } from './stacks.mjs';
+import { isDayNightToken, DAY_NIGHT_NAME } from './day-night.mjs';
 
 const SCRYFALL_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 export const ZONES = ['library', 'hand', 'battlefield', 'graveyard', 'exile', 'command', 'sideboard'];
@@ -487,7 +488,8 @@ export function createToken(game, spec, { near = null } = {}) { // near: the cel
   if (spec.cl !== undefined && !(typeof spec.cl === 'string' && TOKEN_COLORS.test(spec.cl))) throw new Error('A token\'s colors are letters from WUBRG.');
   if (game.zones.battlefield.length >= MAX_ZONE_CARDS) throw new Error(`The battlefield holds at most ${MAX_ZONE_CARDS} cards.`);
   const uid = `c${game.nextUid}`;
-  const token = { uid, i: spec.i, n, t, m: '', k: [], tok: true, ...(spec.pt ? { pt: spec.pt } : {}), ...(spec.cl ? { cl: spec.cl } : {}), ...(entersSick({ t, k: [] }) ? { sick: true } : {}), tapped: false, turnEntered: game.turn };
+  const dayNight = isDayNightToken({ tok: true, n, t }); // (the Day/Night token: named for both faces, with a back face to turn to Night; shared/day-night.mjs)
+  const token = { uid, i: spec.i, n: dayNight ? DAY_NIGHT_NAME : n, t, m: '', k: [], tok: true, ...(dayNight ? { b: 1 } : {}), ...(spec.pt ? { pt: spec.pt } : {}), ...(spec.cl ? { cl: spec.cl } : {}), ...(entersSick({ t, k: [] }) ? { sick: true } : {}), tapped: false, turnEntered: game.turn };
   return { game: { ...game, zones: { ...game.zones, battlefield: [...game.zones.battlefield, withCell(game, token, (near ? snapToStack(game.zones.battlefield, token, near) : null), { center: true })] }, nextUid: game.nextUid + 1 }, uid };
 }
 

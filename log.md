@@ -10223,7 +10223,27 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - In one of three runs of the Shared view check (in screenshot mode), the older Bonesplitter step failed: Alice's Grizzly Bears landed at cell 48,98 instead of 60,20, so there was nothing to drop the sword on. That step runs before the Monarch steps, and it passed in both reruns, one of them in screenshot mode. It's a different failure from the one explained in entry 454, so it's back on the to-do list.
 - Not checked: two Monarch tokens made at the same moment (every page counts the first in seat order), and the solo table, which has no Monarch.
 
+## 468. Day and night (2026-12-08)
+
+**What I asked for**
+- "Not table "weather" but rather night/day for werewolves for example." The sixth step of the plan in entry 463.
+
+**What changed**
+- Day and night come from the Day/Night token. Claude printed Scryfall's record for it first: it's one token with two faces, Day and Night, and Scryfall has a picture for each. Our token list only keeps a token's front, so the picker calls it "Day". A made one is now named "Day // Night" and counts as two-sided, so "Flip double-faced card" turns it to Night and every page shows the Night picture. The database already kept a token's turned-over mark, so there was nothing to paste.
+- The token's face lights the whole table for everyone: a faint warm wash by day, and a blue tint with darker edges at night. The light is part of the felt, under every card, so no card picture is changed. It fades in over about a second and a half. A refresh lights it at once, and so does Effects off. It works in Seats, Grid and the Shared view, and on the solo table.
+- Each page asks only its own player, and only about their own cards. When it turns to night: "Turn your 2 daybound cards to the night side?" When it turns to day, the same back to the day side. When a daybound card comes in on the wrong side, like a werewolf played at night, it asks about that one. When a daybound card comes in and there's no token out, it asks once a match: "Place the Day/Night token?" A refresh asks nothing, and nothing happens without a yes.
+- Only one token is used. Asking for a second says "Day and night is already on Bob's board." and makes none.
+- It doesn't change by itself at the start of a turn. The player flips the token, like the rest of the game.
+
+**What I checked**
+- The day and night unit tests pass, 32 of 32, including making the token, flipping it, and another page reading it back as Night.
+- A new browser check on the solo table passed, 8 of 8, one step for each thing a player does. Brutal Cathar comes in and the page offers the token. A second token is refused. Flipping it makes it night and turns the Cathar. A second Cathar played at night is turned too. Flipping back turns both back. Deleting the token takes the light away and asks nothing. Claude looked at screenshots of day and night in the dark and light themes.
+- The two-browser Grid check passed, 13 of 13, with 4 new steps. Bob adds Brutal Cathar and his page places the token. Alice is told it's already on Bob's board. Bob flips it: both tables go dark, Alice sees the Night picture, only Bob is asked about his Cathar, and it turns. After a refresh his table is lit by night at once and nothing is asked. Claude looked at Alice's screenshot at night.
+- The two-browser Shared view check passed, 65 of 65, with one new step: Alice makes the token and both tables are lit by day. Claude looked at the screenshot. No new Firebase accounts were made.
+- The first full test run failed in the table layout check: it reads the felt's first layer as the size of one cell mark, and Claude had put the light layers first. They're now the last layers, still under every card, with the cell marks drawn over the tint. The layout check passed again (165 of 165), and so did the day and night check, with a new screenshot.
+
 ## Where AI misread me, or I had to correct course
+- (2026-12-08, entry 468) Claude's first day and night test used three function names that don't exist and had a branch that would have passed without checking anything, and its new browser check read a list of page errors the test browser doesn't keep, so "no page errors" could never fail. Both were caught before they ran. Its first script for the solo page also failed on a misread of where the redraw ends; nothing was written to that file until it was fixed. And it put the light layers first on the felt without checking what else reads those layers; the table layout check did, and failed.
 - (2026-12-08, entry 467) Claude wrote both Monarch checks to click the Monarch's tile without checking that the token picker shows it. It only shows the common tokens and the deck's own, so both checks failed with "no Monarch tile" until they typed the name into the search. Claude also declared one name twice in a check, which Node caught at once.
 - (2026-12-08, entry 466) Claude's first recap chart started its scale at 0, which made a 5-point drop look flat, and gave each chart its own remembered turn, so the keyboard readout started at a turn the pointer had only passed over. A screenshot found the first and the new check found the second.
 - (2026-12-08, entry 465) On 2026-11-26 Claude wrote the commander burst to clean up with `removeProperty('scale')` without checking where anime.js puts a scale. It puts it in `transform`, so every commander that came in kept an invisible `transform: scale(1)` until now, and the check meant to catch it only looked at `scale`.

@@ -16,6 +16,8 @@ import { handoffStep } from '../../../shared/turn-handoff.mjs';
 import { gameOverState, gameOverWords, newRecap, noteRecap, endRecap, reopenRecap, recapView, readRecap, RECAP_KEY } from '../../../shared/match-recap.mjs';
 import { showGameOver, hideGameOver, showRecap } from '../../src/recap.js';
 import { isMonarchToken, monarchTokens, monarchHolder, monarchMarkChange } from '../../../shared/monarch.mjs';
+import { isDayNightToken, dayNightTokens } from '../../../shared/day-night.mjs';
+import { dayNightWatcher } from '../../src/day-night.js';
 import { askConfirm } from '../../src/confirm-box.js';
 import { poke, watchPokes, sendMove, watchInbox, clearMove, markDead, askToSee, watchAsks, answerAsk, watchShown, closeShown, rejoinTable, watchMembers, watchMeta, watchPresence, watchServerOffset, watchConnection, startPresence, heartbeat, watchActivity, saveGame, writeShared, loadGame, watchPublic, saveStack, watchStack, savePlaneMove, clearPlaneEntries, watchPlane, setCarry, armCarry, watchCarry, concede, endMatch, leaveTable, takeOverHost } from '../../src/db.js';
 import { startKeepAlive } from '../../src/keep-alive.js';
@@ -457,6 +459,7 @@ function render() {
   renderViewer();
   renderSelected();
   noteMonarch(); // (who holds The Monarch: shared/monarch.mjs)
+  noteDayNight(); // (the table's light: shared/day-night.mjs)
 }
 
 function renderViewer() {
@@ -1251,6 +1254,7 @@ async function renderOpponents() {
   cardExitsShown(theirExits); // (after everything is drawn: each ghost starts where the card was and flies to where its pile is now)
   noteMatch(); // (game over and the recap: what every board shows now)
   noteMonarch();
+  noteDayNight();
 }
 
 // ---- the Monarch token (Kevin, 2026-12-08; shared/monarch.mjs) ----
@@ -1259,15 +1263,19 @@ async function renderOpponents() {
 // up on someone else's board. Only one token is used: making a second one offers to move the one that is out (moveMonarch).
 let monarchSeen; // the holder this page saw last (undefined: not looked yet, which counts as a change, so a refresh agrees with the table)
 let monarchMatch = null;
-// The first Monarch token on the table, in seat order (the same on every page), with who holds it: { token: { owner, uid } | null, holder: uid | null }.
-function monarchNow() {
+// Every seated player's battlefield this page knows, in seat order (the same on every page): { uid: cards }. The Monarch and the Day/Night token look for their token in it.
+function battlefieldsNow() {
   const fields = {};
   for (const [uid] of seatedMembers()) {
     if (uid === myUid) { if (game) fields[uid] = game.zones.battlefield; continue; }
     const view = publicAll[uid]?.match === meta?.match ? opponents.get(uid)?.view : null;
     if (view) fields[uid] = view.zones.battlefield;
   }
-  const [token] = monarchTokens(fields);
+  return fields;
+}
+// The first Monarch token on the table, in seat order (the same on every page), with who holds it: { token: { owner, uid } | null, holder: uid | null }.
+function monarchNow() {
+  const [token] = monarchTokens(battlefieldsNow());
   if (!token) return { token: null, holder: null };
   if (!sharedOn) return { token, holder: monarchHolder(token) };
   const homes = Object.fromEntries(seatedMembers().map(([uid, member]) => [uid, homeOf(String(member.seat), seatList())]).filter(([, home]) => home));
@@ -1305,6 +1313,26 @@ async function moveMonarch(there, spec, near) {
     await sendMove(tableCode, there.owner, there.uid, 'graveyard');
     apply(() => createToken(game, spec, { near }).game, 'Took The Monarch.');
   });
+}
+
+// ---- day and night (Kevin, 2026-12-08; shared/day-night.mjs, src/day-night.js) ----
+// The Day/Night token that counts (the first in seat order) lights the table for everyone. Each page asks only its own player, about their own daybound cards, and offers to place
+// the token when one of theirs comes in and none is out. Only one token is used: asking the picker for a second one says where it is.
+const dayNight = dayNightWatcher({
+  turn: (uids, words) => apply(() => uids.reduce((next, uid) => turnOver(next, uid), game), words.done),
+  place: () => { placeDayNight(); },
+});
+function noteDayNight() {
+  if (meta?.status !== 'playing' || !game) return;
+  const [token] = dayNightTokens(battlefieldsNow());
+  dayNight.note(token ?? null, game.zones.battlefield, meta.match);
+}
+async function placeDayNight() {
+  const data = await loadTokens();
+  const row = data?.tokens.find((each) => isDayNightToken({ tok: true, n: each.name, t: each.type }));
+  if (!row || !game) { say('Tokens didn’t load. Check your connection.', true); return; }
+  if (dayNightTokens(battlefieldsNow()).length) return; // (someone placed one meanwhile)
+  apply(() => createToken(game, { n: row.name, tt: row.type, i: row.printings[0].id }).game, 'It is day: placed the Day/Night token.');
 }
 
 // ---- game over and the recap (Kevin, 2026-12-08; shared/match-recap.mjs, src/recap.js) ----
@@ -2774,6 +2802,11 @@ async function openTokens(returnFocus, kind = 'token') {
     if (isMonarchToken({ tok: true, n: token.name })) { // (only one Monarch token on the table: Kevin, 2026-12-08)
       const { token: there } = monarchNow();
       if (there) { setTimeout(() => moveMonarch(there, spec, near), 0); return 'The Monarch is already out.'; }
+      count = 1;
+    }
+    if (isDayNightToken({ tok: true, n: token.name, t: token.type })) { // (one Day/Night token on the table: shared/day-night.mjs)
+      const [there] = dayNightTokens(battlefieldsNow());
+      if (there) return there.owner === myUid ? 'Day and night is already on your board.' : `Day and night is already on ${members[there.owner]?.name ?? 'another player'}\u2019s board.`;
       count = 1;
     }
     const words = count > 1 ? `Created ${count} ${token.name} tokens.` : `Created a ${token.name} token.`;

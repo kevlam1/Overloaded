@@ -17,7 +17,7 @@ This is how I am planning Overloaded. The open work comes first, then what I dro
 - [x] **Death and exile.** Built in log entry 465.
 - [x] **Game over and a recap.** Built in log entry 466.
 - [x] **The Monarch token.** Built in log entry 467.
-- [ ] **Day and night:** the Day/Night token sets the table's light; offers to place the token and to turn daybound cards.
+- [x] **Day and night.** Built in log entry 468.
 - [ ] **Rules batch 5, pasted once:** until end of turn, quick chat, priority, combat lanes, sleeves and playmats (shapes in the plan of log entry 463).
 - [ ] **Mana from tapping** (the card list change on or after Dec 10) **and deck stats additions** (sources per color, opening-hand land odds).
 
