@@ -10078,6 +10078,17 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
   - A find-and-replace in a check left a misspelled function name, which the check run caught.
   - Its first full test run had too short a time limit and was cut off.
 
+## 461. "Bracket limit" again (2026-12-07)
+
+**What I asked for**
+- "I prefer Bracket Limit, change it back to that then push to main."
+
+**What changed**
+- The lobby setting is called "Bracket limit" again (entry 460 had renamed it "Max bracket"). Its label stays above its buttons, as before.
+
+**What I checked**
+- The lobby page check (68 of 68) and the unit suites (115 of 115) passed. No live checks for a label.
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-07, entry 454) Claude blamed the flaky Bonesplitter step on the page twice (the hand rising under the pointer, then a cell that was not a whole number) before logging showed it was its own check reading Bob's card with the same number, a trap already written in CLAUDE.md.
 - (2026-12-07, entry 454) Claude's first changes for the pill and the draws broke two things it then had to fix: every floating bar snapped back to its default when let go, and dragging a card along the hand stopped reordering it. The full test run caught both.
