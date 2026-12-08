@@ -285,7 +285,7 @@ export function mountAltModeSetting(host) {
   const label = document.createElement('label');
   const select = document.createElement('select');
   select.id = 'alt-mode-pick';
-  for (const [value, words] of [['hold', 'Hold the key'], ['toggle', 'Press the key to toggle']].map(([value, words]) => [value, platformText(words, isMacPlatform(globalThis.navigator))])) {
+  for (const [value, words] of [['hold', 'Hold to preview'], ['toggle', 'Press to turn on and off']].map(([value, words]) => [value, platformText(words, isMacPlatform(globalThis.navigator))])) {
     const option = document.createElement('option');
     option.value = value; option.textContent = words; option.selected = value === altMode();
     select.append(option);

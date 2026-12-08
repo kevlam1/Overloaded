@@ -45,7 +45,7 @@ export function writeSoundSettings(settings) {
 export const soundVolume = (settings) => (settings.on ? settings.volume : 0);
 
 // The kinds of sound, each with its own slider under the main Volume (Kevin, 2026-11-29: "split the volume slider up into pieces"): [group, label].
-export const SOUND_GROUPS = [['game', 'Game sounds'], ['turn', 'Your turn'], ['commander', 'Commander']];
+export const SOUND_GROUPS = [['game', 'Game sounds'], ['turn', 'Your turn alert'], ['commander', 'Commander cast']]; // (Your turn and Commander until 2026-12-07)
 // Which kind a sound is: the commander effects, the your-turn chime and the first-player ding, and the rest (draw, shuffle, tap).
 export const groupOf = (name) => (String(name).startsWith('commander-') ? 'commander' : name === 'yourturn' || name === 'ding' || name === 'tick' ? 'turn' : 'game');
 

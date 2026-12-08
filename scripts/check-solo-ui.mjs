@@ -133,7 +133,7 @@ try {
   check('seven cards are in the hand', (await count('#hand .card')) === 7 && (await $text('hand-count')) === '7');
   check('the commander is in the command zone, shown as a card', (await count('#command .card')) === 1 && /Éowyn/.test((await names('#command .card'))[0]));
   check('life is 40 (a commander) on turn 1', (await $text('life')) === '40' && (await $text('turn')) === '1');
-  check('the library holds the other 53 cards and the sideboard is empty', (await pileCount('library')) === 'Library: 53' && (await pileCount('sideboard')) === 'Sideboard: 0');
+  check('the library holds the other 53 cards and the sideboard is empty', (await pileCount('library')) === 'Library: 53' && (await pileCount('sideboard')) === 'View sideboard (0)');
   check('the graveyard and exile are empty and the battlefield has nothing on it', (await pileCount('graveyard')) === 'Graveyard: 0' && (await pileCount('exile')) === 'Exile: 0' && (await count('#battlefield .card[data-kind="land"]')) + (await count('#battlefield .card[data-kind="other"]')) === 0);
   check('the status says what was dealt', /Dealt 7 cards\. Your commander is in the command zone\. Life is 40\./.test(await $text('status')), await $text('status'));
   check('an empty battlefield shows no text', (await ev(`getComputedStyle(document.getElementById('battlefield'), '::before').content`)) === 'none' && (await ev(`document.getElementById('battlefield').textContent.trim()`)) === '');
@@ -433,7 +433,7 @@ try {
   }
   await clickCard('#hand .card', 0);
   check('Escape deselects', (await count('.card.selected')) === 1 && await (async () => { await ev(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))`); return (await count('.card.selected')) === 0 && (await actionLabels()).length === 0; })());
-  check('every card is somewhere: 61 cards in the game', await (async () => { const n = async (s) => parseInt((await $text(s)).split(': ').at(-1), 10); return ((await count('.card:not(.hand-lift)')) - (await count('#viewer-list .card'))) + (await n('pile-library')) + (await n('pile-graveyard')) + (await n('pile-exile')) + (await n('pile-sideboard')) === 61; })());
+  check('every card is somewhere: 61 cards in the game', await (async () => { const n = async (s) => parseInt((await $text(s)).match(/(\d+)\D*$/)[1], 10); return ((await count('.card:not(.hand-lift)')) - (await count('#viewer-list .card'))) + (await n('pile-library')) + (await n('pile-graveyard')) + (await n('pile-exile')) + (await n('pile-sideboard')) === 61; })());
 
   // ---- a new game ----
   await press('new-game');
@@ -442,7 +442,7 @@ try {
 
   // ---- a deck with a sideboard, a title-imported card and the commander listed last ----
   await open(SIDE_JSON);
-  check('a sideboard deck is dealt: 7 in hand, the commander in the command zone, 2 in the sideboard, life 40', (await count('#hand .card')) === 7 && (await count('#command .card')) === 1 && (await pileCount('sideboard')) === 'Sideboard: 2' && (await pileCount('library')) === 'Library: 45' && (await $text('life')) === '40', `${await pileCount('sideboard')} ${await pileCount('library')}`);
+  check('a sideboard deck is dealt: 7 in hand, the commander in the command zone, 2 in the sideboard, life 40', (await count('#hand .card')) === 7 && (await count('#command .card')) === 1 && (await pileCount('sideboard')) === 'View sideboard (2)' && (await pileCount('library')) === 'Library: 45' && (await $text('life')) === '40', `${await pileCount('sideboard')} ${await pileCount('library')}`);
   check('the commander named last is the one in the command zone', /Kyodai/.test((await names('#command .card'))[0]));
   await press('pile-sideboard');
   const sideNames = await ev(`Array.from(document.querySelectorAll('#viewer-list .card')).map((c) => c.getAttribute('aria-label'))`);
@@ -453,19 +453,19 @@ try {
   check('a sideboard card can go to the hand and to every other zone, but not "to the sideboard"', fromSide.includes('Hand') && fromSide.includes('Battlefield') && !fromSide.includes('Sideboard'), JSON.stringify(fromSide));
   const wished = /^(.+?):/.exec(await $text('selected-line'))[1];
   await clickAction('To hand');
-  check('taking it to the hand leaves 1 in the sideboard and puts it in the hand', (await pileCount('sideboard')) === 'Sideboard: 1' && (await count('#hand .card')) === 8 && (await handNames()).includes(wished) && (await $text('status')) === `Moved ${wished} to your hand.`, await $text('status'));
+  check('taking it to the hand leaves 1 in the sideboard and puts it in the hand', (await pileCount('sideboard')) === 'View sideboard (1)' && (await count('#hand .card')) === 8 && (await handNames()).includes(wished) && (await $text('status')) === `Moved ${wished} to your hand.`, await $text('status'));
   check('a card in the hand does not offer the sideboard any more (Kevin, 2026-11-15)', !(await actionLabels()).some((label) => /sideboard/i.test(label)));
   await clickAction('To graveyard'); await press('pile-graveyard'); await sleep(150); await ev(`document.querySelector('#viewer-list .card').click()`);
   await clickAction('To sideboard'); // (from the graveyard window it can still go there)
-  check('putting it back restores the sideboard and the hand', (await pileCount('sideboard')) === 'Sideboard: 2' && (await count('#hand .card')) === 7 && (await $text('status')) === `Moved ${wished} to your sideboard.`, await $text('status'));
+  check('putting it back restores the sideboard and the hand', (await pileCount('sideboard')) === 'View sideboard (2)' && (await count('#hand .card')) === 7 && (await $text('status')) === `Moved ${wished} to your sideboard.`, await $text('status'));
   await press('viewer-close');
   await openLibraryViewer();
   const libNames = await ev(`Array.from(document.querySelectorAll('#viewer-list .card')).map((c) => c.getAttribute('aria-label'))`);
   check('the card imported by its other title is in the game under its real name', (libNames.some((t) => /Arcane Signet/.test(t)) || (await handNames()).includes('Arcane Signet')) && !libNames.some((t) => /Heart of the Mountain/.test(t)));
   await press('viewer-close');
   await press('new-game');
-  check('a new game keeps the sideboard whole', (await pileCount('sideboard')) === 'Sideboard: 2' && (await count('#hand .card')) === 7 && (await pileCount('library')) === 'Library: 45');
-  check('every one of the 55 cards is somewhere', await (async () => { const n = async (s) => parseInt((await $text(s)).split(': ').at(-1), 10); return ((await count('.card:not(.hand-lift)')) - (await count('#viewer-list .card'))) + (await n('pile-library')) + (await n('pile-graveyard')) + (await n('pile-exile')) + (await n('pile-sideboard')) === 55; })());
+  check('a new game keeps the sideboard whole', (await pileCount('sideboard')) === 'View sideboard (2)' && (await count('#hand .card')) === 7 && (await pileCount('library')) === 'Library: 45');
+  check('every one of the 55 cards is somewhere', await (async () => { const n = async (s) => parseInt((await $text(s)).match(/(\d+)\D*$/)[1], 10); return ((await count('.card:not(.hand-lift)')) - (await count('#viewer-list .card'))) + (await n('pile-library')) + (await n('pile-graveyard')) + (await n('pile-exile')) + (await n('pile-sideboard')) === 55; })());
 
   // ---- printings: a card is drawn with the printing its deck named, then the default picture, then its name ----
   // Real data (checked against Scryfall's own records on 2026-10-29): Sol Ring cmm 410 is 46ca0b66..., Arcane Signet sld 916 is
@@ -1350,7 +1350,7 @@ try {
   await mouse('#pile-graveyard');
   check('a click on a stack opens the viewer and marks it pressed', !(await $hidden('viewer')) && (await stack('graveyard')).pressed === 'true');
   await press('viewer-close');
-  check('the old pile buttons and the Piles heading text are gone from the side column', (await count('.side-panels #pile-sideboard')) === 0 && (await count('#settings-menu #pile-sideboard')) === 1 && (await $text('pile-sideboard')) === 'Sideboard: 2');
+  check('the old pile buttons and the Piles heading text are gone from the side column', (await count('.side-panels #pile-sideboard')) === 0 && (await count('#settings-menu #pile-sideboard')) === 1 && (await $text('pile-sideboard')) === 'View sideboard (2)');
   await press('settings-button'); await sleep(100);
   await mouse('#pile-sideboard');
   check('the sideboard is opened from the Settings menu: its viewer opens with both cards and the Settings panel steps aside', !(await $hidden('viewer')) && (await count('#viewer-list .card')) === 2 && (await $hidden('settings-menu')) && /sideboard: 2 cards/i.test(await $text('viewer-title')));

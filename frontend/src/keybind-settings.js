@@ -130,10 +130,10 @@ export function mountKeybindSettings(host, { keybinds, page = 'solo' }) {
   // previewKey: the keys held to show the big picture of a card (Kevin, 2026-12-07: Alt and Space by default, Space only on a Mac), kept by src/preview-key.js, both pages.
   // A key chosen in one of the two rows leaves the other.
   const HELD = {
-    panKey: { label: 'Drag the table', title: 'Drag the table while holding', hint: MAC ? 'Shared view. Control+click is a right-click.' : 'Shared view.', now: panKeysNow, set: setPanKey, reset: resetPanKeys, isDefault: panIsDefault, keyOf: panKeyOf,
-      defaultWords: 'Ctrl', refused: 'That key can’t drag the table.', said: (keys) => (keys.length ? `Drag the table while holding ${keys.join(' or ')}.` : 'Drag the table with the middle button only.') },
-    previewKey: { label: 'Show the big picture', title: 'Show it while holding', hint: 'Over a card. The wheel sizes it.', now: previewKeysNow, set: setPreviewKey, reset: resetPreviewKeys, isDefault: previewIsDefault, keyOf: previewKeyOf,
-      defaultWords: previewDefault(MAC).filter((each) => each !== null).map((each) => panKeyLabel(each, MAC)).join(' and '), refused: 'That key can’t show the picture.', said: (keys) => (keys.length ? `The big picture shows while holding ${keys.join(' or ')}.` : 'No key shows the big picture.') },
+    panKey: { label: 'Move the table', title: 'Move the table while holding', hint: MAC ? 'Shared view. The middle button works too. Control+click is a right-click.' : 'Shared view. The middle button works too.', now: panKeysNow, set: setPanKey, reset: resetPanKeys, isDefault: panIsDefault, keyOf: panKeyOf,
+      defaultWords: 'Ctrl', refused: 'That key can’t move the table.', said: (keys) => (keys.length ? `Move the table while holding ${keys.join(' or ')}.` : 'Move the table with the middle button only.') },
+    previewKey: { label: 'Preview a card', title: 'Preview a card', hint: 'Hold over a card. Scroll to resize.', now: previewKeysNow, set: setPreviewKey, reset: resetPreviewKeys, isDefault: previewIsDefault, keyOf: previewKeyOf,
+      defaultWords: previewDefault(MAC).filter((each) => each !== null).map((each) => panKeyLabel(each, MAC)).join(' and '), refused: 'That key can’t preview cards.', said: (keys) => (keys.length ? `Hold ${keys.join(' or ')} to preview a card.` : 'No key previews a card.') },
   };
   function heldRow(id) {
     const held = HELD[id];
@@ -208,7 +208,7 @@ export function mountKeybindSettings(host, { keybinds, page = 'solo' }) {
       section.append(list);
       return section;
     }).filter(Boolean);
-    const intro = make('p', 'kb-intro', 'Click a key, then press the one you want. Escape empties it. Hold a reset button for 1 second.');
+    const intro = make('p', 'kb-intro', 'Click a key, then press the one you want. Escape clears it. Hold a reset button for 1 second.');
     const foot = make('div', 'kb-foot');
     const all = make('button', 'secondary', 'Reset all keybinds (hold)');
     all.type = 'button';

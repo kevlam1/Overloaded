@@ -50,10 +50,10 @@ try {
   check('Settings opens as a panel with five tabs: Table, Hand, Look & sound, Keybinds and About, Table first (the rework, 2026-12-07)', (await ev("[...document.querySelectorAll('#settings-menu [role=tab]')].map((t) => t.textContent + ':' + t.getAttribute('aria-selected')).join()")) === 'Table:true,Hand:false,Look & sound:false,Keybinds:false,About:false');
   // (2026-12-07 rework) every setting is a row with a name; a switch is still the checkbox, and a segmented button sets the dropdown behind it
   const rows = await ev("[...document.querySelectorAll('#page-table .set-list > label.set-row')].map((l) => l.querySelector('.set-name')?.textContent ?? '')");
-  check('the Table tab shows its settings as named rows: the piles, the cards and the commander', rows.length >= 6 && rows.every(Boolean) && rows.includes('Untapped copies') && rows.includes('Snap to cards'), JSON.stringify(rows));
+  check('the Table tab shows its settings as named rows: the piles, the cards and the commander', rows.length >= 6 && rows.every(Boolean) && rows.includes('Untapped copies') && rows.includes('Snap to other cards'), JSON.stringify(rows));
   const snapBefore = await ev("document.getElementById('snap-cards').checked");
   await ev("document.getElementById('snap-cards').click()");
-  check('clicking the Snap to cards switch turns it on and keeps it', (await ev("document.getElementById('snap-cards').checked")) === !snapBefore && (await ev("localStorage.getItem('overloaded.snapCards')")) === (snapBefore ? '0' : '1'));
+  check('clicking the Snap to other cards switch turns it on and keeps it', (await ev("document.getElementById('snap-cards').checked")) === !snapBefore && (await ev("localStorage.getItem('overloaded.snapCards')")) === (snapBefore ? '0' : '1'));
   await ev("document.getElementById('snap-cards').click()");
   await ev("[...document.querySelectorAll('#page-table .set-seg-button')].find((b) => b.closest('label')?.querySelector('#attach-side') && b.textContent === 'Left').click()");
   check('pressing Left under Attachments chooses Left: the button is pressed and the choice is kept', (await ev("document.getElementById('attach-side').value")) === 'left' && (await ev("localStorage.getItem('overloaded.attachSide')")) === 'left' && (await ev("document.querySelector('#page-table .set-seg-button[aria-pressed=true][data-value=left]') !== null")));

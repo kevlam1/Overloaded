@@ -17,19 +17,19 @@ export const SECTIONS = [
   { id: 'piles', title: 'Piles' },
   { id: 'sort', title: 'Hand sorting' },
   { id: 'windows', title: 'Windows' },
-  { id: 'picture', title: 'Big card picture' }, // ("While Alt shows the big card" until 2026-12-07: the key held for it is the player's choice now)
+  { id: 'picture', title: 'Card preview' }, // ("While Alt shows the big card", then "Big card picture" until 2026-12-07: the key held for it is the player's choice now)
 ];
 
 const none = [null, null];
 export const ACTIONS = [
   { id: 'tap', section: 'cards', group: 'table', label: 'Tap or untap', hint: 'The card under the pointer, or the cards you picked.', defaults: ['e', 'q'] },
-  { id: 'flip', section: 'cards', group: 'table', label: 'Flip face down', hint: 'The same cards, or a card of your hand.', defaults: ['f', null] },
-  { id: 'view', section: 'cards', group: 'table', label: 'View details', hint: 'Your card under the pointer, or the pile under it.', defaults: ['v', null] },
+  { id: 'flip', section: 'cards', group: 'table', label: 'Flip face down', hint: 'Also works on a card in your hand.', defaults: ['f', null] },
+  { id: 'view', section: 'cards', group: 'table', label: 'View details', hint: 'The card or pile under the pointer.', defaults: ['v', null] },
   { id: 'rotate', section: 'cards', group: 'table', label: 'Rotate 90°', hint: 'A quarter turn, separate from tapping.', defaults: ['r', null] },
-  { id: 'gather', section: 'cards', group: 'table', label: 'Gather picked cards', hint: 'On one spot, under the one at the pointer.', defaults: ['g', null] },
+  { id: 'gather', section: 'cards', group: 'table', label: 'Gather picked cards', hint: 'Stacks them on the card under the pointer.', defaults: ['g', null] },
   { id: 'toCommand', section: 'cards', group: 'table', label: 'To the command zone', hint: 'The card under the pointer.', defaults: none },
   { id: 'draw', section: 'turn', group: 'table', label: 'Draw a card', hint: '', defaults: ['d', null] },
-  { id: 'nextTurn', section: 'turn', group: 'table', label: 'Next turn', hint: 'Like the Next turn button (Pass turn at a table).', defaults: none },
+  { id: 'nextTurn', section: 'turn', group: 'table', label: 'Next turn', hint: 'Like the Next turn button.', defaults: none },
   { id: 'untapAll', section: 'turn', group: 'table', label: 'Untap all', hint: 'Like the Untap all button.', defaults: none },
   { id: 'mulligan', section: 'turn', group: 'table', label: 'Mulligan', hint: 'Like the Mulligan button.', defaults: none },
   { id: 'undo', section: 'turn', group: 'table', label: 'Undo', hint: 'Your last move, back to the start of your turn.', defaults: ['z', null] },
@@ -52,8 +52,8 @@ export const ACTIONS = [
   { id: 'settings', section: 'windows', group: 'table', label: 'Open or close Settings', hint: '', defaults: ['tab', null] },
   { id: 'history', section: 'windows', group: 'table', pages: ['solo', 'table'], label: 'Open or close game history', hint: '', defaults: none },
   { id: 'stack', section: 'windows', group: 'table', pages: ['solo', 'table'], label: 'Open or close the stack', hint: '', defaults: none },
-  { id: 'pictureLeft', section: 'picture', group: 'picture', label: 'Turn the card left', hint: 'For a room, a battle or any card read sideways.', defaults: ['q', null] },
-  { id: 'pictureRight', section: 'picture', group: 'picture', label: 'Turn the card right', hint: '', defaults: ['e', null] },
+  { id: 'pictureLeft', section: 'picture', group: 'picture', label: 'Turn the preview left', hint: 'For rooms, battles and other sideways cards.', defaults: ['q', null] },
+  { id: 'pictureRight', section: 'picture', group: 'picture', label: 'Turn the preview right', hint: '', defaults: ['e', null] },
 ];
 // The actions that exist on a page ('solo' or 'table').
 export const actionsFor = (page) => ACTIONS.filter((action) => !action.pages || action.pages.includes(page));

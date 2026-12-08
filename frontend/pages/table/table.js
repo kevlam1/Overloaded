@@ -445,7 +445,7 @@ function render() {
   for (const zone of ['library', 'graveyard', 'exile']) {
     stacks[zone].update({ count: counts[zone] + (zone === 'library' ? dealer.waiting(game.zones.hand) : 0), top: zone === 'library' ? (topRevealed ? game.zones.library[0] ?? null : null) : game.zones[zone][0] ?? null, reveal: zone === 'library' && topRevealed }); // cards not yet dealt still count as library; the top of the graveyard and exile is the newest card
   }
-  $('pile-sideboard').textContent = `Sideboard: ${counts.sideboard}`;
+  $('pile-sideboard').textContent = `View sideboard (${counts.sideboard})`;
   $('plane-sideboard').querySelector('.plane-side-count').textContent = String(counts.sideboard);
   $('plane-sideboard').setAttribute('aria-label', `Sideboard: ${counts.sideboard}`);
   for (const zone of ['library', 'graveyard', 'exile', 'sideboard']) $(`pile-${zone}`).setAttribute('aria-pressed', String(viewing === zone));

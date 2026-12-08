@@ -5,14 +5,14 @@ export const PILE_STYLE_KEY = 'overloaded.pileStyle';
 export const PILE_STYLES = ['diagonal', 'horizontal', 'vertical', 'vertical-bottom']; // vertical (Kevin, 2026-11-12): the copies under the top card go straight up, showing the top of each card (its name);
 // vertical-bottom (2026-11-26 feedback, "(B) Vertical"): they go straight down, showing the bottom of each card
 export const DEFAULT_PILE_STYLE = 'diagonal';
-export const PILE_STYLE_LABELS = { diagonal: 'Diagonal', horizontal: 'Horizontal', vertical: '(T) Vertical', 'vertical-bottom': '(B) Vertical' };
+export const PILE_STYLE_LABELS = { diagonal: 'Diagonal', horizontal: 'Left', vertical: 'Up: names showing', 'vertical-bottom': 'Down: bottoms showing' }; // (until 2026-12-07: Horizontal, (T) Vertical, (B) Vertical)
 // Piles of TAPPED cards have a style of their own (Kevin, 2026-11-12): the same two ways, chosen separately, kept under another key. (A pile of tapped cards used to be drawn straight up in both.)
 export const TAPPED_PILE_STYLE_KEY = 'overloaded.tappedPileStyle';
 export const DEFAULT_TAPPED_PILE_STYLE = 'diagonal';
 // Piles of tapped cards have a fourth way (Kevin, 2026-11-12): a tapped card lies on its side, so a horizontal pile shows a strip of each copy under the top one: the BOTTOM of the card when the copies
 // go to the left ((B) Horizontal, the way it was, kept under the saved text 'horizontal') or the TOP of the card, where its name is, when they go to the right ((T) Horizontal, 'horizontal-top').
 export const TAPPED_PILE_STYLES = ['diagonal', 'horizontal', 'horizontal-top', 'vertical'];
-export const TAPPED_PILE_STYLE_LABELS = { diagonal: 'Diagonal', horizontal: '(B) Horizontal', 'horizontal-top': '(T) Horizontal', vertical: 'Vertical' };
+export const TAPPED_PILE_STYLE_LABELS = { diagonal: 'Diagonal', horizontal: 'Left: bottoms showing', 'horizontal-top': 'Right: names showing', vertical: 'Up' }; // (until 2026-12-07: (B) Horizontal, (T) Horizontal, Vertical)
 
 // The style from the text kept in the browser, or from nothing: always one of PILE_STYLES (anything else is the default).
 export function readPileStyle(text) {

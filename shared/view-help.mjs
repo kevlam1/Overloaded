@@ -16,7 +16,7 @@ const CARDS = { heading: 'Cards', lines: [
   [['@flip'], 'Flip face down'],
   [['@view'], 'View details, or open a pile'],
   [['@pick', 'Click'], 'Pick several cards', 'plus'],
-  [['@preview'], 'Hold for a big picture'],
+  [['@preview'], 'Hold to preview a card'],
 ] };
 const TURN = { heading: 'Turn', lines: [
   [['@draw'], 'Draw (right-click Draw: 3)'],

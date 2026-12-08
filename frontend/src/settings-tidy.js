@@ -7,26 +7,27 @@
 // It never moves a control out of its label and never changes an id. Running it again changes nothing (each label is marked once it is done).
 
 // The name and the line under it for each control, by the control's id. A control with no entry keeps the word its module wrote, with no line under it.
+// (Kevin, 2026-12-07, log entry 459: "go through the wordings in the settings"; the card preview is called the card preview everywhere, never the big picture)
 export const SETTING_WORDS = {
   'pile-style': { name: 'Untapped copies', hint: 'How copies of a card on one spot fan out.' },
   'pile-style-tapped': { name: 'Tapped copies', hint: 'The same, for tapped cards.' },
   'attach-side': { name: 'Attachments', hint: 'Where an Aura or Equipment peeks out.' },
   'always-pt': { name: 'Always show P/T', hint: 'Power and toughness on creatures, not only on hover.' },
-  'snap-cards': { name: 'Snap to cards', hint: 'A carried card lines up with the rows and columns of others.' },
-  'auto-tax': { name: 'Count commander tax', hint: 'Moving your commander out of the command zone adds a cast.' },
-  'cd-life': { name: 'Commander damage changes life', hint: 'Changing it changes life the other way.' },
-  'half-turn': { name: 'Turn the table by half', hint: 'Ctrl+Q and Ctrl+E turn the Shared view 180°, not 90°.' },
+  'snap-cards': { name: 'Snap to other cards', hint: 'A dragged card lines up with the cards around it.' },
+  'auto-tax': { name: 'Count commander tax', hint: 'Adds to the tax each time your commander leaves the command zone.' },
+  'cd-life': { name: 'Commander damage changes life', hint: 'Adding commander damage also takes away life.' },
+  'half-turn': { name: 'Half turns (Shared view)', hint: 'Ctrl+Q and Ctrl+E turn the table 180° instead of 90°.' },
   'facing-pick': { name: "Other players' boards", hint: 'How they face you in Grid view.' },
-  'turn-clock-on': { name: 'Turn clock', hint: 'How long the turn has taken, in the top bar.' },
-  'alt-mode-pick': { name: 'Card preview', hint: 'Show the card under the pointer large.' },
+  'turn-clock-on': { name: 'Turn timer', hint: 'Shows how long this turn has taken.' },
+  'alt-mode-pick': { name: 'Preview key', hint: 'Hold it over a card, or press to turn previews on and off.' },
   'mulligan-kind': { name: 'Mulligan rule' },
   'theme-pick': { name: 'Theme' },
   'pattern-pick': { name: 'Battlefield pattern', hint: 'The marks on every battlefield.' },
-  'effects-on': { name: 'Effects', hint: 'The commander burst and the hand hop.' },
+  'effects-on': { name: 'Effects', hint: 'Animations when a commander is cast and when your hand is sorted.' },
   'commander-sound': { name: 'Commander sound', hint: 'Plays when a commander is cast.' },
   'sound-on': { name: 'Sound' },
   'sound-volume': { name: 'Volume' },
-  'hand-rest': { name: 'Resting hand', hint: 'How much of each card shows.' },
+  'hand-rest': { name: 'Lowered hand', hint: 'How much of each card shows when your pointer is away.' },
   'hand-size': { name: 'Card size', hint: 'The size of the cards in your hand.' },
 };
 // Shorter words for some segmented buttons (the select keeps its own words), by the select's id and the option's value.
