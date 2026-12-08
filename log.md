@@ -10089,6 +10089,20 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 **What I checked**
 - The lobby page check (68 of 68) and the unit suites (115 of 115) passed. No live checks for a label.
 
+## 462. The held Shared view and seats checks, run after class (2026-12-07)
+
+**What I asked for**
+- "do #3" (run the live Shared view and seats checks that waited until after class).
+
+**What changed**
+- The Shared view check has a new step for the change in entry 460. It turns the card preview to Toggle and switches it on over a card. Then the wheel must zoom the board and leave the preview's size alone. With Alt held, the wheel must size the preview and leave the board. Until now no check scrolled with the preview toggled on.
+
+**What I checked**
+- The Shared view check passed, 60 of 60. With the new step it passed again, 61 of 61: the wheel zoomed the board from 34% to 40%, and with Alt held the preview grew to 1.1 while the board stayed at 40%.
+- Against a copy with the old preview code, the new step failed the way I had seen it: the board stayed at 34% and the wheel grew the preview. Claude put the files back afterwards and checked they matched.
+- The seats check passed, 73 of 73, at 2, 3 and 4 seats, including the renamed Settings rows from entry 459.
+- No new Firebase accounts were made.
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-07, entry 454) Claude blamed the flaky Bonesplitter step on the page twice (the hand rising under the pointer, then a cell that was not a whole number) before logging showed it was its own check reading Bob's card with the same number, a trap already written in CLAUDE.md.
 - (2026-12-07, entry 454) Claude's first changes for the pill and the draws broke two things it then had to fix: every floating bar snapped back to its default when let go, and dragging a card along the hand stopped reordering it. The full test run caught both.
