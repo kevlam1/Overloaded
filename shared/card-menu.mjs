@@ -74,7 +74,7 @@ export function menuItems(card, zone, { live = false, peek = false, details = fa
     if (card?.nt) items.push({ id: 'untag', label: 'Remove tag' });
   }
   if (stack && card && STACK_ZONES.includes(zone)) items.push({ id: 'stack', label: 'Add to the stack' }); // (Kevin, 2026-11-17: the solo table passes stack: a copy of the card, as it is now, goes on top of the stack window; the page does it, so menuAction has nothing to run)
-  if (details && card && !card.tok) items.push({ id: 'details', label: 'View details' }); // (Kevin, 2026-11-15: the rules, mana value, type and the rest of the card in a window; the page opens it. A token is not a card of the list)
+  if (details && card && !card.tok) items.push({ id: 'details', label: 'View details', ...(['battlefield', 'hand', 'command'].includes(zone) ? { keys: ['view'] } : {}) }); // (keys: V shows the details of your card there; on a pile it opens the pile) // (Kevin, 2026-11-15: the rules, mana value, type and the rest of the card in a window; the page opens it. A token is not a card of the list)
   if (live && canPing(zone)) items.push({ id: 'ping', label: 'Ping card' });
   if (live && zone === 'battlefield') items.push({ id: 'aim', label: 'Choose Target' }, { id: 'block', label: 'Block Target' }, ...(arrows > 0 ? [{ id: 'clear-card-arrows', label: 'Clear arrows' }] : [])); // (Clear arrows: every arrow going out from this card, Kevin 2026-12-06) // (List 9, log entry 428: an arrow from the card; the page draws it) // the page sends the ping itself (it is not a change to the game), so menuAction has nothing to run for it
   if (deletable) items.push({ id: 'delete', label: 'Delete' }); // (Kevin, 2026-12-02) tokens, copies and added cards; the page says which (canDelete in shared/zones.mjs)

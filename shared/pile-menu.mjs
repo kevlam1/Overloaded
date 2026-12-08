@@ -17,7 +17,9 @@ const VIEW_WORDS = { library: 'library', graveyard: 'graveyard', exile: 'exile',
 // (no shuffling or drawing an empty library).
 export function pileMenuItems(zone, count, { scry = false, reveal = false, topRevealed = false, downExile = false } = {}) {
   if (!PILE_ZONES.includes(zone)) return [];
-  const items = zone === 'library' ? [] : [{ id: 'search', label: `View ${VIEW_WORDS[zone]}` }]; // (the library builds its own list below, in Kevin's order)
+  const own = { library: 'viewLibrary', graveyard: 'viewGraveyard', exile: 'viewExile' }[zone];
+  const keys = own ? ['view', own] : []; // (the keys that open this pile: V over it, or its own key; the menu shows them. The sideboard has none)
+  const items = zone === 'library' ? [] : [{ id: 'search', label: `View ${VIEW_WORDS[zone]}`, keys }]; // (the library builds its own list below, in Kevin's order)
   // No maximum (Kevin, 2026-12-02): more than the pile holds simply takes all of it. Each line says what it does (tip), and the box asks a question.
   const ask = (title, hint) => ({ title, hint, unit: 'cards' });
   if (zone === 'library') {
@@ -27,7 +29,7 @@ export function pileMenuItems(zone, count, { scry = false, reveal = false, topRe
       items.push({ id: 'draw', label: 'Draw card', tip: 'Draw the top card of your library.' });
       items.push({ id: 'draw', label: 'Draw X...', tip: 'Draw several cards, one at a time.', ask: ask('Draw how many cards?', 'Draw several cards, one at a time.') });
     }
-    items.push({ id: 'search', label: 'View library' });
+    items.push({ id: 'search', label: 'View library', keys });
     if (count > 0) items.push({ id: 'view', label: 'View', items: [{ id: 'look', label: 'Top card', tip: 'Only you see it.' }, { id: 'look', label: 'Top X cards...', tip: 'Only you see them.', ask: ask('Look at how many from the top?', 'Only you see them. They stay in order.') }, { id: 'lookbottom', label: 'Bottom card', tip: 'Only you see it.' }, { id: 'lookbottom', label: 'Bottom X cards...', tip: 'Only you see them.', ask: ask('Look at how many from the bottom?', 'Only you see them. They stay in order.') }] });
     if (count > 1) items.push({ id: 'shuffle', label: 'Shuffle' });
     if (count > 0) {

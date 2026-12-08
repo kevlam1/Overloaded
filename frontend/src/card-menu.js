@@ -12,7 +12,9 @@ import { keybinds } from './keybinds.js';
 
 // (Kevin, 2026-11-28: rework the menus) a line whose action has a key shows the key at its right (drawn from data-key by the style sheet, so the line's words stay its text),
 // and the lines are in groups with a thin line between them: what the card does, where it moves, then the stack, pings and details.
-const KEYED = { tap: 'tap', flip: 'flip', 'move:command': 'toCommand', draw: 'draw', shuffle: 'shuffle', mulligan: 'mulligan' };
+// Every key of the action is shown (Tap: E / Q), read from the player's keys each time a menu opens, so a key changed in Settings shows at once (Kevin, 2026-12-07: Rotate had no key and Tap showed only E).
+// A line may name its own actions in `keys` (View details and View graveyard: the V key works only on some zones).
+const KEYED = { tap: 'tap', flip: 'flip', rotate: 'rotate', 'move:command': 'toCommand', draw: 'draw', shuffle: 'shuffle', mulligan: 'mulligan' };
 const groupOf = (id) => (id !== 'move:battlefield' && /^(move|moveall|movetop|intolibrary|shuffleinto|discard)/.test(String(id)) ? 'move' : ['stack', 'details', 'ping', 'peek'].includes(String(id)) ? 'more' : 'act');
 
 // The number in a line that has its own box (Scry [1], Mill [1]) is remembered per line (Kevin, 2026-11-15), in this browser.
@@ -132,7 +134,7 @@ export function openCardMenu({ title, items, x, y, onPick, returnFocus = null, o
     lastGroup = group;
   };
   // (no key on a line that asks for a number: the key does the plain action)
-  const keyHint = (button, item) => { if (item.ask || item.number) return; const action = KEYED[item.id]; const label = action ? keybinds.labels(action)?.[0] : null; if (label) button.dataset.key = label; };
+  const keyHint = (button, item) => { if (item.ask || item.number) return; const actions = item.keys ?? (KEYED[item.id] ? [KEYED[item.id]] : []); const labels = [...new Set(actions.flatMap((action) => keybinds.labels(action) ?? []))]; if (labels.length > 0) button.dataset.key = labels.join(' / '); };
   for (const item of items) {
     groupLine(item);
     if (Array.isArray(item.items)) {
