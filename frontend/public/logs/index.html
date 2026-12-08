@@ -13,8 +13,8 @@
 <header class="top">
   <div class="wrap">
     <p class="crumb"><a href="/">Overloaded</a> / build log</p>
-    <h1>Build log <span class="version">Version 0.455</span></h1>
-    <p class="lede">455 entries, Oct 25 to Dec 7, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
+    <h1>Build log <span class="version">Version 0.456</span></h1>
+    <p class="lede">456 entries, Oct 25 to Dec 7, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
   </div>
 </header>
 
@@ -27,7 +27,7 @@
 <a class="week-link" href="#week-2" data-target="week-2"><span class="wl-name">Week 2</span><span class="wl-range">Nov 16 to Nov 22</span><span class="wl-count">56</span></a>
 <a class="week-link" href="#week-3" data-target="week-3"><span class="wl-name">Week 3</span><span class="wl-range">Nov 23 to Nov 29</span><span class="wl-count">60</span></a>
 <a class="week-link" href="#week-4" data-target="week-4"><span class="wl-name">Week 4</span><span class="wl-range">Nov 30 to Dec 6</span><span class="wl-count">117</span></a>
-<a class="week-link" href="#week-5" data-target="week-5"><span class="wl-name">Week 5</span><span class="wl-range">Dec 7 to Dec 13</span><span class="wl-count">9</span></a>
+<a class="week-link" href="#week-5" data-target="week-5"><span class="wl-name">Week 5</span><span class="wl-range">Dec 7 to Dec 13</span><span class="wl-count">10</span></a>
 <a class="week-link" href="#reflection" data-target="reflection"><span class="wl-name">Reflection</span><span class="wl-range">misreads and decisions</span></a>
 <a class="week-link" href="#feedback" data-target="feedback"><span class="wl-name">Feedback</span><span class="wl-range">180 things friends asked for</span></a>
 <a class="week-link" href="#todo" data-target="todo"><span class="wl-name">To-do list</span><span class="wl-range">35 open, 97 done</span></a>
@@ -7611,10 +7611,10 @@
 </div>
 </section>
 <section class="week collapsed" id="week-5" aria-labelledby="week-5-title">
-<h2 class="week-head" id="week-5-title"><button type="button" aria-expanded="false" aria-controls="week-5-days"><span class="wname">Week 5</span><span class="range">Dec 7 to Dec 13</span><span class="week-count">9 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
+<h2 class="week-head" id="week-5-title"><button type="button" aria-expanded="false" aria-controls="week-5-days"><span class="wname">Week 5</span><span class="range">Dec 7 to Dec 13</span><span class="week-count">10 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
 <div class="days" id="week-5-days">
 <div class="day">
-<h3 class="day-title">Monday 7 December <span class="day-count">9</span></h3>
+<h3 class="day-title">Monday 7 December <span class="day-count">10</span></h3>
 <div class="entries">
 <article class="entry" id="entry-447" data-n="447">
   <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-447-body">
@@ -7755,6 +7755,21 @@
 <ul><li>Main went up first (<code>7c8c170..97198f5</code>).</li><li>Claude filmed the Houston mulligan frame by frame in headless Chrome and found two causes. All seven cards changed size in one frame when the three new ones came in, because the card size depends on how many cards are in the hand. The size now eases on the same spring as the cards' place and turn, so the hand shrinks smoothly as the new cards arrive.</li><li>The shuffle sound was the first sound of the page, and making the browser's sound system took about 45 ms in the middle of the click. It is now made at the first press of a key or button anywhere on the page (the press, before its click), so that cost lands before anything moves.</li></ul>
 <p class="sub"><strong>What I checked</strong></p>
 <ul><li>Claude's film of the Houston mulligan: before, every card jumped from 220 to about 154 pixels wide in one frame; after, the width glides from 220 to 154 over about a third of a second, with no frame of the move slower than 34 ms. The two slow frames left are at the press, while the seven cards are still standing. Screenshots show the ten cards on the arc.</li><li>The whole suite passed, 141 of 141. I still have to try it on my own machine with real sound.</li></ul>
+  </div></div></div>
+</article>
+<article class="entry" id="entry-456" data-n="456">
+  <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-456-body">
+    <span class="num">456</span>
+    <span class="head-text"><span class="title">Fainter crosses and graph paper</span><span class="sum">&quot;make battlefield pattern for crosses and grids more transparent&quot;</span></span>
+    <span class="caret" aria-hidden="true"></span>
+  </button></h4>
+  <div class="body" id="entry-456-body"><div class="body-in"><div class="body-pad">
+<p class="sub"><strong>What I asked for</strong></p>
+<ul><li>&quot;make battlefield pattern for crosses and grids more transparent&quot;</li></ul>
+<p class="sub"><strong>What changed</strong></p>
+<ul><li>The Crosses and Graph paper patterns on the battlefield are about half as strong as before, in both the dark and the light theme. Dots are unchanged. The graph paper has its own color now, because it shared one with the dots.</li></ul>
+<p class="sub"><strong>What I checked</strong></p>
+<ul><li>Claude took close-up screenshots of both patterns in both themes, before and after: the marks are clearly fainter and still visible. Its first screenshots showed only the &quot;Nothing to play yet&quot; page, because the test browser had no deck; it loaded one and took them again.</li><li>The unit suites (114) and the solo table check (476) passed. No live checks, since it is one style change.</li></ul>
   </div></div></div>
 </article>
 </div>

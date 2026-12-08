@@ -9973,6 +9973,18 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - Claude's film of the Houston mulligan: before, every card jumped from 220 to about 154 pixels wide in one frame; after, the width glides from 220 to 154 over about a third of a second, with no frame of the move slower than 34 ms. The two slow frames left are at the press, while the seven cards are still standing. Screenshots show the ten cards on the arc.
 - The whole suite passed, 141 of 141. I still have to try it on my own machine with real sound.
 
+## 456. Fainter crosses and graph paper (2026-12-07)
+
+**What I asked for**
+- "make battlefield pattern for crosses and grids more transparent"
+
+**What changed**
+- The Crosses and Graph paper patterns on the battlefield are about half as strong as before, in both the dark and the light theme. Dots are unchanged. The graph paper has its own color now, because it shared one with the dots.
+
+**What I checked**
+- Claude took close-up screenshots of both patterns in both themes, before and after: the marks are clearly fainter and still visible. Its first screenshots showed only the "Nothing to play yet" page, because the test browser had no deck; it loaded one and took them again.
+- The unit suites (114) and the solo table check (476) passed. No live checks, since it is one style change.
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-07, entry 454) Claude blamed the flaky Bonesplitter step on the page twice (the hand rising under the pointer, then a cell that was not a whole number) before logging showed it was its own check reading Bob's card with the same number, a trap already written in CLAUDE.md.
 - (2026-12-07, entry 454) Claude's first changes for the pill and the draws broke two things it then had to fix: every floating bar snapped back to its default when let go, and dragging a card along the hand stopped reordering it. The full test run caught both.
