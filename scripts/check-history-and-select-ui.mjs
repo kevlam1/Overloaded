@@ -142,6 +142,12 @@ try {
   await ev("(() => { const s = document.getElementById('alt-mode-pick'); s.value = 'toggle'; s.dispatchEvent(new Event('change')); })()");
   await key('rawKeyDown', 'Alt', 1); await key('keyUp', 'Alt', 0); await sleep(150); await browser.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: p0.x + 2, y: p0.y }); await sleep(250);
   const toggled = await ev("!document.getElementById('card-hover').hidden");
+  // the wheel with the preview toggled on (Kevin, 2026-12-07): with no key held it is left to the page (on the Shared view it zooms the board); holding the key sizes the preview, and letting go keeps it on
+  const sizeNow = () => ev("localStorage.getItem('overloaded.hoverScale')");
+  const wheel = () => browser.send('Input.dispatchMouseEvent', { type: 'mouseWheel', x: p0.x + 2, y: p0.y, deltaX: 0, deltaY: -100 });
+  const size0 = await sizeNow(); await wheel(); await sleep(150); const size1 = await sizeNow();
+  await key('rawKeyDown', 'Alt', 1); await wheel(); await sleep(150); const size2 = await sizeNow(); await key('keyUp', 'Alt', 0); await sleep(150);
+  check('Toggle: the wheel sizes the preview only while its key is held, and letting go of the key leaves it on', toggled && size1 === size0 && size2 !== size1 && (await ev("!document.getElementById('card-hover').hidden")), JSON.stringify({ toggled, size0, size1, size2 }));
   await key('rawKeyDown', 'Alt', 1); await key('keyUp', 'Alt', 0); await sleep(150);
   check('with Toggle chosen, a press of Alt turns it on and it stays, and a second press turns it off', toggled && (await ev("document.getElementById('card-hover').hidden")));
   await ev("(() => { const s = document.getElementById('alt-mode-pick'); s.value = 'hold'; s.dispatchEvent(new Event('change')); })()");

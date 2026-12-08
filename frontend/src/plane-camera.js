@@ -4,7 +4,7 @@
 // Alt and the wheel stay the size of the Alt picture (src/card-hover.js). Kept in this browser per table. Glides between places, except under reduced motion.
 import { panKeysNow } from './pan-key.js';
 import { previewKeysNow } from './preview-key.js';
-import { bigPictureShown } from './card-hover.js';
+import { previewKeyHeld } from './card-hover.js';
 import { panKeyOf, pressPans, PAN_MODIFIERS } from '../../shared/pan-keys.mjs';
 import { makeSafeStore } from './safe-store.js';
 import { halfTurns } from './half-turn-setting.js';
@@ -106,7 +106,7 @@ export function mountPlaneCamera({ viewport, plane, controls, key, mine = () => 
   );
 
   viewport.addEventListener('wheel', (event) => {
-    if (!active || bigPictureShown() || (event.altKey && previewKeysNow().includes('Alt'))) return; // (the wheel sizes the big picture while it shows, src/card-hover.js; Alt held for it never zooms the table)
+    if (!active || previewKeyHeld() || (event.altKey && previewKeysNow().includes('Alt'))) return; // (a preview key held: the wheel sizes the preview, src/card-hover.js; otherwise it zooms the table, even with the preview toggled on, Kevin 2026-12-07)
     event.preventDefault();
     const box = viewport.getBoundingClientRect();
     zoomAt(Math.exp(-event.deltaY * 0.0015), event.clientX - box.left, event.clientY - box.top);

@@ -16,8 +16,12 @@ import { previewKeysNow } from './preview-key.js';
 import { previewKeyOf } from '../../shared/preview-keys.mjs';
 import { PAN_MODIFIERS } from '../../shared/pan-keys.mjs';
 
-let shownNow = false; // the big picture is on screen (the Shared view's wheel then sizes it instead of zooming the table)
+let shownNow = false; // the preview is on screen
 export const bigPictureShown = () => shownNow;
+// A preview key is held down right now. Only then does the wheel size the preview (Kevin, 2026-12-07: with the preview toggled on, the wheel must still zoom the Shared view's
+// board; to size the preview, hold its key and scroll). The Shared view's camera asks this before it zooms.
+let keyHeldNow = false;
+export const previewKeyHeld = () => keyHeldNow;
 // The key of a press if it is one of the keys held for the big picture, else null.
 const heldKeyOf = (event) => { const key = previewKeyOf(event); return key && previewKeysNow().includes(key) ? key : null; };
 // Space or a letter is left to a box being typed in, and in an open window to its focused button unless the pointer is on a card. Alt, Ctrl and Shift type nothing: they work anywhere, as Alt always did.
@@ -208,7 +212,7 @@ export function mountCardHover(doc = document, { notesFor = null } = {}) {
     if (held) {
       if (held === 'Alt' || !PAN_MODIFIERS.includes(held)) event.preventDefault(); // (Alt would open the browser's menu; Space would scroll the page or press the focused button)
       if (!PAN_MODIFIERS.includes(held)) event.stopImmediatePropagation(); // (Space or a letter held for the picture does nothing else on the table)
-      if (!event.repeat) { downKey = held; altAlone = true; }
+      if (!event.repeat) { downKey = held; keyHeldNow = true; altAlone = true; }
       if (altMode() === 'hold') setAlt(true); // (held: shown while it is down; toggle: it toggles when let go, if no other key was pressed with it: Alt and an arrow nudge a card)
       return;
     }
@@ -229,16 +233,18 @@ export function mountCardHover(doc = document, { notesFor = null } = {}) {
     if (held !== downKey) return; // (Space let go in a box or a window is that window's: it presses its button)
     if (!PAN_MODIFIERS.includes(held)) event.preventDefault(); // (Space let go would press the focused button)
     downKey = null;
+    keyHeldNow = false;
     if (altMode() === 'hold') setAlt(false); // (held: letting go hides it)
     else if (altAlone) setAlt(!altHeld); // (toggle: Alt pressed and let go on its own turns the picture on or off)
     altAlone = false;
   };
-  const onBlur = () => { altHeld = false; downKey = null; suppressed = null; hide(); };
+  const onBlur = () => { altHeld = false; downKey = null; keyHeldNow = false; suppressed = null; hide(); };
 
-  // The wheel changes the size of the picture while it is shown (and only then: otherwise the wheel is left alone).
+  // The wheel changes the size of the picture while it is shown AND its key is held (with the preview toggled on and no key held, the wheel is left to the page: Kevin, 2026-12-07).
   const onWheel = (event) => {
-    if (!current || !altHeld || box.hidden) return;
+    if (!current || !altHeld || !downKey || box.hidden) return;
     event.preventDefault();
+    altAlone = false; // (toggle: letting go of a key that was used to size the preview leaves it on)
     const next = nextHoverScale(scale, event.deltaY);
     if (next === scale) return;
     scale = next;
