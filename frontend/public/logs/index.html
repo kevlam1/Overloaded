@@ -13,8 +13,8 @@
 <header class="top">
   <div class="wrap">
     <p class="crumb"><a href="/">Overloaded</a> / build log</p>
-    <h1>Build log <span class="version">Version 0.476</span></h1>
-    <p class="lede">476 entries, Oct 25 to Dec 8, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
+    <h1>Build log <span class="version">Version 0.477</span></h1>
+    <p class="lede">477 entries, Oct 25 to Dec 8, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
   </div>
 </header>
 
@@ -27,7 +27,7 @@
 <a class="week-link" href="#week-2" data-target="week-2"><span class="wl-name">Week 2</span><span class="wl-range">Nov 16 to Nov 22</span><span class="wl-count">56</span></a>
 <a class="week-link" href="#week-3" data-target="week-3"><span class="wl-name">Week 3</span><span class="wl-range">Nov 23 to Nov 29</span><span class="wl-count">60</span></a>
 <a class="week-link" href="#week-4" data-target="week-4"><span class="wl-name">Week 4</span><span class="wl-range">Nov 30 to Dec 6</span><span class="wl-count">117</span></a>
-<a class="week-link" href="#week-5" data-target="week-5"><span class="wl-name">Week 5</span><span class="wl-range">Dec 7 to Dec 13</span><span class="wl-count">30</span></a>
+<a class="week-link" href="#week-5" data-target="week-5"><span class="wl-name">Week 5</span><span class="wl-range">Dec 7 to Dec 13</span><span class="wl-count">31</span></a>
 <a class="week-link" href="#reflection" data-target="reflection"><span class="wl-name">Reflection</span><span class="wl-range">misreads and decisions</span></a>
 <a class="week-link" href="#feedback" data-target="feedback"><span class="wl-name">Feedback</span><span class="wl-range">180 things friends asked for</span></a>
 <a class="week-link" href="#todo" data-target="todo"><span class="wl-name">To-do list</span><span class="wl-range">39 open, 104 done</span></a>
@@ -7611,7 +7611,7 @@
 </div>
 </section>
 <section class="week collapsed" id="week-5" aria-labelledby="week-5-title">
-<h2 class="week-head" id="week-5-title"><button type="button" aria-expanded="false" aria-controls="week-5-days"><span class="wname">Week 5</span><span class="range">Dec 7 to Dec 13</span><span class="week-count">30 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
+<h2 class="week-head" id="week-5-title"><button type="button" aria-expanded="false" aria-controls="week-5-days"><span class="wname">Week 5</span><span class="range">Dec 7 to Dec 13</span><span class="week-count">31 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
 <div class="days" id="week-5-days">
 <div class="day">
 <h3 class="day-title">Monday 7 December <span class="day-count">16</span></h3>
@@ -7865,7 +7865,7 @@
 </div>
 </div>
 <div class="day">
-<h3 class="day-title">Tuesday 8 December <span class="day-count">14</span></h3>
+<h3 class="day-title">Tuesday 8 December <span class="day-count">15</span></h3>
 <div class="entries">
 <article class="entry" id="entry-463" data-n="463">
   <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-463-body">
@@ -8091,6 +8091,21 @@
 <ul><li>New unit tests: 43 of 43, for the limits, reading, sizes, the order of tries, the writes and the style sheet. The limits and the picture pattern are read from the rules file itself, so the page and the database can't drift apart. Ten broken copies of the module were all caught. The first run of that showed the limit tests were testing the module against itself, like entry 52, and Claude fixed that before going on.</li><li>The lobby and deck two-browser check passed 220 of 220, with seven new steps. A headless browser can't use a file window, so each picture is drawn in Alice's page as a PNG and handed to the page's own file box, the same change a real pick makes. Alice picks both in the lobby, and they are stored as WebP within the limits. The × removes the playmat and keeps the sleeve. On Bob's page her library shows her sleeve and her battlefield her playmat, while his own pile keeps the usual back. His switch hides them and brings them back, and her playmat change in Settings is stored with her sleeve unchanged.</li><li>The Shared view two-browser check passed 69 of 69, with two new steps. On Bob's page, Alice's home has her playmat and her hand her sleeve, while the table round the homes and Bob's own home have none of it. A card she turns face down shows her sleeve, then its picture again face up.</li><li>Claude looked at screenshots of the lobby, the Grid table and the whole Shared table. The first lobby screenshot showed the row was out of sight: it sat under &quot;Your color&quot; in a side column that scrolls at laptop heights. It moved into the deck card. The next screenshot showed it now clipped the bottom of the deck tiles, so it was made smaller.</li><li>The full test run then failed 1 of 156 suites: the hidden file box in the lobby had no label, and Claude hadn't run that page check before. It got a label only screen readers see, and the lobby page check passed 68 of 68. The other 155 suites passed, with 578 database rule checks.</li><li>No run made a new Firebase account.</li><li>Not checked: that my remembered picks reach the next table, that leaving a lobby deletes my pictures, a real photo (the checks use plain-colored pictures), and phones.</li></ul>
 <p class="sub"><strong>Decisions</strong></p>
 <ul><li>The sleeve is fixed in a match and the playmat isn't, as the rules in entry 469 already say.</li><li>Not built yet: sleeves and playmats on the solo table, my sleeve on the opening hand's and the spotlight's card backs, other players' sleeves in the lobby, and a playmat taken from a card's art.</li></ul>
+  </div></div></div>
+</article>
+<article class="entry" id="entry-477" data-n="477">
+  <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-477-body">
+    <span class="num">477</span>
+    <span class="head-text"><span class="title">Taller seats, and the sleeve and playmat in their own card</span><span class="sum">The seats in the lobby were thin, and a seat with a deck was taller than an empty one.</span></span>
+    <span class="caret" aria-hidden="true"></span>
+  </button></h4>
+  <div class="body" id="entry-477-body"><div class="body-in"><div class="body-pad">
+<p class="sub"><strong>What I asked for</strong></p>
+<ul><li>The seats in the lobby were thin, and a seat with a deck was taller than an empty one. There is room on the left, so the sleeve and playmat get their own section.</li></ul>
+<p class="sub"><strong>What changed</strong></p>
+<ul><li>Every seat is at least as tall as a full one, filled or empty, at any window size. Before, only a wide and tall window gave them a fixed height.</li><li>The sleeve and playmat row is its own card under the deck card in the left column, instead of the deck card's footer.</li></ul>
+<p class="sub"><strong>What I checked</strong></p>
+<ul><li>The lobby page check passed 68 of 68 and the two-browser lobby check 220 of 220. Claude looked at a screenshot at 1280 by 800: the four seats are the same height and the new card sits under the deck card. At that size the left column now scrolls a little.</li></ul>
   </div></div></div>
 </article>
 </div>

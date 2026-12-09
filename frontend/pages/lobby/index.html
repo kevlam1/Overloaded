@@ -139,22 +139,22 @@
           <div id="precon-tiles" class="deck-choices" role="group" aria-label="Preconstructed Commander decks" hidden></div>
           <p id="precon-note" class="hint" hidden></p>
           <p id="deck-note" class="hint"></p>
-          <!-- your sleeve and playmat (2026-12-08; shared/look.mjs, src/look-pictures.js): pictures from your computer that every player sees. The sleeve is fixed once the match starts. In the deck card, so it is always in view. -->
-          <div class="look-pick">
-            <p id="look-heading" class="color-title">Sleeve and playmat</p>
-            <div class="look-tiles" role="group" aria-labelledby="look-heading">
-              <div class="look-tile sleeve">
-                <button id="pick-sleeve" type="button" class="look-choose" title="Pick a sleeve picture"><span class="look-preview" aria-hidden="true"></span><span class="look-name">Sleeve</span></button>
-                <button id="clear-sleeve" type="button" class="look-clear secondary" aria-label="Remove the sleeve" title="Remove" hidden>×</button>
-              </div>
-              <div class="look-tile mat">
-                <button id="pick-mat" type="button" class="look-choose" title="Pick a playmat picture"><span class="look-preview" aria-hidden="true"></span><span class="look-name">Playmat</span></button>
-                <button id="clear-mat" type="button" class="look-clear secondary" aria-label="Remove the playmat" title="Remove" hidden>×</button>
-              </div>
+        </div>
+        <!-- your sleeve and playmat (2026-12-08; shared/look.mjs, src/look-pictures.js): pictures from your computer that every player sees. The sleeve is fixed once the match starts. Its own card under the deck card, in the left column (Kevin, 2026-12-08). -->
+        <div class="room-look look-pick">
+          <p id="look-heading" class="color-title">Sleeve and playmat</p>
+          <div class="look-tiles" role="group" aria-labelledby="look-heading">
+            <div class="look-tile sleeve">
+              <button id="pick-sleeve" type="button" class="look-choose" title="Pick a sleeve picture"><span class="look-preview" aria-hidden="true"></span><span class="look-name">Sleeve</span></button>
+              <button id="clear-sleeve" type="button" class="look-clear secondary" aria-label="Remove the sleeve" title="Remove" hidden>×</button>
             </div>
-            <label for="look-file" class="sr-only">Picture for your sleeve or playmat</label>
-            <input id="look-file" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/avif" hidden>
+            <div class="look-tile mat">
+              <button id="pick-mat" type="button" class="look-choose" title="Pick a playmat picture"><span class="look-preview" aria-hidden="true"></span><span class="look-name">Playmat</span></button>
+              <button id="clear-mat" type="button" class="look-clear secondary" aria-label="Remove the playmat" title="Remove" hidden>×</button>
+            </div>
           </div>
+          <label for="look-file" class="sr-only">Picture for your sleeve or playmat</label>
+          <input id="look-file" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/avif" hidden>
         </div>
 
         </div>
