@@ -101,7 +101,7 @@ import { mountAutoTaxSetting, autoTaxOn } from '../../src/auto-tax-setting.js';
 import { applyScry, topCards } from '../../../shared/scry.mjs';
 import { openScryWindow } from '../../src/scry-window.js';
 import { openDiceWindow, showRoll, announce } from '../../src/dice.js';
-import { openQuickChat, chatBubble } from '../../src/quick-chat.js';
+import { openQuickChat, chatBubble, speakChat } from '../../src/quick-chat.js';
 import { chatText, chatLine, newSays } from '../../../shared/quick-chat.mjs';
 import { priorityRound, asksMe, roundWords, nextAboveAnswers } from '../../../shared/priority.mjs';
 import { rollText, newRolls } from '../../../shared/dice.mjs';
@@ -647,7 +647,7 @@ function showChats() {
     const mine = said.uid === myUid;
     const name = members[said.uid]?.name ?? 'A player';
     chatBubble(said.uid, playerElement(said.uid), { who: mine ? 'You' : name, text: said.text, color: playerColor(said.uid) });
-    if (!mine) announce(`${name}: ${said.text}`);
+    if (!mine) speakChat(`${name}: ${said.text}`); // (for a screen reader only: the bubble is the one thing seen)
   }
 }
 $('quick-chat').addEventListener('click', () => openQuickChat({ anchor: $('quick-chat'), onPick: sendChat }));
@@ -3394,7 +3394,7 @@ function powerOfCard(owner, uid) {
 // the Block arrows aimed at an attacking card: their cards are blockers
 function blocksNow() {
   const attacking = new Set(lanesNow().flatMap((lane) => lane.cards.map((card) => `${lane.owner}:${card}`)));
-  return attacking.size ? allArrows().filter((arrow) => arrow.k === 'b' && attacking.has(arrow.t)).map((arrow) => ({ owner: arrow.owner, f: arrow.f })) : [];
+  return attacking.size ? allArrows().filter((arrow) => arrow.k === 'b' && attacking.has(arrow.t)).map((arrow) => ({ owner: arrow.owner, f: arrow.f, t: arrow.t })) : [];
 }
 const combat = mountCombatLanes({ lanes: lanesNow, cardEl: cardElement, playerEl: playerElement, colorOf: (owner) => playerColor(owner) || 'var(--accent)', powerOf: powerOfCard, blocks: blocksNow });
 let attackAiming = []; // the cards waiting for a planeswalker or battle to be clicked
@@ -3415,7 +3415,10 @@ function attackWith(cards, target) {
   const turn = currentTurnInfo().turn;
   const { attacks, stopped } = declareAttack(myAttacks(), onField, target);
   const what = onField.length === 1 ? (findCard(onField[0])?.card.n ?? 'Your card') : `${onField.length} cards`;
-  writeAttacks(packAttacks(attacks, turn), stopped ? `${what} stopped attacking.` : `${what} ${onField.length === 1 ? 'attacks' : 'attack'} ${arrowWords(targetKey(target))}.`);
+  // (a reminder, never a block: casual play, like the SICK badge it reads; 2026-12-08)
+  const sick = stopped ? 0 : onField.filter((uid) => findCard(uid)?.card.sick === true).length;
+  const sickWords = sick === 0 ? '' : onField.length === 1 ? ' It is summoning sick.' : ` ${sick} are summoning sick.`;
+  writeAttacks(packAttacks(attacks, turn), stopped ? `${what} stopped attacking.` : `${what} ${onField.length === 1 ? 'attacks' : 'attack'} ${arrowWords(targetKey(target))}.${sickWords}`);
 }
 function stopAttacking(cards) {
   const now = myAttacks();

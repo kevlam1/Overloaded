@@ -8,7 +8,7 @@
 //   lanes()             [{ owner, target, text, cards }] as shared combatLanes gives them;
 //   cardEl(owner, uid)  a card's element on the table, or null;  playerEl(owner)  the element that stands for a player, or null;
 //   colorOf(owner)      a CSS colour;  powerOf(owner, uid)  a card's power now, or null;
-//   blocks()            [{ owner, f }] every Block arrow aimed at an attacking card (f: the blocking card).
+//   blocks()            [{ owner, f, t }] every Block arrow aimed at an attacking card (f: the blocking card, t: the attacker blocked, 'owner:cN').
 // Returns { sync }: the page calls it whenever anything stored changes.
 import { ribbonPath, readTarget } from '../../shared/target-arrows.mjs';
 import { powerAt, attackWords } from '../../shared/combat.mjs';
@@ -98,9 +98,9 @@ export function mountCombatLanes({ lanes, cardEl, playerEl, colorOf, powerOf, bl
       drawn.set(key, { g, body, marks, lane, color: colorOf(lane.owner) });
     }
     // the words at each target: the power of every lane that comes to it
-    const totals = powerAt(current, powerOf);
+    const totals = powerAt(current, powerOf, new Set(blockers.map((block) => block.t))); // (a blocked attacker deals nothing to the player)
     for (const [text, tag] of tags) if (!totals.has(text)) { tag.element.remove(); tags.delete(text); }
-    for (const [text, power] of totals) {
+    for (const [text, entry] of totals) {
       if (!tags.has(text)) {
         const element = document.createElement('div');
         element.className = 'attack-tag';
@@ -109,7 +109,7 @@ export function mountCombatLanes({ lanes, cardEl, playerEl, colorOf, powerOf, bl
         tags.set(text, { element, target: readTarget(text) });
       }
       const tag = tags.get(text);
-      const words = attackWords(power);
+      const words = attackWords(entry);
       if (tag.element.textContent !== words) tag.element.textContent = words;
       tag.element.dataset.target = text;
       placeTag(tag);

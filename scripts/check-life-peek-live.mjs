@@ -190,6 +190,8 @@ try {
   const theirBear = `.opponent .battlefield > .card[data-uid="${bearUid}"]`;
   await waitFor(async () => (await bob.eval(`Boolean(document.querySelector('${theirBear}'))`)) || null, 15000, 100).catch(() => {});
   await bob.eval(`(() => { const c = document.querySelector('${theirBear}'); const r = c.getBoundingClientRect(); c.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: r.x + r.width / 2, clientY: r.y + r.height / 2 })); })()`); await sleep(300);
+  // (every text Alice's status line shows from here: a message can be replaced before a poll reads it)
+  await alice.eval("window.__said = []; new MutationObserver(() => window.__said.push(document.getElementById('status').textContent)).observe(document.getElementById('status'), { childList: true, characterData: true, subtree: true })");
   const eotItem = await pressItem(bob, 'Until end of turn...');
   const eotWindow = await bob.eval(`!document.getElementById('their-marks').hidden && document.getElementById('their-marks').querySelectorAll('.marks-eot-line:not([hidden])').length === 2`);
   await bob.eval(`document.getElementById('marks-amount-theirs').value = '2'`);
@@ -199,10 +201,11 @@ try {
   let aliceSaid = '';
   const outcome = await waitFor(async () => {
     if (/database rules need updating/.test(await bob.eval(`document.getElementById('status').textContent`))) return 'unpublished';
-    const said = await alice.eval(`document.getElementById('status').textContent`);
-    if (/Bob gave Grizzly Bears/.test(said)) aliceSaid = said;
+    const said = (await alice.eval('window.__said')).find((text) => /Bob gave Grizzly Bears/.test(text));
+    if (said) aliceSaid = said;
     const eo = await bearEffect();
-    return eo?.p === 2 && eo?.t === 2 && (await hourglass(alice, `#battlefield > .card[data-uid="${bearUid}"]`)) && (await hourglass(bob, theirBear)) ? 'published' : null;
+    // (Alice's line comes once the database has taken her save, which can be just after another reader sees it: it is waited for too)
+    return aliceSaid && eo?.p === 2 && eo?.t === 2 && (await hourglass(alice, `#battlefield > .card[data-uid="${bearUid}"]`)) && (await hourglass(bob, theirBear)) ? 'published' : null;
   }, 20000, 200).catch(() => null);
   if (process.argv.includes('--screenshot')) await bob.screenshot('scratch-eot-theirs.png');
   if (outcome === 'unpublished') {
@@ -210,7 +213,7 @@ try {
     record("(before the paste) Bob gives Alice's Grizzly Bears +2/+2 from its right-click: the window opens, the database refuses it, Bob is told the rules need updating, and nothing is stored", playedBear === true && eotItem && eotWindow && (await bearEffect()) === null, JSON.stringify({ playedBear, eotItem, eotWindow, bob: await bob.eval(`document.getElementById('status').textContent`) }));
   } else {
     const fxLeft = (await rest('GET', `tables/${code}/fx/${aliceUid}`, aliceToken)).json;
-    record("Bob gives Alice's Grizzly Bears +2/+2 until end of turn from its right-click: Alice's page puts it on her card, says Bob did it, and deletes the entry; both see the hourglass", outcome === 'published' && playedBear === true && eotItem && eotWindow && /Bob gave Grizzly Bears \+2\/\+2 until end of turn/.test(aliceSaid) && fxLeft === null, JSON.stringify({ outcome, playedBear, eotItem, eotWindow, aliceSaid, fxLeft, eo: await bearEffect(), bob: await bob.eval(`document.getElementById('status').textContent`) }));
+    record("Bob gives Alice's Grizzly Bears +2/+2 until end of turn from its right-click: Alice's page puts it on her card, says Bob did it, and deletes the entry; both see the hourglass", outcome === 'published' && playedBear === true && eotItem && eotWindow && /Bob gave Grizzly Bears \+2\/\+2 until end of turn/.test(aliceSaid) && fxLeft === null, JSON.stringify({ outcome, playedBear, eotItem, eotWindow, aliceSaid, statusLines: await alice.eval('window.__said'), fxLeft, eo: await bearEffect(), bob: await bob.eval(`document.getElementById('status').textContent`) }));
     await bob.eval(`document.querySelector('#their-marks button[aria-label="End the effect until end of turn"]').click()`);
     const ended = await waitFor(async () => ((await bearEffect()) === null && !(await hourglass(alice, `#battlefield > .card[data-uid="${bearUid}"]`)) && !(await hourglass(bob, theirBear))) || null, 20000, 200).catch(() => false);
     record('Bob presses End effect: the effect is gone from her card on both pages', Boolean(ended), JSON.stringify({ eo: await bearEffect(), alice: await alice.eval(`document.getElementById('status').textContent`) }));
@@ -239,6 +242,12 @@ try {
   } else {
     if (process.argv.includes('--screenshot')) await alice.screenshot('scratch-chat-bubble.png');
     record("Bob presses T and picks GG: both pages show a bubble by Bob's life (\"You: GG\" on his), and Alice's history says Bob said “GG”", chatOutcome === 'published' && chatWindow?.presets === 20, JSON.stringify({ chatOutcome, chatWindow, chatSeen }));
+    // (2026-12-08) the chat showed twice: the bubble and the dice banner at the top. Now the banner stays away and a screen reader gets "Bob: GG" from a hidden line.
+    const once = { banner: await alice.eval(`document.querySelector('.roll-banner.shown')?.textContent ?? null`), spoken: await alice.eval(`document.querySelector('.chat-spoken')?.textContent ?? null`) };
+    record("Alice sees Bob's GG once, in the bubble: no banner at the top, and a screen reader is told \"Bob: GG\"", once.banner === null && once.spoken === 'Bob: GG', JSON.stringify(once));
+    // (2026-12-08) a screen reader reads a live line only when its words change: the same chat again is emptied, then written on the next frame (the page's own speakChat, no write)
+    const again = await alice.eval(`new Promise((done) => { const line = document.querySelector('.chat-spoken'); const seen = []; const watcher = new MutationObserver(() => seen.push(line.textContent)); watcher.observe(line, { childList: true, characterData: true, subtree: true }); import('/src/quick-chat.js').then((m) => { m.speakChat('Bob: GG'); setTimeout(() => { watcher.disconnect(); done({ seen, now: line.textContent }); }, 300); }); })`);
+    record('the same chat a second time is spoken again: its line is emptied, then says "Bob: GG"', JSON.stringify(again?.seen) === JSON.stringify(['', 'Bob: GG']) && again.now === 'Bob: GG', JSON.stringify(again));
   }
   // ---- Priority (Kevin, 2026-12-08), in Grid view: Bob adds a card of his hand to the stack. Alice is asked under the top bar and Bob's stack window says she is waiting (both need
   // only the stack, which the rules already allow). She presses Pass: after the paste Bob's window says everyone passed and his Resolve top is lit; before it, she is told it was not sent. ----
@@ -248,6 +257,14 @@ try {
   const waiting = await waitFor(async () => ((await bobLine()) === 'Waiting for Alice.') || null, 15000, 150).catch(() => false);
   if (process.argv.includes('--screenshot')) await alice.screenshot('scratch-priority-ask.png');
   record("Bob adds a card to the stack: Alice is asked \"Bob put ... on the stack.\" with Pass and Respond, and Bob's stack window says it is waiting for Alice", stacked === true && /^Bob put .+ on the stack\.$/.test(priorityAsked ?? '') && Boolean(waiting) && (await alice.eval(`[...document.querySelectorAll('#priority-ask button')].map((b) => b.textContent).join()`)) === 'Pass,Respond', JSON.stringify({ stacked, priorityAsked, bobLine: await bobLine() }));
+  // (2026-12-08) a card on the stack took its picture's own width, so with this check's tiny stand-in pictures it was 1 pixel wide (and with real ones, nothing until loaded)
+  const stackCard = await alice.eval(`(() => { const r = document.querySelector('#stack-window .stack-card .card')?.getBoundingClientRect(); return r ? { w: Math.round(r.width), h: Math.round(r.height) } : null; })()`);
+  record('the card Bob put on the stack is drawn card-sized in Alice\'s stack window, whatever the size of its picture', Boolean(stackCard) && stackCard.w >= 100 && Math.abs(stackCard.h / stackCard.w - 680 / 488) < 0.03, JSON.stringify(stackCard));
+  // (2026-12-08) the dice banner and the priority bar shared the spot under the top bar: a banner shown while Alice is asked goes under the bar (the page's own banner)
+  await alice.eval(`import('/src/dice.js').then((m) => m.announce('Bob rolled a 17 on a D20.'))`); await sleep(300);
+  const apart = await alice.eval(`(() => { const a = document.getElementById('priority-ask').getBoundingClientRect(); const b = document.querySelector('.roll-banner.shown')?.getBoundingClientRect(); return b ? { askBottom: Math.round(a.bottom), bannerTop: Math.round(b.top), clear: b.top >= a.bottom } : null; })()`);
+  if (process.argv.includes('--screenshot')) await alice.screenshot('scratch-priority-roll.png');
+  record('a dice banner while Alice is asked sits under the priority bar, not over its words', Boolean(apart?.clear), JSON.stringify(apart));
   await alice.eval(`[...document.querySelectorAll('#priority-ask button')].find((b) => b.textContent === 'Pass').click()`);
   const passOutcome = await waitFor(async () => {
     if (/database rules need updating/.test(await alice.eval(`document.getElementById('status').textContent`))) return 'unpublished';
@@ -309,7 +326,9 @@ try {
     }
   } else {
     if (process.argv.includes('--screenshot')) { await sleep(500); await bob.screenshot('scratch-combat-bob.png'); await alice.screenshot('scratch-combat-alice.png'); }
-    record('Alice points at her Grizzly Bears and presses A: it attacks Bob; both pages draw the lane, ring the Bears and say "Attacked by 2 power"', attackOutcome === 'published', JSON.stringify({ attackOutcome, attackSeen, alice: await alice.eval(`document.getElementById('status').textContent`) }));
+    // (the Bears came in this turn and show SICK: Alice is reminded, and nothing stops the attack, 2026-12-08)
+    const reminded = await waitFor(async () => (await alice.eval(`document.getElementById('status').textContent`)) === 'Grizzly Bears attacks Bob. It is summoning sick.' || null, 10000, 150).catch(() => false);
+    record('Alice points at her Grizzly Bears and presses A: it attacks Bob; both pages draw the lane, ring the Bears and say "Attacked by 2 power"; she is reminded it is summoning sick', attackOutcome === 'published' && Boolean(reminded), JSON.stringify({ attackOutcome, attackSeen, alice: await alice.eval(`document.getElementById('status').textContent`) }));
     // Bob blocks: Block Target from his Cathar at Alice's Bears gives his Cathar a dashed ring on both pages
     const catharUid = await bob.eval(`document.querySelector('${catharSel}')?.dataset.uid ?? null`);
     await bob.eval(`(() => { const c = document.querySelector('${catharSel}'); const r = c.getBoundingClientRect(); c.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: r.x + r.width / 2, clientY: r.y + r.height / 2 })); })()`); await sleep(300);
@@ -317,8 +336,10 @@ try {
     const bearAt = await bob.eval(`(() => { const r = document.querySelector('${bearOn.bob}').getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; })()`);
     await mouse(bob, 'mouseMoved', bearAt.x, bearAt.y); await sleep(150); await mouse(bob, 'mousePressed', bearAt.x, bearAt.y); await mouse(bob, 'mouseReleased', bearAt.x, bearAt.y);
     const blocked = await waitFor(async () => ((await bob.eval(`Boolean(document.querySelector('#battlefield > .card[data-uid="${catharUid}"].blocking'))`)) && (await alice.eval(`Boolean(document.querySelector('.opponent .battlefield > .card[data-uid="${catharUid}"].blocking'))`))) || null, 15000, 150).catch(() => false);
+    // (2026-12-08) a blocked attacker deals nothing to the player: with the only attacker blocked, both pages say so instead of "Attacked by 2 power"
+    const allBlocked = await waitFor(async () => ((await tagOn(alice)) === 'Attacked, all blocked' && (await tagOn(bob)) === 'Attacked, all blocked') || null, 10000, 150).catch(() => false);
     if (process.argv.includes('--screenshot')) await alice.screenshot('scratch-combat-block.png');
-    record("Bob blocks with Block Target from his Cathar at Alice's Bears: his Cathar has the blocker's ring on both pages", blockItem && Boolean(catharUid) && Boolean(blocked), JSON.stringify({ blockItem, catharUid, blocked }));
+    record("Bob blocks with Block Target from his Cathar at Alice's Bears: his Cathar has the blocker's ring on both pages, and both say \"Attacked, all blocked\"", blockItem && Boolean(catharUid) && Boolean(blocked) && Boolean(allBlocked), JSON.stringify({ blockItem, catharUid, blocked }));
     // Alice ends combat from the table's right-click: the lane, ring and words go on both pages, and the entry is deleted
     await tableMenu(alice);
     const endItem = await pressItem(alice, 'End combat');
@@ -342,8 +363,10 @@ try {
   record("Bob asks to see Alice's library: she is asked, and once she allows it Bob sees all her library's cards", asked && shown > 0 && shown === aliceLibrary, JSON.stringify({ asked, shown, aliceLibrary, dialogs: alice.dialogs, bob: await bob.eval("document.getElementById('status').textContent"), alice: await alice.eval("document.getElementById('status').textContent"), piles: await bob.eval("document.querySelectorAll('.opponent .opp-pile').length") }));
   await bob.eval("document.querySelector('.peek-close')?.click()");
   const closed = await waitFor(async () => (await bob.eval("!document.querySelector('.peek-window')")) || null, 5000, 200).catch(() => false);
-  const stored = await rest('GET', `tables/${code}/shown/${(await authOf(bob)).uid}`, (await authOf(bob)).token);
-  record('Bob closes it, and what was shown to him is removed from the database', Boolean(closed) && stored.json === null, JSON.stringify(stored));
+  // (closing sends the delete without waiting for it: the check waits for the database, as a slow round trip once left it there for a moment)
+  let stored = null;
+  const removed = await waitFor(async () => { stored = await rest('GET', `tables/${code}/shown/${(await authOf(bob)).uid}`, (await authOf(bob)).token); return stored.json === null || null; }, 10000, 250).catch(() => false);
+  record('Bob closes it, and what was shown to him is removed from the database', Boolean(closed) && Boolean(removed), JSON.stringify(stored).slice(0, 300));
   record('no page errors', ![alice, bob].some((b) => b.logs.some((l) => /^exception:/.test(l))), [alice, bob].flatMap((b) => b.logs).filter((l) => /^exception:/.test(l)).join(' | ').slice(0, 300));
   newAccounts += [alice, bob].reduce((n, page) => n + page.events.filter((e) => e.method === 'Network.requestWillBeSent' && /accounts:signUp/.test(e.params?.request?.url ?? '')).length, 0);
   if (!KEEP) accounts.push(...(await accountsOf(alice)), ...(await accountsOf(bob)));

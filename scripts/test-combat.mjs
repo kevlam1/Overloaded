@@ -55,9 +55,17 @@ same('no attacks: no lanes', combatLanes({}, 4, ['alice', 'bob']), []);
 
 // the power at each target
 const power = { c3: 2, c5: 7, c6: 3, c8: null };
-const totals = powerAt(lanes, (owner, card) => power[card]);
-same('Bob is attacked by 9 power, his planeswalker by 3, Carol by a creature with none', [...totals], [['bob', 9], ['bob:c7', 3], ['carol', 0]]);
-same('the words', [attackWords(9), attackWords(0)], ['Attacked by 9 power', 'Attacked']);
-same('a negative power counts 0', [...powerAt([{ owner: 'alice', text: 'bob', cards: ['c1'] }], () => -2)], [['bob', 0]]);
+const powerOf = (owner, card) => power[card];
+const totals = powerAt(lanes, powerOf);
+same('Bob is attacked by 9 power, his planeswalker by 3, Carol by a creature with none', [...totals].map(([text, t]) => [text, t.power]), [['bob', 9], ['bob:c7', 3], ['carol', 0]]);
+same('the words', [attackWords({ power: 9, open: 2 }), attackWords({ power: 0, open: 1 })], ['Attacked by 9 power', 'Attacked']);
+same('a negative power counts 0', powerAt([{ owner: 'alice', text: 'bob', cards: ['c1'] }], () => -2).get('bob').power, 0);
+// blocked attackers deal no damage to the player: only the ones nobody blocks are counted
+const blocked = powerAt(lanes, powerOf, new Set(['alice:c5']));
+same('Bob blocks the 7-power attacker: 2 power is coming at him, 1 attacker open and 1 blocked', blocked.get('bob'), { power: 2, open: 1, blocked: 1 });
+same('...and the words count only the open one', attackWords(blocked.get('bob')), 'Attacked by 2 power');
+const allBlocked = powerAt(lanes, powerOf, new Set(['alice:c3', 'alice:c5']));
+same('every attacker at Bob blocked: "Attacked, all blocked"', attackWords(allBlocked.get('bob')), 'Attacked, all blocked');
+same('a block on another player’s card of the same number does not count', powerAt(lanes, powerOf, new Set(['carol:c3'])).get('bob').power, 9);
 
 console.log(`All ${checks} combat checks passed.`);

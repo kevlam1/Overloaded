@@ -61,6 +61,16 @@ export function openQuickChat({ anchor, onPick }) {
 // A bubble next to `anchor` (a player's row or life; null puts it at the top of the window) with the player's name and the words, for BUBBLE_MS.
 // A new one from the same player replaces theirs. It fades in and out only when the Effects switch is on and motion is not reduced.
 const bubbles = new Map(); // uid -> the bubble shown
+// Says another player's chat to a screen reader only (2026-12-08): the bubble is hidden from it, and the dice banner used before showed every chat a second time at the top.
+let spoken = null;
+export function speakChat(text) {
+  if (!spoken) { spoken = make('p', 'sr-only chat-spoken'); spoken.setAttribute('aria-live', 'polite'); document.body.append(spoken); }
+  // (a screen reader reads a live line only when its words change: the same chat twice in a row is emptied first, then written on the next frame)
+  if (spoken.textContent !== text) { spoken.textContent = text; return; }
+  spoken.textContent = '';
+  requestAnimationFrame(() => { spoken.textContent = text; });
+}
+
 export function chatBubble(uid, anchor, { who, text, color = null }) {
   bubbles.get(uid)?.remove();
   const bubble = make('div', 'chat-bubble');

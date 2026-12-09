@@ -395,6 +395,8 @@ body:has(.opening:not([hidden])) .details-overlay { z-index: 75; }
 .dice-die.settled { color: var(--accent); }
 .roll-banner { position: fixed; top: calc(var(--bar-h, 44px) + 10px); left: 50%; z-index: 72; padding: 0.55rem 1.2rem; border: 1px solid var(--line); border-radius: 999px; background: var(--surface-glass, var(--card)); color: var(--text); font-weight: 700; box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45); pointer-events: none; opacity: 0; transform: translate(-50%, -16px); transition: opacity 0.3s, transform 0.3s cubic-bezier(.2, .8, .2, 1); }
 .roll-banner.shown { opacity: 1; transform: translate(-50%, 0); }
+/* (2026-12-08) the priority bar sits in the same spot under the top bar (.priority-ask, top 56px, 44px tall): while it asks, a roll goes under it instead of covering its words */
+body:has(.priority-ask:not([hidden])) .roll-banner { top: calc(var(--bar-h, 44px) + 66px); }
 @media (prefers-reduced-motion: reduce) { .dice-window { animation: none; } .roll-banner, .dice-layer { transition: none; } }
 .dice-canvas { position: fixed; z-index: 66; pointer-events: none; transition: opacity 0.45s; }
 .dice-canvas.fading { opacity: 0; }

@@ -59,15 +59,23 @@ export function combatLanes(branches, turn, players) {
   return [...lanes.values()];
 }
 
-// The power coming at each target: a Map of target text -> the total power of its attackers (powerOf(owner, card) gives a card's power now, or null; a card with none counts 0).
-export function powerAt(lanes, powerOf) {
+// The power coming at each target: a Map of target text -> { power, open, blocked }. power adds up the attackers nobody blocks (a blocked creature deals its damage to the
+// blocker, not the player: 2026-12-08, the first screenshot said "Attacked by 2 power" with the only attacker blocked); open and blocked count the attackers.
+// powerOf(owner, card) gives a card's power now, or null (a card with none, or a negative power, counts 0); blocked: a Set of 'owner:cN' for the attackers a Block arrow points at.
+// Trample is not counted: the table applies no rules.
+export function powerAt(lanes, powerOf, blocked = new Set()) {
   const totals = new Map();
   for (const lane of lanes) {
-    const sum = lane.cards.reduce((total, card) => total + Math.max(0, Number(powerOf(lane.owner, card)) || 0), 0);
-    totals.set(lane.text, (totals.get(lane.text) ?? 0) + sum);
+    const entry = totals.get(lane.text) ?? { power: 0, open: 0, blocked: 0 };
+    for (const card of lane.cards) {
+      if (blocked.has(`${lane.owner}:${card}`)) { entry.blocked++; continue; }
+      entry.open++;
+      entry.power += Math.max(0, Number(powerOf(lane.owner, card)) || 0);
+    }
+    totals.set(lane.text, entry);
   }
   return totals;
 }
 
-// The words on a target: "Attacked by 9 power" (by 1 creature with no power: "Attacked").
-export const attackWords = (power) => (power > 0 ? `Attacked by ${power} power` : 'Attacked');
+// The words on a target: "Attacked by 9 power"; "Attacked" when the attackers nobody blocks have no power; "Attacked, all blocked" when every attacker is blocked.
+export const attackWords = ({ power = 0, open = 0, blocked = 0 } = {}) => (open === 0 && blocked > 0 ? 'Attacked, all blocked' : power > 0 ? `Attacked by ${power} power` : 'Attacked');

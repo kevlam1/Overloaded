@@ -68,7 +68,11 @@ try {
   await pick('Add to the stack');
   check('(review, 2026-12-06) the drag hint shows once a card is on the stack', (await ev(`(() => { const h = document.querySelector('#stack-window .stack-hint'); return !h.hidden && h.getBoundingClientRect().height > 0; })()`)));
   check('it puts a copy on the stack, opens the window, counts it, and leaves the card in the hand', (await count('#stack-window .stack-card')) === 1 && (await ev("document.getElementById('stack-window').dataset.open")) === 'true' && (await ev("document.querySelector('.stack-tab-count').textContent")) === '1' && (await count('#hand > .card')) === handBefore);
-  check('the card is fully visible and sharp (opaque, the normal size of the picture) and is the only thing in its item', await ev(`(() => { const li = document.querySelector('#stack-window .stack-card'); const c = li.querySelector('.card'); return li.children.length === 1 && getComputedStyle(c).opacity === '1' && c.querySelector('img').getAttribute('src').includes('/normal/'); })()`));
+  // (2026-12-08) a card on the stack had no size of its own: the game's card rule sizes every card by --cw, which nothing sets for the stack window, so it took its picture's own
+  // width (this check's pictures are card-sized; the live check's tiny stand-in made it 1 pixel wide, check-life-peek-live.mjs)
+  const drawn = await ev(`(() => { const r = document.querySelector('#stack-window .stack-card .card').getBoundingClientRect(); const f = document.querySelector('#stack-window .stack-card .card .face').getBoundingClientRect(); return { w: Math.round(r.width), h: Math.round(r.height), face: Math.round(f.width) }; })()`);
+  check('the card on the stack is drawn at the width of its item, card-shaped, with its picture filling it', drawn.w >= 100 && Math.abs(drawn.h / drawn.w - 680 / 488) < 0.03 && drawn.face === drawn.w, JSON.stringify(drawn));
+  check('the card is fully visible and sharp (opaque, the normal size of the picture) and is the only thing in its item',await ev(`(() => { const li = document.querySelector('#stack-window .stack-card'); const c = li.querySelector('.card'); return li.children.length === 1 && getComputedStyle(c).opacity === '1' && c.querySelector('img').getAttribute('src').includes('/normal/'); })()`));
 
   // a copy keeps what the card had and is separate from the real card
   await menuOfHandCard(); await sleep(150); await pick('Play'); await sleep(200);
