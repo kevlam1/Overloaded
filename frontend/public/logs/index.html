@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Overloaded build log</title>
 <meta name="description" content="The build log of Overloaded, week by week: what I planned, asked the AI for, decided and dropped, what my friends said, and my to-do list.">
-<link rel="icon" href="data:,">
+<link rel="icon" type="image/png" href="/brand/favicon.png">
 <link rel="stylesheet" href="/logs/logs.css">
 <script src="/logs/logs.js" defer></script>
 </head>
@@ -13,8 +13,8 @@
 <header class="top">
   <div class="wrap">
     <p class="crumb"><a href="/">Overloaded</a> / build log</p>
-    <h1>Build log <span class="version">Version 0.485</span></h1>
-    <p class="lede">485 entries, Oct 25 to Dec 9, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
+    <h1>Build log <span class="version">Version 0.486</span></h1>
+    <p class="lede">486 entries, Oct 25 to Dec 9, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
   </div>
 </header>
 
@@ -27,7 +27,7 @@
 <a class="week-link" href="#week-2" data-target="week-2"><span class="wl-name">Week 2</span><span class="wl-range">Nov 16 to Nov 22</span><span class="wl-count">56</span></a>
 <a class="week-link" href="#week-3" data-target="week-3"><span class="wl-name">Week 3</span><span class="wl-range">Nov 23 to Nov 29</span><span class="wl-count">60</span></a>
 <a class="week-link" href="#week-4" data-target="week-4"><span class="wl-name">Week 4</span><span class="wl-range">Nov 30 to Dec 6</span><span class="wl-count">117</span></a>
-<a class="week-link" href="#week-5" data-target="week-5"><span class="wl-name">Week 5</span><span class="wl-range">Dec 7 to Dec 13</span><span class="wl-count">39</span></a>
+<a class="week-link" href="#week-5" data-target="week-5"><span class="wl-name">Week 5</span><span class="wl-range">Dec 7 to Dec 13</span><span class="wl-count">40</span></a>
 <a class="week-link" href="#reflection" data-target="reflection"><span class="wl-name">Reflection</span><span class="wl-range">misreads and decisions</span></a>
 <a class="week-link" href="#feedback" data-target="feedback"><span class="wl-name">Feedback</span><span class="wl-range">180 things friends asked for</span></a>
 <a class="week-link" href="#todo" data-target="todo"><span class="wl-name">To-do list</span><span class="wl-range">39 open, 105 done</span></a>
@@ -7611,7 +7611,7 @@
 </div>
 </section>
 <section class="week collapsed" id="week-5" aria-labelledby="week-5-title">
-<h2 class="week-head" id="week-5-title"><button type="button" aria-expanded="false" aria-controls="week-5-days"><span class="wname">Week 5</span><span class="range">Dec 7 to Dec 13</span><span class="week-count">39 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
+<h2 class="week-head" id="week-5-title"><button type="button" aria-expanded="false" aria-controls="week-5-days"><span class="wname">Week 5</span><span class="range">Dec 7 to Dec 13</span><span class="week-count">40 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
 <div class="days" id="week-5-days">
 <div class="day">
 <h3 class="day-title">Monday 7 December <span class="day-count">16</span></h3>
@@ -8186,7 +8186,7 @@
 </div>
 </div>
 <div class="day">
-<h3 class="day-title">Wednesday 9 December <span class="day-count">3</span></h3>
+<h3 class="day-title">Wednesday 9 December <span class="day-count">4</span></h3>
 <div class="entries">
 <article class="entry" id="entry-483" data-n="483">
   <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-483-body">
@@ -8233,6 +8233,21 @@
 <ul><li>Sound settings 66 of 66, the effects check 20 of 20, and the Settings check 26 of 26. Claude looked at screenshots of the ribbon mid-animation.</li><li>The lobby's two-browser live check passed 223 of 223, with a new step: when Bob joins, Alice's lobby plays the join sound once. It passed again after the dungeon work, so the table page still loads, plays and saves.</li><li>Land mana 24 of 24. The reader finds mana on 1,236 of the 1,322 land faces in the bulk file; the rest vary in amount. Card list 251 of 251 and the build 191 of 191. The page check for tapping (a Forest, Command Tower and its picker, a bounce land, untap, Undo, Escape, the switch) passed 9 of 9, and Claude looked at a screenshot of the picker.</li><li>Trackers 21 of 21, including all five real dungeons read from the rules file (four with maps, Baldur's Gate Wilderness as a list). Game sync 85 of 85 and zones 306 of 306.</li><li>Every rules test in the emulator passed (578, 2,389, batches 2 to 5, 9 new batch 6 checks, 293 table logic checks and 3,349 flow steps). The window check on the solo table passed 12 of 12, and Claude looked at a screenshot.</li><li>The deck page check passed 296 of 296, with two new steps (Flip, and details on a click). Claude looked at screenshots of the three views, the tilt, the flipped card, the details window and the saved decks.</li><li>Not checked: the dungeon between two browsers (that needs batch 6 pasted, and one session can't prove sync), the deck page in light mode, and a phone.</li><li>Claude's mistakes: the dungeon and Ring rules were added to the rules files unsorted, so the card list build refused its own list twice, downloading 107 MB each time and keeping the old list. Claude then added a dry run on the cached files before rebuilding. It also assumed The Ring was an emblem card when it is the front of a double-faced token. The shell turned a regular expression's <code>\b</code> into invisible backspace characters in table.js. A failed edit showed it, and Claude replaced them by character code; the hygiene check passes. The hidden brackets in the group headings first used a class the deck check reads as card names (4 checks failed until it was changed). The details window first got no card data, so a red card said &quot;Color identity: Colorless&quot;; Claude saw it in a screenshot and fixed it. The rules key-list test wasn't updated for <code>tr</code>, so the first full rules run stopped there. The ribbon's longer timing first broke the reduced-motion check, and one style rule would have hidden the words under reduced motion.</li></ul>
 <p class="sub"><strong>Decisions</strong></p>
 <ul><li>Foil still never moves with the pointer (my rule from 2026-11-18). The light that follows the pointer is a separate glare, on every card.</li><li>The dungeon chip's number is dungeons completed; the room is in its label and in the window.</li><li>The Ring-bearer is picked from a list in the window, not from a card menu.</li><li>Venturing into Undercity by itself at the upkeep of the player with the initiative is not built; the window only reminds them. It is on the to-do list.</li></ul>
+  </div></div></div>
+</article>
+<article class="entry" id="entry-486" data-n="486">
+  <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-486-body">
+    <span class="num">486</span>
+    <span class="head-text"><span class="title">My favicon on every page, and a stray line removed</span><span class="sum">&quot;Fix the stray line and use the favicon.&quot;</span></span>
+    <span class="caret" aria-hidden="true"></span>
+  </button></h4>
+  <div class="body" id="entry-486-body"><div class="body-in"><div class="body-pad">
+<p class="sub"><strong>What I asked for</strong></p>
+<ul><li>&quot;Fix the stray line and use the favicon.&quot;</li></ul>
+<p class="sub"><strong>What changed</strong></p>
+<ul><li>A stray <code>claude2 remote-control</code> line had ended up in the lobby page beside the format picker. It was never committed, so the lobby page is back to its committed version.</li><li>My <code>brand/favicon.png</code> (32 by 32) is now the tab icon on the deck, lobby, solo, table and <code>/logs/</code> pages. They used to ask for no icon at all.</li></ul>
+<p class="sub"><strong>What I checked</strong></p>
+<ul><li>A dev server served the icon as a PNG (917 bytes), and the lobby and <code>/logs/</code> pages link to it with no stray line. The 128 quick suites passed.</li><li>Not checked: how the icon looks in a real browser tab.</li></ul>
   </div></div></div>
 </article>
 </div>

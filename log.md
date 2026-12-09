@@ -10599,6 +10599,19 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - The Ring-bearer is picked from a list in the window, not from a card menu.
 - Venturing into Undercity by itself at the upkeep of the player with the initiative is not built; the window only reminds them. It is on the to-do list.
 
+## 486. My favicon on every page, and a stray line removed (2026-12-09)
+
+**What I asked for**
+- "Fix the stray line and use the favicon."
+
+**What changed**
+- A stray `claude2 remote-control` line had ended up in the lobby page beside the format picker. It was never committed, so the lobby page is back to its committed version.
+- My `brand/favicon.png` (32 by 32) is now the tab icon on the deck, lobby, solo, table and `/logs/` pages. They used to ask for no icon at all.
+
+**What I checked**
+- A dev server served the icon as a PNG (917 bytes), and the lobby and `/logs/` pages link to it with no stray line. The 128 quick suites passed.
+- Not checked: how the icon looks in a real browser tab.
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-08, entry 476) Claude first put the sleeve and playmat picker where it couldn't be seen without scrolling, and only the screenshot showed it. Three of its shell commands went wrong on quoting: one lost the backslashes in a test, one matched nothing, and one put backticks in a double-quoted string, which my rules say never to do, so the shell silently emptied a line of a check (a syntax check passed it; Claude saw it when the line was printed back). Its first tests of the limits compared the module with itself. Its first version of a live step reused names already in the file, which a syntax check caught.
 - (2026-12-08, entry 475) Claude's entry 469 said `npm run test:live` would show that the console didn't match the rules file until I pasted. It couldn't: `check-live-rules.mjs` had no batch 5 checks. Claude found this after the paste and added 29. Its quick chat (entry 472) sent the screen reader line through the dice banner, so every chat showed twice, and its check never looked for a banner. Its combat words (entry 474) counted blocked attackers. Three of its live check steps failed for the check's own reasons: two read the page before it was ready, and one right-clicked a card's edge thinking it was empty. Entries 471 and 474 changed what a right click on a card offers without running the lobby and deck live check, which still expected the old menus; the full run found it.
