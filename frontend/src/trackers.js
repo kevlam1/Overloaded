@@ -32,6 +32,7 @@ export function createTrackerWindow({ anchor, read, act, loadRules }) {
   let hover = null; // the room the pointer is on (its text shows under the map)
   const layouts = new Map(); // dungeon key -> its layout, or 'loading' / 'failed'
   let ring = null; // the Ring's ability lines; 'loading' or 'failed' while not there
+  let held = false; // a redraw waits while the Ring-bearer list is open (a redraw would close it)
   const outside = (event) => { if (panel && !panel.contains(event.target) && !anchor?.contains(event.target) && !event.target.closest?.('.counter-chip')) close(); };
   const keys = (event) => { if (event.key === 'Escape' && panel) { event.preventDefault(); const to = back; close(); to?.focus?.({ preventScroll: true }); } };
 
@@ -146,6 +147,7 @@ export function createTrackerWindow({ anchor, read, act, loadRules }) {
     if (now.bearer && !creatures.some((creature) => creature.uid === now.bearer)) pick.append(new Option('Not on the battlefield', now.bearer));
     pick.value = now.bearer ?? '';
     pick.addEventListener('change', () => act('bearer', pick.value || null));
+    pick.addEventListener('blur', () => { if (held) { held = false; draw(); } });
     label.append(pick);
     line.append(label, button('tk-act primary', 'Tempt', 'tempt', () => { act('tempt'); queueMicrotask(() => panel?.querySelector('select[data-key="bearer"]')?.focus()); }));
     box.append(line);
@@ -230,10 +232,16 @@ export function createTrackerWindow({ anchor, read, act, loadRules }) {
     panel = null;
     picking = false;
     hover = null;
+    held = false;
     anchor?.setAttribute('aria-expanded', 'false');
     document.removeEventListener('pointerdown', outside, true);
     document.removeEventListener('keydown', keys);
   }
+  // what the page calls after any change (its own or another player's)
+  function update() {
+    if (panel && panel.contains(document.activeElement) && document.activeElement.tagName === 'SELECT') { held = true; return; }
+    draw();
+  }
   anchor?.addEventListener('click', () => (panel ? close() : open()));
-  return { open, close, update: draw, isOpen: () => panel !== null, venture };
+  return { open, close, update, isOpen: () => panel !== null, venture };
 }
