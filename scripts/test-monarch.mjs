@@ -21,8 +21,10 @@ same('no token: nobody', monarchHolder(null), null);
 const homes = { a: homeOf('1', ['1', '2']), b: homeOf('2', ['1', '2']) };
 same("the Shared view: over Bob's home it is Bob's, whoever made it", monarchHolder({ owner: 'a', cell: { col: homes.b.x + 10, row: homes.b.y + 5 } }, homes), 'b');
 same("over Alice's own home: Alice's", monarchHolder({ owner: 'a', cell: { col: homes.a.x + 50, row: homes.a.y + 20 } }, homes), 'a');
-same('half over a home edge: where its middle is', monarchHolder({ owner: 'a', cell: { col: homes.b.x - 2, row: homes.b.y + 5 } }, homes), 'b');
-same('over no home (the middle of the table): its owner', monarchHolder({ owner: 'b', cell: { col: 0, row: 0 } }, homes), 'b');
+same('half over a home edge: that home', monarchHolder({ owner: 'a', cell: { col: homes.b.x - 2, row: homes.b.y + 5 } }, homes), 'b');
+same("(Kevin, 2026-12-08) its middle past Bob's edge but one cell still on his home: Bob's, not its maker's", monarchHolder({ owner: 'a', cell: { col: homes.b.x + homes.b.w - 1, row: homes.b.y + 5 } }, homes), 'b');
+same('just past the edge, touching no home: nobody (the Monarch stays where it was)', monarchHolder({ owner: 'a', cell: { col: homes.b.x + homes.b.w, row: homes.b.y + 5 } }, homes), null);
+same('over no home (the middle of the table): nobody', monarchHolder({ owner: 'b', cell: { col: 0, row: 0 } }, homes), null);
 same('the Shared view with no place known: its owner', monarchHolder({ owner: 'b' }, homes), 'b');
 
 same('the first look, the token is mine: set my mark', monarchMarkChange(undefined, 'me', 'me'), true);

@@ -10490,6 +10490,20 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - The unit suites 126 of 126, the solo page 476 of 476, and the Shared view 69 of 69.
 - Still the usual back: the spotlight and the reveal window.
 
+## 481. The Monarch goes to the home the token covers (2026-12-08)
+
+**What I asked for**
+- On the Shared view I put the Monarch token on the edge of the bot's home, and I stayed the Monarch. I asked how generous the borders were, and Claude drew a diagram. The game checked only the token's middle, and a token whose middle was over no home went to whoever made it. Mine had its middle just past the bot's edge, so it went to me. I asked for only the home the token covers most.
+
+**What changed**
+- The Monarch is the player whose home the token covers most, even by one cell.
+- A token that covers no home (the commons, the gap between homes, the piles) changes nothing: whoever is the Monarch stays the Monarch. It no longer goes to its maker.
+- Seats, Grid and Sidebar are unchanged: the token's battlefield decides.
+
+**What I checked**
+- The Monarch unit tests passed 22 of 22, with my case added: a token whose middle is past Bob's edge but still covers one cell of his home is Bob's, and one just past the edge changes nothing. The Shared view two-browser check passed 69 of 69.
+- Claude's diagram page from earlier shows the old rule.
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-08, entry 476) Claude first put the sleeve and playmat picker where it couldn't be seen without scrolling, and only the screenshot showed it. Three of its shell commands went wrong on quoting: one lost the backslashes in a test, one matched nothing, and one put backticks in a double-quoted string, which my rules say never to do, so the shell silently emptied a line of a check (a syntax check passed it; Claude saw it when the line was printed back). Its first tests of the limits compared the module with itself. Its first version of a live step reused names already in the file, which a syntax check caught.
 - (2026-12-08, entry 475) Claude's entry 469 said `npm run test:live` would show that the console didn't match the rules file until I pasted. It couldn't: `check-live-rules.mjs` had no batch 5 checks. Claude found this after the paste and added 29. Its quick chat (entry 472) sent the screen reader line through the dice banner, so every chat showed twice, and its check never looked for a banner. Its combat words (entry 474) counted blocked attackers. Three of its live check steps failed for the check's own reasons: two read the page before it was ready, and one right-clicked a card's edge thinking it was empty. Entries 471 and 474 changed what a right click on a card offers without running the lobby and deck live check, which still expected the old menus; the full run found it.

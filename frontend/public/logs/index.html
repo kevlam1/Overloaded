@@ -13,8 +13,8 @@
 <header class="top">
   <div class="wrap">
     <p class="crumb"><a href="/">Overloaded</a> / build log</p>
-    <h1>Build log <span class="version">Version 0.480</span></h1>
-    <p class="lede">480 entries, Oct 25 to Dec 8, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
+    <h1>Build log <span class="version">Version 0.481</span></h1>
+    <p class="lede">481 entries, Oct 25 to Dec 8, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
   </div>
 </header>
 
@@ -27,7 +27,7 @@
 <a class="week-link" href="#week-2" data-target="week-2"><span class="wl-name">Week 2</span><span class="wl-range">Nov 16 to Nov 22</span><span class="wl-count">56</span></a>
 <a class="week-link" href="#week-3" data-target="week-3"><span class="wl-name">Week 3</span><span class="wl-range">Nov 23 to Nov 29</span><span class="wl-count">60</span></a>
 <a class="week-link" href="#week-4" data-target="week-4"><span class="wl-name">Week 4</span><span class="wl-range">Nov 30 to Dec 6</span><span class="wl-count">117</span></a>
-<a class="week-link" href="#week-5" data-target="week-5"><span class="wl-name">Week 5</span><span class="wl-range">Dec 7 to Dec 13</span><span class="wl-count">34</span></a>
+<a class="week-link" href="#week-5" data-target="week-5"><span class="wl-name">Week 5</span><span class="wl-range">Dec 7 to Dec 13</span><span class="wl-count">35</span></a>
 <a class="week-link" href="#reflection" data-target="reflection"><span class="wl-name">Reflection</span><span class="wl-range">misreads and decisions</span></a>
 <a class="week-link" href="#feedback" data-target="feedback"><span class="wl-name">Feedback</span><span class="wl-range">180 things friends asked for</span></a>
 <a class="week-link" href="#todo" data-target="todo"><span class="wl-name">To-do list</span><span class="wl-range">39 open, 104 done</span></a>
@@ -7611,7 +7611,7 @@
 </div>
 </section>
 <section class="week collapsed" id="week-5" aria-labelledby="week-5-title">
-<h2 class="week-head" id="week-5-title"><button type="button" aria-expanded="false" aria-controls="week-5-days"><span class="wname">Week 5</span><span class="range">Dec 7 to Dec 13</span><span class="week-count">34 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
+<h2 class="week-head" id="week-5-title"><button type="button" aria-expanded="false" aria-controls="week-5-days"><span class="wname">Week 5</span><span class="range">Dec 7 to Dec 13</span><span class="week-count">35 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
 <div class="days" id="week-5-days">
 <div class="day">
 <h3 class="day-title">Monday 7 December <span class="day-count">16</span></h3>
@@ -7865,7 +7865,7 @@
 </div>
 </div>
 <div class="day">
-<h3 class="day-title">Tuesday 8 December <span class="day-count">18</span></h3>
+<h3 class="day-title">Tuesday 8 December <span class="day-count">19</span></h3>
 <div class="entries">
 <article class="entry" id="entry-463" data-n="463">
   <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-463-body">
@@ -8151,6 +8151,21 @@
 <ul><li>The sleeve now follows the picture itself: it shows whenever the back's picture is in, and at no other time. Before, it followed a mark that changed at the start of a flip, while the picture changes halfway, so for half of every flip they disagreed.</li><li>A rule from 2026-11-28 cleared a card's background while it flips, and the sleeve is drawn as that background. The back keeps it now.</li><li>A hand card under the pointer is shown by a lifted copy, and a flip only changed the real card under it. The copy now turns with it.</li><li>The opening hand's backs show my sleeve.</li><li>A foil card turned face down has no shine.</li></ul>
 <p class="sub"><strong>What I checked</strong></p>
 <ul><li>The lobby and deck two-browser check passed 222 of 222, with two new steps. With the pointer resting on a hand card, F turns it to my sleeve and F again back to its picture, without moving the pointer; every frame of both flips is checked, and none shows the usual back without my sleeve. The first run caught the flip bug that way. The opening hand's back and a face-down foil card are checked on pieces made in the page, not the real opening hand.</li><li>The unit suites 126 of 126, the solo page 476 of 476, and the Shared view 69 of 69.</li><li>Still the usual back: the spotlight and the reveal window.</li></ul>
+  </div></div></div>
+</article>
+<article class="entry" id="entry-481" data-n="481">
+  <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-481-body">
+    <span class="num">481</span>
+    <span class="head-text"><span class="title">The Monarch goes to the home the token covers</span><span class="sum">On the Shared view I put the Monarch token on the edge of the bot's home, and I stayed the Monarch.</span></span>
+    <span class="caret" aria-hidden="true"></span>
+  </button></h4>
+  <div class="body" id="entry-481-body"><div class="body-in"><div class="body-pad">
+<p class="sub"><strong>What I asked for</strong></p>
+<ul><li>On the Shared view I put the Monarch token on the edge of the bot's home, and I stayed the Monarch. I asked how generous the borders were, and Claude drew a diagram. The game checked only the token's middle, and a token whose middle was over no home went to whoever made it. Mine had its middle just past the bot's edge, so it went to me. I asked for only the home the token covers most.</li></ul>
+<p class="sub"><strong>What changed</strong></p>
+<ul><li>The Monarch is the player whose home the token covers most, even by one cell.</li><li>A token that covers no home (the commons, the gap between homes, the piles) changes nothing: whoever is the Monarch stays the Monarch. It no longer goes to its maker.</li><li>Seats, Grid and Sidebar are unchanged: the token's battlefield decides.</li></ul>
+<p class="sub"><strong>What I checked</strong></p>
+<ul><li>The Monarch unit tests passed 22 of 22, with my case added: a token whose middle is past Bob's edge but still covers one cell of his home is Bob's, and one just past the edge changes nothing. The Shared view two-browser check passed 69 of 69.</li><li>Claude's diagram page from earlier shows the old rule.</li></ul>
   </div></div></div>
 </article>
 </div>
