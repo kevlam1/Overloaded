@@ -88,7 +88,28 @@ export const attackWords = ({ power = 0, open = 0, blocked = 0 } = {}) => (open 
 // (the point the head points at), or null.
 export const ATTACK_ARROW = { tail: 0, neck: 9, headLength: 36, headWidth: 40, chevronGap: 26, taper: 70, card: 120, fan: 16, single: 10, maxFan: 40, gap: 4 };
 const box = (r) => r && [r.left, r.top, r.width, r.height].every(Number.isFinite) && r.width >= 0 && r.height >= 0;
-export function attackArrowPath(fromBox, toBox, { index = 0, count = 1, phase = 0 } = {}) {
+// The ways in for every arrow at one target (2026-12-09, log entry 483: turning by place in the list let two arrows meet when their cards lay at different angles): each card's
+// own direction from the target's middle, kept in the order the cards lie round it and spread at least ATTACK_ARROW.fan degrees apart, about their middle; one arrow alone is
+// turned ATTACK_ARROW.single degrees. points: the middles of the cards; middle: the target's. Returns one angle (radians) for each point, or null for a point on the middle.
+export function wayIn(points, middle) {
+  const natural = points.map((p) => (p && Math.hypot(p.x - middle.x, p.y - middle.y) >= 1 ? Math.atan2(p.y - middle.y, p.x - middle.x) : null));
+  const known = natural.map((angle, i) => ({ angle, i })).filter((one) => one.angle !== null);
+  const out = natural.map(() => null);
+  if (known.length === 1) out[known[0].i] = known[0].angle + (ATTACK_ARROW.single * Math.PI) / 180;
+  if (known.length < 2) return out;
+  const wrap = (x) => Math.atan2(Math.sin(x), Math.cos(x));
+  const centre = Math.atan2(known.reduce((s, one) => s + Math.sin(one.angle), 0), known.reduce((s, one) => s + Math.cos(one.angle), 0));
+  const sorted = known.map((one) => ({ ...one, rel: wrap(one.angle - centre) })).sort((p, q) => p.rel - q.rel || p.i - q.i);
+  const step = (ATTACK_ARROW.fan * Math.PI) / 180;
+  const spread = sorted.map((one) => one.rel);
+  for (let n = 1; n < spread.length; n += 1) spread[n] = Math.max(spread[n], spread[n - 1] + step);
+  const shift = (spread[0] + spread.at(-1)) / 2 - (sorted[0].rel + sorted.at(-1).rel) / 2; // (keeps the fan about the cards' own middle)
+  sorted.forEach((one, n) => { out[one.i] = centre + spread[n] - shift; });
+  return out;
+}
+// angle (radians, from the target's middle) is the way the head comes in from, worked out by wayIn for every arrow at one target; without it, the way toward the card turned
+// by the arrow's place in the fan (index of count).
+export function attackArrowPath(fromBox, toBox, { index = 0, count = 1, phase = 0, angle = null } = {}) {
   if (!box(fromBox) || !box(toBox)) return null;
   const a = { x: fromBox.left + fromBox.width / 2, y: fromBox.top + fromBox.height / 2 };
   const middle = { x: toBox.left + toBox.width / 2, y: toBox.top + toBox.height / 2 };
@@ -97,7 +118,7 @@ export function attackArrowPath(fromBox, toBox, { index = 0, count = 1, phase = 
   // the way the head comes in from: toward the card, turned a little (a fan when several come to one target)
   const turn = (count > 1 ? Math.max(-ATTACK_ARROW.maxFan, Math.min(ATTACK_ARROW.maxFan, (index - (count - 1) / 2) * ATTACK_ARROW.fan)) : ATTACK_ARROW.single) * Math.PI / 180;
   const ux = (a.x - middle.x) / away; const uy = (a.y - middle.y) / away;
-  const d = { x: ux * Math.cos(turn) - uy * Math.sin(turn), y: ux * Math.sin(turn) + uy * Math.cos(turn) };
+  const d = Number.isFinite(angle) ? { x: Math.cos(angle), y: Math.sin(angle) } : { x: ux * Math.cos(turn) - uy * Math.sin(turn), y: ux * Math.sin(turn) + uy * Math.cos(turn) };
   // the tip: where that way leaves the target's box, a few pixels out
   const reach = Math.min(d.x === 0 ? Infinity : (toBox.width / 2 + ATTACK_ARROW.gap) / Math.abs(d.x), d.y === 0 ? Infinity : (toBox.height / 2 + ATTACK_ARROW.gap) / Math.abs(d.y));
   const b = { x: middle.x + d.x * reach, y: middle.y + d.y * reach };

@@ -10523,6 +10523,24 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - The Grid view two-browser check passed 28 of 28, and the unit suites 126 of 126. Claude looked at screenshots zoomed out, at 57%, and in the Grid view.
 - Arrows from attackers off the edge of the zoomed table still cross the side panel, as target arrows already did.
 
+## 483. A targeting arrow of its own: dots to a crosshair (2026-12-09)
+
+**What I asked for**
+- After the attack arrows, I asked Claude to make the targeting arrow look different from the attack arrow. Claude proposed a dotted line ending in a crosshair ring, with Block keeping its plates and both sized to the cards, and I said sure.
+
+**What changed**
+- Choose Target is now a line of small dots flowing toward a crosshair ring on what it targets: the middle of a card, a player's life pill or Players row, or my pointer while I aim. The ring turns slowly, and holds still under reduced motion.
+- Block Target keeps its plates but is much slimmer, with a smaller head.
+- Both are sized from the card they come from, like the attack arrows, so they thin out when I zoom out. The ring and the dots shrink less than the line, so they stay readable zoomed far out.
+- Fixed a bug: my own arrow covered the middle of both of its cards with an invisible strip for right-click Remove, so a press on either card's middle didn't pick the card up. The strip now runs only between the two cards, and a right click on the arrow still offers Remove.
+- Fixed a bug in entry 482: with two attackers, the fan turned each arrow by its place in the list rather than by where its card was. When the two cards sat at different angles, the turns could cancel out, and both arrows ended on the same spot. Now the arrows at one target are spread at least 16 degrees apart, in the order their cards lie around it.
+
+**What I checked**
+- The target arrow unit tests passed 29 of 29, with new checks on the dots, the ring, the turning and the size; three broken copies were caught. The combat tests passed 39 of 39, with six new checks on the fan; a copy without the spacing was caught.
+- The Shared view two-browser check passed 83 of 83, with a new step: a right click on the middle of Alice's arrow offers Remove. Before the fix, the drag step (her arrow's start follows her dragged card) and the two-attacker step both failed on the code as committed in entry 482, in a run with a different card layout.
+- The Grid view check passed 28 of 28, and the unit suites 126 of 126. Claude looked at screenshots at 40% zoom, in the Grid view, and a side-by-side drawing of Target, Block and Attack at two card sizes.
+- In the Grid view the crosshair at a player sits on the middle of their Players row, over part of the name.
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-08, entry 476) Claude first put the sleeve and playmat picker where it couldn't be seen without scrolling, and only the screenshot showed it. Three of its shell commands went wrong on quoting: one lost the backslashes in a test, one matched nothing, and one put backticks in a double-quoted string, which my rules say never to do, so the shell silently emptied a line of a check (a syntax check passed it; Claude saw it when the line was printed back). Its first tests of the limits compared the module with itself. Its first version of a live step reused names already in the file, which a syntax check caught.
 - (2026-12-08, entry 475) Claude's entry 469 said `npm run test:live` would show that the console didn't match the rules file until I pasted. It couldn't: `check-live-rules.mjs` had no batch 5 checks. Claude found this after the paste and added 29. Its quick chat (entry 472) sent the screen reader line through the dice banner, so every chat showed twice, and its check never looked for a banner. Its combat words (entry 474) counted blocked attackers. Three of its live check steps failed for the check's own reasons: two read the page before it was ready, and one right-clicked a card's edge thinking it was empty. Entries 471 and 474 changed what a right click on a card offers without running the lobby and deck live check, which still expected the old menus; the full run found it.

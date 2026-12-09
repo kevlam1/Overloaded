@@ -11,7 +11,7 @@
 //   blocks()            [{ owner, f, t }] every Block arrow aimed at an attacking card (f: the blocking card, t: the attacker blocked, 'owner:cN').
 // Returns { sync }: the page calls it whenever anything stored changes.
 import { readTarget } from '../../shared/target-arrows.mjs';
-import { powerAt, attackWords, attackArrowPath } from '../../shared/combat.mjs';
+import { powerAt, attackWords, attackArrowPath, wayIn } from '../../shared/combat.mjs';
 import { effectsMoving } from './vfx.js';
 
 const NS = 'http://www.w3.org/2000/svg';
@@ -61,8 +61,22 @@ export function mountCombatLanes({ lanes, cardEl, playerEl, colorOf, powerOf, bl
     const moving = effectsMoving();
     document.body.classList.toggle('lanes-still', current.length > 0 && !moving);
     const phase = moving ? (now / 1000) * FLOW : 0;
+    // every arrow at one target, from any player, fans out by where its card lies round the target (shared wayIn; 2026-12-09, log entry 483)
+    const atTarget = new Map();
     for (const entry of drawn.values()) {
-      const path = attackArrowPath(boxOf(cardEl(entry.lane.owner, entry.uid)), targetBox(entry.lane.target), { index: entry.index, count: entry.count, phase });
+      const from = boxOf(cardEl(entry.lane.owner, entry.uid)); const to = targetBox(entry.lane.target);
+      const group = atTarget.get(entry.lane.text) ?? []; group.push({ entry, from, to }); atTarget.set(entry.lane.text, group);
+    }
+    const ways = new Map();
+    for (const group of atTarget.values()) {
+      const to = group.find((one) => one.to)?.to;
+      if (!to) continue;
+      const angles = wayIn(group.map((one) => (one.from ? { x: one.from.left + one.from.width / 2, y: one.from.top + one.from.height / 2 } : null)), { x: to.left + to.width / 2, y: to.top + to.height / 2 });
+      group.forEach((one, n) => ways.set(one.entry, { ...one, angle: angles[n] }));
+    }
+    for (const entry of drawn.values()) {
+      const way = ways.get(entry);
+      const path = way ? attackArrowPath(way.from, way.to, { angle: way.angle, phase }) : null;
       entry.g.classList.toggle('lane-gone', !path);
       if (path) { entry.body.setAttribute('d', path.body); entry.marks.setAttribute('d', path.marks); }
     }

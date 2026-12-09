@@ -13,8 +13,8 @@
 <header class="top">
   <div class="wrap">
     <p class="crumb"><a href="/">Overloaded</a> / build log</p>
-    <h1>Build log <span class="version">Version 0.482</span></h1>
-    <p class="lede">482 entries, Oct 25 to Dec 8, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
+    <h1>Build log <span class="version">Version 0.483</span></h1>
+    <p class="lede">483 entries, Oct 25 to Dec 9, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
   </div>
 </header>
 
@@ -27,7 +27,7 @@
 <a class="week-link" href="#week-2" data-target="week-2"><span class="wl-name">Week 2</span><span class="wl-range">Nov 16 to Nov 22</span><span class="wl-count">56</span></a>
 <a class="week-link" href="#week-3" data-target="week-3"><span class="wl-name">Week 3</span><span class="wl-range">Nov 23 to Nov 29</span><span class="wl-count">60</span></a>
 <a class="week-link" href="#week-4" data-target="week-4"><span class="wl-name">Week 4</span><span class="wl-range">Nov 30 to Dec 6</span><span class="wl-count">117</span></a>
-<a class="week-link" href="#week-5" data-target="week-5"><span class="wl-name">Week 5</span><span class="wl-range">Dec 7 to Dec 13</span><span class="wl-count">36</span></a>
+<a class="week-link" href="#week-5" data-target="week-5"><span class="wl-name">Week 5</span><span class="wl-range">Dec 7 to Dec 13</span><span class="wl-count">37</span></a>
 <a class="week-link" href="#reflection" data-target="reflection"><span class="wl-name">Reflection</span><span class="wl-range">misreads and decisions</span></a>
 <a class="week-link" href="#feedback" data-target="feedback"><span class="wl-name">Feedback</span><span class="wl-range">180 things friends asked for</span></a>
 <a class="week-link" href="#todo" data-target="todo"><span class="wl-name">To-do list</span><span class="wl-range">39 open, 104 done</span></a>
@@ -7611,7 +7611,7 @@
 </div>
 </section>
 <section class="week collapsed" id="week-5" aria-labelledby="week-5-title">
-<h2 class="week-head" id="week-5-title"><button type="button" aria-expanded="false" aria-controls="week-5-days"><span class="wname">Week 5</span><span class="range">Dec 7 to Dec 13</span><span class="week-count">36 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
+<h2 class="week-head" id="week-5-title"><button type="button" aria-expanded="false" aria-controls="week-5-days"><span class="wname">Week 5</span><span class="range">Dec 7 to Dec 13</span><span class="week-count">37 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
 <div class="days" id="week-5-days">
 <div class="day">
 <h3 class="day-title">Monday 7 December <span class="day-count">16</span></h3>
@@ -8181,6 +8181,26 @@
 <ul><li>Each attacking card has its own arrow from its middle. Several at one player fan out a little, so they don't sit on each other.</li><li>The arrows are thin, with a sharp tail and a larger head, solid in my color with a dark edge. Their size follows the size of the cards on screen, so zoomed out they get thinner with the cards.</li><li>The head points at the middle of what is attacked. Before, the curve was bent one way and the tip placed as if the line were straight, so the head came in at an angle.</li><li>An attacker's arrow follows the card while I drag it.</li><li>An attacking card keeps its tilt, rises a little with a shadow under it, and bobs slowly. It holds still under reduced motion or with Effects off.</li><li>The targeting arrows are unchanged for now.</li></ul>
 <p class="sub"><strong>What I checked</strong></p>
 <ul><li>The combat unit tests passed 33 of 33, with six new ones: the head points at the target's middle, the tail is a point, the size follows the card, and two attackers give two arrows. Two broken copies of the code were caught.</li><li>The Shared view two-browser check passed 72 of 72, with three new steps. Alice attacks with a second card, and Bob's page draws two arrows that end apart, each head within 8 degrees of his life pill's middle (they measured 0 and 1). While she drags an attacker, its arrow starts on the dragged copy. Her attacking card floats and bobs with motion on, and holds still with it off.</li><li>The Grid view two-browser check passed 28 of 28, and the unit suites 126 of 126. Claude looked at screenshots zoomed out, at 57%, and in the Grid view.</li><li>Arrows from attackers off the edge of the zoomed table still cross the side panel, as target arrows already did.</li></ul>
+  </div></div></div>
+</article>
+</div>
+</div>
+<div class="day">
+<h3 class="day-title">Wednesday 9 December <span class="day-count">1</span></h3>
+<div class="entries">
+<article class="entry" id="entry-483" data-n="483">
+  <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-483-body">
+    <span class="num">483</span>
+    <span class="head-text"><span class="title">A targeting arrow of its own: dots to a crosshair</span><span class="sum">After the attack arrows, I asked Claude to make the targeting arrow look different from the attack arrow.</span></span>
+    <span class="caret" aria-hidden="true"></span>
+  </button></h4>
+  <div class="body" id="entry-483-body"><div class="body-in"><div class="body-pad">
+<p class="sub"><strong>What I asked for</strong></p>
+<ul><li>After the attack arrows, I asked Claude to make the targeting arrow look different from the attack arrow. Claude proposed a dotted line ending in a crosshair ring, with Block keeping its plates and both sized to the cards, and I said sure.</li></ul>
+<p class="sub"><strong>What changed</strong></p>
+<ul><li>Choose Target is now a line of small dots flowing toward a crosshair ring on what it targets: the middle of a card, a player's life pill or Players row, or my pointer while I aim. The ring turns slowly, and holds still under reduced motion.</li><li>Block Target keeps its plates but is much slimmer, with a smaller head.</li><li>Both are sized from the card they come from, like the attack arrows, so they thin out when I zoom out. The ring and the dots shrink less than the line, so they stay readable zoomed far out.</li><li>Fixed a bug: my own arrow covered the middle of both of its cards with an invisible strip for right-click Remove, so a press on either card's middle didn't pick the card up. The strip now runs only between the two cards, and a right click on the arrow still offers Remove.</li><li>Fixed a bug in entry 482: with two attackers, the fan turned each arrow by its place in the list rather than by where its card was. When the two cards sat at different angles, the turns could cancel out, and both arrows ended on the same spot. Now the arrows at one target are spread at least 16 degrees apart, in the order their cards lie around it.</li></ul>
+<p class="sub"><strong>What I checked</strong></p>
+<ul><li>The target arrow unit tests passed 29 of 29, with new checks on the dots, the ring, the turning and the size; three broken copies were caught. The combat tests passed 39 of 39, with six new checks on the fan; a copy without the spacing was caught.</li><li>The Shared view two-browser check passed 83 of 83, with a new step: a right click on the middle of Alice's arrow offers Remove. Before the fix, the drag step (her arrow's start follows her dragged card) and the two-attacker step both failed on the code as committed in entry 482, in a run with a different card layout.</li><li>The Grid view check passed 28 of 28, and the unit suites 126 of 126. Claude looked at screenshots at 40% zoom, in the Grid view, and a side-by-side drawing of Target, Block and Attack at two card sizes.</li><li>In the Grid view the crosshair at a player sits on the middle of their Players row, over part of the name.</li></ul>
   </div></div></div>
 </article>
 </div>

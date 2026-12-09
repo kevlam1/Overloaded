@@ -1,5 +1,5 @@
 // Checks shared/target-arrows.mjs: the arrows a player keeps, adding one, and the curve drawn (log entry 428).
-import { MAX_ARROWS, readArrows, addArrow, readTarget, targetKey, arrowsFrom, curvePath, ribbonPath, RIBBON } from '../shared/target-arrows.mjs';
+import { MAX_ARROWS, readArrows, addArrow, readTarget, targetKey, arrowsFrom, curvePath, ribbonPath, RIBBON, DOTS, cardScale } from '../shared/target-arrows.mjs';
 
 let failed = 0; let count = 0;
 const same = (name, got, want) => { count += 1; if (JSON.stringify(got) !== JSON.stringify(want)) { failed += 1; console.error(`FAILED CHECK: ${name}: expected ${JSON.stringify(want)}, got ${JSON.stringify(got)}`); } };
@@ -24,16 +24,31 @@ same('no box, no path; the same place, no path', [curvePath(null, { x: 1, y: 1 }
 // the ribbon (2026-12-06): numbers of a path's text, as points
 const pairs = (d) => { const n = d.match(/-?\d+(\.\d+)?/g).map(Number); return Array.from({ length: n.length / 2 }, (_, i) => ({ x: n[2 * i], y: n[2 * i + 1] })); };
 const box = { left: 0, top: 0, width: 20, height: 20 };
-const solid = ribbonPath(box, { x: 410, y: 10 }, { kind: 't' });
+const solid = ribbonPath(box, { x: 410, y: 10 }, { kind: 'solid' });
 const spread = (list, x) => { const near = list.filter((q) => Math.abs(q.x - x) < 4); return Math.max(...near.map((q) => q.y)) - Math.min(...near.map((q) => q.y)); };
-same('Choose Target is one closed shape whose tip is the pointer', [solid.body.match(/M /g).length, pairs(solid.body).some((q) => q.x === 410 && q.y === 10)], [1, true]);
+same('the old ribbon is one closed shape whose tip is the pointer', [solid.body.match(/M /g).length, pairs(solid.body).some((q) => q.x === 410 && q.y === 10)], [1, true]);
 same('the ribbon is thin at the card and wide before the head', spread(pairs(solid.body), 40) < spread(pairs(solid.body), 330), true);
-same('Choose Target has chevrons on it; Block Target has none', [solid.marks.length > 0, ribbonPath(box, { x: 410, y: 10 }, { kind: 'b' }).marks], [true, '']);
+same('the old ribbon has chevrons on it; Block Target has none', [solid.marks.length > 0, ribbonPath(box, { x: 410, y: 10 }, { kind: 'b' }).marks], [true, '']);
 same('Block Target is cut into plates, plus the head', ribbonPath(box, { x: 410, y: 10 }, { kind: 'b' }).body.match(/M /g).length > 5, true);
-same('the marks move with the phase, and a whole step later are back where they were', [solid.marks === ribbonPath(box, { x: 410, y: 10 }, { kind: 't', phase: 10 }).marks, solid.marks === ribbonPath(box, { x: 410, y: 10 }, { kind: 't', phase: RIBBON.chevronGap }).marks], [false, true]);
+same('the marks move with the phase, and a whole step later are back where they were', [solid.marks === ribbonPath(box, { x: 410, y: 10 }, { kind: 'solid', phase: 10 }).marks, solid.marks === ribbonPath(box, { x: 410, y: 10 }, { kind: 'solid', phase: RIBBON.chevronGap }).marks], [false, true]);
 same('the centre curve is the same curve as before, starting at the card', ribbonPath(box, { x: 410, y: 10 }).line.startsWith('M 10 10 Q '), true);
 same('no box, no ribbon', ribbonPath(null, { x: 1, y: 1 }), null);
-same('size 2 (a combat lane) makes the ribbon twice as wide at its start', [solid.origin.r, ribbonPath(box, { x: 410, y: 10 }, { size: 2 }).origin.r], [5, 10]);
+same('size 2 (a combat lane) makes the ribbon twice as wide at its start', [solid.origin.r, ribbonPath(box, { x: 410, y: 10 }, { kind: 'solid', size: 2 }).origin.r], [5, 10]);
+
+// Choose Target since 2026-12-09 (log entry 483): dots toward a crosshair ring, sized from the card
+const aim = ribbonPath(box, { x: 410, y: 10 }, { kind: 't' });
+const circles = (d) => (d.match(/ a /g) ?? []).length / 2;
+same('Choose Target is a row of dots, then a ring of two circles and four ticks', [circles(aim.body) > 20, aim.body.match(/M /g).length - circles(aim.body)], [true, 4]);
+same('the ring is centred on the pointer, with a dot in its middle', [aim.centre, aim.marks.startsWith('M 408 10 a 2 2 ')], [{ x: 410, y: 10 }, true]);
+same('at a card the ring is on its middle', ribbonPath(box, { left: 400, top: 0, width: 20, height: 20 }, { kind: 't' }).centre, { x: 410, y: 10 });
+const dotsIn = (path) => [...path.body.matchAll(/M (-?[\d.]+) (-?[\d.]+) a 3 3 /g)].map((m) => ({ x: Number(m[1]) + 3, y: Number(m[2]) }));
+same('no dot inside the ring', dotsIn(aim).every((q) => Math.hypot(q.x - 410, q.y - 10) > DOTS.ring + DOTS.ringWidth), true);
+const later = (phase) => JSON.stringify(dotsIn(ribbonPath(box, { x: 410, y: 10 }, { kind: 't', phase }))[0]);
+same('the dots move with the phase, and a whole gap later are back where they were', [later(0) === later(5), later(0) === later(DOTS.gap)], [false, true]);
+same('the size follows the card: 120 wide is 1, small cards thin to 0.35, large ones stop at 1.1', [cardScale({ left: 0, top: 0, width: 120, height: 168 }), cardScale({ left: 0, top: 0, width: 20, height: 28 }), cardScale({ left: 0, top: 0, width: 400, height: 560 })], [1, 0.35, 1.1]);
+same('a smaller size draws smaller dots, though not below 0.7 of full at half size', ribbonPath(box, { x: 410, y: 10 }, { kind: 't', size: 0.5 }).body.includes(' a 2.1 2.1 '), true);
+const hit = ribbonPath(box, { x: 410, y: 10 }, { kind: 't', endBox: { left: 380, top: -30, width: 60, height: 80 } }).hit;
+same('a right click lands only between the cards, never on either card (so a press on a middle picks the card up)', [hit.skip >= 10 && hit.skip < 20, hit.length < ribbonPath(box, { x: 410, y: 10 }, { kind: 't' }).hit.length - 25, ribbonPath(box, { x: 410, y: 10 }, { kind: 'b' }).hit.length > 300], [true, true, true]);
 
 if (failed) { console.error(`${failed} of ${count} target arrow checks FAILED.`); process.exit(1); }
 console.log(`All ${count} target arrow checks passed.`);

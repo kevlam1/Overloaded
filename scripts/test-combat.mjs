@@ -1,6 +1,6 @@
 // Tests for shared/combat.mjs: reading and storing attacks, declaring and taking them back, cards that leave, the lanes every page draws, and the power at each target.
 // Run: node scripts/test-combat.mjs
-import { readAttacks, packAttacks, declareAttack, stillAttacking, combatLanes, powerAt, attackWords, MAX_ATTACKERS, attackArrowPath, ATTACK_ARROW } from '../shared/combat.mjs';
+import { readAttacks, packAttacks, declareAttack, stillAttacking, combatLanes, powerAt, attackWords, MAX_ATTACKERS, attackArrowPath, ATTACK_ARROW, wayIn } from '../shared/combat.mjs';
 
 let checks = 0;
 const same = (label, actual, expected) => {
@@ -83,5 +83,18 @@ same("a card zoomed far out (30 px) gets a thin arrow, a card at full size a ful
 const fanned = [0, 1].map((index) => attackArrowPath(card(1000, 380), pill, { index, count: 2 }).tip);
 same("two attackers at one target: two arrows that end apart", Math.hypot(fanned[0].x - fanned[1].x, fanned[0].y - fanned[1].y) > 10, true);
 same("no box: no arrow", attackArrowPath(null, pill), null);}
+
+// The ways in for several arrows at one target (2026-12-09, log entry 483: two cards a few degrees apart got arrows ending 1 pixel apart on the live table)
+{const at = (degrees, r = 300) => ({ x: Math.cos(degrees * Math.PI / 180) * r, y: Math.sin(degrees * Math.PI / 180) * r });
+const inDeg = (list) => list.map((a) => Math.round(a * 180 / Math.PI));
+const gapOf = (list) => { const d = inDeg(list); return Math.abs(((d[0] - d[1] + 540) % 360) - 180); };
+same('two cards 6 degrees apart: their arrows come in at least 16 degrees apart', gapOf(wayIn([at(40), at(46)], { x: 0, y: 0 })) >= ATTACK_ARROW.fan, true);
+same('...in the order the cards lie, about their middle', inDeg(wayIn([at(46), at(40)], { x: 0, y: 0 })), [51, 35]);
+same('cards far apart keep their own ways in', inDeg(wayIn([at(0), at(90)], { x: 0, y: 0 })), [0, 90]);
+same('the same works across the left side (180 degrees)', gapOf(wayIn([at(178), at(-178)], { x: 0, y: 0 })) >= ATTACK_ARROW.fan, true);
+same('one arrow alone is turned a little; a card on the middle gets none', [inDeg(wayIn([at(30)], { x: 0, y: 0 })), wayIn([{ x: 0, y: 0 }, at(30)], { x: 0, y: 0 })[0]], [[30 + ATTACK_ARROW.single], null]);
+const pill = { left: -95, top: -20, width: 190, height: 40 };
+const tips = wayIn([at(40), at(46)].map((p) => ({ x: p.x, y: p.y })), { x: 0, y: 0 }).map((angle, n) => attackArrowPath({ left: at([40, 46][n]).x - 60, top: at([40, 46][n]).y - 84, width: 120, height: 168 }, pill, { angle }).tip);
+same('...and their arrows end apart on the target', Math.hypot(tips[0].x - tips[1].x, tips[0].y - tips[1].y) > 10, true);}
 
 console.log(`All ${checks} combat checks passed.`);

@@ -10,8 +10,9 @@
 //   targetAt(element)   { owner, card? } for the thing under the pointer, or null;
 //   onAim({ from, target, kind })  an arrow was aimed; onRemove(slot)  one of mine is to go; me()  my uid.
 // Since 2026-12-06 each arrow is a ribbon (shared ribbonPath): thin at the card, wide before a large head, with chevrons (Choose Target) or plates (Block Target) that flow
-// toward the target at FLOW pixels a second; still when the system asks for reduced motion. .target-arrow-line stays as the invisible centre curve (the live checks read it).
-import { ribbonPath, readTarget } from '../../shared/target-arrows.mjs';
+// toward the target at FLOW pixels a second; still when the system asks for reduced motion. Since 2026-12-09 (log entry 483) Choose Target is a dotted line ending in a
+// crosshair ring that turns slowly, and both kinds are sized from the card they come from (cardScale), so zooming out thins them. .target-arrow-line stays as the invisible centre curve (the live checks read it).
+import { ribbonPath, readTarget, cardScale } from '../../shared/target-arrows.mjs';
 
 const NS = 'http://www.w3.org/2000/svg';
 const svgEl = (tag, attrs = {}) => { const element = document.createElementNS(NS, tag); for (const [name, value] of Object.entries(attrs)) element.setAttribute(name, String(value)); return element; };
@@ -38,6 +39,7 @@ export function mountTargetArrows({ arrows, cardEl, playerEl, colorOf, targetAt,
     if (!path) return;
     parts.line.setAttribute('d', path.line);
     parts.hit?.setAttribute('d', path.line);
+    parts.hit?.setAttribute('stroke-dasharray', `0 ${path.hit.skip} ${path.hit.length} 100000`); // (only between the two cards: a press on either card's middle picks the card up)
     parts.body.setAttribute('d', path.body);
     parts.marks.setAttribute('d', path.marks);
     parts.origin.setAttribute('cx', String(path.origin.x)); parts.origin.setAttribute('cy', String(path.origin.y)); parts.origin.setAttribute('r', String(path.origin.r));
@@ -48,9 +50,9 @@ export function mountTargetArrows({ arrows, cardEl, playerEl, colorOf, targetAt,
     const list = arrows();
     for (const arrow of list) {
       const parts = drawn.get(`${arrow.owner}/${arrow.slot}`);
-      if (parts) place(parts, ribbonPath(boxOf(cardEl(arrow.owner, arrow.f)), endOf(arrow.t), { kind: arrow.k, phase }));
+      if (parts) { const from = boxOf(cardEl(arrow.owner, arrow.f)); const target = readTarget(arrow.t); place(parts, ribbonPath(from, endOf(arrow.t), { kind: arrow.k, phase, size: cardScale(from), endBox: target?.card ? boxOf(cardEl(target.owner, target.card)) : null })); }
     }
-    if (draft) place(draft, ribbonPath(boxOf(cardEl(me(), draft.from)), { x: draft.x, y: draft.y }, { kind: draft.kind, phase }));
+    if (draft) { const from = boxOf(cardEl(me(), draft.from)); place(draft, ribbonPath(from, { x: draft.x, y: draft.y }, { kind: draft.kind, phase, size: cardScale(from) })); }
     if (list.length || draft) frameId = requestAnimationFrame(frame);
   }
   const schedule = () => { if (!frameId) frameId = requestAnimationFrame(frame); };

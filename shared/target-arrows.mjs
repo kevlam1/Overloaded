@@ -5,7 +5,7 @@
 //   t  what it points at: a player ('uid') or a card of a player ('uid:c5');
 //   k  't' for Choose Target, 'b' for Block Target.
 // Plain logic with no browser code (scripts/test-target-arrows.mjs); src/target-arrows.js draws them, the table page stores them.
-import { ribbonOf, RIBBON } from './ribbon.mjs';
+import { ribbonOf, alongPoints, RIBBON } from './ribbon.mjs';
 
 export const MAX_ARROWS = 12;
 export const ARROW_KINDS = { t: 'Target', b: 'Block' };
@@ -62,13 +62,66 @@ export function curvePath(fromBox, to, bend = 0.18) {
 // phase is how far the marks have moved, in pixels (0 = still). Returns { line, body, marks, origin } (line the centre curve), or null.
 export { RIBBON };
 // size scales the ribbon (a combat lane is a wide one, src/combat-lanes.js).
-export function ribbonPath(fromBox, to, { kind = 't', phase = 0, bend = 0.22, size = 1 } = {}) {
+// Since 2026-12-09 (Kevin: "make targeting arrow different" from the attack arrow, log entry 483) Choose Target is no ribbon: a line of dots flowing toward a crosshair ring on
+// the target (DOTS; the ring turns slowly with the phase); Block Target keeps its plates. kind 'solid' still gives the old ribbon with chevrons.
+// Block Target's plates, slimmer than the old ribbon (Kevin, 2026-12-08: "the arrows seem far too thick"); 2026-12-09, log entry 483.
+export const BLOCK = { tail: 4, neck: 12, headLength: 26, headWidth: 30, plate: 13, plateGap: 5 };
+export const DOTS = { dot: 3, gap: 12, start: 9, ring: 14, ringWidth: 3, tickIn: 7, tickOut: 5, tickWidth: 2.6, centre: 2, turn: 1.2 };
+// The size an arrow is drawn at for the card it comes from (the same as an attack arrow, shared/combat.mjs): a card 120 pixels wide is 1, zooming out thins the arrow with the card.
+export const cardScale = (box) => (isBox(box) ? Math.min(1.1, Math.max(0.35, box.width / 120)) : 1);
+// hit: the stretch of the line a right click can land on, { skip, length } in pixels along it: outside the card it comes from and outside endBox (the target card's box when
+// it points at a card's middle), so a press on either card's middle still picks up the card (2026-12-09: the whole line was the hit, and covered both middles).
+export function ribbonPath(fromBox, to, { kind = 't', phase = 0, bend = 0.22, size = 1, endBox = null } = {}) {
   const curve = curveOf(fromBox, to, bend);
   if (!curve) return null;
   const { a, c, b } = curve;
   const points = Array.from({ length: 49 }, (_, i) => { const t = i / 48; const v = 1 - t; return { x: v * v * a.x + 2 * v * t * c.x + t * t * b.x, y: v * v * a.y + 2 * v * t * c.y + t * t * b.y }; });
-  const ribbon = ribbonOf(points, { kind: kind === 'b' ? 'plates' : 'solid', phase, size });
-  return ribbon && { line: curvePath(fromBox, to, bend).d, ...ribbon };
+  const line = curvePath(fromBox, to, bend).d;
+  const hit = hitOf(points, fromBox, isBox(endBox) ? endBox : null);
+  if (kind === 't') { const dots = dotsOf(points, isBox(to) ? mid(to) : b, { phase, size, line }); return dots && { ...dots, hit }; }
+  const ribbon = ribbonOf(points, { kind: kind === 'b' ? 'plates' : 'solid', phase, size, dims: kind === 'b' ? BLOCK : null });
+  return ribbon && { line, hit, ...ribbon };
+}
+
+function hitOf(points, fromBox, endBox) {
+  const route = alongPoints(points);
+  if (!route) return { skip: 0, length: 0 };
+  const inside = (p, r) => r && p.x > r.left - 2 && p.x < r.left + r.width + 2 && p.y > r.top - 2 && p.y < r.top + r.height + 2;
+  let skip = 0; while (skip < route.total && inside(route.at(skip).p, fromBox)) skip += 2;
+  let till = route.total; while (till > skip && inside(route.at(till).p, endBox)) till -= 2;
+  return { skip: r1(skip), length: r1(Math.max(0, till - skip)) };
+}
+
+// The dotted line and the crosshair ring (centred on the target's middle, or the pointer). body: the dots and the ring in one path (each circle a closed shape, the ring's
+// hole drawn the other way round so it stays empty); marks: the white dot in the ring's middle.
+const r1 = (n) => Math.round(n * 10) / 10;
+const circle = (p, r, sweep = 0) => `M ${r1(p.x - r)} ${r1(p.y)} a ${r1(r)} ${r1(r)} 0 1 ${sweep} ${r1(2 * r)} 0 a ${r1(r)} ${r1(r)} 0 1 ${sweep} ${r1(-2 * r)} 0 Z`;
+function dotsOf(points, centre, { phase, size, line }) {
+  const route = alongPoints(points);
+  if (!route || route.total < 1) return null;
+  const k = size;
+  const rk = 0.4 + 0.6 * k; // (the ring shrinks less than the line: zoomed far out it stays big enough to read)
+  const [dot, gap, start] = [DOTS.dot, DOTS.gap, DOTS.start].map((n) => n * rk); // (the dots too: zoomed far out, smaller ones were too faint to see)
+  const [ring, ringWidth] = [DOTS.ring, DOTS.ringWidth].map((n) => n * rk);
+  const shapes = [];
+  // dots from just past the card's middle to just outside the ring, moving toward the target with the phase
+  for (let s = start + (phase % gap); s <= route.total; s += gap) {
+    const { p } = route.at(s);
+    if (Math.hypot(p.x - centre.x, p.y - centre.y) < ring + ringWidth + dot) continue;
+    shapes.push(circle(p, dot));
+  }
+  shapes.push(circle(centre, ring + ringWidth / 2), circle(centre, ring - ringWidth / 2, 1));
+  const turn = (phase * DOTS.turn * Math.PI) / 180;
+  for (let q = 0; q < 4; q += 1) {
+    const angle = turn + (q * Math.PI) / 2;
+    const u = { x: Math.cos(angle), y: Math.sin(angle) }; const n = { x: -u.y, y: u.x };
+    const w = (DOTS.tickWidth * rk) / 2;
+    const corner = (r, side) => ({ x: centre.x + u.x * r + n.x * w * side, y: centre.y + u.y * r + n.y * w * side });
+    const inner = ring - DOTS.tickIn * rk; const outer = ring + DOTS.tickOut * rk;
+    shapes.push(`M ${[corner(inner, 1), corner(outer, 1), corner(outer, -1), corner(inner, -1)].map((p) => `${r1(p.x)} ${r1(p.y)}`).join(' L ')} Z`);
+  }
+  const from = route.at(0).p;
+  return { line, body: shapes.join(' '), marks: circle(centre, DOTS.centre * rk), origin: { x: r1(from.x), y: r1(from.y), r: r1(5 * k) }, centre: { x: r1(centre.x), y: r1(centre.y) } };
 }
 
 function curveOf(fromBox, to, bend) {

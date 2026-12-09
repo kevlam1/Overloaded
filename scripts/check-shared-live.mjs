@@ -449,6 +449,15 @@ try {
       atCard = { ends, middle, status: await alice.eval("document.getElementById('status').textContent") };
     }
     record("Alice aims an arrow at one of Bob's cards: it ends at the middle of his card", near(atCard?.ends?.end, atCard?.middle, 3), JSON.stringify({ fresh, bobsCard, atCard }));
+    // (2026-12-09, log entry 483) a right click lands on the arrow only between the cards, so the middle of her own card is still her card: the arrow's own middle offers Remove
+    let onArrow = null;
+    if (atCard?.ends) {
+      const d = await alice.eval(`document.querySelector('.target-arrows g.target-arrow[data-owner="${aliceUid}"]:not(.arrow-gone) .target-arrow-line')?.getAttribute('d') ?? ''`);
+      const n = d.split(/[ MQ]+/).filter(Boolean).map(Number);
+      const halfway = n.length === 6 ? { x: 0.25 * n[0] + 0.5 * n[2] + 0.25 * n[4], y: 0.25 * n[1] + 0.5 * n[3] + 0.25 * n[5] } : null;
+      if (halfway) { await sleep(600); await rightAt(alice, halfway); await sleep(200); onArrow = await lines(alice); await escape(alice); await sleep(200); }
+    }
+    record('...a right click on the middle of her arrow offers Remove', Boolean(onArrow?.includes('Remove')), JSON.stringify(onArrow));
     let carried = null;
     if (atCard?.ends) {
       await mouse(alice, 'mouseMoved', fresh.x, fresh.y); await sleep(60); await mouse(alice, 'mousePressed', fresh.x, fresh.y, 1);
