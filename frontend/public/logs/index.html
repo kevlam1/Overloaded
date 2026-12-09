@@ -13,8 +13,8 @@
 <header class="top">
   <div class="wrap">
     <p class="crumb"><a href="/">Overloaded</a> / build log</p>
-    <h1>Build log <span class="version">Version 0.493</span></h1>
-    <p class="lede">493 entries, Oct 25 to Dec 9, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
+    <h1>Build log <span class="version">Version 0.494</span></h1>
+    <p class="lede">494 entries, Oct 25 to Dec 9, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
   </div>
 </header>
 
@@ -27,7 +27,7 @@
 <a class="week-link" href="#week-2" data-target="week-2"><span class="wl-name">Week 2</span><span class="wl-range">Nov 16 to Nov 22</span><span class="wl-count">56</span></a>
 <a class="week-link" href="#week-3" data-target="week-3"><span class="wl-name">Week 3</span><span class="wl-range">Nov 23 to Nov 29</span><span class="wl-count">60</span></a>
 <a class="week-link" href="#week-4" data-target="week-4"><span class="wl-name">Week 4</span><span class="wl-range">Nov 30 to Dec 6</span><span class="wl-count">117</span></a>
-<a class="week-link" href="#week-5" data-target="week-5"><span class="wl-name">Week 5</span><span class="wl-range">Dec 7 to Dec 13</span><span class="wl-count">47</span></a>
+<a class="week-link" href="#week-5" data-target="week-5"><span class="wl-name">Week 5</span><span class="wl-range">Dec 7 to Dec 13</span><span class="wl-count">48</span></a>
 <a class="week-link" href="#reflection" data-target="reflection"><span class="wl-name">Reflection</span><span class="wl-range">misreads and decisions</span></a>
 <a class="week-link" href="#feedback" data-target="feedback"><span class="wl-name">Feedback</span><span class="wl-range">180 things friends asked for</span></a>
 <a class="week-link" href="#todo" data-target="todo"><span class="wl-name">To-do list</span><span class="wl-range">43 open, 109 done</span></a>
@@ -7611,7 +7611,7 @@
 </div>
 </section>
 <section class="week collapsed" id="week-5" aria-labelledby="week-5-title">
-<h2 class="week-head" id="week-5-title"><button type="button" aria-expanded="false" aria-controls="week-5-days"><span class="wname">Week 5</span><span class="range">Dec 7 to Dec 13</span><span class="week-count">47 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
+<h2 class="week-head" id="week-5-title"><button type="button" aria-expanded="false" aria-controls="week-5-days"><span class="wname">Week 5</span><span class="range">Dec 7 to Dec 13</span><span class="week-count">48 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
 <div class="days" id="week-5-days">
 <div class="day">
 <h3 class="day-title">Monday 7 December <span class="day-count">16</span></h3>
@@ -8186,7 +8186,7 @@
 </div>
 </div>
 <div class="day">
-<h3 class="day-title">Wednesday 9 December <span class="day-count">11</span></h3>
+<h3 class="day-title">Wednesday 9 December <span class="day-count">12</span></h3>
 <div class="entries">
 <article class="entry" id="entry-483" data-n="483">
   <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-483-body">
@@ -8367,6 +8367,21 @@
 <ul><li>The full <code>npm test</code> before the push: 159 of 160, the one failure being that stack window step. It passed 32 of 32 alone after the retry. I couldn't recreate the load, so the next full run is the real test.</li><li>The live site's card list info after the deploy: &quot;rebuilt&quot;, &quot;the cached list is in an older format&quot;.</li><li>The live lobby and table check against the real project, with a new step for Attack's key: 224 of 224. Claude looked at a screenshot of the menu with &quot;A&quot; before the arrow.</li></ul>
 <p class="sub"><strong>Decisions</strong></p>
 <ul><li>The plan was to push <code>main</code> on or after Dec 10, so the card list wouldn't change twice in a week. I chose today. The last list was built on Dec 4, so returning players download the list again five days after the last time, not seven.</li></ul>
+  </div></div></div>
+</article>
+<article class="entry" id="entry-494" data-n="494">
+  <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-494-body">
+    <span class="num">494</span>
+    <span class="head-text"><span class="title">The mana picker follows the zoom</span><span class="sum">After trying the new picker on the live table: &quot;much better but needs tweaking, zooming out keeps the mana symbol sizes which should not be the case.</span></span>
+    <span class="caret" aria-hidden="true"></span>
+  </button></h4>
+  <div class="body" id="entry-494-body"><div class="body-in"><div class="body-pad">
+<p class="sub"><strong>What I asked for</strong></p>
+<ul><li>After trying the new picker on the live table: &quot;much better but needs tweaking, zooming out keeps the mana symbol sizes which should not be the case. mana symbols should also be a little tighter and closer. the white symbol is also highlighted and im not sure how i would highlight the others so just remove the ring around the white symbol and highlight in general. looking good so far&quot;</li><li>Claude read &quot;highlight in general&quot; as the ring and the glow, and kept the small grow under the pointer as part of the bounce.</li></ul>
+<p class="sub"><strong>What changed</strong></p>
+<ul><li>The symbols are sized from the land as it shows on screen, about half its short side, so zooming the board out shrinks them too.</li><li>They sit closer to the card and closer together, about a symbol apart. Five make a longer arc that reaches out a little further only when it would bend too far.</li><li>No ring and no glow on any symbol. The first one still has the keyboard focus, so the number keys and Enter work, but it isn't drawn.</li></ul>
+<p class="sub"><strong>What I checked</strong></p>
+<ul><li>Land mana 29 of 29 (new: a smaller land gets smaller symbols nearer to it, and neighbors are one to 1.2 symbols apart), the tap mana check 9 of 9, quick suites 128 of 128.</li><li>Claude looked at screenshots of Command Tower's picker with the board at normal size and scaled to 60% the way the Shared view zooms. The symbols were 33 px and then 20 px, with no ring on white. Its first try at the zoomed screenshot used the wrong kind of zoom, and the card didn't change size.</li><li>Not checked: the Shared view itself, zoomed, on the live table. The 60% screenshot scaled the battlefield the same way the Shared view's camera does.</li></ul>
   </div></div></div>
 </article>
 </div>

@@ -10742,6 +10742,22 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 **Decisions**
 - The plan was to push `main` on or after Dec 10, so the card list wouldn't change twice in a week. I chose today. The last list was built on Dec 4, so returning players download the list again five days after the last time, not seven.
 
+## 494. The mana picker follows the zoom (2026-12-09)
+
+**What I asked for**
+- After trying the new picker on the live table: "much better but needs tweaking, zooming out keeps the mana symbol sizes which should not be the case. mana symbols should also be a little tighter and closer. the white symbol is also highlighted and im not sure how i would highlight the others so just remove the ring around the white symbol and highlight in general. looking good so far"
+- Claude read "highlight in general" as the ring and the glow, and kept the small grow under the pointer as part of the bounce.
+
+**What changed**
+- The symbols are sized from the land as it shows on screen, about half its short side, so zooming the board out shrinks them too.
+- They sit closer to the card and closer together, about a symbol apart. Five make a longer arc that reaches out a little further only when it would bend too far.
+- No ring and no glow on any symbol. The first one still has the keyboard focus, so the number keys and Enter work, but it isn't drawn.
+
+**What I checked**
+- Land mana 29 of 29 (new: a smaller land gets smaller symbols nearer to it, and neighbors are one to 1.2 symbols apart), the tap mana check 9 of 9, quick suites 128 of 128.
+- Claude looked at screenshots of Command Tower's picker with the board at normal size and scaled to 60% the way the Shared view zooms. The symbols were 33 px and then 20 px, with no ring on white. Its first try at the zoomed screenshot used the wrong kind of zoom, and the card didn't change size.
+- Not checked: the Shared view itself, zoomed, on the live table. The 60% screenshot scaled the battlefield the same way the Shared view's camera does.
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-08, entry 476) Claude first put the sleeve and playmat picker where it couldn't be seen without scrolling, and only the screenshot showed it. Three of its shell commands went wrong on quoting: one lost the backslashes in a test, one matched nothing, and one put backticks in a double-quoted string, which my rules say never to do, so the shell silently emptied a line of a check (a syntax check passed it; Claude saw it when the line was printed back). Its first tests of the limits compared the module with itself. Its first version of a live step reused names already in the file, which a syntax check caught.
 - (2026-12-08, entry 475) Claude's entry 469 said `npm run test:live` would show that the console didn't match the rules file until I pasted. It couldn't: `check-live-rules.mjs` had no batch 5 checks. Claude found this after the paste and added 29. Its quick chat (entry 472) sent the screen reader line through the dice banner, so every chat showed twice, and its check never looked for a banner. Its combat words (entry 474) counted blocked attackers. Three of its live check steps failed for the check's own reasons: two read the page before it was ready, and one right-clicked a card's edge thinking it was empty. Entries 471 and 474 changed what a right click on a card offers without running the lobby and deck live check, which still expected the old menus; the full run found it.
