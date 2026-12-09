@@ -10665,6 +10665,24 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - The tutorial waits until I bring it up.
 - Claude's mistake: it suggested poking (and a type filter) without checking the code. It trusted `docs/feedback.md`, where poking, the ring counter and picking several cards still say Open although entries 427, 423 and 430 built them.
 
+## 490. The feedback list brought up to date (2026-12-09)
+
+**What I asked for**
+- "sure lets make sure the list is up to date", after Claude found feedback lines saying Open for things that are built.
+
+**What changed**
+- `docs/feedback.md`: the short List 9 lines had seven items still saying Open although my friends' own words further down already said Done. They now say Done with their entries: the camera key (405 and 458), the ring counter (423), Mark as dead (424), counters from the Players section (425), picking with a rectangle or Ctrl and a click (417), Choose Target (428, 439, 440; arrows from another player's card still not built) and Poke (427).
+- The words part lost its "Works on the live site only after Kevin pastes rules batch 4" notes, since I pasted it in entry 429. It also lost "Mark as dead is still to build" and an old "Not built yet" about picking other players' cards.
+- List 5: dragging several of anyone's cards is done (430 and 439), and moving a picked group came later. Flipping cards in the hand is now Partly done.
+- `docs/todo.md`: the face-down item is renamed to what is left, and "Shared view, next" no longer lists dragging several of anyone's cards.
+
+**What I checked**
+- Each change was read against the words part of the file and the code: Poke in `shared/table-ops.mjs`, the Ring in the published rules (all ten player counters), Flip face down and Play face down in the hand's menu (`shared/card-menu.mjs`), and exile face down only in the solo table's pile menu.
+- The face-down item's original words are not in the repo (the 11-26 file isn't there), so its parts come from the summary line.
+
+**Decisions**
+- Face-down exile on the live table, and asking to see it, stay open.
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-08, entry 476) Claude first put the sleeve and playmat picker where it couldn't be seen without scrolling, and only the screenshot showed it. Three of its shell commands went wrong on quoting: one lost the backslashes in a test, one matched nothing, and one put backticks in a double-quoted string, which my rules say never to do, so the shell silently emptied a line of a check (a syntax check passed it; Claude saw it when the line was printed back). Its first tests of the limits compared the module with itself. Its first version of a live step reused names already in the file, which a syntax check caught.
 - (2026-12-08, entry 475) Claude's entry 469 said `npm run test:live` would show that the console didn't match the rules file until I pasted. It couldn't: `check-live-rules.mjs` had no batch 5 checks. Claude found this after the paste and added 29. Its quick chat (entry 472) sent the screen reader line through the dice banner, so every chat showed twice, and its check never looked for a banner. Its combat words (entry 474) counted blocked attackers. Three of its live check steps failed for the check's own reasons: two read the page before it was ready, and one right-clicked a card's edge thinking it was empty. Entries 471 and 474 changed what a right click on a card offers without running the lobby and deck live check, which still expected the old menus; the full run found it.
