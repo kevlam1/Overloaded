@@ -42,6 +42,7 @@ const suites = [
   { name: 'the Mana icons and their credits', cmd: node, args: ['scripts/test-mana-icons.mjs'] },
   { name: 'the version number from log.md', cmd: node, args: ['scripts/test-version.mjs'] },
   { name: 'sound settings', cmd: node, args: ['scripts/test-sound-settings.mjs'] },
+  { name: 'the mana a land makes when tapped', cmd: node, args: ['scripts/test-land-mana.mjs'] },
   { name: 'effects', cmd: node, args: ['scripts/test-effects.mjs'] },
   { name: 'top commanders for the home page card', cmd: node, args: ['scripts/test-top-commanders.mjs'] },
   { name: 'keybinds: which keys, swapping, saving, matching an event', cmd: node, args: ['scripts/test-keybinds.mjs'] },
@@ -160,6 +161,7 @@ if (!quick) {
   suites.push({ name: 'Play face down and its 2/2 list in headless Chrome (needs the card list)', cmd: node, args: ['scripts/check-face-down-ui.mjs'] });
   suites.push({ name: 'the first-time help of a view in headless Chrome (needs the card list)', cmd: node, args: ['scripts/check-view-help-ui.mjs'] });
   suites.push({ name: 'effects in headless Chrome: the commander burst and the hand hop (needs the card list)', cmd: node, args: ['scripts/check-effects-ui.mjs'] });
+  suites.push({ name: 'mana from tapping a land in headless Chrome (needs the card list)', cmd: node, args: ['scripts/check-tap-mana-ui.mjs'] });
   suites.push({ name: 'game over and the recap window in headless Chrome', cmd: node, args: ['scripts/check-recap-ui.mjs'] });
   suites.push({ name: 'the Settings menu and keybinds in headless Chrome (needs the card list)', cmd: node, args: ['scripts/check-settings-ui.mjs'] });
   suites.push({ name: 'the opening-hand screen in headless Chrome (needs the card list)', cmd: node, args: ['scripts/check-opening-ui.mjs'] });

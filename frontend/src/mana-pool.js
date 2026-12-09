@@ -86,5 +86,25 @@ export function mountManaPool({ parent, store, room = null }) {
   // (the bottom left corner, folded at first: 2026-12-03 feedback. Below the battlefield, where the first lands go; it covers only the lower edge of the
   // resting hand's first card. Lifted higher it covered that card's name.)
   draw();
-  return { pool: () => ({ ...pool }), bar };
+  // Mana from tapping a land (src/tap-mana.js, log entry 485): add puts { G: 1 } (and the like) in, take takes it out again (never below 0; an Undo of the tap). The colors that
+  // changed glow for a moment, and the folded title too (CSS; nothing moves under reduced motion).
+  const glow = (colors) => {
+    for (const node of [...colors.map((color) => counts.get(color)?.button), grip]) {
+      if (!node) continue;
+      node.classList.remove('mana-gained');
+      void node.offsetWidth; // (to start the glow again)
+      node.classList.add('mana-gained');
+    }
+  };
+  const shift = (amounts, sign) => {
+    const changed = [];
+    for (const [color, amount] of Object.entries(amounts ?? {})) {
+      if (!POOL_COLORS.includes(color) || !Number.isInteger(amount) || amount <= 0) continue;
+      const next = Math.max(0, Math.min(MAX, pool[color] + sign * amount));
+      if (next !== pool[color]) { pool[color] = next; changed.push(color); }
+    }
+    if (changed.length) { draw(); if (sign > 0) glow(changed); }
+    return changed.length > 0;
+  };
+  return { pool: () => ({ ...pool }), bar, add: (amounts) => shift(amounts, 1), take: (amounts) => shift(amounts, -1), element: box };
 }

@@ -16,6 +16,7 @@ import { mountPileStyle } from '../../src/pile-style.js';
 import { mountPtSetting } from '../../src/pt-setting.js';
 import { mountAttachSetting, attachSide } from '../../src/attach-setting.js';
 import { mountManaPool } from '../../src/mana-pool.js';
+import { mountTapMana, mountLandManaSetting } from '../../src/tap-mana.js';
 import { restHidden, mountHandRestSetting } from '../../src/hand-rest.js';
 import { mountHandSizeSetting } from '../../src/hand-size.js';
 import { mountPileViewer } from '../../src/pile-viewer.js';
@@ -330,6 +331,7 @@ function placeModify() {
 let droppedOnPile = false; // the next apply() is a card let go over a pile: its picture already flies in (dropOnPile), so no ghost
 // Runs a move on the game; the old game is never changed, so a refused move leaves everything as it was.
 // Returns whether the move was made (a refused move leaves the game as it was).
+let tapMana = null; // (src/tap-mana.js, mounted with the mana box)
 function apply(run, message = '') {
   let made = true;
   const before = game;
@@ -346,6 +348,7 @@ function apply(run, message = '') {
   const exits = made && before && game && !droppedOnPile ? cardExits(before.zones, game.zones).slice(0, MAX_EXITS).map((exit) => ({ ...exit, place: cardPlace(document.querySelector(`#battlefield > .card[data-uid="${exit.uid}"]`)), pile: exit.to === 'gone' ? null : $(`pile-${exit.to}`) })) : [];
   droppedOnPile = false;
   render();
+  if (made) tapMana?.seen(before, game); // (a land I tapped adds its mana; one I untapped takes it back)
   if (made && before) celebrate(before, game);
   cardExitsShown(exits);
   return made;
@@ -727,6 +730,7 @@ mountEffectSettings($('look-settings'));
 mountSoundSettings($('sound-settings'));
 // ---- piles drawn diagonally or horizontally (shared/pile-style.mjs), a double click taps a card, a click on empty space deselects ----
 mountPileStyle($('pile-style-settings'));
+mountLandManaSetting($('pile-style-settings'));
 mountPtSetting($('pile-style-settings'));
 mountAttachSetting($('pile-style-settings'));
 mountAutoTaxSetting($('pile-style-settings'));
@@ -760,11 +764,13 @@ function doUndo() {
   if (!game) return;
   const back = takeBack(undoState);
   if (!back) { say('Nothing to undo.'); return; }
+  const before = game;
   undoState = back.undo;
   game = back.game;
   say(undoWords(back.label));
   record(undoWords(back.label));
   render();
+  tapMana?.seen(before, game);
 }
 const phaseStrip = mountPhaseStrip({ root: $('phase-strip'), onPick: (step) => { phaseStep = step; if (game) render(); } });
 $('undo').addEventListener('click', doUndo);
@@ -949,7 +955,10 @@ mountKeybindSettings($('keybind-settings'), { keybinds, page: 'solo' });
 mountRailSlim({ store }); // the tab that folds the right column to names, life and icons (List 9, entry 409)
 // your console (your life and the action buttons) is in the rail; drag it out by its grip to float it, and back onto the rail (src/floating-bar.js, src/tool-dock.js)
 floatingBars.push(mountFloatingBar({ bar: document.querySelector('.actions-panel'), grip: $('bar-grip'), store, key: 'overloaded.soloConsole', defaultPlace: { dock: 'bottom', fx: 0, fy: 1 }, room: railRoom, docking: toolDocks.dockingFor('bar') }));
-floatingBars.push(mountManaPool({ parent: document.querySelector('main.table'), store, room: railRoom }).bar); // (the mana pool, 2026-12-03 feedback: src/mana-pool.js)
+const manaBox = mountManaPool({ // (the mana pool, 2026-12-03 feedback: src/mana-pool.js)
+  parent: document.querySelector('main.table'), store, room: railRoom });
+floatingBars.push(manaBox.bar);
+tapMana = mountTapMana({ pool: manaBox, info: (card) => lookup?.(card) ?? null, cardOf: (uid) => document.querySelector(`#battlefield > .card[data-uid="${uid}"]`) }); // (tapping my land adds its mana: src/tap-mana.js, log entry 485)
 $('pile-sideboard').addEventListener('click', () => settings.close()); // the viewer opens over the table; the Settings panel would only be in the way
 
 // A right click on empty battlefield offers to make a token (Kevin, 2026-11-19): the window of tokens is src/token-picker.js, the list of them /data/tokens.json (shared/card-tokens.mjs).

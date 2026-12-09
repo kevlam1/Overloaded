@@ -13,6 +13,7 @@ import { foilSuffixOf } from '../../shared/foil-kinds.mjs';
 import { entryFromRecord } from '../../shared/card-rules.mjs';
 import { rowFromRecord } from '../../shared/card-rulings.mjs';
 import { TokenCollector } from '../../shared/card-tokens.mjs';
+import { landManaChoices } from '../../shared/land-mana.mjs';
 
 const byCodeUnits = (a, b) => (a < b ? -1 : a > b ? 1 : 0); // code units, not locale
 
@@ -80,6 +81,16 @@ export function toEntry(record, alternateNames = [], alternateIds = []) {
     // md (list format 6): a MODAL card, which can be played as either face (a spell on the front and a land on the back, 99 cards).
     // A transform card has a back too but can only be played as its front.
     if (record.layout === 'modal_dfc') entry.md = 1;
+  }
+  // mn and bmn (list format 18, 2026-12-09, log entry 485): the mana a land makes when tapped, read from its rules text (shared/land-mana.mjs), for the front face and for a back face
+  // that is a land. A choice is the mana made at once ("G", "GU", "CC"); a land with several asks which. Only lands with at least one choice get the field.
+  const faces = Array.isArray(record.card_faces) ? record.card_faces : [];
+  const front = record.oracle_text === undefined && faces[0] ? faces[0] : record;
+  const frontMana = landManaChoices(front.type_line ?? record.type_line, front.oracle_text);
+  if (frontMana.length) entry.mn = frontMana;
+  if (entry.b === 1) {
+    const backMana = landManaChoices(faces[1].type_line, faces[1].oracle_text);
+    if (backMana.length) entry.bmn = backMana;
   }
   if (alternateNames.length) {
     entry.f = alternateNames;
@@ -297,6 +308,16 @@ export async function* readJsonLines(path) {
   for await (const line of lines) if (line.trim()) yield JSON.parse(line);
 }
 
+// The rules of the two tracker cards that are not in the card list (list format 18, 2026-12-09, log entry 485): Undercity, the front of The Initiative's token (Oracle file), and The Ring,
+// the front of the two-sided token "The Ring // The Ring Tempts You" (only in the Default file; its four abilities are its four lines), so the dungeon and Ring windows can show their full text (the token list cuts a text at 300 characters, which cut the Ring's fourth ability).
+// The four other dungeons are cards of the list already, with their rules. Returns [name, rules entry] or null.
+export function trackerRulesEntry(record) {
+  if (!record || typeof record !== 'object' || (record.lang !== undefined && record.lang !== 'en')) return null;
+  if (record.name === 'Undercity // The Initiative' && Array.isArray(record.card_faces) && record.card_faces[0]) return ['Undercity', entryFromRecord({ ...record.card_faces[0], name: 'Undercity', cmc: 0, legalities: {} })];
+  if (record.name === 'The Ring // The Ring Tempts You' && Array.isArray(record.card_faces) && record.card_faces[0]) return ['The Ring', entryFromRecord({ ...record.card_faces[0], name: 'The Ring', cmc: 0, legalities: {} })];
+  return null;
+}
+
 // Builds the list from two bulk files on disk. Returns { list, counts } where counts describe each filter step.
 // Both files are read one record at a time and only the small entries are kept: the Oracle file is 200 MB unpacked and
 // the Default file 620 MB, and a build machine should not need gigabytes of memory for a 4 MB list.
@@ -304,13 +325,16 @@ export async function buildFromFiles(oraclePath, defaultPath, rulingsPath = null
   const printings = new PrintingSummary();
   const counts = { printings: 0, oracleRecords: 0, notCandidates: 0, onlineOnly: 0, noPrintingsKept: 0, kept: 0 };
   const collector = new TokenCollector(); // the tokens and emblems (shared/card-tokens.mjs) come out of the same pass over the printings
-  for await (const printing of readJsonLines(defaultPath)) { printings.add(printing); collector.add(printing); counts.printings++; }
+  const trackerRules = new Map(); // the rules of Undercity and The Ring, which are not cards of the list (trackerRulesEntry)
+  const keepTracker = (record) => { const found = trackerRulesEntry(record); if (found && !trackerRules.has(found[0])) trackerRules.set(found[0], found[1]); };
+  for await (const printing of readJsonLines(defaultPath)) { printings.add(printing); collector.add(printing); keepTracker(printing); counts.printings++; }
   const list = [];
   const names = new Map(); // the oracle id of each kept card to its name in the list, for the printing files
   const rulesByName = new Map(); // the rules of each kept card (shared/card-rules.mjs), for the details window
   const ranked = []; // the commander candidates, for `cr` (markTopCommanders)
   for await (const record of readJsonLines(oraclePath)) {
     counts.oracleRecords++;
+    keepTracker(record);
     if (!isDeckCandidate(record)) { counts.notCandidates++; continue; }
     const id = oracleIdOf(record);
     if (printings.isOnlineOnly(id)) { counts.onlineOnly++; continue; }
@@ -330,6 +354,10 @@ export async function buildFromFiles(oraclePath, defaultPath, rulingsPath = null
   const prints = printings.cardPrints(names);
   Object.assign(counts, { printsCards: Object.keys(prints.cards).length, printsRows: Object.values(prints.cards).reduce((sum, rows) => sum + rows.length, 0) });
   const rules = { cards: Object.fromEntries(list.filter((entry, at) => at === 0 || list[at - 1].n !== entry.n).map((entry) => [entry.n, rulesByName.get(entry.n)])) }; // (in the order of the list, a name once)
+  if ([...trackerRules.keys()].some((name) => !Object.hasOwn(rules.cards, name))) { // (merged into their places: the files are in name order, which validateRules checks)
+    const merged = [...Object.entries(rules.cards), ...[...trackerRules].filter(([name]) => !Object.hasOwn(rules.cards, name))];
+    rules.cards = Object.fromEntries(merged.sort(([a], [b]) => byCodeUnits(a, b)));
+  }
   counts.rulesCards = Object.keys(rules.cards).length;
   // The rulings (Scryfall's rulings file: one record per ruling, with the oracle id of its card), for the cards in the list only, in date order (a ruling that came first stays first: the sort is stable).
   let rulings = null;

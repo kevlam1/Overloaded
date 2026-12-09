@@ -36,6 +36,7 @@ import { mountAttachSetting, attachSide } from '../../src/attach-setting.js';
 import { mountCdLifeSetting, cdHitsLife } from '../../src/cd-life-setting.js';
 import { mountHalfTurnSetting } from '../../src/half-turn-setting.js';
 import { mountManaPool } from '../../src/mana-pool.js';
+import { mountTapMana, mountLandManaSetting } from '../../src/tap-mana.js';
 import { mountPileViewer } from '../../src/pile-viewer.js';
 import { mountSettingsMenu } from '../../src/settings-menu.js';
 import { keybinds } from '../../src/keybinds.js';
@@ -665,6 +666,7 @@ function renderHistory() {
 let droppedOnPile = false; // the next apply() is a card let go over a pile: its picture already flies in (dropOnPile), so no ghost
 // Runs a move on the game; the old game is never changed, so a refused move leaves everything as it was.
 // Returns whether the move was made (a refused move leaves the game as it was). note: what the history should know that the game does not say ('shuffle').
+let tapMana = null; // (src/tap-mana.js, mounted with the mana box)
 function apply(run, message = '', { note = null } = {}) {
   let made = true;
   const before = game;
@@ -682,6 +684,7 @@ function apply(run, message = '', { note = null } = {}) {
   droppedOnPile = false;
   render();
   sync();
+  if (made) tapMana?.seen(before, game); // (a land I tapped adds its mana; one I untapped takes it back)
   if (made) logMove(before, game, note);
   if (made && before && game) celebrate(myUid, before.zones, game.zones);
   cardExitsShown(exits);
@@ -971,6 +974,7 @@ function doUndo() {
   say(undoWords(back.label));
   render();
   sync();
+  tapMana?.seen(before, game);
   logMove(before, game);
 }
 $('undo').addEventListener('click', doUndo);
@@ -2556,6 +2560,7 @@ mountCdLifeSetting($('pile-style-settings'));
 mountHalfTurnSetting($('pile-style-settings'));
 mountAutoTaxSetting($('pile-style-settings'));
 mountAttackTapSetting($('pile-style-settings'));
+mountLandManaSetting($('pile-style-settings'));
 mountSnapSetting($('pile-style-settings')); // (snap to other cards, off by default: log entry 441)
 let viewingOther = null; // { uid, zone }: another player's graveyard or exile is open in the pile window (read-only)
 const viewer = mountPileViewer({ root: $('viewer'), nodeFor: (card) => (viewingOther ? opponents.get(viewingOther.uid)?.nodes.nodeFor(card, false) ?? cardNodes.nodeFor(card, false) : (viewing === 'hand' ? handViewNodes : cardNodes).nodeFor(card, false)), onClose: () => { viewing = null; viewingOther = null; viewTop = null; viewBottom = false; viewReveal = false; if (game) render(); } });
@@ -3567,7 +3572,10 @@ mountBoardDrag({ board: () => $('battlefield'), snapOn: snapToCards, followersOf
 // (Mulligan is in the hand's menu, the arrow next to the hand count: the bar has Draw, Untap all and Next turn only, Kevin 2026-11-20)
 // The action bar floats like the solo table's (src/floating-bar.js); it starts as a row in the bottom left corner, in the strip under the battlefield left of the hand (docked to a side it is a column of icons).
 floatingBars.push(mountFloatingBar({ bar: document.querySelector('.actions-panel'), grip: $('bar-grip'), store, key: 'overloaded.seatsConsole', defaultPlace: { dock: 'bottom', fx: 0, fy: 1 }, byBody: true, room: columnRoom, docking: toolDocks.dockingFor('bar') }));
-floatingBars.push(mountManaPool({ parent: document.querySelector('main.table'), store, room: columnRoom }).bar); // (the mana pool, 2026-12-03 feedback: src/mana-pool.js)
+const manaBox = mountManaPool({ // (the mana pool, 2026-12-03 feedback: src/mana-pool.js)
+  parent: document.querySelector('main.table'), store, room: columnRoom });
+floatingBars.push(manaBox.bar);
+tapMana = mountTapMana({ pool: manaBox, info: (card) => lookup?.(card) ?? null, cardOf: (uid) => document.querySelector(`#battlefield > .card[data-uid="${uid}"]`) }); // (tapping my land adds its mana: src/tap-mana.js, log entry 485)
 // the life total is the number itself: click, right-click, Shift for 5, hold to set (src/life-control.js)
 mountLifeControl({ button: $('life'), say, onDelta: (delta) => { if (game) apply(() => adjustLife(game, delta), ''); }, onSet: (value) => { if (game) apply(() => adjustLife(game, value - game.life), `Life is ${value}.`); } });
 // (Kevin's friends, 2026-11-26: a mouse click on your library does not open it at a live table, where looking through it by accident is not fair; its menu's Search,

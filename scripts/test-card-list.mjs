@@ -5,7 +5,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
-import { NOT_IN_DECKS, TOKENISH, MIN_CARDS, MIN_PRINTINGS, MIN_PRINTING_SETS, oracleIdOf, isDeckCandidate, hasBackFace, toEntry, colorIdentity, PrintingSummary, buildList, serializeList, serializePrintings, validateList, validatePrintings, countPrintings, readJsonLines, buildFromFiles } from './lib/card-list.mjs';
+import { NOT_IN_DECKS, TOKENISH, MIN_CARDS, MIN_PRINTINGS, MIN_PRINTING_SETS, oracleIdOf, isDeckCandidate, hasBackFace, toEntry, colorIdentity, trackerRulesEntry, PrintingSummary, buildList, serializeList, serializePrintings, validateList, validatePrintings, countPrintings, readJsonLines, buildFromFiles } from './lib/card-list.mjs';
 import { printingValue } from '../shared/printings.mjs';
 
 let checks = 0;
@@ -44,6 +44,14 @@ check('a missing cost becomes an empty string', toEntry({ id: 'i', name: 'X', ty
 check('a missing keywords field becomes an empty list', Array.isArray(toEntry({ id: 'i', name: 'X', type_line: 'T' }).k) && toEntry({ id: 'i', name: 'X', type_line: 'T' }).k.length === 0);
 same('keywords are kept as given', toEntry({ id: 'i', name: 'X', type_line: 'T', keywords: ['Flying', 'Flash'] }).k, ['Flying', 'Flash']);
 check('the entry holds exactly the five fields', Object.keys(toEntry(record('Y'))).join() === 'n,t,m,k,i');
+// mn and bmn (format 18): the mana a land makes, front and back
+same('a land has mn, the mana it makes (format 18)', toEntry({ id: 'i', name: 'Tropical Island', type_line: 'Land — Forest Island', oracle_text: '({T}: Add {G} or {U}.)' }).mn, ['G', 'U']);
+same('a card that is not a land has no mn', toEntry({ id: 'i', name: 'Llanowar Elves', type_line: 'Creature — Elf Druid', oracle_text: '{T}: Add {G}.' }).mn, undefined);
+{
+  const valakut = toEntry({ id: 'i', name: 'Valakut Awakening // Valakut Stoneforge', type_line: 'Instant // Land', layout: 'modal_dfc', card_faces: [{ name: 'Valakut Awakening', type_line: 'Instant', oracle_text: 'Draw.', image_uris: {} }, { name: 'Valakut Stoneforge', type_line: 'Land', oracle_text: 'This land enters tapped.\n{T}: Add {R}.', image_uris: {} }] });
+  same('a modal card with a land back has bmn and no mn', [valakut.mn, valakut.bmn], [undefined, ['R']]);
+}
+same('Undercity and The Ring get rules entries; other records none', [trackerRulesEntry({ name: 'Undercity // The Initiative', lang: 'en', card_faces: [{ name: 'Undercity', type_line: 'Dungeon — Undercity', oracle_text: 'Forge — x.' }, { name: 'The Initiative' }] })?.[1].f[0].x, trackerRulesEntry({ name: 'The Ring // The Ring Tempts You', layout: 'double_faced_token', card_faces: [{ name: 'The Ring', type_line: 'Emblem', oracle_text: 'A.\nB.' }, { name: 'The Ring Tempts You' }] })?.[1].f[0].x, trackerRulesEntry({ name: 'The Ring // The Ring Tempts You', lang: 'ja', card_faces: [{ name: 'x' }] }), trackerRulesEntry({ name: 'Sol Ring' })], ['Forge — x.', 'A.\nB.', null, null]);
 
 // ---- PrintingSummary: what counts as online-only ----
 {

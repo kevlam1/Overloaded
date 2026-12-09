@@ -682,6 +682,15 @@ body.playing .mana-pool .mana-empty { padding: 0.2rem 0.5rem; font-size: 0.75rem
 body.playing:is(.solo, .seats) .mana-pool.dragging { transition: none; } /* (held by the pointer it follows at once: the glide made dragging it lag, 2026-12-03 feedback) */
 @media (prefers-reduced-motion: reduce) { body.playing:is(.solo, .seats) .mana-pool { transition: none; } }
 body:not(.playing) .mana-pool { display: none; } /* (only during a game) */
+/* mana from tapping a land (src/tap-mana.js, log entry 485): a color that just got mana glows for a moment (and the title, folded or not); a land that can make more than one kind
+   asks with a small row of mana symbols above the card, over everything but the menus */
+.mana-pool .mana-gained { animation: mana-gained 0.9s ease-out; }
+@keyframes mana-gained { 0% { box-shadow: 0 0 0 2px var(--accent), 0 0 14px 2px color-mix(in srgb, var(--accent) 70%, transparent); } 100% { box-shadow: 0 0 0 0 transparent; } }
+@media (prefers-reduced-motion: reduce) { .mana-pool .mana-gained { animation: none; } }
+.tap-mana-pick { position: fixed; z-index: 45; display: flex; gap: 0.25rem; padding: 0.3rem; border: 1px solid var(--line-strong); border-radius: 0.8rem; background: var(--glass); backdrop-filter: blur(10px); box-shadow: 0 8px 24px rgb(0 0 0 / 0.45); }
+.tap-mana-pick .tap-mana-choice { display: inline-flex; align-items: center; justify-content: center; min-width: 2.4rem; height: 2.2rem; padding: 0 0.45rem; border: 1px solid var(--line); border-radius: 0.6rem; background: transparent; cursor: pointer; }
+.tap-mana-pick .tap-mana-choice:hover, .tap-mana-pick .tap-mana-choice:focus-visible { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, transparent); }
+.tap-mana-pick .tap-mana-choice .cost { display: inline-flex; gap: 0.1rem; font-size: 1.15rem; line-height: 1; }
 
 /* ---- the folded right column (List 9, 2026-12-05, log entry 409; src/rail-slim.js): a tab on its left edge folds it to names, life and the control bar's icons, and opens it again ---- */
 .rail-toggle { display: none; }
