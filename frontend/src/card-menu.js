@@ -14,7 +14,7 @@ import { keybinds } from './keybinds.js';
 // and the lines are in groups with a thin line between them: what the card does, where it moves, then the stack, pings and details.
 // Every key of the action is shown (Tap: E / Q), read from the player's keys each time a menu opens, so a key changed in Settings shows at once (Kevin, 2026-12-07: Rotate had no key and Tap showed only E).
 // A line may name its own actions in `keys` (View details and View graveyard: the V key works only on some zones).
-const KEYED = { tap: 'tap', flip: 'flip', rotate: 'rotate', 'move:command': 'toCommand', draw: 'draw', shuffle: 'shuffle', mulligan: 'mulligan' };
+const KEYED = { attack: 'attack', tap: 'tap', flip: 'flip', rotate: 'rotate', 'move:command': 'toCommand', draw: 'draw', shuffle: 'shuffle', mulligan: 'mulligan' };
 const groupOf = (id) => (id !== 'move:battlefield' && /^(move|moveall|movetop|intolibrary|shuffleinto|discard)/.test(String(id)) ? 'move' : ['stack', 'details', 'ping', 'peek'].includes(String(id)) ? 'more' : 'act');
 
 // The number in a line that has its own box (Scry [1], Mill [1]) is remembered per line (Kevin, 2026-11-15), in this browser.
@@ -142,6 +142,7 @@ export function openCardMenu({ title, items, x, y, onPick, returnFocus = null, o
       head.setAttribute('aria-haspopup', 'menu');
       head.setAttribute('aria-expanded', 'false');
       head.append(chevron());
+      keyHint(head, item); // (a line with a submenu shows its key too: Attack's A, log entry 493)
       const sub = make('div', 'card-menu-fly card-menu-sub'); // (inside the menu's element, but drawn at the window with position: fixed, so it is a box of its own beside the heading)
       sub.hidden = true;
       sub.setAttribute('role', 'menu');

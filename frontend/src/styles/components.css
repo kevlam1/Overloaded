@@ -31,6 +31,8 @@ input::placeholder, textarea::placeholder { color: var(--muted); }
 .card-menu-fly .card-menu-item:hover, .card-menu-fly .card-menu-item:focus-visible,
 .card-menu .has-sub[aria-expanded="true"], .card-menu .has-sub[aria-expanded="true"]:hover { background: color-mix(in srgb, var(--accent, var(--gold)) 20%, transparent); color: var(--text); box-shadow: none; }
 .card-menu .card-menu-item[data-key]::after { content: attr(data-key); margin-left: auto; padding: 1px 6px; border: 1px solid var(--line-strong); border-radius: 4px; color: var(--muted); font-size: var(--text-xs); font-weight: 600; line-height: 1.4; }
+.card-menu .has-sub[data-key]::after { order: 1; } /* (the key before the submenu arrow, log entry 493) */
+.card-menu .has-sub[data-key] > svg { order: 2; margin-left: 6px; }
 .card-menu-sep { height: 1px; margin: 4px 6px; background: var(--line); }
 .card-menu-sub { padding: 4px; background: var(--surface-1); } /* (no backdrop-filter on a menu: it would make the menu the box its fixed flyouts are placed in, and clip them) */
 

@@ -550,6 +550,9 @@ try {
   await sleep(150);
   const aliceMenu = await menuOf(alice);
   record("a right click on Alice's card opens its menu on the table page (Modify, Tap, Flip, Rotate 90, the two marks, the counters, Create copy, Add to the stack, View details, Ping card, Attack, Choose Target, Block Target, Move to: log entries 428 and 474)", Boolean(aliceMenu) && JSON.stringify(aliceMenu.items) === JSON.stringify(['Modify...', 'Tap', 'Flip', 'Rotate 90°', "Doesn't untap", 'Summoning sick', '+1/+1 counter', '+1/+1 counters X...', 'Add counter', 'Create copy', 'Add to the stack', 'View details', 'Ping card', 'Attack', 'Choose Target', 'Block Target', 'Move to']), JSON.stringify(aliceMenu));
+  const attackKey = await alice.eval(`[...document.querySelectorAll('.card-menu .has-sub')].find((b) => b.textContent.trim().startsWith('Attack'))?.dataset.key ?? null`);
+  record('...and its Attack line shows its key, A (log entry 493)', attackKey === 'A', JSON.stringify(attackKey));
+  if (process.argv.includes('--screenshot')) await alice.screenshot('scratch-attack-key.png');
   await clickMenuText(alice, 'Tap');
   record('Tap from the menu is saved: the card is tapped in the database that Bob can read', Boolean(await waitFor(async () => (await tappedInDb()) === true ? true : null, 15000, 250)));
   record("...and Bob's page shows Alice's card tapped, without a refresh", Boolean(await waitFor(async () => (await bob.eval(`Array.from(document.querySelectorAll('#opponent-list .opponent')).some((p) => p.querySelector('h3').textContent.includes('Alice') && p.querySelector('.card.tapped'))`)) ? true : null, 20000, 250)));
