@@ -19,7 +19,7 @@ import { isMonarchToken, monarchTokens, monarchHolder, monarchMarkChange } from 
 import { isDayNightToken, dayNightTokens } from '../../../shared/day-night.mjs';
 import { dayNightWatcher } from '../../src/day-night.js';
 import { askConfirm } from '../../src/confirm-box.js';
-import { poke, watchPokes, sendMove, watchInbox, clearMove, markDead, askToSee, watchAsks, answerAsk, watchShown, closeShown, rejoinTable, watchMembers, watchMeta, watchPresence, watchServerOffset, watchConnection, startPresence, heartbeat, watchActivity, saveGame, writeShared, loadGame, watchPublic, saveStack, watchStack, savePlaneMove, clearPlaneEntries, watchPlane, setCarry, armCarry, watchCarry, concede, endMatch, leaveTable, takeOverHost } from '../../src/db.js';
+import { poke, watchPokes, sendMove, watchInbox, clearMove, sendEffect, watchEffects, clearSentEffect, markDead, askToSee, watchAsks, answerAsk, watchShown, closeShown, rejoinTable, watchMembers, watchMeta, watchPresence, watchServerOffset, watchConnection, startPresence, heartbeat, watchActivity, saveGame, writeShared, loadGame, watchPublic, saveStack, watchStack, savePlaneMove, clearPlaneEntries, watchPlane, setCarry, armCarry, watchCarry, concede, endMatch, leaveTable, takeOverHost } from '../../src/db.js';
 import { startKeepAlive } from '../../src/keep-alive.js';
 import { makeSafeStore } from '../../src/safe-store.js';
 import { cardBackUrl } from '../../../shared/card-image.mjs';
@@ -126,9 +126,9 @@ import { showLife, lifeMenuItems, lifeChanges, lifeWords } from '../../../shared
 import { makeAsk, readAsks, makeShown, makeRefusal, readShown } from '../../../shared/peek.mjs';
 import { showPeek } from '../../src/peek-window.js';
 import { parseLife } from '../../../shared/life-input.mjs';
-import { changePlayerCounter, NOTEPAD_ID, noteLook, createNotepad, editNotepad, MAX_NOTEPAD_TEXT, gatherCards, mayEnterCommand, NOT_A_COMMANDER, NOT_A_COMMANDER_TOAST, withDeckCommanders, MAX_LIFE, rotateCard, reorderZone, canDelete, deleteCard, setNote, changeCounter, addCard, changeCommanderDamage, setFaceDown, makeGame, draw, moveCard, shuffleLibrary, setTapped, turnOver, untapAll, beginTurn, adjustLife, boardCells, settleBoard, isLandCard, placeCard, placeStack, placeGroup, arrangeBoard, zoneCounts, reorderHand, createToken, createEmblem, effectOnCards, endEffects } from '../../../shared/zones.mjs';
+import { changePlayerCounter, NOTEPAD_ID, noteLook, createNotepad, editNotepad, MAX_NOTEPAD_TEXT, gatherCards, mayEnterCommand, NOT_A_COMMANDER, NOT_A_COMMANDER_TOAST, withDeckCommanders, MAX_LIFE, rotateCard, reorderZone, canDelete, deleteCard, setNote, changeCounter, addCard, changeCommanderDamage, setFaceDown, makeGame, draw, moveCard, shuffleLibrary, setTapped, turnOver, untapAll, beginTurn, adjustLife, boardCells, settleBoard, isLandCard, placeCard, placeStack, placeGroup, arrangeBoard, zoneCounts, reorderHand, createToken, createEmblem, effectOnCards, endEffects, setEffect } from '../../../shared/zones.mjs';
 import { gameWrites, joinGame, readPublic, SERVER_TIME, taxToStore, withoutEffects } from '../../../shared/game-sync.mjs';
-import { withLiveEffects } from '../../../shared/end-of-turn.mjs';
+import { withLiveEffects, addEffect, effectWords } from '../../../shared/end-of-turn.mjs';
 import { isPermissionDenied } from '../../../shared/permission-error.mjs';
 import { placeAll, stepFrom, setBoardSize, anchorAtPoint, BOARD_ROWS, CARD_COLS, CARD_ROWS } from '../../../shared/board-grid.mjs';
 import { openCounterPicker } from '../../src/counter-picker.js';
@@ -1793,6 +1793,37 @@ function takeInbox() {
     }
   }
 }
+// Until end of turn on my card from another player (rules batch 5, fx/{me}/{from}/{card} = { eo, m }): the card's whole effect as they worked it out, or only { n } to end it.
+// My page puts it on the card for this turn, says who did it, and deletes the entry. One for a later turn waits (their page may have seen the pass before mine); an older one is only deleted.
+let fxStored = null;
+const fxTaken = new Set(); // from:card:entry already carried out on this page (forgotten once the entry is gone, so the same effect sent again is taken again)
+function takeEffects() {
+  if (!game || !tableCode || meta?.status !== 'playing' || !fxStored || typeof fxStored !== 'object') return;
+  const turn = currentTurnInfo().turn;
+  const present = new Set();
+  for (const [from, cards] of Object.entries(fxStored)) {
+    if (!cards || typeof cards !== 'object') continue;
+    for (const [card, entry] of Object.entries(cards)) {
+      const key = `${from}:${card}:${JSON.stringify(entry)}`;
+      present.add(key);
+      if (fxTaken.has(key)) continue;
+      const n = entry?.eo?.n;
+      if (entry?.m === meta.match && Number.isInteger(n) && n > turn) continue; // (not my turn number yet: tried again when the pass reaches this page)
+      fxTaken.add(key);
+      const found = findCard(card);
+      if (entry?.m === meta.match && found?.zone === 'battlefield' && n === turn) {
+        const next = setEffect(game, card, entry.eo, turn);
+        if (next !== game) {
+          const who = members[from]?.name ?? 'Another player';
+          const eo = next.zones.battlefield.find((each) => each.uid === card)?.eo;
+          apply(() => setEffect(game, card, entry.eo, turn), eo ? `${who} gave ${found.card.n} ${effectWords(eo).join(', ')} until end of turn.` : `${who} ended the effect on ${found.card.n}.`);
+        }
+      }
+      clearSentEffect(tableCode, from, card).catch(() => {});
+    }
+  }
+  for (const key of fxTaken) if (!present.has(key)) fxTaken.delete(key);
+}
 function answerAsks() {
   if (!game || !tableCode || meta?.status !== 'playing') return;
   for (const ask of readAsks(asksStored, meta.match)) {
@@ -2291,10 +2322,11 @@ async function start() {
     renderTurn();
     renderOpponents();
   });
-  watchPublic(tableCode, (value) => { publicAll = value && typeof value === 'object' ? value : {}; publicSeen = true; adoptRemoteChanges(); dealBots(); processPings(); answerAsks(); takeInbox(); syncArrows(); renderTurn(); renderOpponents(); });
+  watchPublic(tableCode, (value) => { publicAll = value && typeof value === 'object' ? value : {}; publicSeen = true; adoptRemoteChanges(); dealBots(); processPings(); answerAsks(); takeInbox(); takeEffects(); syncArrows(); renderTurn(); renderOpponents(); });
   watchStack(tableCode, (value) => { storedStack = value; showStoredStack(); }); // the table's one stack: any player's change shows on every page
   watchAsks(tableCode, myUid, (value) => { asksStored = value; answerAsks(); });
   watchInbox(tableCode, myUid, (value) => { inboxStored = value; takeInbox(); });
+  watchEffects(tableCode, myUid, (value) => { fxStored = value; takeEffects(); });
   watchPokes(tableCode, myUid, (from) => { play('poke'); say(`${members[from]?.name ?? 'Someone'} poked you.`, true); });
   watchShown(tableCode, myUid, (value) => showWhatWasShown(value));
   watchPresence(tableCode, (value) => { if (value) { presence = value; renderPlayers(); } });
@@ -2353,6 +2385,64 @@ mountMarksPanel($('marks'), {
   say,
 });
 { const close = make('button', 'secondary modify-close', '×'); close.type = 'button'; close.setAttribute('aria-label', 'Close'); close.title = 'Close'; close.addEventListener('click', () => { closeModify(); document.querySelector('.card.selected')?.focus(); }); ($('marks').querySelector('.marks-head') ?? $('marks')).append(close); }
+// Until end of turn on another player's card (Kevin, 2026-12-08: anyone may give one): a right click on their card on the battlefield, "Until end of turn...", opens the same window
+// with only that section. My page works out the card's whole effect from what I see and sends it (fx); their page puts it on the card. Until their page has taken it, the next change
+// starts from what I sent, so two quick clicks don't lose the first.
+let theirEffect = null; // { owner, uid } while the window is open
+const theirSent = new Map(); // owner:uid -> { eo: what I sent, seen: their card's effect when I sent it }
+const theirCardNow = (owner, uid) => opponents.get(owner)?.view?.zones.battlefield.find((card) => card.uid === uid) ?? null;
+function openTheirEffect(owner, uid) {
+  theirEffect = { owner, uid };
+  closeModify();
+  const panel = $('their-marks');
+  panel.hidden = false;
+  delete panel.dataset.moved;
+  const box = cardElement(owner, uid)?.getBoundingClientRect() ?? { left: 20, right: 20, top: 80 };
+  panel.style.left = '0px';
+  panel.style.top = '0px';
+  const size = panel.getBoundingClientRect();
+  const room = window.innerWidth - box.right - 8 >= size.width;
+  panel.style.left = `${Math.max(8, Math.min(room ? box.right + 8 : box.left - size.width - 8, window.innerWidth - size.width - 8))}px`;
+  panel.style.top = `${Math.max(8, Math.min(box.top, window.innerHeight - size.height - 8))}px`;
+  $('marks-amount-theirs').focus();
+}
+function closeTheirEffect() { theirEffect = null; $('their-marks').hidden = true; }
+function sendTheirEffect(change) {
+  const card = theirEffect && theirCardNow(theirEffect.owner, theirEffect.uid);
+  if (!card || !game || meta?.status !== 'playing') { say('That card is no longer on the battlefield.', true); closeTheirEffect(); return; }
+  const { owner, uid } = theirEffect;
+  const turn = currentTurnInfo().turn;
+  const key = `${owner}:${uid}`;
+  const seen = JSON.stringify(card.eo ?? null);
+  const earlier = theirSent.get(key);
+  const base = earlier && earlier.seen === seen && (earlier.eo === null || earlier.eo.n === turn) ? earlier.eo : card.eo ?? null;
+  let next;
+  try { next = change === null ? null : addEffect(base, change, turn); } catch (error) { say(error.message, true); return; }
+  const name = card.n ?? 'their card';
+  const who = members[owner]?.name ?? 'their';
+  theirSent.set(key, { eo: next, seen });
+  sendEffect(tableCode, owner, uid, next, turn)
+    .then(() => say(next ? `${name}: ${effectWords(next).join(', ')} until end of turn (sent to ${who}).` : `Ended the effect on ${name} (sent to ${who}).`))
+    .catch((error) => { theirSent.delete(key); say(isPermissionDenied(error) ? 'Not sent: the database rules need updating.' : `Not sent (${friendlyMessage(error)}).`, true); });
+}
+mountMarksPanel($('their-marks'), {
+  target: () => { const card = theirEffect && theirCardNow(theirEffect.owner, theirEffect.uid); return card ? { uid: card.uid, name: card.n ?? 'their card' } : null; },
+  onChange: () => {},
+  onEffect: (cards, change) => sendTheirEffect(change),
+  effectsOnly: true,
+  say,
+});
+{ const close = make('button', 'secondary modify-close', '×'); close.type = 'button'; close.setAttribute('aria-label', 'Close'); close.title = 'Close'; close.addEventListener('click', closeTheirEffect); $('their-marks').querySelector('.marks-head').append(close); }
+document.addEventListener('contextmenu', (event) => {
+  const button = event.target.closest?.('.opponent .battlefield > .card, .plane-layer > .card');
+  if (!button || button.classList.contains('notepad') || !game || meta?.status !== 'playing') return;
+  const owner = ownerOf(button);
+  const card = owner !== myUid ? theirCardNow(owner, button.dataset.uid) : null;
+  if (!card) return;
+  event.preventDefault();
+  openCardMenu({ title: card.n ?? 'Their card', items: [{ id: 'eot', label: 'Until end of turn...' }], x: event.clientX, y: event.clientY, returnFocus: button, onPick: () => openTheirEffect(owner, card.uid) });
+});
+document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && theirEffect) closeTheirEffect(); });
 $('draw').addEventListener('click', () => { if (!game) return; const info = currentTurnInfo(); const step = info.uid === myUid ? phaseNow(info) : null; drawOne(); if (step === 2) setStep(3); }); // (on your turn, Draw during the Draw step moves on to Main 1: Kevin's friends, 2026-11-26)
 $('draw').addEventListener('contextmenu', (event) => { event.preventDefault(); if (game) drawCards(3); }); // (a right-click draws 3: Kevin's friends, 2026-11-26)
 $('draw').title = 'Draw. Right-click: draw 3';

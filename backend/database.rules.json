@@ -1577,7 +1577,7 @@
                 ".write": "auth != null && root.child('tables').child($code).child('members').child(auth.uid).exists() && ((auth.uid === $from && $from !== $owner && root.child('tables').child($code).child('members').child($owner).exists() && root.child('tables').child($code).child('meta').child('status').val() === 'playing' && root.child('tables').child($code).child('meta').child('createdAt').val() + 28800000 > now && root.child('tables').child($code).child('activity').child('lastActive').val() + root.child('tables').child($code).child('meta').child('idleLimit').val() > now) || (auth.uid === $owner && !newData.exists()))",
                 ".validate": "$card.matches(/^c[1-9][0-9]{0,5}$/) && newData.hasChildren(['eo', 'm'])",
                 "eo": {
-                  ".validate": "newData.hasChildren(['n']) && (newData.hasChild('p') || newData.hasChild('t') || newData.hasChild('k') || newData.hasChild('x'))",
+                  ".validate": "newData.hasChildren(['n'])",
                   "n": {
                     ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 1 && newData.val() <= 100000"
                   },

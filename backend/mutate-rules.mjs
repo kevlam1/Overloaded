@@ -616,7 +616,7 @@ console.log(`${M.length} mutations apply cleanly`);
     ['batch5 fx: any card name', fx('.validate'), '$card.matches(/^c[1-9][0-9]{0,5}$/) && ', ''],
     ['batch5 fx: no effect', fx('.validate'), "newData.hasChildren(['eo', 'm'])", "newData.hasChildren(['m'])"],
     ['batch5 fx: any match', fx('m', '.validate'), match, 'true'],
-    ['batch5 fx: an effect that is not one', fx('eo', '.validate'), any, 'true'],
+    ['batch5 fx: an effect without its turn', fx('eo', '.validate'), "newData.hasChildren(['n'])", 'true'],
     ['batch5 fx: anything else', fx('$other', '.validate'), 'false', 'true'],
     ['batch5 atk: without its turn', at('public', '$uid', 'atk', '.validate'), "newData.hasChildren(['n', 'a'])", "newData.hasChildren(['a'])"],
     ['batch5 atk: any attacker', at('public', '$uid', 'atk', 'a', '$c', '.validate'), '$c.matches(/^c[1-9][0-9]{0,5}$/) && ', ''],

@@ -175,6 +175,40 @@ try {
   const nightAgain = await waitFor(async () => ((await lightOn(bob)) === 'night') || null, 30000, 250).catch(() => false);
   await sleep(1500);
   record('Bob refreshes: his table is lit by night at once (no fade) and nothing is asked', Boolean(nightAgain) && (await bob.eval("document.body.classList.contains('light-instant')")) && bob.dialogs.length === bobFrom, JSON.stringify({ light: await lightOn(bob), dialogs: bob.dialogs.slice(bobFrom) }));
+  // ---- Until end of turn on another player's card (Kevin, 2026-12-08), in Grid view: Bob right-clicks Alice's Grizzly Bears, "Until end of turn...", Both + 2; Alice's page puts it on her card.
+  // Before rules batch 5 is published the database refuses it, and Bob is told so: the check says which of the two it saw. ----
+  const aliceUid = await uidOf(alice);
+  const playedBear = await menuOn(alice, '#hand > .card[aria-label^="Grizzly Bears"]', ['Play', 'Battlefield', 'Cast']);
+  const bearUid = await waitFor(async () => (await alice.eval(`[...document.querySelectorAll('#battlefield > .card')].find((c) => (c.getAttribute('aria-label') ?? '').startsWith('Grizzly Bears'))?.dataset.uid ?? null`)), 15000, 100).catch(() => null);
+  const theirBear = `.opponent .battlefield > .card[data-uid="${bearUid}"]`;
+  await waitFor(async () => (await bob.eval(`Boolean(document.querySelector('${theirBear}'))`)) || null, 15000, 100).catch(() => {});
+  await bob.eval(`(() => { const c = document.querySelector('${theirBear}'); const r = c.getBoundingClientRect(); c.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: r.x + r.width / 2, clientY: r.y + r.height / 2 })); })()`); await sleep(300);
+  const eotItem = await pressItem(bob, 'Until end of turn...');
+  const eotWindow = await bob.eval(`!document.getElementById('their-marks').hidden && document.getElementById('their-marks').querySelectorAll('.marks-eot-line:not([hidden])').length === 2`);
+  await bob.eval(`document.getElementById('marks-amount-theirs').value = '2'`);
+  await bob.eval(`document.querySelector('#their-marks button[aria-label="Both +"]').click()`);
+  const bearEffect = async () => Object.values((await rest('GET', `tables/${code}/public/${aliceUid}/battlefield`, aliceToken)).json ?? {}).find((c) => c?.u === bearUid)?.eo ?? null;
+  const hourglass = (page, selector) => page.eval(`Boolean(document.querySelector('${selector} .badge-eot'))`);
+  let aliceSaid = '';
+  const outcome = await waitFor(async () => {
+    if (/database rules need updating/.test(await bob.eval(`document.getElementById('status').textContent`))) return 'unpublished';
+    const said = await alice.eval(`document.getElementById('status').textContent`);
+    if (/Bob gave Grizzly Bears/.test(said)) aliceSaid = said;
+    const eo = await bearEffect();
+    return eo?.p === 2 && eo?.t === 2 && (await hourglass(alice, `#battlefield > .card[data-uid="${bearUid}"]`)) && (await hourglass(bob, theirBear)) ? 'published' : null;
+  }, 20000, 200).catch(() => null);
+  if (process.argv.includes('--screenshot')) await bob.screenshot('scratch-eot-theirs.png');
+  if (outcome === 'unpublished') {
+    console.log('NOTE  rules batch 5 is not published yet: the next check is the "before the paste" one. Paste backend/database.rules.json and run this again.');
+    record("(before the paste) Bob gives Alice's Grizzly Bears +2/+2 from its right-click: the window opens, the database refuses it, Bob is told the rules need updating, and nothing is stored", playedBear === true && eotItem && eotWindow && (await bearEffect()) === null, JSON.stringify({ playedBear, eotItem, eotWindow, bob: await bob.eval(`document.getElementById('status').textContent`) }));
+  } else {
+    const fxLeft = (await rest('GET', `tables/${code}/fx/${aliceUid}`, aliceToken)).json;
+    record("Bob gives Alice's Grizzly Bears +2/+2 until end of turn from its right-click: Alice's page puts it on her card, says Bob did it, and deletes the entry; both see the hourglass", outcome === 'published' && playedBear === true && eotItem && eotWindow && /Bob gave Grizzly Bears \+2\/\+2 until end of turn/.test(aliceSaid) && fxLeft === null, JSON.stringify({ outcome, playedBear, eotItem, eotWindow, aliceSaid, fxLeft, eo: await bearEffect(), bob: await bob.eval(`document.getElementById('status').textContent`) }));
+    await bob.eval(`document.querySelector('#their-marks button[aria-label="End the effect until end of turn"]').click()`);
+    const ended = await waitFor(async () => ((await bearEffect()) === null && !(await hourglass(alice, `#battlefield > .card[data-uid="${bearUid}"]`)) && !(await hourglass(bob, theirBear))) || null, 20000, 200).catch(() => false);
+    record('Bob presses End effect: the effect is gone from her card on both pages', Boolean(ended), JSON.stringify({ eo: await bearEffect(), alice: await alice.eval(`document.getElementById('status').textContent`) }));
+  }
+  await escapeOn(bob);
   // ---- Bob asks to see Alice's library; she allows it (the test browser says yes to every confirm box); Bob sees her cards, the top first ----
   await bob.eval("document.querySelector('.opponent .opp-pile').click()");
   const shown = await waitFor(async () => (await bob.eval("document.querySelectorAll('.peek-window .peek-card').length")) || null, 20000, 250).catch(() => 0);

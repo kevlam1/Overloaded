@@ -100,6 +100,9 @@ same('Clear takes it off', 'eo' in clearEffect(game, bear).zones.battlefield.fin
 same('another player\u2019s effect (the fx branch) replaces mine, for this turn', setEffect(game, bear, { n: 5, p: 2, t: 2 }, 5).zones.battlefield.find((card) => card.uid === bear).eo, { n: 5, p: 2, t: 2 });
 same('...one for another turn is ignored', setEffect(game, bear, { n: 4, p: 2 }, 5) === game, true);
 same('...a card that is gone takes nothing', setEffect(game, 'c999', { n: 5, p: 2 }, 5) === game, true);
+same('...an entry with only its turn ends the effect', 'eo' in setEffect(game, bear, { n: 5 }, 5).zones.battlefield.find((card) => card.uid === bear), false);
+same('...one with only another turn does not', setEffect(game, bear, { n: 4 }, 5) === game, true);
+same('...an entry with no turn does nothing', setEffect(game, bear, { p: 2 }, 5) === game, true);
 throws('only a card on the battlefield', () => changeEffect(game, game.zones.library[0].uid, { p: 1 }, 5), /battlefield/);
 
 console.log(`All ${checks} until end of turn checks passed.`);

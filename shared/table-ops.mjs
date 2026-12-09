@@ -18,6 +18,7 @@ import { isPermissionDenied } from './permission-error.mjs';
 import { limitsAt } from './table-limits.mjs';
 import { makeTabId, summarize, hostIsGone } from './presence.mjs';
 import { readFormat, DEFAULT_FORMAT } from './formats.mjs';
+import { packEffect } from './end-of-turn.mjs';
 import { cleanDeckFields, deckFieldsChanged, deckArtChanged } from './deck-fields.mjs';
 
 export const LOBBY_IDLE_MS = 30 * 60 * 1000; // must equal the lobby idle limit in the rules
@@ -476,6 +477,20 @@ export function createTableOps({ sdk, db, getUid, makeCode = makeTableCode }) {
   }
   const watchInbox = (code, uid, onChange) => onValue(ref(db, `tables/${code}/inbox/${uid}`), (snapshot) => onChange(snapshot.val()), () => {});
   async function clearMove(code, from, card) { const uid = await getUid(); await update(ref(db), { [`tables/${code}/inbox/${uid}/${from}/${card}`]: null }); }
+  // An effect until end of turn on another player's card (Kevin, 2026-12-08: anyone may put one on any card; rules batch 5): fx/{owner}/{me}/{card} = { eo: the card's whole effect, m: the match },
+  // read only by the owner, whose page puts it on the card and deletes it, as with the inbox. Its own branch: an inbox entry for the same card would be overwritten.
+  // effect null ends the card's effect, which sends only the turn ({ n }).
+  async function sendEffect(code, owner, card, effect, turn) {
+    const { uid, meta, mine } = await look(code);
+    if (!meta || !mine) refuse('You are not at that table.');
+    if (meta.status !== 'playing') refuse('There is no match now.');
+    if (owner === uid) refuse('That card is yours.');
+    const eo = effect ? packEffect(effect) : Number.isInteger(turn) && turn >= 1 && turn <= 100000 ? { n: turn } : null;
+    if (!eo || !/^c[1-9][0-9]{0,5}$/.test(String(card))) refuse('That effect cannot be sent.');
+    await update(ref(db), { [`tables/${code}/fx/${owner}/${uid}/${card}`]: { eo, m: meta.match } });
+  }
+  const watchEffects = (code, uid, onChange) => onValue(ref(db, `tables/${code}/fx/${uid}`), (snapshot) => onChange(snapshot.val()), () => {});
+  async function clearSentEffect(code, from, card) { const uid = await getUid(); await update(ref(db), { [`tables/${code}/fx/${uid}/${from}/${card}`]: null }); }
   const watchAsks = (code, uid, onChange) => onValue(ref(db, `tables/${code}/ask/${uid}`), (snapshot) => onChange(snapshot.val()), () => {});
   async function answerAsk(code, asker, record) {
     const uid = await getUid();
@@ -807,5 +822,5 @@ export function createTableOps({ sdk, db, getUid, makeCode = makeTableCode }) {
     );
   }
 
-  return { poke, watchPokes, sendMove, watchInbox, clearMove, markDead, askToSee, watchAsks, answerAsk, watchShown, closeShown, findMyTable, createTable, closeIfExpired, rejoinTable, joinTable, watchMembers, setReady, clearReady, setName, setColor, setFormat, setView, setFirst, setMulligan, moveSeat, placePlayer, removePlayer, askReady, watchAsked, wasRemoved, writeShared, setBracketLimit, setDeck, startMatch, concede, endMatch, freeEmptySeats, endTable, leaveTable, passHost, takeOverHost, claimHostSlot, heartbeat, watchActivity, watchMeta, watchServerOffset, watchConnection, startPresence, watchPresence, saveGame, loadGame, watchPublic, saveStack, watchStack, savePlaneMove, clearPlaneEntries, watchPlane, setCarry, armCarry, watchCarry };
+  return { poke, watchPokes, sendMove, watchInbox, clearMove, sendEffect, watchEffects, clearSentEffect, markDead, askToSee, watchAsks, answerAsk, watchShown, closeShown, findMyTable, createTable, closeIfExpired, rejoinTable, joinTable, watchMembers, setReady, clearReady, setName, setColor, setFormat, setView, setFirst, setMulligan, moveSeat, placePlayer, removePlayer, askReady, watchAsked, wasRemoved, writeShared, setBracketLimit, setDeck, startMatch, concede, endMatch, freeEmptySeats, endTable, leaveTable, passHost, takeOverHost, claimHostSlot, heartbeat, watchActivity, watchMeta, watchServerOffset, watchConnection, startPresence, watchPresence, saveGame, loadGame, watchPublic, saveStack, watchStack, savePlaneMove, clearPlaneEntries, watchPlane, setCarry, armCarry, watchCarry };
 }

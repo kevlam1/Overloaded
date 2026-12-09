@@ -62,7 +62,9 @@ await denied('someone not at the table cannot send one', set(ref(carol, 'tables/
 await denied('only this match', set(ref(bob, 'tables/EOT02/fx/alice/bob/c1'), { ...fx, m: 2 }));
 await denied('a card key', set(ref(bob, 'tables/EOT02/fx/alice/bob/x1'), fx));
 await denied('with its effect', set(ref(bob, 'tables/EOT02/fx/alice/bob/c1'), { m: 1 }));
-await denied('an effect as on a card', set(ref(bob, 'tables/EOT02/fx/alice/bob/c1'), { eo: { n: 2 }, m: 1 }));
+await ok('an effect with only its turn ends the card’s effect', set(ref(bob, 'tables/EOT02/fx/alice/bob/c1'), { eo: { n: 2 }, m: 1 }));
+await denied('an effect without its turn', set(ref(bob, 'tables/EOT02/fx/alice/bob/c1'), { eo: { p: 2 }, m: 1 }));
+await denied('an effect as on a card', set(ref(bob, 'tables/EOT02/fx/alice/bob/c1'), { eo: { n: 2, p: 0 }, m: 1 }));
 await denied('nothing else', set(ref(bob, 'tables/EOT02/fx/alice/bob/c1'), { ...fx, z: 'exile' }));
 await seed('EOT03', { status: 'lobby' });
 await denied('not in the lobby', set(ref(bob, 'tables/EOT03/fx/alice/bob/c1'), fx));

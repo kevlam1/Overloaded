@@ -10284,7 +10284,32 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - The full test run passed 151 of 152. The one failure was the solo table check counting the Modify window's controls, which now include the switch and its two hidden lines. Claude updated the count to check that the switch starts off with those lines hidden, and the solo check then passed on its own, 476 of 476.
 - Not checked yet: the live table with two browsers. Other players can only see an effect after I paste rules batch 5, so the two-browser check comes with the next step.
 
+## 471. Until end of turn, on other players' cards (2026-12-08)
+
+**What I asked for**
+- The same request as entry 470. I decided anyone can put an effect on any card, so this is the second half: other players' cards.
+
+**What changed**
+- On the live table I can right-click another player's card on the battlefield, in any view, and choose "Until end of turn...". It opens the same window as Modify with only the until end of turn part: the amount, power and toughness, a keyword, a note, and End effect.
+- My page works out the card's new effect from what I see and sends it. Their page puts it on the card, says who did it ("Bob gave Grizzly Bears +2/+2 until end of turn."), and deletes what I sent. End effect sends only the turn number, and their page takes the effect off.
+- If I click twice quickly, the second change starts from what I sent the first time, so the first isn't lost.
+- An effect sent for a turn that has already passed is thrown away. One for the next turn waits until their page sees the turn pass too.
+- I changed rules batch 5 before pasting it. As committed in entry 469, an effect sent to another player's card had to hold a change, so there was no way to end one. Now it can hold only the turn number, which ends the effect.
+- Until I paste, the database refuses what I send, and my page says "Not sent: the database rules need updating."
+
+**What I checked**
+- The until end of turn unit tests pass, 59 of 59, with three new ones: only the turn number ends the effect, another turn's number does nothing, and an entry with no turn does nothing. All 122 unit suites pass.
+- The batch 5 rules tests pass on the local emulator, 73 of 73, with two new ones for ending an effect and one that refuses an effect with no turn. The mutation run for that branch caught 13 of 13.
+- The two-browser live check passed 14 of 14 against the real database, with a new step: Bob right-clicks Alice's Grizzly Bears in Grid view, picks "Until end of turn...", and gives it +2/+2. The rules aren't pasted yet, so it took the "before the paste" path: the window opens, the database refuses it, Bob is told the rules need updating, and nothing is stored. Claude looked at Bob's screenshot of the window next to her card.
+- The full test run passed 151 of 152. The one failure was the /logs/ page check, because the to-do list had changed and the page wasn't rebuilt yet. After rebuilding it, that check passed on its own.
+- Not checked yet: what happens after the paste (Alice's page putting it on her card, both of us seeing the hourglass, End effect taking it off). The same live check runs that path once the rules are published, and says which path it took.
+
+**Decisions**
+- Only another player's battlefield cards get this, not their hand, their piles or their notes.
+- While reading the inbox code, Claude found that a move another player sends twice in one match (the same card to the same pile) is skipped until I refresh. It's in the to-do, not fixed, because the fix needs its own live check.
+
 ## Where AI misread me, or I had to correct course
+- (2026-12-08, entry 471) Claude's batch 5 rules in entry 469 had no way to end an effect on another player's card, because what was sent had to hold a change. It found this while building the page, before I pasted, and changed the rule. Its first script for this step also failed on Windows line endings in one file and stopped before changing it, and it ran the full test run once through a filter that hid which suite failed, so the run had to be done twice.
 - (2026-12-08, entry 470) Two of Claude's new unit checks were wrong: one compared two different slices of a list and would have passed no matter what, and one compared two separate calls, which always gives two different objects, so it failed. Claude removed the first and fixed the second. The way it wrote the test file also turned two escapes into real invisible characters, which the hidden-character check caught.
 - (2026-12-08, entry 469) Claude's first batch 5 rules tests left one condition untested: an effect sent to another player's card with no effect in it. The mutation run found it.
 - (2026-12-08, entry 468) Claude's first day and night test used three function names that don't exist and had a branch that would have passed without checking anything, and its new browser check read a list of page errors the test browser doesn't keep, so "no page errors" could never fail. Both were caught before they ran. Its first script for the solo page also failed on a misread of where the redraw ends; nothing was written to that file until it was fixed. And it put the light layers first on the felt without checking what else reads those layers; the table layout check did, and failed.

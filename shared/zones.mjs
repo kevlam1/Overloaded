@@ -418,8 +418,8 @@ export function changeEffect(game, uid, change, turn) {
 export function setEffect(game, uid, effect, turn) {
   const at = game.zones.battlefield.findIndex((card) => card.uid === uid); // (a card that left, or was deleted, takes nothing)
   if (at < 0) return game;
+  if (!Number.isInteger(effect?.n) || effect.n !== turn) return game; // (an entry for another turn is stale; one with only its turn ends the effect)
   const eo = readEffect(effect);
-  if (eo && eo.n !== turn) return game;
   const card = game.zones.battlefield[at];
   return putBattlefield(game, at, with_(card, 'eo', eo, eo === null));
 }
