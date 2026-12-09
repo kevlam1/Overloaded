@@ -30,7 +30,9 @@ export function mountTapMana({ pool, info, cardOf }) {
   let picker = null;
 
   const give = (card, choice) => { if (pool.add(manaCounts(choice))) added.set(card.uid, choice); };
+  let follow = 0; // the frame that keeps the picker on its land (log entry 495)
   function close() {
+    cancelAnimationFrame(follow);
     picker?.remove();
     picker = null;
     document.removeEventListener('pointerdown', outside, true);
@@ -53,26 +55,12 @@ export function mountTapMana({ pool, info, cardOf }) {
     picker.dataset.uid = card.uid;
     picker.setAttribute('role', 'group');
     picker.setAttribute('aria-label', `Mana from ${card.n ?? 'this land'}`);
-    const box = element.getBoundingClientRect();
-    const middle = { x: box.left + box.width / 2, y: box.top + box.height / 2 };
-    const size = manaPickSize(box);
-    picker.style.setProperty('--pick-size', `${size}px`);
-    const places = arcPlaces(choices.length, middle, box, size);
-    // the whole arc moves back onto the screen when the land is near an edge (a land at the far left once lost its first symbols off the side)
-    const edge = 30;
-    const shift = Math.max(0, edge - (middle.x + Math.min(...places.map((at) => at.x)))) - Math.max(0, middle.x + Math.max(...places.map((at) => at.x)) - (window.innerWidth - edge));
-    middle.x += shift;
     const moving = effectsMoving();
-    picker.style.left = `${Math.round(middle.x)}px`;
-    picker.style.top = `${Math.round(middle.y)}px`;
     const buttons = choices.map((choice, index) => {
       const button = Object.assign(document.createElement('button'), { type: 'button', className: 'tap-mana-choice' });
       button.dataset.choice = choice;
       button.title = `Add ${manaWords(choice)} (${index + 1})`;
       button.setAttribute('aria-label', `Add ${manaWords(choice)}`);
-      Object.assign(button.dataset, { x: String(places[index].x), y: String(places[index].y) });
-      button.style.setProperty('--x', `${places[index].x}px`);
-      button.style.setProperty('--y', `${places[index].y}px`);
       const symbol = document.createElement('span');
       symbol.className = 'tap-mana-symbol';
       symbol.append(manaNode(symbols(choice)));
@@ -82,24 +70,59 @@ export function mountTapMana({ pool, info, cardOf }) {
       return button;
     });
     document.body.append(picker);
+    const places = place(picker, element);
+    // (Kevin, log entry 495: "the mana symbols follow me instead of staying where they are") a zoom or a pan of the board while the picker is open moves and sizes it with
+    // the land, every frame, until it closes
+    let last = '';
+    const track = () => {
+      if (!picker || picker.dataset.uid !== card.uid) return;
+      const now = cardOf(card.uid);
+      const box = now?.getBoundingClientRect();
+      const key = box ? [box.left, box.top, box.width, box.height].map(Math.round).join() : '';
+      if (box && key !== last) { last = key; place(picker, now); }
+      follow = requestAnimationFrame(track);
+    };
+    follow = requestAnimationFrame(track);
+    // (the button sits at its place, which follows the land; only the symbol inside springs out to it from the land's middle, so a zoom during the spring still lands right)
     if (moving) buttons.forEach((button, index) => {
       const { x, y } = places[index];
-      button.animate([
-        { transform: 'translate(-50%, -50%) scale(0.2)', opacity: 0 },
-        { transform: `translate(calc(-50% + ${x * 1.12}px), calc(-50% + ${y * 1.12}px)) scale(1.18)`, opacity: 1, offset: 0.62 },
-        { transform: `translate(calc(-50% + ${x * 0.97}px), calc(-50% + ${y * 0.97}px)) scale(0.96)`, offset: 0.84 },
-        { transform: `translate(calc(-50% + ${x}px), calc(-50% + ${y}px)) scale(1)`, opacity: 1 },
+      button.querySelector('.tap-mana-symbol').animate([
+        { transform: `translate(${-x}px, ${-y}px) scale(0.2)`, opacity: 0 },
+        { transform: `translate(${x * 0.12}px, ${y * 0.12}px) scale(1.18)`, opacity: 1, offset: 0.62 },
+        { transform: `translate(${x * -0.03}px, ${y * -0.03}px) scale(0.96)`, offset: 0.84 },
+        { transform: 'none', opacity: 1 },
       ], { duration: 520, delay: index * 45, easing: 'cubic-bezier(.34, 1.15, .4, 1)', fill: 'backwards' });
     });
     buttons[0]?.focus({ preventScroll: true });
     setTimeout(() => { if (picker) document.addEventListener('pointerdown', outside, true); }, 0); // (not the press that tapped the land)
     document.addEventListener('keydown', keys, true);
   }
+  // Where the picker sits: on the land's middle as it shows now, its symbols sized from the land and set in an arc (shared/land-mana.mjs), the whole arc moved back onto
+  // the screen when the land is near an edge (a land at the far left once lost its first symbols off the side). Returns the places.
+  function place(holder, element) {
+    const box = element.getBoundingClientRect();
+    const middle = { x: box.left + box.width / 2, y: box.top + box.height / 2 };
+    const size = manaPickSize(box);
+    const buttons = [...holder.querySelectorAll('.tap-mana-choice')];
+    const places = arcPlaces(buttons.length, middle, box, size);
+    const edge = 30;
+    middle.x += Math.max(0, edge - (middle.x + Math.min(...places.map((at) => at.x)))) - Math.max(0, middle.x + Math.max(...places.map((at) => at.x)) - (window.innerWidth - edge));
+    holder.style.setProperty('--pick-size', `${size}px`);
+    holder.style.left = `${Math.round(middle.x)}px`;
+    holder.style.top = `${Math.round(middle.y)}px`;
+    buttons.forEach((button, index) => {
+      Object.assign(button.dataset, { x: String(places[index].x), y: String(places[index].y) });
+      button.style.setProperty('--x', `${places[index].x}px`);
+      button.style.setProperty('--y', `${places[index].y}px`);
+    });
+    return places;
+  }
   // A choice: the mana goes in at once; the picked symbol hops up and fades while the others drop back into the card, then the picker goes (at once without motion).
   function pick(card, choice, chosen) {
     give(card, choice);
     const leaving = picker;
     if (!leaving || !effectsMoving()) { close(); next(); return; }
+    cancelAnimationFrame(follow);
     picker = null; // (the next land may ask at once; this one only finishes its exit)
     document.removeEventListener('pointerdown', outside, true);
     document.removeEventListener('keydown', keys, true);

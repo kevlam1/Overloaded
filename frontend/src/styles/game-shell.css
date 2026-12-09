@@ -692,7 +692,7 @@ body:not(.playing) .mana-pool { display: none; } /* (only during a game) */
 .tap-mana-pick { position: fixed; z-index: 45; width: 0; height: 0; }
 .tap-mana-pick.leaving { pointer-events: none; }
 .tap-mana-pick .tap-mana-choice { position: absolute; left: 0; top: 0; display: grid; place-items: center; width: calc(var(--pick-size, 34px) * 1.15); height: calc(var(--pick-size, 34px) * 1.15); padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; transform: translate(calc(-50% + var(--x)), calc(-50% + var(--y))); }
-.tap-mana-pick .tap-mana-symbol { display: grid; place-items: center; border-radius: 50%; filter: drop-shadow(0 3px 6px rgb(0 0 0 / 0.55)); transition: transform 0.32s cubic-bezier(.34, 1.56, .64, 1); }
+.tap-mana-pick .tap-mana-symbol { display: grid; place-items: center; border-radius: 50%; filter: drop-shadow(0 3px 6px rgb(0 0 0 / 0.55)) drop-shadow(0 0 10px rgb(255 255 255 / 0.18)); /* (the soft glow, back in log entry 495) */ transition: transform 0.32s cubic-bezier(.34, 1.56, .64, 1); }
 .tap-mana-pick .tap-mana-choice:hover .tap-mana-symbol { transform: scale(1.2) translateY(-2px); } /* (no ring and no glow: Kevin, log entry 494) */
 .tap-mana-pick .tap-mana-choice:focus, .tap-mana-pick .tap-mana-choice:focus-visible { outline: none; }
 .tap-mana-pick .tap-mana-choice .cost { display: inline-flex; gap: 0.1rem; line-height: 1; }

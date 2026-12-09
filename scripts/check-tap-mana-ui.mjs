@@ -68,6 +68,16 @@ try {
   const choices = await picker();
   check('tapping Command Tower asks with a picker of five colors', JSON.stringify(choices) === JSON.stringify(['W', 'U', 'B', 'R', 'G']), JSON.stringify(choices));
   if (process.argv.includes('--screenshot')) await browser.screenshot('scratch-tap-mana.png');
+  // (log entry 495) a zoom of the board while the picker is open: the symbols stay on the land and shrink with it
+  const where = () => ev("(() => { const p = document.querySelector('.tap-mana-pick:not(.leaving)'); const c = document.querySelector('#battlefield > .card[aria-label^=\"Command Tower\"]').getBoundingClientRect(); return { size: Math.round(p.querySelector('.pip, .pip-img').getBoundingClientRect().width), dx: Math.round(parseFloat(p.style.left) - (c.left + c.width / 2)), dy: Math.round(parseFloat(p.style.top) - (c.top + c.height / 2)) }; })()");
+  const before = await where();
+  await ev("Object.assign(document.getElementById('battlefield').style, { transformOrigin: '0 100%', transform: 'scale(0.6)' })");
+  await sleep(200);
+  const zoomed = await where();
+  if (process.argv.includes('--screenshot')) await browser.screenshot('scratch-tap-mana-zoomed.png');
+  await ev("document.getElementById('battlefield').style.transform = ''");
+  await sleep(200);
+  check('zooming the board out while it is open: the symbols shrink and stay on the land', zoomed.size < before.size && Math.abs(zoomed.dy) < Math.abs(before.dy) + 2 && Math.abs(zoomed.dx) <= Math.abs(before.dx) + 2 && zoomed.dy === 0, JSON.stringify({ before, zoomed }));
   await key('3');
   await sleep(80);
   const afterPick = await pool();

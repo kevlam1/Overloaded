@@ -79,7 +79,7 @@ export function manaWords(choice) {
 
 // The picker's symbols (log entries 492 and 494): sized from the land as it shows on screen, so they shrink when the board is zoomed out (Kevin: "zooming out keeps the mana
 // symbol sizes which should not be the case"), about half the card's short side.
-export const manaPickSize = (box) => Math.max(14, Math.round(0.46 * Math.min(box.width, box.height)));
+export const manaPickSize = (box) => Math.max(10, Math.round(0.32 * Math.min(box.width, box.height))); // (0.46 until log entry 495: "still too big")
 
 // Where each symbol sits, from the land's middle: just clear of the card's edge, a symbol and a bit apart ("a little tighter and closer", Kevin, log entry 494), so more
 // choices make a longer arc, which reaches further out once it would bend past 100 degrees; above the card, or below it when there is no room above.
