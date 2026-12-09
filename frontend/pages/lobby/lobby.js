@@ -779,6 +779,7 @@ function drawPrecons({ retry = false } = {}) {
   const drawn = () => {
     // (Kevin, 2026-12-08) the color filter moves up beside the tabs, smaller; the count line is left out (Loading, a failure and No precon matches still show)
     const bar = $('precon-tiles').querySelector(':scope > .precon-colors');
+    for (const old of $('deck-tabs').parentElement.querySelectorAll(':scope > .precon-colors')) if (old !== bar) old.remove(); // (one filter only, however the list was redrawn)
     if (bar) $('deck-tabs').after(bar);
     $('precon-note').hidden = / Commander precons./.test($('precon-note').textContent);
   };

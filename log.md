@@ -10461,6 +10461,18 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - The lobby page check passed 68 of 68, and the two-browser room check 64 of 64, as it did before the change. With screenshots on, 2 of its 64 failed, both in the enlarged deck list; Claude didn't run the old code with screenshots, so it isn't known whether that is new.
 - Claude looked at screenshots at 1280 by 800. At that size the right column now scrolls to reach the sleeve and playmat, and the left column still scrolls a little.
 
+## 479. One color filter, and the search box's room back (2026-12-08)
+
+**What I asked for**
+- I saw two rows of mana symbols beside the tabs, and the search box was squeezed. One row, and the search gets its space back.
+
+**What changed**
+- Each time the precons are drawn, any older filter row beside the tabs is removed, however the redraw started. Entry 478 removed it only on one of those paths (Claude's mistake).
+- The search box is at least 11rem wide and grows to 18rem.
+
+**What I checked**
+- The lobby page check passed 68 of 68, and the room check 62 of 64 with screenshots on, the same 2 enlarged-list steps as in entry 478. A screenshot shows one row and a wider search box. Claude didn't reproduce the two rows I saw, so the fix is checked by reading the code, not by a test.
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-08, entry 476) Claude first put the sleeve and playmat picker where it couldn't be seen without scrolling, and only the screenshot showed it. Three of its shell commands went wrong on quoting: one lost the backslashes in a test, one matched nothing, and one put backticks in a double-quoted string, which my rules say never to do, so the shell silently emptied a line of a check (a syntax check passed it; Claude saw it when the line was printed back). Its first tests of the limits compared the module with itself. Its first version of a live step reused names already in the file, which a syntax check caught.
 - (2026-12-08, entry 475) Claude's entry 469 said `npm run test:live` would show that the console didn't match the rules file until I pasted. It couldn't: `check-live-rules.mjs` had no batch 5 checks. Claude found this after the paste and added 29. Its quick chat (entry 472) sent the screen reader line through the dice banner, so every chat showed twice, and its check never looked for a banner. Its combat words (entry 474) counted blocked attackers. Three of its live check steps failed for the check's own reasons: two read the page before it was ready, and one right-clicked a card's edge thinking it was empty. Entries 471 and 474 changed what a right click on a card offers without running the lobby and deck live check, which still expected the old menus; the full run found it.
