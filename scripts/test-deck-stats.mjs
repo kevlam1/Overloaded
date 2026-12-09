@@ -1,5 +1,5 @@
 // Tests for shared/deck-stats.mjs: the numbers shown below a deck.
-import { deckStats, pipsOf, COLOR_KEYS, CURVE_TOP } from '../shared/deck-stats.mjs';
+import { deckStats, pipsOf, COLOR_KEYS, CURVE_TOP, handOdds, isModalLand } from '../shared/deck-stats.mjs';
 
 let checks = 0;
 const fail = (label, detail) => { console.log(`FAILED CHECK: ${label}: ${detail}`); process.exit(1); };
@@ -44,5 +44,15 @@ same('an empty deck is all zeros and shares are zero, not NaN', [empty.total, em
 same('bad input is an empty deck', [deckStats(null).total, deckStats([null, undefined, {}]).total], [0, 0]);
 same('a deck of only lands has no spells and an average of zero', (({ spells, averageWithoutLands }) => [spells, averageWithoutLands])(deckStats([line('Forest', 'Basic Land', '', 40)])), [0, 0]);
 same('a median of an even count is the mean of the two middle values', deckStats([line('A', 'Creature', '{1}'), line('B', 'Creature', '{3}')]).medianWithoutLands, 2);
+
+// ---- the opening hand's lands (log entry 484) ----
+const odds = handOdds(60, 24);
+same('24 lands in 60 cards: one chance for each of 0 to 7 lands, adding up to 1', [odds.length, Math.round(odds.reduce((a, b) => a + b, 0) * 1e9) / 1e9], [8, 1]);
+close('...exactly 3 lands is 30.9% (the drawing-without-putting-back formula, worked out by hand: C(24,3) C(36,4) / C(60,7))', odds[3], (2024 * 58905) / 386206920);
+same('no hand from a library under 7 cards, or with more lands than cards', [handOdds(6, 2), handOdds(60, 61)], [[], []]);
+const modal = { n: 'Valakut Awakening // Valakut Stoneforge', t: 'Instant // Land', m: '{2}{R}', md: 1 };
+same('a modal card with a land back is a modal land; a land, or a card that transforms to or from a land, is not', [isModalLand(modal), isModalLand({ n: 'Forest', t: 'Basic Land', m: '' }), isModalLand({ n: 'Westvale Abbey', t: 'Land // Legendary Creature', m: '', b: 1 }), isModalLand({ n: 'Search for Azcanta // Azcanta, the Sunken Ruin', t: 'Legendary Enchantment // Legendary Land', m: '{1}{U}', b: 1 })], [true, false, false, false]);
+const commanderDeck = deckStats([line('Krenko', `Legendary Creature ${DASH} Goblin`, '{2}{R}{R}', 1, 'commander'), line('Mountain', 'Basic Land', '', 36), { ...line('Valakut Awakening // Valakut Stoneforge', 'Instant // Land', '{2}{R}', 2), card: { ...modal, i: 'id-v' } }, line('Shock', 'Instant', '{R}', 61)]);
+same('the library leaves out the commander; modal lands count with the lands for the odds', [commanderDeck.library, commanderDeck.modalLands, commanderDeck.landOdds[0] === handOdds(99, 38)[0], commanderDeck.landOddsPlain[0] === handOdds(99, 36)[0]], [99, 2, true, true]);
 
 console.log(`All ${checks} deck stats checks passed.`);

@@ -1,6 +1,6 @@
 // Draws the numbers below a deck (shared/deck-stats.mjs works them out): the mana curve, how much of each color the costs ask for, the cards by type, and the averages. Also the
 // one-line strip of facts at the top of the deck. Bars are plain elements with their numbers written beside them, so nothing depends on seeing the bar. Everything is text, never markup.
-import { COLOR_KEYS } from '../../shared/deck-stats.mjs';
+import { COLOR_KEYS, OPENING_HAND } from '../../shared/deck-stats.mjs';
 import { CATEGORY_ORDER, CATEGORY_TITLES } from '../../shared/deck-view.mjs';
 import { COLOR_NAMES } from '../../shared/deck-colors.mjs';
 import { manaNode } from './mana-pips.js';
@@ -95,12 +95,47 @@ function typePanel(stats) {
   return box;
 }
 
+// The opening hand's lands (log entry 484): the chance of each number of lands in the first 7 cards (OPENING_HAND), as columns like the curve's, and the chance of 2 to 4 above them.
+// Modal cards with a land back count as lands; a small raised (?) beside the chance says how many and what it is without them.
+const share = (odds, from, till) => odds.slice(from, till + 1).reduce((sum, p) => sum + p, 0);
+function handPanel(stats) {
+  const box = panel('Opening hand', `Lands in ${OPENING_HAND} cards`);
+  const main = make('p', 'odds-main');
+  main.append(make('span', '', `2 to 4 lands: ${percent(share(stats.landOdds, 2, 4))}`));
+  if (stats.modalLands > 0) {
+    const words = `Counts ${stats.modalLands} modal ${stats.modalLands === 1 ? 'card' : 'cards'} with a land back. Without ${stats.modalLands === 1 ? 'it' : 'them'}: ${percent(share(stats.landOddsPlain, 2, 4))}.`;
+    const help = make('sup', 'odds-help', '?');
+    help.tabIndex = 0;
+    help.title = words;
+    help.setAttribute('aria-label', words);
+    main.append(help);
+  }
+  const bars = make('div', 'curve odds');
+  bars.setAttribute('role', 'list');
+  const most = Math.max(...stats.landOdds);
+  stats.landOdds.forEach((chance, lands) => {
+    const item = make('div', 'curve-column');
+    item.setAttribute('role', 'listitem');
+    item.setAttribute('aria-label', `${lands} ${lands === 1 ? 'land' : 'lands'}: ${percent(chance)}`);
+    item.title = item.getAttribute('aria-label');
+    item.append(make('span', 'curve-count', percent(chance)));
+    const track = make('span', 'curve-track');
+    const fill = make('span', 'curve-permanents');
+    fill.style.height = `${most > 0 ? (chance / most) * 100 : 0}%`;
+    track.append(fill);
+    item.append(track, make('span', 'curve-label', String(lands)));
+    bars.append(item);
+  });
+  box.append(main, bars);
+  return box;
+}
+
 // The three panels, in container (the section below the deck). Empty for a deck with no cards.
 export function renderDeckInfo(container, stats) {
   container.replaceChildren();
   container.hidden = stats.total === 0;
   if (stats.total === 0) return;
-  container.append(make('h2', '', 'About this deck'), (() => { const grid = make('div', 'stat-grid'); grid.append(curvePanel(stats), colorPanel(stats), typePanel(stats)); return grid; })());
+  container.append(make('h2', '', 'About this deck'), (() => { const grid = make('div', 'stat-grid'); grid.append(curvePanel(stats), colorPanel(stats), typePanel(stats), ...(stats.landOdds.length ? [handPanel(stats)] : [])); return grid; })());
 }
 
 // The strip of facts at the top of the deck: cards, lands, the average mana value, the colors the costs use.

@@ -7,6 +7,7 @@ import { existsSync } from 'node:fs';
 import { createServer } from 'vite';
 import { openBrowser, closeAllBrowsers, waitFor, sleep, click } from './lib/browser.mjs';
 import { ARCHIDEKT, MOXFIELD_FOR_MOXFIELD, MOXFIELD_PLAIN } from './fixtures/exports.mjs';
+import { handOdds } from '../shared/deck-stats.mjs';
 
 if (!existsSync('frontend/public/data/cards.json')) {
   console.log('Deck page checks skipped: there is no card list here yet. Run `npm run cards` to build one.');
@@ -854,11 +855,21 @@ check('there are no commander or partner boxes; the Commander heading says to ri
   await setField('deck-grouping', 'type'); await ev(`localStorage.removeItem('overloaded.deckGrouping')`);
   const deckFacts = await ev(`[...document.querySelectorAll('#deck-facts .fact')].map((f) => f.textContent)`);
   check('the facts strip says the cards, lands, average mana value (without lands) and colors', deckFacts.length === 4 && /^Cards25$/.test(deckFacts[0]) && /^Lands16$/.test(deckFacts[1]) && /^Avg mana value1\.67$/.test(deckFacts[2]) && /^Colors/.test(deckFacts[3]), JSON.stringify(deckFacts));
-  const info = await ev(`(() => { const i = document.getElementById('deck-info'); return { hidden: i.hidden, panels: [...i.querySelectorAll('.stat-panel h3')].map((h) => h.textContent), columns: i.querySelectorAll('.curve-column').length, counts: [...i.querySelectorAll('.curve-count')].map((c) => c.textContent).join(), colors: [...i.querySelectorAll('.color-row')].map((r) => r.getAttribute('aria-label')), types: [...i.querySelectorAll('.type-name')].map((n) => n.textContent).join() }; })()`);
-  check('below the deck: the mana curve (eight columns 0 to 7+), the color requirements and the card types', !info.hidden && JSON.stringify(info.panels) === JSON.stringify(['Mana curve', 'Color requirements', 'Card types']) && info.columns === 8, JSON.stringify(info));
+  const info = await ev(`(() => { const i = document.getElementById('deck-info'); return { hidden: i.hidden, panels: [...i.querySelectorAll('.stat-panel h3')].map((h) => h.textContent), columns: i.querySelectorAll('.curve:not(.odds) .curve-column').length, counts: [...i.querySelectorAll('.curve:not(.odds) .curve-count')].map((c) => c.textContent).join(), colors: [...i.querySelectorAll('.color-row')].map((r) => r.getAttribute('aria-label')), types: [...i.querySelectorAll('.type-name')].map((n) => n.textContent).join() }; })()`);
+  check('below the deck: the mana curve (eight columns 0 to 7+), the color requirements and the card types', !info.hidden && JSON.stringify(info.panels) === JSON.stringify(['Mana curve', 'Color requirements', 'Card types', 'Opening hand']) && info.columns === 8, JSON.stringify(info));
   check('the curve counts the spells by mana value: five at 1, three at 2, Krenko at 4', info.counts === ',5,3,,1,,,', info.counts);
   check('the color requirements count mana symbols (white 1, blue 4, red 7; generic mana is not counted)', JSON.stringify(info.colors) === JSON.stringify(['white: 1 symbol, 8% of all', 'blue: 4 symbols, 33% of all', 'red: 7 symbols, 58% of all']), JSON.stringify(info.colors));
   check('the card types list only the types the deck has', info.types === 'Creatures,Instants,Artifacts,Lands', info.types);
+  // (log entry 484) the opening hand: 16 lands in a library of 24 (Krenko starts in the command zone), the chance of 2 to 4 of them in 7 cards, and one column for each of 0 to 7
+  const hand = await ev(`(() => { const p = [...document.querySelectorAll('#deck-info .stat-panel')].find((x) => x.querySelector('h3')?.textContent === 'Opening hand'); return p ? { main: p.querySelector('.odds-main')?.textContent, help: Boolean(p.querySelector('.odds-help')), columns: [...p.querySelectorAll('.curve-column')].map((c) => c.getAttribute('aria-label')) } : null; })()`);
+  const want = handOdds(24, 16); const pct = (n) => `${Math.round(n * 100)}%`;
+  check('the opening hand: the chance of 2 to 4 lands in 7 cards from the 24 below the commander, and a column for each of 0 to 7 lands', hand?.main === `2 to 4 lands: ${pct(want[2] + want[3] + want[4])}` && !hand.help && hand.columns.length === 8 && hand.columns[3] === `3 lands: ${pct(want[3])}`, JSON.stringify(hand));
+  await paste('1 Valakut Awakening // Valakut Stoneforge\n23 Mountain\n36 Lightning Bolt'); await press('check');
+  const modal = await waitFor(async () => (await ev(`document.querySelector('#deck-info .odds-help')?.getAttribute('aria-label') ?? null`)) || null, 8000, 100).catch(() => null);
+  const plain = handOdds(60, 23); const withIt = handOdds(60, 24);
+  check('a modal card with a land back counts as a land, and a small (?) says so and gives the chance without it', modal === `Counts 1 modal card with a land back. Without it: ${pct(plain[2] + plain[3] + plain[4])}.` && (await ev(`document.querySelector('#deck-info .odds-main').textContent`)).startsWith(`2 to 4 lands: ${pct(withIt[2] + withIt[3] + withIt[4])}`), JSON.stringify(modal));
+  if (process.argv.includes('--screenshot')) { await ev(`document.querySelector('#deck-info .odds-help')?.scrollIntoView({ block: 'center' })`); await sleep(300); await browser.screenshot('scratch-deck-odds.png'); }
+  await paste(GROUPED); await press('check');
 
   // the cursor stays an arrow over a card (no magnifying glass)
   const cursors = await ev(`({ row: getComputedStyle(document.querySelector('#sections .card-line[data-preview-id]')).cursor, name: getComputedStyle(document.querySelector('#sections .card-line .name')).cursor })`);
