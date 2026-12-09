@@ -10632,6 +10632,21 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - The button stays once shown, so it doesn't flicker when a card leaves the table.
 - My sideboard counts, so a card I might bring in still shows the button.
 
+## 488. Rules batch 6 published, and the thirteen features checked off (2026-12-09)
+
+**What I asked for**
+- I published rules batch 6 in the Firebase console. I asked whether any of the thirteen features from entry 463 are left, and for a new in-depth list of ideas to pick from.
+
+**What changed**
+- The to-do list ticks rules batch 5, which was complete but never ticked, and rules batch 6. The batch 6 item keeps its two-browser check as still to do.
+
+**What I checked**
+- `check-live-rules` passed 191 of 191 against the real project: the 188 from before and the 3 new batch 6 checks. So what I published matches the file.
+- Not checked: the dungeon chip, the Others line and the ring badge between two browsers.
+
+**Decisions**
+- Of the thirteen, twelve are built and copy stack was dropped (entry 463). Left over from them: venturing into Undercity by itself at upkeep, mana from cards that aren't lands (Sol Ring, Wild Growth, Nyxbloom Ancient), and two small bugs found along the way (a move sent twice, the Attack line's missing key).
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-08, entry 476) Claude first put the sleeve and playmat picker where it couldn't be seen without scrolling, and only the screenshot showed it. Three of its shell commands went wrong on quoting: one lost the backslashes in a test, one matched nothing, and one put backticks in a double-quoted string, which my rules say never to do, so the shell silently emptied a line of a check (a syntax check passed it; Claude saw it when the line was printed back). Its first tests of the limits compared the module with itself. Its first version of a live step reused names already in the file, which a syntax check caught.
 - (2026-12-08, entry 475) Claude's entry 469 said `npm run test:live` would show that the console didn't match the rules file until I pasted. It couldn't: `check-live-rules.mjs` had no batch 5 checks. Claude found this after the paste and added 29. Its quick chat (entry 472) sent the screen reader line through the dice banner, so every chat showed twice, and its check never looked for a banner. Its combat words (entry 474) counted blocked attackers. Three of its live check steps failed for the check's own reasons: two read the page before it was ready, and one right-clicked a card's edge thinking it was empty. Entries 471 and 474 changed what a right click on a card offers without running the lobby and deck live check, which still expected the old menus; the full run found it.
