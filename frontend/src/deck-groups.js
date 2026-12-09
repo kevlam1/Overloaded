@@ -80,7 +80,7 @@ function describeCard(element, line) {
   element.dataset.printing = line.printingSource ?? 'default'; // 'set', 'title' or 'default': where the picture's printing came from
   element.dataset.cardName = line.name;
   if (line.foil) element.dataset.foil = lookGroup(line.look ?? 'traditional'); // which foil: the picture beside the list shows it
-  if (line.card.b === 1) element.dataset.twoSided = '1'; // a card with a back face: the display shows both faces
+  if (line.card.b === 1) element.dataset.twoSided = '1'; // a card with a back face: the display can flip it
 }
 
 // The "..." button that opens a card's menu (the page decides what the menu holds). A right-click on the card does the same.
@@ -172,7 +172,11 @@ export function renderGroups(container, groups, { view, printingCell, menuFor = 
   for (const group of groups) {
     const section = make('section', 'deck-group');
     section.dataset.group = group.key;
-    const heading = make('h3', '', `${group.title} (${group.count})`);
+    // (2026-12-09, log entry 485) the name and a count pill; the brackets are kept for screen readers, so the heading still reads "Creatures (5)"
+    const heading = make('h3', 'group-head');
+    const count = make('span', 'group-count');
+    count.append(make('span', 'group-paren', '('), document.createTextNode(String(group.count)), make('span', 'group-paren', ')')); // (not .sr-only: that class marks a card's name)
+    heading.append(make('span', 'group-name', group.title), document.createTextNode(' '), count);
     if (group.key === 'commander') heading.title = 'Right-click a card in the deck to change the commander or to add a partner.';
     section.append(heading);
     const list = make('ul', view === 'images' ? 'deck-tiles' : view === 'stacks' ? 'deck-stack' : 'deck-list');

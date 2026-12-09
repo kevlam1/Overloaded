@@ -1003,10 +1003,29 @@ main.wide:has(.deck-app[data-screen="deck"]) { max-width: 120rem; }
 /* Every view of the deck has the card display on the left. */
 .deck-body { display: grid; grid-template-columns: 20rem minmax(0, 1fr); gap: 1.5rem; align-items: start; }
 .deck-body > .stack-preview { position: sticky; top: 1rem; }
-.stack-preview-image { display: block; width: 100%; height: auto; aspect-ratio: 488 / 680; border-radius: 4.8% / 3.4%; background: var(--card); box-shadow: 0 0.3rem 1rem rgba(0, 0, 0, 0.35); }
+/* (2026-12-09, log entry 485) the card leans toward the pointer with a light that follows it, turns over for its back (Flip), and a click opens its details */
+.sp-stage { display: block; width: 100%; min-height: 0; padding: 0; border: 0; background: none; box-shadow: none; perspective: 1100px; cursor: zoom-in; }
+.sp-stage[hidden] { display: none; }
+.sp-stage:focus-visible { outline: none; }
+.sp-stage:focus-visible .sp-card { box-shadow: 0 0 0 3px var(--ring), 0 1.2rem 2.4rem rgba(0, 0, 0, 0.45); }
+.sp-card { position: relative; display: block; border-radius: 4.8% / 3.4%; transform-style: preserve-3d; transform: rotateX(var(--tilt-x, 0deg)) rotateY(calc(var(--tilt-y, 0deg) + var(--turn, 0deg))); transition: transform 0.5s cubic-bezier(.2, .8, .2, 1), box-shadow 0.3s; box-shadow: 0 0.8rem 1.8rem rgba(0, 0, 0, 0.45); }
+.sp-card.flipped { --turn: 180deg; }
+.sp-stage.leaning .sp-card { transition: transform 0.12s ease-out, box-shadow 0.3s; box-shadow: 0 1.4rem 2.8rem rgba(0, 0, 0, 0.5); }
+.sp-face { position: relative; display: block; border-radius: inherit; backface-visibility: hidden; -webkit-backface-visibility: hidden; overflow: hidden; }
+.sp-back { position: absolute; inset: 0; transform: rotateY(180deg); }
+.sp-face > .foil-full { position: absolute; inset: 0; border-radius: inherit; }
+.sp-glare { position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; background: radial-gradient(circle at var(--glare-x, 50%) var(--glare-y, 30%), rgba(255, 255, 255, 0.32), rgba(255, 255, 255, 0.06) 38%, transparent 62%); mix-blend-mode: soft-light; transition: opacity 0.3s; }
+.sp-stage.leaning .sp-glare { opacity: 1; }
+.stack-preview-image { display: block; width: 100%; height: auto; aspect-ratio: 488 / 680; border-radius: 4.8% / 3.4%; background: var(--card); }
 .stack-preview-image[hidden] { display: none; }
-.stack-preview-name { margin: 0.6rem 0 0; font-weight: 600; text-align: center; overflow-wrap: anywhere; }
-.stack-preview-back { width: 60%; margin: 0.75rem auto 0; }
+.sp-bar { display: flex; flex-direction: column; align-items: center; gap: 0.5rem; margin-top: 0.8rem; }
+.stack-preview-name { margin: 0; font-weight: 650; text-align: center; overflow-wrap: anywhere; }
+.sp-buttons { display: flex; gap: 0.4rem; }
+.sp-buttons button { min-height: 2rem; padding: 0 0.9rem; border: 1px solid var(--line); border-radius: 999px; background: color-mix(in srgb, var(--text) 7%, transparent); color: var(--text); font-size: 0.85rem; font-weight: 600; box-shadow: none; }
+.sp-buttons button:hover { border-color: var(--ring); }
+.sp-buttons button[hidden] { display: none; }
+.sp-flip[aria-pressed="true"] { border-color: var(--gold); color: var(--gold); }
+@media (prefers-reduced-motion: reduce) { .sp-card, .sp-stage.leaning .sp-card { transition: none; } .sp-glare { display: none; } }
 @media (max-width: 800px) { .deck-body { display: block; } .deck-body > .stack-preview { position: static; max-width: 14rem; margin: 0 auto 1rem; } }
 
 /* The information below the deck */
@@ -2339,3 +2358,25 @@ body.playing.seats #spotlight .spot-picture { width: 100%; height: auto; max-hei
 .battlefield > .card.notepad.note-half { height: 50%; }
 .battlefield > .card.notepad.note-quarter { height: 25%; }
 .card.notepad .fallback, body.playing .card.notepad .fallback { color: #2b2615; font-size: var(--note-text, 0.62rem); line-height: 1.25; align-items: flex-start; justify-content: flex-start; text-align: left; padding: 0.3rem 0.35rem; overflow: hidden; white-space: pre-wrap; }
+
+/* The deck list, more modern (Kevin, 2026-12-09, log entry 485): each group a soft panel with its name and a count pill, lines that light up with an accent edge, pictures that lift,
+   and the card under the pointer in a stack peeks up. No movement under reduced motion. */
+.deck-group h3.group-head { position: relative; display: flex; align-items: center; gap: 0.5rem; margin: 0 0 0.5rem; padding: 0; border: 0; color: var(--text); font-size: 0.8rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
+.deck-group .group-paren { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; } /* the brackets, for screen readers */
+.deck-group .group-count { display: inline-grid; place-items: center; min-width: 1.6rem; height: 1.3rem; padding: 0 0.45rem; border-radius: 999px; background: color-mix(in srgb, var(--accent) 20%, transparent); color: var(--accent); font-size: 0.72rem; font-variant-numeric: tabular-nums; letter-spacing: 0; }
+.deck-app .deck-sections[data-view="text"] .deck-group { padding: 0.8rem 0.7rem 0.55rem; border: 1px solid var(--line); border-radius: 0.9rem; background: linear-gradient(180deg, color-mix(in srgb, var(--text) 5%, transparent), color-mix(in srgb, var(--text) 2%, transparent)); }
+.deck-app .deck-sections[data-view="text"] .card-line { padding: 0.15rem 0.4rem; border-bottom: 0; border-radius: 0.5rem; transition: background 0.15s, box-shadow 0.15s; }
+.deck-app .deck-sections[data-view="text"] .card-line[data-card-id]:hover { background: color-mix(in srgb, var(--accent) 13%, transparent); box-shadow: inset 3px 0 0 var(--accent); }
+.card-line .qty { font-variant-numeric: tabular-nums; }
+.deck-tiles .deck-tile .tile-picture { border-color: transparent; box-shadow: 0 0.35rem 0.9rem rgba(0, 0, 0, 0.35); transition: transform 0.22s cubic-bezier(.2, .8, .2, 1), box-shadow 0.22s; }
+.deck-tiles .deck-tile:hover .tile-picture, .deck-tiles .deck-tile:focus-visible .tile-picture { transform: translateY(-4px) scale(1.03); box-shadow: 0 0.9rem 1.8rem rgba(0, 0, 0, 0.5), 0 0 0 2px var(--accent); }
+.deck-tiles .deck-tile .tile-qty { box-shadow: 0 0.2rem 0.5rem rgba(0, 0, 0, 0.4); }
+.deck-stack .deck-tile .tile-picture { transition: transform 0.18s ease-out; }
+.deck-stack .deck-tile:hover .tile-picture { transform: translateY(-0.4rem); }
+.deck-face .face-half img { transition: transform 0.6s cubic-bezier(.2, .8, .2, 1); } /* a saved deck (deck page and lobby): its art drifts closer under the pointer */
+.deck-face:hover .face-half img, .deck-face:focus-visible .face-half img { transform: scale(1.07); }
+.deck-face:hover { box-shadow: 0 0.8rem 1.8rem rgba(0, 0, 0, 0.5); }
+@media (prefers-reduced-motion: reduce) {
+  .deck-app .deck-sections[data-view="text"] .card-line, .deck-tiles .deck-tile .tile-picture, .deck-stack .deck-tile .tile-picture, .deck-face .face-half img { transition: none; }
+  .deck-tiles .deck-tile:hover .tile-picture, .deck-tiles .deck-tile:focus-visible .tile-picture, .deck-stack .deck-tile:hover .tile-picture, .deck-face:hover .face-half img, .deck-face:focus-visible .face-half img { transform: none; }
+}

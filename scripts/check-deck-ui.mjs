@@ -520,12 +520,16 @@ check('there are no commander or partner boxes; the Commander heading says to ri
   await pointAt(await cardCenter(cardRows.findIndex((r) => r.name.startsWith('Valakut'))));
   const two = await display();
   check('a card with a back face shows its back too, from the same printing', two.name.startsWith('Valakut') && two.src === pictureUrl(valakutAt.id) && !two.backHidden && two.backSrc === `https://cards.scryfall.io/normal/back/${valakutAt.id[0]}/${valakutAt.id[1]}/${valakutAt.id}.jpg`, JSON.stringify(two));
+  check('...and a Flip button that turns the card over (log entry 485)', (await ev(`(() => { const f = document.querySelector('#stack-preview .sp-flip'); if (f.hidden) return false; f.click(); return document.querySelector('#stack-preview .sp-card').classList.contains('flipped'); })()`)) === true);
   await pointAt(await cardCenter(cardRows.findIndex((r) => r.name === 'Lightning Bolt')));
   await browser.send('Input.dispatchMouseEvent', { type: 'mousePressed', x: (await cardCenter(cardRows.findIndex((r) => r.name === 'Lightning Bolt'))).x, y: (await cardCenter(cardRows.findIndex((r) => r.name === 'Lightning Bolt'))).y, button: 'left', clickCount: 1 });
   await browser.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: (await cardCenter(cardRows.findIndex((r) => r.name === 'Lightning Bolt'))).x, y: (await cardCenter(cardRows.findIndex((r) => r.name === 'Lightning Bolt'))).y, button: 'left', clickCount: 1 });
   await pointAt(await cardCenter(cardRows.findIndex((r) => r.name === 'Sol Ring')));
   await away();
   check('a click keeps a card in the display: after pointing at others and away it is the clicked one (Lightning Bolt), not the commander', (await display()).name === 'Lightning Bolt', JSON.stringify(await display()));
+  await ev(`document.querySelector('#stack-preview .sp-stage').click()`); await sleep(400);
+  check('a click on the card in the display opens its details, with its color identity (log entry 485)', (await ev(`(() => { const w = document.querySelector('.details-window'); const id = w && [...w.querySelectorAll('*')].find((e) => e.textContent === 'Color identity')?.nextElementSibling?.textContent; return w?.querySelector('.details-title')?.textContent === 'Lightning Bolt' && id === 'Red'; })()`)) === true);
+  await ev(`document.querySelector('.details-window .details-close')?.click()`); await sleep(150);
   const delverId = cardRows.find((r) => r.name.startsWith('Delver of Secrets')).id;
   failBackPictures.add(delverId);
   await pointAt(await cardCenter(cardRows.findIndex((r) => r.name.startsWith('Delver of Secrets'))));

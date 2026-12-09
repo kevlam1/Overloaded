@@ -473,7 +473,7 @@ function renderSections() {
   $('deck-body').dataset.view = view;
   // Every view has the card display beside it: the commander until the player clicks another card (or the first card when there is none).
   const first = (groups.find((entry) => entry.key === 'commander') ?? groups.find((entry) => entry.lines.some((line) => line.card)))?.lines.find((line) => line.card);
-  stackPreview?.refresh(first ? { id: first.printingId ?? first.card.i, name: first.name, foil: first.foil ? lookGroup(first.look ?? 'traditional') : null } : null, true);
+  stackPreview?.refresh(first ? { id: first.printingId ?? first.card.i, name: first.name, twoSided: first.card.b === 1, foil: first.foil ? lookGroup(first.look ?? 'traditional') : null } : null, true);
 }
 
 // ---- changing a card's printing: the window of printings (src/printing-picker.js), and the card's line in the text rewritten to name the one that was chosen ----
@@ -928,7 +928,7 @@ export function mountDeckImporter({ root: container, sampleId, autoPlay = false,
   $('storage-hint').hidden = canStore;
   readSavedLibrary();
   renderSaved();
-  stackPreview = mountStackPreview({ aside: $('stack-preview'), sections: $('sections') });
+  stackPreview = mountStackPreview({ aside: $('stack-preview'), sections: $('sections'), infoFor: (id) => preview?.lines.find((line) => line.card && (line.printingId ?? line.card.i) === id)?.card ?? null });
   setupCardPeek({ root, peek: document.getElementById('card-peek'), image: document.getElementById('card-peek-image'), note: document.getElementById('card-peek-note') });
   // With saved decks (or a message about decks that could not be read) the page starts at the list; with none it starts at the box to paste into.
   const somethingToShow = library.decks.length > 0 || libraryRead.source === 'damaged' || libraryRead.skipped > 0;
