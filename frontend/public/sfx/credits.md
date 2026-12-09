@@ -8,7 +8,9 @@ One line per file: its name, where it came from (a link or "made by me"), and it
 | `shuffle.mp3` | Not recorded. Kevin said on 2026-11-06 these are public sounds (it was named `DeckShuffleSFX.mp3`). | Not checked |
 | `tap.wav` | Not recorded. Kevin added it on 2026-12-02 in place of `tap.mp3` (kept on his computer as `tap archived.mp3`, not in the repo). | Not checked |
 | `ding.wav` | Not recorded. Kevin added it on 2026-12-02 as `notification ding.wav` (renamed so the address has no space); the player who goes first hears it. | Not checked |
-| `yourturn.mp3` | Not recorded. Kevin added it on 2026-11-06 and said these are public sounds. | Not checked |
+| `playerjoin.mp3` | Not recorded. Kevin added it on 2026-11-06 as `yourturn.mp3` and said these are public sounds; renamed on 2026-12-09 (Kevin) for the lobby's join sound. | Not checked |
+| `yourturn1.mp3`, `yourturn2.mp3`, `yourturn3.mp3` | Not recorded. Kevin added them on 2026-12-09 for the start of your turn (one at random, or one chosen in Settings). | Not checked |
+| `victory1.mp3`, `victory2.mp3` | Not recorded. Kevin added them on 2026-12-09 for the end of a game with a winner (one at random). | Not checked |
 | `commander-play-impact-bass-boom.mp3` | Not recorded. Kevin added it on 2026-11-26 for the commander effect. | Not checked |
 | `commander-play-piano-hit.mp3` | Not recorded. Kevin added it on 2026-11-26 for the commander effect. | Not checked |
 | `commander-play-smash.mp3` | Not recorded. Kevin added it on 2026-11-26 for the commander effect. | Not checked |

@@ -22,6 +22,8 @@ import { showClosedTable } from '../../src/closed-table.js';
 import { setMyColor } from '../../src/accent.js';
 import { RECAP_KEY, readRecap, recapView } from '../../../shared/match-recap.mjs';
 import { showRecap } from '../../src/recap.js';
+import { play } from '../../src/sound.js';
+import { joinSoundDue } from '../../../shared/sound-settings.mjs';
 import { makeSafeStore } from '../../src/safe-store.js';
 import { normalizeCode, isValidCode } from '../../../shared/table-code.mjs';
 import { cleanPlayerName } from '../../../shared/player-name.mjs';
@@ -1076,6 +1078,7 @@ function show(table) {
     if (isReady(currentMembers[myUid], currentMeta)) return;
     askConfirm({ title: 'Are you ready?', message: 'The host is asking.', confirmLabel: 'Ready' }).then((yes) => { if (yes && !isReady(currentMembers[myUid], currentMeta)) $('ready').click(); });
   });
+  let joinSeen = null; // (the members this page last saw at this table: the join sound is for someone new, never on the first look)
   stopWatching = watchMembers(table.code, (members, error) => {
     if (!members) {
       currentMembers = {};
@@ -1084,6 +1087,8 @@ function show(table) {
       if (error) wasRemoved(table.code).then((removed) => { if (removed) showClosedTable({ reason: 'removed' }); }); // (2026-11-26 feedback: the host removed you)
       return;
     }
+    if (joinSoundDue(joinSeen, members, myUid, currentMeta?.status)) play('playerjoin'); // (someone new took a seat: log entry 485)
+    joinSeen = members;
     currentMembers = members;
     adoptBots();
     renderPlayers();

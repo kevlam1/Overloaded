@@ -1,7 +1,7 @@
 // Sound effects for the table pages: play(name) and the small settings control (Sound on or off, and a volume slider), remembered in this browser.
 // A sound that fails to load or play (a blocked autoplay, a missing file) never breaks the page: it is simply silent.
 import { makeSafeStore } from './safe-store.js';
-import { SOUND_KEY, SOUND_FILES, readSoundSettings, writeSoundSettings, soundLevel, SOUND_GROUPS } from '../../shared/sound-settings.mjs';
+import { SOUND_KEY, SOUND_FILES, readSoundSettings, writeSoundSettings, soundLevel, SOUND_GROUPS, TURN_SOUNDS, turnSoundFor, victorySoundFor } from '../../shared/sound-settings.mjs';
 
 const store = makeSafeStore();
 let settings = readSoundSettings(store.get(SOUND_KEY));
@@ -66,6 +66,10 @@ export function play(name) {
   } catch { /* silent */ }
 }
 
+// My turn began: one of the three your-turn sounds at random, or the one chosen in Settings (log entry 485). The game ended with a winner: one of the two victory sounds.
+export const playYourTurn = () => play(turnSoundFor(settings));
+export const playVictory = () => play(victorySoundFor());
+
 // Draws the settings into `host` (an empty element): a Sound checkbox and a Volume slider. Changing a setting makes no sound: the level is heard on the next draw or tap.
 export function mountSoundSettings(host) {
   if (!host) return;
@@ -111,14 +115,22 @@ export function mountSoundSettings(host) {
     label.append(`${words} `, slider, ' ', value);
     return { label, slider };
   });
+  // which your-turn sound plays (Kevin, 2026-12-09): Random, or one always; choosing one plays it so it can be heard
+  const turnLabel = document.createElement('label');
+  turnLabel.className = 'sound-pick';
+  const turn = Object.assign(document.createElement('select'), { id: 'turn-sound', disabled: !settings.on });
+  for (const [value, words] of Object.entries(TURN_SOUNDS)) turn.append(Object.assign(document.createElement('option'), { value, textContent: words, selected: value === settings.turnSound }));
+  turn.addEventListener('change', () => { settings = { ...settings, turnSound: turn.value }; save(); playYourTurn(); });
+  turnLabel.append('Your turn sound ', turn);
   on.addEventListener('change', () => {
     settings = { ...settings, on: on.checked };
     volume.disabled = !settings.on;
     for (const level of levels) level.slider.disabled = !settings.on;
+    turn.disabled = !settings.on;
     save();
   });
   volume.addEventListener('input', () => { settings = { ...settings, volume: Number(volume.value) / 100 }; percent.textContent = `${volume.value}%`; save(); });
 
-  group.append(onLabel, volumeLabel, ...levels.map((level) => level.label));
+  group.append(onLabel, volumeLabel, ...levels.map((level) => level.label), turnLabel);
   host.replaceChildren(group);
 }

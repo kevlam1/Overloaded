@@ -23,7 +23,7 @@ import { poke, watchPokes, sendMove, watchInbox, clearMove, sendEffect, watchEff
 import { startKeepAlive } from '../../src/keep-alive.js';
 import { makeSafeStore } from '../../src/safe-store.js';
 import { cardBackUrl } from '../../../shared/card-image.mjs';
-import { play, mountSoundSettings } from '../../src/sound.js';
+import { play, playYourTurn, playVictory, mountSoundSettings } from '../../src/sound.js';
 import { mountTargetArrows } from '../../src/target-arrows.js';
 import { readArrows, addArrow, readTarget, arrowsFrom, targetKey } from '../../../shared/target-arrows.mjs';
 import { readAttacks, packAttacks, declareAttack, stillAttacking, combatLanes, attackTaps, untapOnStop, tapWords } from '../../../shared/combat.mjs';
@@ -1030,7 +1030,7 @@ function renderTurn() {
 // exceptions, Kevin 2026-11-06): the Draw and Untap all buttons are there when you are ready.
 function startMyTurn(turn) {
   turnNote = 'Summoning sickness ended. Draw and untap when you are ready.';
-  if (apply(() => beginTurn(game, turn), `Your turn (turn ${turn}). ${turnNote}`)) play('yourturn'); // may be blocked by the browser until the page has been clicked once: then it is silent
+  if (apply(() => beginTurn(game, turn), `Your turn (turn ${turn}). ${turnNote}`)) playYourTurn(); // may be blocked by the browser until the page has been clicked once: then it is silent
 }
 
 let mulliganing = false; // the animation is running: another click waits
@@ -1454,6 +1454,7 @@ function renderGameOver(state) {
   const color = state.winner ? playerColor(state.winner) : null;
   const made = showGameOver({ ...gameOverWords(state, names, myUid, hosting), color, host: hosting, onRecap: openMatchRecap, onEnd: () => $('end-match').click(), onHide: () => { bannerHidden = true; } });
   if (made && was === false) winBurst(made, { color: color ?? 'var(--gold)' }); // (only when this page saw the game end: never on a load or a refresh)
+  if (made && was === false && state.winner) playVictory(); // one of Kevin's two victory sounds at random, for everyone at the table (log entry 485)
 }
 function openMatchRecap() {
   if (recap) showRecap(recapView(recap, seatedMembers().map(([uid]) => uid), Date.now()));

@@ -87,6 +87,7 @@ try {
   record('Alice makes a Commander table', /^[A-HJ-NP-Z2-9]{6}$/.test(code));
   record('...and her address bar now shows the table, /lobby/CODE (it was the start page), so it can be copied and shared', (await alice.eval('location.pathname')) === `/lobby/${code}`, await alice.eval('location.pathname'));
 
+  await alice.eval(`window.__joinPlays = []; HTMLMediaElement.prototype.play = function () { window.__joinPlays.push(new URL(this.src).pathname); return Promise.resolve(); };`); // (the lobby's join sound, log entry 485)
   // Bob has no saved deck yet.
   await bob.goto(PAGE);
   await setValue(bob, 'name', 'Bob');
@@ -95,6 +96,7 @@ try {
   await waitFor(async () => (await tableShown(bob)) || null, 20000);
   cleanup.bob = await authOf(bob);
   await rowHas(alice, 'Bob', 'Seat 2');
+  record("when Bob joins, Alice's lobby plays the join sound once", JSON.stringify(await alice.eval('window.__joinPlays')) === '["/sfx/playerjoin.mp3"]', JSON.stringify(await alice.eval('window.__joinPlays')));
 
   const aliceOptions = await waitFor(async () => { const o = await alice.eval(`Array.from(document.getElementById('deck-pick').options).map((x) => x.textContent)`); return o.length > 1 ? o : null; }, 15000, 200);
   record("Alice's picker lists only her Commander decks, with commander and bracket", JSON.stringify(aliceOptions) === JSON.stringify(['Choose a deck...', 'Goblins (Krenko, Mob Boss, bracket 3)', 'Partners (Tymna the Weaver & Thrasios, Triton Hero)']), JSON.stringify(aliceOptions));
@@ -910,7 +912,7 @@ try {
   record("Bob's page starts Bob's turn by itself: his own turn number becomes 2 in the database, and he did NOT draw (players draw their own card)", Boolean(bobStarted) && (await handCount(cleanup.bob.uid)) === bobHandBefore, `${bobHandBefore} -> ${await handCount(cleanup.bob.uid)}`);
   const bobBanner = await waitFor(async () => { const f = await turnFacts(bob); return /^It is your turn \(turn 2\)\./.test(f.banner) ? f : null; }, 20000, 250);
   record('the banner on Bob page is highlighted and tells him what to do next (sickness ended, draw and untap himself), "Your turn", the table\'s turn number 2, and the page title says it is his turn', Boolean(bobBanner) && /Summoning sickness ended/.test(bobBanner.banner) && /Draw and untap when you are ready/.test(bobBanner.banner) && bobBanner.whose === 'Your turn' && bobBanner.turn === '2' && bobBanner.pass === 'Skip to end step' && /^Your turn - /.test(bobBanner.title) && !bobBanner.takeBack, JSON.stringify(bobBanner));
-  record("Bob's page plays the your-turn sound once when his turn begins by itself (Alice's page plays none)", JSON.stringify(await bob.eval(`window.__plays`)) === '["/sfx/yourturn.mp3"]' && !String(JSON.stringify(await alice.eval(`window.__plays`))).includes('yourturn'), JSON.stringify(await bob.eval(`window.__plays`)));
+  record("Bob's page plays the your-turn sound once when his turn begins by itself (Alice's page plays none)", ['["/sfx/yourturn1.mp3"]', '["/sfx/yourturn2.mp3"]', '["/sfx/yourturn3.mp3"]'].includes(JSON.stringify(await bob.eval(`window.__plays`))) && !String(JSON.stringify(await alice.eval(`window.__plays`))).includes('yourturn'), JSON.stringify(await bob.eval(`window.__plays`)));
   const aliceAfterPass = await waitFor(async () => { const f = await turnFacts(alice); return f.banner === "Turn 2: Bob's turn" && !f.mine && f.whose === "Bob's turn" ? f : null; }, 20000, 250);
   record("Alice's banner is plain again (Turn 2: Bob's turn), her button now skips Bob's turn, she can take her pass back, and her title is the plain one", Boolean(aliceAfterPass) && aliceAfterPass.pass === "Skip Bob's turn" && aliceAfterPass.takeBack && !/^Your turn/.test(aliceAfterPass.title) && aliceAfterPass.turn === '2', JSON.stringify(aliceAfterPass));
   const sweeps = { alice: await alice.eval('window.__sweeps'), bob: await bob.eval('window.__sweeps') };
