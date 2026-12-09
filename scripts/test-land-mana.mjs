@@ -1,5 +1,5 @@
 // Tests for shared/land-mana.mjs: the mana a land makes when tapped, read from its rules text (the texts below are copied from Scryfall's Oracle file, 2026-11-05).
-import { landManaChoices, manaChoicesFor, manaCounts, manaWords, isManaChoice, tapChanges } from '../shared/land-mana.mjs';
+import { landManaChoices, manaChoicesFor, manaCounts, manaWords, isManaChoice, tapChanges, arcPlaces } from '../shared/land-mana.mjs';
 
 let checks = 0;
 const same = (label, actual, expected) => {
@@ -36,4 +36,11 @@ same('a card face down is not tapped for mana', tapChanges(field(['c1', false, {
 same('an untap (an Undo) is found', tapChanges(field(['c1', true], ['c2', true]), field(['c1', false], ['c2', true])).untapped, ['c1']);
 same('nothing changed, or no snapshot: nothing', [tapChanges(field(['c1', true]), field(['c1', true])), tapChanges(null, field(['c1', true]))], [{ tapped: [], untapped: [] }, { tapped: [], untapped: [] }]);
 
+// the picker's arc (log entry 492): wider and further out with more choices, left to right, and below the card when there is no room above
+const spread = (places) => places[places.length - 1].x - places[0].x;
+const reach = (places) => Math.max(...places.map((at) => Math.hypot(at.x, at.y)));
+const two = arcPlaces(2, { x: 500, y: 500 }); const five = arcPlaces(5, { x: 500, y: 500 });
+same('five choices fan wider and reach further than two', [spread(five) > spread(two), reach(five) > reach(two)], [true, true]);
+same('above the card, left to right, the middle one highest', [five.every((at) => at.y < 0), five.every((at, i) => i === 0 || at.x > five[i - 1].x), Math.min(...five.map((at) => at.y)) === five[2].y], [true, true, true]);
+same('no room above: below the card, still left to right', (() => { const low = arcPlaces(3, { x: 500, y: 40 }); return [low.every((at) => at.y > 0), low[0].x < low[2].x]; })(), [true, true]);
 console.log(`All ${checks} land mana checks passed.`);

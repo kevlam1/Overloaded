@@ -4,7 +4,8 @@
 // card list (mn and bmn, shared/land-mana.mjs); a land the list can't read (Gaea's Cradle) adds nothing, and the box is still there to add by hand.
 // A land that can make more than one kind shows a small picker above the card: a press (or its number key) adds that mana; Esc or a press elsewhere adds none.
 // Settings, Cards: "Tapping lands adds mana" (on by default, kept in this browser under overloaded.landMana). Only for me: nothing is saved or sent.
-import { manaChoicesFor, manaCounts, manaWords, tapChanges } from '../../shared/land-mana.mjs';
+import { manaChoicesFor, manaCounts, manaWords, tapChanges, arcPlaces } from '../../shared/land-mana.mjs';
+import { effectsMoving } from './vfx.js';
 import { manaNode } from './mana-pips.js';
 
 const KEY = 'overloaded.landMana';
@@ -19,6 +20,7 @@ export function mountLandManaSetting(host) {
 }
 
 const symbols = (choice) => [...choice].map((letter) => `{${letter}}`).join('');
+
 
 // pool: the mana box (add, take). info(card): what the card list knows of a card (its mn and bmn). cardOf(uid): my card's element on the battlefield, or null.
 export function mountTapMana({ pool, info, cardOf }) {
@@ -42,32 +44,74 @@ export function mountTapMana({ pool, info, cardOf }) {
     const number = /^[1-9]$/.test(event.key) ? Number(event.key) : 0;
     if (number && number <= buttons.length) { event.preventDefault(); event.stopPropagation(); buttons[number - 1].click(); }
   }
+  // The picker (Kevin, 2026-12-09, log entry 492: "only the mana symbols", "more animation, bouncier, and more of an arc the more options there are", with the essence of the tap
+  // animation): no box, only the symbols, fanned in an arc above the land (below it when the land is near the top), springing out of the card one after another with an
+  // overshoot, a bigger bounce under the pointer, and the one picked hopping up as the rest drop back. Reduced motion or Effects off: they simply appear in place.
   function open(card, choices, element) {
     picker = document.createElement('div');
     picker.className = 'tap-mana-pick';
     picker.dataset.uid = card.uid;
     picker.setAttribute('role', 'group');
     picker.setAttribute('aria-label', `Mana from ${card.n ?? 'this land'}`);
-    choices.forEach((choice, index) => {
+    const box = element.getBoundingClientRect();
+    const middle = { x: box.left + box.width / 2, y: box.top + box.height / 2 };
+    const places = arcPlaces(choices.length, middle, box);
+    // the whole arc moves back onto the screen when the land is near an edge (a land at the far left once lost its first symbols off the side)
+    const edge = 30;
+    const shift = Math.max(0, edge - (middle.x + Math.min(...places.map((at) => at.x)))) - Math.max(0, middle.x + Math.max(...places.map((at) => at.x)) - (window.innerWidth - edge));
+    middle.x += shift;
+    const moving = effectsMoving();
+    picker.style.left = `${Math.round(middle.x)}px`;
+    picker.style.top = `${Math.round(middle.y)}px`;
+    const buttons = choices.map((choice, index) => {
       const button = Object.assign(document.createElement('button'), { type: 'button', className: 'tap-mana-choice' });
       button.dataset.choice = choice;
       button.title = `Add ${manaWords(choice)} (${index + 1})`;
       button.setAttribute('aria-label', `Add ${manaWords(choice)}`);
-      button.append(manaNode(symbols(choice)));
-      button.addEventListener('click', () => { give(card, choice); close(); next(); });
+      Object.assign(button.dataset, { x: String(places[index].x), y: String(places[index].y) });
+      button.style.setProperty('--x', `${places[index].x}px`);
+      button.style.setProperty('--y', `${places[index].y}px`);
+      const symbol = document.createElement('span');
+      symbol.className = 'tap-mana-symbol';
+      symbol.append(manaNode(symbols(choice)));
+      button.append(symbol);
+      button.addEventListener('click', () => pick(card, choice, button));
       picker.append(button);
+      return button;
     });
     document.body.append(picker);
-    const box = element.getBoundingClientRect();
-    const width = picker.offsetWidth;
-    const height = picker.offsetHeight;
-    const left = Math.max(8, Math.min(window.innerWidth - width - 8, box.left + box.width / 2 - width / 2));
-    const above = box.top - height - 8;
-    picker.style.left = `${Math.round(left)}px`;
-    picker.style.top = `${Math.round(above >= 8 ? above : Math.min(window.innerHeight - height - 8, box.bottom + 8))}px`;
-    picker.querySelector('button')?.focus({ preventScroll: true });
+    if (moving) buttons.forEach((button, index) => {
+      const { x, y } = places[index];
+      button.animate([
+        { transform: 'translate(-50%, -50%) scale(0.2)', opacity: 0 },
+        { transform: `translate(calc(-50% + ${x * 1.12}px), calc(-50% + ${y * 1.12}px)) scale(1.18)`, opacity: 1, offset: 0.62 },
+        { transform: `translate(calc(-50% + ${x * 0.97}px), calc(-50% + ${y * 0.97}px)) scale(0.96)`, offset: 0.84 },
+        { transform: `translate(calc(-50% + ${x}px), calc(-50% + ${y}px)) scale(1)`, opacity: 1 },
+      ], { duration: 520, delay: index * 45, easing: 'cubic-bezier(.34, 1.15, .4, 1)', fill: 'backwards' });
+    });
+    buttons[0]?.focus({ preventScroll: true });
     setTimeout(() => { if (picker) document.addEventListener('pointerdown', outside, true); }, 0); // (not the press that tapped the land)
     document.addEventListener('keydown', keys, true);
+  }
+  // A choice: the mana goes in at once; the picked symbol hops up and fades while the others drop back into the card, then the picker goes (at once without motion).
+  function pick(card, choice, chosen) {
+    give(card, choice);
+    const leaving = picker;
+    if (!leaving || !effectsMoving()) { close(); next(); return; }
+    picker = null; // (the next land may ask at once; this one only finishes its exit)
+    document.removeEventListener('pointerdown', outside, true);
+    document.removeEventListener('keydown', keys, true);
+    leaving.classList.add('leaving');
+    leaving.setAttribute('aria-hidden', 'true'); // (only its exit is left to play)
+    const ends = [...leaving.querySelectorAll('.tap-mana-choice')].map((button) => {
+      const x = Number(button.dataset.x); const y = Number(button.dataset.y);
+      const at = (lift) => `translate(calc(-50% + ${x}px), calc(-50% + ${y - lift}px))`;
+      return button === chosen
+        ? button.animate([{ transform: `${at(0)} scale(1)`, opacity: 1 }, { transform: `${at(26)} scale(1.35)`, opacity: 1, offset: 0.45 }, { transform: `${at(40)} scale(0.9)`, opacity: 0 }], { duration: 380, easing: 'cubic-bezier(.34, 1.15, .4, 1)', fill: 'forwards' }).finished
+        : button.animate([{ transform: `${at(0)} scale(1)`, opacity: 1 }, { transform: 'translate(-50%, -50%) scale(0.2)', opacity: 0 }], { duration: 260, easing: 'cubic-bezier(.5, 0, .75, 0)', fill: 'forwards' }).finished;
+    });
+    Promise.allSettled(ends).then(() => leaving.remove());
+    next();
   }
   function next() {
     while (waiting.length && !picker) {

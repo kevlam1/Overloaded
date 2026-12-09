@@ -76,3 +76,19 @@ export function manaWords(choice) {
   const counts = manaCounts(choice);
   return Object.entries(counts).map(([letter, count]) => (count > 1 ? `${count} ${letter}` : letter)).join(' and ');
 }
+
+// Where each symbol sits, from the land's middle: an arc that opens wider and reaches further the more choices there are (2: close together, 5 for Command Tower: a wide fan),
+// above the card, or below it when there is no room above. Exported for the unit test (scripts/test-land-mana.mjs); frontend/src/tap-mana.js draws them.
+export function arcPlaces(count, middle = { x: 0, y: 10000 }, box = { height: 140 }) {
+  if (count < 1) return [];
+  const span = Math.min(110, 30 * (count - 1)); // degrees from the first symbol to the last (110 keeps the ends above the card, not on the cards beside it)
+  const radius = box.height / 2 + 26 + 8 * count; // clear of the card's top edge, further out for more
+  const up = middle.y - radius - 30 >= 8; // room above?
+  const centre = up ? -90 : 90;
+  return Array.from({ length: count }, (_, index) => {
+    const angle = ((count === 1 ? centre : centre - span / 2 + (span * index) / (count - 1)) * Math.PI) / 180;
+    const x = Math.round(radius * Math.cos(angle));
+    return { x: up ? x : -x, y: Math.round(radius * Math.sin(angle)) }; // (below, the order still reads left to right)
+  });
+}
+

@@ -47,7 +47,7 @@ try {
     return hit;
   };
   const pool = () => ev(`Object.fromEntries([...document.querySelectorAll('#mana-pool .mana-step')].map((b) => [b.dataset.color, Number(b.querySelector('.mana-count').textContent)]))`);
-  const picker = () => ev(`(() => { const p = document.querySelector('.tap-mana-pick'); return p ? [...p.querySelectorAll('button')].map((b) => b.dataset.choice) : null; })()`);
+  const picker = () => ev(`(() => { const p = document.querySelector('.tap-mana-pick:not(.leaving)'); return p ? [...p.querySelectorAll('button')].map((b) => b.dataset.choice) : null; })()`);
   const key = (k) => ev(`document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: ${JSON.stringify(k)}, bubbles: true, cancelable: true }))`);
   const onField = (name) => `#battlefield > .card[aria-label^="${name}"]`;
   // a land of each name onto the battlefield (drawing until one is in the hand)
