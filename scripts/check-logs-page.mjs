@@ -126,7 +126,7 @@ try {
   check('a search finds words in the to-do list too and opens it', todoFound.inTodo > 0 && todoFound.open, JSON.stringify(todoFound));
   await ev(`(() => { const s = document.getElementById('log-search'); s.value = 'riffle'; s.dispatchEvent(new Event('input', { bubbles: true })); })()`);
   await sleep(500);
-  const found = await ev(`({ shown: document.querySelectorAll('.entry:not([hidden])').length, marks: document.querySelectorAll('mark').length, note: document.getElementById('search-note').textContent, hiddenWeeks: document.querySelectorAll('.week[hidden]').length })`);
+  const found = await ev(`({ shown: document.querySelectorAll('.week:not(#todo):not(#feedback):not(#reflection) .entry:not([hidden])').length, marks: document.querySelectorAll('mark').length, note: document.getElementById('search-note').textContent, hiddenWeeks: document.querySelectorAll('.week[hidden]').length })`);
   const expected = log.split(/^## /m).filter((s) => /^\d+\. /.test(s) && /riffle/i.test(s.replace(/`/g, ''))).length;
   check('searching for "riffle" shows exactly the entries that contain it, with the word marked', found.shown === expected && found.shown > 0 && found.marks > 0, JSON.stringify({ ...found, expected }));
   if (shots) await browser.screenshot('scratch-logs-search.png');
