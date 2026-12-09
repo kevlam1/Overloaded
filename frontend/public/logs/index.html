@@ -13,8 +13,8 @@
 <header class="top">
   <div class="wrap">
     <p class="crumb"><a href="/">Overloaded</a> / build log</p>
-    <h1>Build log <span class="version">Version 0.494</span></h1>
-    <p class="lede">494 entries, Oct 25 to Dec 9, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
+    <h1>Build log <span class="version">Version 0.495</span></h1>
+    <p class="lede">495 entries, Oct 25 to Dec 9, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
   </div>
 </header>
 
@@ -27,7 +27,7 @@
 <a class="week-link" href="#week-2" data-target="week-2"><span class="wl-name">Week 2</span><span class="wl-range">Nov 16 to Nov 22</span><span class="wl-count">56</span></a>
 <a class="week-link" href="#week-3" data-target="week-3"><span class="wl-name">Week 3</span><span class="wl-range">Nov 23 to Nov 29</span><span class="wl-count">60</span></a>
 <a class="week-link" href="#week-4" data-target="week-4"><span class="wl-name">Week 4</span><span class="wl-range">Nov 30 to Dec 6</span><span class="wl-count">117</span></a>
-<a class="week-link" href="#week-5" data-target="week-5"><span class="wl-name">Week 5</span><span class="wl-range">Dec 7 to Dec 13</span><span class="wl-count">48</span></a>
+<a class="week-link" href="#week-5" data-target="week-5"><span class="wl-name">Week 5</span><span class="wl-range">Dec 7 to Dec 13</span><span class="wl-count">49</span></a>
 <a class="week-link" href="#reflection" data-target="reflection"><span class="wl-name">Reflection</span><span class="wl-range">misreads and decisions</span></a>
 <a class="week-link" href="#feedback" data-target="feedback"><span class="wl-name">Feedback</span><span class="wl-range">180 things friends asked for</span></a>
 <a class="week-link" href="#todo" data-target="todo"><span class="wl-name">To-do list</span><span class="wl-range">43 open, 109 done</span></a>
@@ -7611,7 +7611,7 @@
 </div>
 </section>
 <section class="week collapsed" id="week-5" aria-labelledby="week-5-title">
-<h2 class="week-head" id="week-5-title"><button type="button" aria-expanded="false" aria-controls="week-5-days"><span class="wname">Week 5</span><span class="range">Dec 7 to Dec 13</span><span class="week-count">48 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
+<h2 class="week-head" id="week-5-title"><button type="button" aria-expanded="false" aria-controls="week-5-days"><span class="wname">Week 5</span><span class="range">Dec 7 to Dec 13</span><span class="week-count">49 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
 <div class="days" id="week-5-days">
 <div class="day">
 <h3 class="day-title">Monday 7 December <span class="day-count">16</span></h3>
@@ -8186,7 +8186,7 @@
 </div>
 </div>
 <div class="day">
-<h3 class="day-title">Wednesday 9 December <span class="day-count">12</span></h3>
+<h3 class="day-title">Wednesday 9 December <span class="day-count">13</span></h3>
 <div class="entries">
 <article class="entry" id="entry-483" data-n="483">
   <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-483-body">
@@ -8382,6 +8382,23 @@
 <ul><li>The symbols are sized from the land as it shows on screen, about half its short side, so zooming the board out shrinks them too.</li><li>They sit closer to the card and closer together, about a symbol apart. Five make a longer arc that reaches out a little further only when it would bend too far.</li><li>No ring and no glow on any symbol. The first one still has the keyboard focus, so the number keys and Enter work, but it isn't drawn.</li></ul>
 <p class="sub"><strong>What I checked</strong></p>
 <ul><li>Land mana 29 of 29 (new: a smaller land gets smaller symbols nearer to it, and neighbors are one to 1.2 symbols apart), the tap mana check 9 of 9, quick suites 128 of 128.</li><li>Claude looked at screenshots of Command Tower's picker with the board at normal size and scaled to 60% the way the Shared view zooms. The symbols were 33 px and then 20 px, with no ring on white. Its first try at the zoomed screenshot used the wrong kind of zoom, and the card didn't change size.</li><li>Not checked: the Shared view itself, zoomed, on the live table. The 60% screenshot scaled the battlefield the same way the Shared view's camera does.</li></ul>
+  </div></div></div>
+</article>
+<article class="entry" id="entry-495" data-n="495">
+  <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-495-body">
+    <span class="num">495</span>
+    <span class="head-text"><span class="title">The mana picker stays on its land</span><span class="sum">With two screenshots of the Shared view, one zoomed in and one zoomed out: &quot;mana symbol sizes are still too big.</span></span>
+    <span class="caret" aria-hidden="true"></span>
+  </button></h4>
+  <div class="body" id="entry-495-body"><div class="body-in"><div class="body-pad">
+<p class="sub"><strong>What I asked for</strong></p>
+<ul><li>With two screenshots of the Shared view, one zoomed in and one zoomed out: &quot;mana symbol sizes are still too big. you still didnt fixed the screen zoom issue where the mana symbols follow me instead of staying where they are. keep the mana symbol glow that was there before.&quot;</li></ul>
+<p class="sub"><strong>What changed</strong></p>
+<ul><li>Smaller symbols: about a third of the land's short side instead of half.</li><li>While the picker is open it follows its land every frame. Zooming or panning the board moves and resizes the symbols with the card instead of leaving them where they were on the screen.</li><li>Only the symbol inside each button springs out from the land now, so a zoom in the middle of the spring still lands it in the right place.</li><li>The soft glow around each symbol is back. There's still no ring on the first one.</li></ul>
+<p class="sub"><strong>What I checked</strong></p>
+<ul><li>A new step in the tap mana check zooms the board out to 60% while the picker is open: the symbols shrink and stay centered on the land. 10 of 10. Land mana 29 of 29, quick suites 128 of 128.</li><li>Claude looked at the zoomed screenshot. On its first try, the red and green symbols were still springing out when the zoom happened and landed at their old places; the second change fixed that. It also looked at a close screenshot with the real cards: smaller symbols with the glow.</li><li>Not checked: zooming the Shared view on a live table myself.</li></ul>
+<p class="sub"><strong>Decisions</strong></p>
+<ul><li>Claude's mistake: in entry 494 it sized the symbols from the land only when the picker opened, and checked with a board that was already zoomed. That isn't what I meant: I zoom while the picker is open.</li></ul>
   </div></div></div>
 </article>
 </div>
