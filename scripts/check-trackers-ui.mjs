@@ -51,7 +51,7 @@ try {
 
   await click('#trackers-button');
   const first = await settle((now) => now.dungeons.length);
-  check('the doorway button opens the window with four dungeons to venture into', JSON.stringify(first?.dungeons) === JSON.stringify(['Lost Mine of Phandelver', 'Dungeon of the Mad Mage', 'Tomb of Annihilation', "Baldur's Gate Wilderness"]), JSON.stringify(first?.dungeons));
+  check('the doorway button opens the window with five dungeons, Undercity marked for the initiative', JSON.stringify(first?.dungeons) === JSON.stringify(['Lost Mine of Phandelver', 'Dungeon of the Mad Mage', 'Tomb of Annihilation', "Baldur's Gate Wilderness", 'Undercity (initiative)']), JSON.stringify(first?.dungeons));
 
   await byText('.tk-dungeon', 'Lost Mine of Phandelver');
   const entered = await settle((now) => now.here);
@@ -67,7 +67,7 @@ try {
 
   await byText('.tk-act', 'Complete');
   const done = await win();
-  check('Complete leaves it with 1 completed', done?.name === null && done.done === '1 completed' && done.dungeons.length === 4, JSON.stringify(done));
+  check('Complete leaves it with 1 completed', done?.name === null && done.done === '1 completed' && done.dungeons.length === 5, JSON.stringify(done));
 
   await byText('.tk-act', 'Take it');
   const under = await settle((now) => now.name === 'Undercity' && now.here);
@@ -96,6 +96,39 @@ try {
   await ev(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))`);
   await sleep(80);
   check('Escape closes the window', (await win()) === null);
+
+  // ---- the tracker tokens (log entry 491), on a fresh game: the dungeons, The Initiative and The Ring in Create token, and a dungeon card that opens the window
+  await load(delver);
+  const rightClick = async (px, py) => { await browser.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: px, y: py }); await browser.send('Input.dispatchMouseEvent', { type: 'mousePressed', x: px, y: py, button: 'right', clickCount: 1 }); await browser.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: px, y: py, button: 'right', clickCount: 1 }); await sleep(250); };
+  const menuWords = () => ev("[...document.querySelectorAll('.card-menu [role=menuitem]')].map((x) => x.textContent)");
+  const search = async (words) => { await ev(`(() => { const f = document.querySelector('.token-picker input[type=search]'); f.value = ${JSON.stringify(words)}; f.dispatchEvent(new Event('input', { bubbles: true })); })()`); await sleep(200); return ev("[...document.querySelectorAll('.token-tile strong')].map((s) => s.textContent)"); };
+  const makeTile = (name) => ev(`(() => { const t = [...document.querySelectorAll('.token-tile')].find((t) => t.querySelector('strong').textContent === ${JSON.stringify(name)}); if (!t) return false; t.click(); return true; })()`);
+  const [bx, by] = await ev("(() => { const b = document.getElementById('battlefield').getBoundingClientRect(); return [Math.round(b.left + b.width * 0.4), Math.round(b.top + b.height * 0.3)]; })()");
+  await rightClick(bx, by);
+  await ev("[...document.querySelectorAll('.card-menu [role=menuitem]')].find((b) => b.textContent === 'Create token...').click()");
+  await waitFor(async () => (await ev("document.querySelectorAll('.token-tile').length")) > 0 || null, 8000, 50);
+  const dungeons = await search('dungeon');
+  check('Create token finds all five dungeons', ['Lost Mine of Phandelver', 'Dungeon of the Mad Mage', 'Tomb of Annihilation', "Baldur's Gate Wilderness", 'Undercity'].every((name) => dungeons.includes(name)), JSON.stringify(dungeons));
+  check('...and The Ring, made as the emblem', (await search('the ring')).includes('The Ring'));
+  await makeTile('The Ring');
+  await search('tomb');
+  await makeTile('Tomb of Annihilation');
+  check('...and The Initiative, with the back of the Undercity token for its picture', (await search('initiative')).includes('The Initiative') && /\/back\//.test(await ev("[...document.querySelectorAll('.token-tile')].find((t) => t.querySelector('strong').textContent === 'The Initiative').querySelector('img')?.src ?? ''")));
+  await makeTile('The Initiative');
+  await sleep(250);
+  await ev(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))`);
+  await browser.send('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
+  await browser.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
+  await sleep(250);
+  check('The Ring went to the emblem row of the command zone, not a commander slot', (await ev("[...document.querySelectorAll('.emblem-row .card')].some((c) => /The Ring/.test(c.getAttribute('aria-label') ?? ''))")) === true);
+  check('making The Initiative gives me the initiative', (await ev(`Boolean(document.querySelector('#life-chips .counter-chip[data-kind="initiative"]'))`)) === true);
+  const tomb = await ev("(() => { const c = [...document.querySelectorAll('#battlefield > .card')].find((c) => /^Tomb of Annihilation/.test(c.getAttribute('aria-label') ?? '')); if (!c) return null; const b = c.getBoundingClientRect(); return [Math.round(b.left + b.width / 2), Math.round(b.top + b.height / 2)]; })()");
+  if (tomb) await rightClick(tomb[0], tomb[1]);
+  check('a right click on the Tomb of Annihilation token starts with Open dungeon', (await menuWords())?.[0] === 'Open dungeon', JSON.stringify(await menuWords()));
+  await ev("[...document.querySelectorAll('.card-menu [role=menuitem]')].find((b) => b.textContent === 'Open dungeon')?.click()");
+  await sleep(200);
+  check('...which opens the Dungeon and Ring window', (await win()) !== null);
+  if (process.argv.includes('--screenshot')) await browser.screenshot('scratch-trackers-tokens.png');
   await closeAllBrowsers();
 } catch (error) {
   failures.push('the check script itself ran without an error');

@@ -65,12 +65,17 @@ export function createTrackerWindow({ anchor, read, act, loadRules }) {
     return box;
   }
 
-  function dungeonSection(now) {
+  const hasInitiative = (pc) => Number.isInteger(pc?.initiative) && pc.initiative > 0;
+  // Take the initiative (when I don't have it) and venture into Undercity: Take it, and Undercity in the list of dungeons
+  const takeInitiative = (pc) => { if (!hasInitiative(pc)) act('initiative'); venture({ undercity: true }); };
+
+  function dungeonSection(now, pc) {
     const box = section('Dungeon', now.completed ? make('span', 'tk-done', `${now.completed} completed`) : null);
     if (!now.dungeon) {
       box.append(make('p', 'tk-hint', 'Venture into:'));
       const list = make('div', 'tk-dungeons');
-      for (const dungeon of DUNGEONS) if (!dungeon.initiative) list.append(button('tk-dungeon', dungeon.name, `enter:${dungeon.key}`, () => act('enter', dungeon.key)));
+      // Undercity only by the initiative (its rules: "You can't enter this dungeon unless you venture into Undercity"), so its button takes the initiative; it comes last, across the row (Kevin, 2026-12-09, log entry 491)
+      for (const dungeon of [...DUNGEONS.filter((each) => !each.initiative), ...DUNGEONS.filter((each) => each.initiative)]) list.append(dungeon.initiative ? button('tk-dungeon tk-undercity', `${dungeon.name} (initiative)`, `enter:${dungeon.key}`, () => takeInitiative(pc)) : button('tk-dungeon', dungeon.name, `enter:${dungeon.key}`, () => act('enter', dungeon.key)));
       box.append(list);
       return box;
     }
@@ -114,12 +119,12 @@ export function createTrackerWindow({ anchor, read, act, loadRules }) {
   }
 
   function initiativeSection(pc, others) {
-    const mine = Number.isInteger(pc?.initiative) && pc.initiative > 0;
+    const mine = hasInitiative(pc);
     const holder = mine ? null : others.find((other) => Number.isInteger(other.pc?.initiative) && other.pc.initiative > 0);
     const box = section('The Initiative');
     const line = make('div', 'tk-line');
     line.append(make('p', 'tk-hint', mine ? 'You have it. Venture into Undercity at your upkeep.' : holder ? `${holder.name || 'Someone'} has it.` : 'No one has it.'));
-    const take = button('tk-act', mine ? 'Venture' : 'Take it', 'initiative', () => { if (!mine) act('initiative'); venture({ undercity: true }); });
+    const take = button('tk-act', mine ? 'Venture' : 'Take it', 'initiative', () => takeInitiative(pc));
     line.append(take);
     box.append(line);
     return box;
@@ -185,7 +190,7 @@ export function createTrackerWindow({ anchor, read, act, loadRules }) {
     if (icon) title.prepend(icon);
     head.append(title, button('tk-close', '×', 'close', () => close()));
     head.lastChild.setAttribute('aria-label', 'Close');
-    panel.replaceChildren(head, dungeonSection(now), initiativeSection(pc, others), ringSection(pc, now, creatures));
+    panel.replaceChildren(head, dungeonSection(now, pc), initiativeSection(pc, others), ringSection(pc, now, creatures));
     const rest = othersSection(others);
     if (rest) panel.append(rest);
     if (focused) panel.querySelector(`[data-key="${CSS.escape(focused)}"]`)?.focus({ preventScroll: true });
@@ -212,8 +217,13 @@ export function createTrackerWindow({ anchor, read, act, loadRules }) {
     draw();
   }
 
-  function open(returnFocus = anchor) {
-    if (panel) return;
+  // at: 'dungeon' or 'ring' (a card's "Open dungeon" or "Open the Ring", log entry 491) puts the keyboard on that part
+  function focusAt(at) {
+    const target = at === 'ring' ? panel?.querySelector('[data-key="tempt"]') : at === 'dungeon' ? panel?.querySelector('[data-key="venture"], [data-key^="enter:"]') : null;
+    target?.focus({ preventScroll: true });
+  }
+  function open(returnFocus = anchor, { at = null } = {}) {
+    if (panel) { focusAt(at); return; }
     back = returnFocus;
     for (const [key, value] of layouts) if (value === 'failed') layouts.delete(key); // (a failed load tries again)
     if (ring === 'failed') ring = null;
@@ -223,6 +233,7 @@ export function createTrackerWindow({ anchor, read, act, loadRules }) {
     document.body.append(panel);
     anchor?.setAttribute('aria-expanded', 'true');
     draw();
+    focusAt(at);
     setTimeout(() => document.addEventListener('pointerdown', outside, true), 0);
     document.addEventListener('keydown', keys);
   }

@@ -330,4 +330,12 @@ same('menuAction has nothing to run for it (the page puts the copy on the stack)
   same('Remove one leaves one, Remove all none, each with its message', [menuAction('emblem-remove', counted).run(twice.game).zones.command[0].ec, menuAction('emblem-remove', counted).message, menuAction('emblem-remove-all', counted).run(twice.game).zones.command.length, menuAction('emblem-remove-all', counted).message], [undefined, 'Removed one Elspeth Emblem (1 left).', 0, 'Removed all 2 of Elspeth Emblem.']);
   same('a real card in the command zone still has its moves', menuItems({ uid: 'c9', n: 'Elspeth' }, 'command').some((i) => i.id === 'move'), true);
 }
+// ---- the Dungeon and Ring window from a card's menu (log entry 491) ----
+same('a dungeon on the battlefield opens the window first', menuItems({ uid: 'c9', n: 'Tomb of Annihilation', t: 'Dungeon' }, 'battlefield')[0], { id: 'trackers:dungeon', label: 'Open dungeon' });
+same('The Ring emblem opens it at the Ring, before Remove', ids(menuItems({ uid: 'c9', n: 'The Ring', t: 'Emblem', emb: true }, 'command')), ['trackers:ring', 'emblem-remove']);
+same('other cards and a face-down dungeon have no such line', [menuItems({ n: 'Sol Ring' }, 'battlefield'), menuItems({ n: 'Tomb of Annihilation', faceDown: true }, 'battlefield')].map((items) => ids(items).some((each) => each.startsWith('trackers:'))), [false, false]);
+{
+  const made = createToken(fresh(), { n: 'Undercity', i: id(71), tt: 'Dungeon — Undercity' });
+  same('a made Undercity token is two-sided, The Initiative on its back', [cardOf(made.game, made.uid).n, cardOf(made.game, made.uid).b], ['Undercity // The Initiative', 1]);
+}
 console.log(`All ${checks} card menu checks passed.`);

@@ -68,7 +68,7 @@ import { restHidden, mountHandRestSetting } from '../../src/hand-rest.js';
 import { mountHandSizeSetting, setHandSizeView } from '../../src/hand-size.js';
 import { createCounterPanel } from '../../src/counter-panel.js';
 import { createTrackerWindow } from '../../src/trackers.js';
-import { enterDungeon, enterRoom, completeDungeon, leaveDungeon, setRingBearer, dungeonOf, readTracker, trackersWanted } from '../../../shared/trackers.mjs';
+import { enterDungeon, enterRoom, completeDungeon, leaveDungeon, setRingBearer, dungeonOf, readTracker, trackersWanted, withTrackerTokens, initiativeTokens } from '../../../shared/trackers.mjs';
 import { mountFloatingBar } from '../../src/floating-bar.js';
 import { mountHistoryBar } from '../../src/history-bar.js';
 import { mountStackWindow } from '../../src/stack-window.js';
@@ -240,8 +240,9 @@ function statusWords(uid, now = serverOffset === null ? null : Date.now() + serv
 // ---- your game ----
 // The card list (what the table knows of a card's type) is loaded once and shared by your game and the other players' boards.
 let lookupLoad = null;
+let listCards = null; // the card list itself, kept for the dungeons in Create token (shared/trackers.mjs withTrackerTokens; the lookup already holds these same objects)
 function lookupReady() {
-  lookupLoad ??= loadCardList().then((cards) => makeLookup(cards)).catch((error) => { lookupLoad = null; throw error; });
+  lookupLoad ??= loadCardList().then((cards) => { listCards = cards; return makeLookup(cards); }).catch((error) => { lookupLoad = null; throw error; });
   return lookupLoad;
 }
 const rulingsLoader = makeRulingsLoader();
@@ -523,6 +524,7 @@ function render() {
   renderViewer();
   renderSelected();
   noteMonarch(); // (who holds The Monarch: shared/monarch.mjs)
+  noteInitiative(); // (and The Initiative token, the same way: log entry 491)
   noteDayNight(); // (the table's light: shared/day-night.mjs)
   endOldEffects(); // (until end of turn: shared/end-of-turn.mjs)
 }
@@ -834,6 +836,7 @@ function pickFromMenu(uid, id, amount) {
   if (!game) return;
   const found = findCard(uid);
   if (!found) return;
+  if (id.startsWith('trackers:')) { trackerWindow.open(document.querySelector(`.card[data-uid="${uid}"]`) ?? undefined, { at: id.slice(9) }); return; } // (Open dungeon, Open the Ring: log entry 491)
   if (id === 'notepad-edit') { // (List 9, entry 411) new words for a note on the battlefield
     const element = document.querySelector(`.card[data-uid="${uid}"]`);
     // (log entry 419) the note shown big in the middle of my screen, typed on directly, with its shape and size
@@ -1373,6 +1376,7 @@ async function renderOpponents() {
   cardExitsShown(theirExits); // (after everything is drawn: each ghost starts where the card was and flies to where its pile is now)
   noteMatch(); // (game over and the recap: what every board shows now)
   noteMonarch();
+  noteInitiative();
   noteDayNight();
   endOldEffects();
 }
@@ -1394,8 +1398,9 @@ function battlefieldsNow() {
   return fields;
 }
 // The first Monarch token on the table, in seat order (the same on every page), with who holds it: { token: { owner, uid } | null, holder: uid | null }.
-function monarchNow() {
-  const [token] = monarchTokens(battlefieldsNow());
+function monarchNow() { return holderOf(monarchTokens(battlefieldsNow())); }
+// The first of these tokens and who holds it (the Monarch and The Initiative alike).
+function holderOf([token]) {
   if (!token) return { token: null, holder: null };
   if (!sharedOn) return { token, holder: monarchHolder(token) };
   const homes = Object.fromEntries(seatedMembers().map(([uid, member]) => [uid, homeOf(String(member.seat), seatList())]).filter(([, home]) => home));
@@ -1427,24 +1432,42 @@ function noteMonarch() {
     apply(() => changePlayerCounter(game, 'monarch', change ? 1 : -1), change ? 'You are the Monarch.' : `${members[holder]?.name ?? 'Another player'} is the Monarch now.`);
   });
 }
+// The Initiative token (Kevin, 2026-12-09, log entry 491: "similar to the monarch token"; he chose that it only moves the mark): whoever has the Undercity token turned to The
+// Initiative on their board has the initiative, the same rules as the Monarch above. Venturing stays in the Dungeon and Ring window.
+let initiativeSeen;
+let initiativeMatch = null;
+function noteInitiative() {
+  if (meta?.status !== 'playing' || !game || !myUid) return;
+  if (initiativeMatch !== meta.match) { initiativeMatch = meta.match; initiativeSeen = undefined; }
+  const { holder } = holderOf(initiativeTokens(battlefieldsNow()));
+  const change = monarchMarkChange(initiativeSeen, holder, myUid);
+  initiativeSeen = holder;
+  if (change === null || Boolean(game.pc?.initiative) === change) return;
+  queueMicrotask(() => {
+    if (!game || Boolean(game.pc?.initiative) === change) return;
+    apply(() => changePlayerCounter(game, 'initiative', change ? 1 : -1), change ? 'You have the initiative.' : `${members[holder]?.name ?? 'Another player'} has the initiative now.`);
+  });
+}
 // A second Monarch token was asked for while one is out: say where it is, and offer to move it to the pointer (where the menu was opened). In the Shared view anyone
 // moves any card; in Seats and Grid my own token moves on my board, and another player's is sent to their graveyard (a token that leaves the battlefield is gone) and
 // a new one made on mine, which comes to the same thing.
-async function moveMonarch(there, spec, near) {
+async function moveMonarch(there, spec, near) { return moveSingle(there, near, 'The Monarch', (next) => createToken(next, spec, { near }).game); }
+// Only one of this token on the table (the Monarch, The Initiative): offer to move the one that is out to my pointer. makeIt(game) makes a new one on my board.
+async function moveSingle(there, near, name, makeIt) {
   const whose = there.owner === myUid ? 'your board' : `${members[there.owner]?.name ?? 'another player'}'s board`;
-  if (!sharedOn && there.owner === myUid && !near) { say('The Monarch is already on your board.'); return; }
-  if (!(await askConfirm({ title: 'The Monarch is already out', message: `It is on ${whose}. Only one is used.`, confirmLabel: 'Move it to my pointer' }))) return;
+  if (!sharedOn && there.owner === myUid && !near) { say(`${name} is already on your board.`); return; }
+  if (!(await askConfirm({ title: `${name} is already out`, message: `It is on ${whose}. Only one is used.`, confirmLabel: 'Move it to my pointer' }))) return;
   if (!game) return;
   if (sharedOn) {
     const seat = String(members[there.owner]?.seat ?? '');
     movePlane(seat, there.uid, near ?? planeCell(null, null, myHomeNow()));
-    say('Moved The Monarch.');
+    say(`Moved ${name}.`);
     return;
   }
-  if (there.owner === myUid) { apply(() => placeCard(game, there.uid, near.col, near.row), 'Moved The Monarch.'); return; }
+  if (there.owner === myUid) { apply(() => placeCard(game, there.uid, near.col, near.row), `Moved ${name}.`); return; }
   await act(async () => {
     await sendMove(tableCode, there.owner, there.uid, 'graveyard');
-    apply(() => createToken(game, spec, { near }).game, 'Took The Monarch.');
+    apply(() => makeIt(game), `Took ${name}.`);
   });
 }
 
@@ -3101,16 +3124,26 @@ function openAdder() {
 async function openTokens(returnFocus, kind = 'token') {
   if (!game) return;
   say(`Loading the ${kind}s...`);
-  const data = await loadTokens();
+  const data = withTrackerTokens(await loadTokens(), listCards); // (plus the dungeons, The Initiative, and The Ring under tokens too: log entry 491)
   if (!data) { say('Tokens didn’t load. Check your connection.', true); return; }
   say('');
   const near = menuCell(false); // (where the battlefield menu was opened, 2026-12-04 feedback)
   menuPoint = null;
   const deckNames = Object.values(game.zones).flat().filter((card) => !card.tok).map((card) => card.n);
   openTokenPicker({ data, deckNames, kind, returnFocus, onCreate: ({ token, printing, count = 1 }) => {
-    if (kind === 'emblem') { // an emblem goes in the command zone and stays (several of one are a count)
+    if (kind === 'emblem' || token.asEmblem) { // an emblem goes in the command zone and stays (several of one are a count)
       if (!apply(() => createEmblem(game, { n: token.name, tt: token.type, i: printing.id }).game, `Made ${token.name}.`)) throw new Error(`Could not make ${token.name}.`);
       return `Made ${token.name}.`;
+    }
+    if (token.back) { // The Initiative: the Undercity token, made turned to its back; only one on the table, like the Monarch (log entry 491)
+      const undercity = { n: 'Undercity', tt: token.madeType, i: printing.id };
+      const makeIt = (next) => { const made = createToken(next, undercity, { near: sharedOn ? null : near }); return turnOver(made.game, made.uid); };
+      const { token: there } = holderOf(initiativeTokens(battlefieldsNow()));
+      if (there) { setTimeout(() => moveSingle(there, near, 'The Initiative', makeIt), 0); return 'The Initiative is already out.'; }
+      const before = game;
+      if (!apply(() => makeIt(game), 'Made The Initiative.')) throw new Error('Could not make The Initiative.');
+      placeMade(before, near);
+      return 'Made The Initiative.';
     }
     const spec = { n: token.name, tt: token.type, i: printing.id, ...(token.pt ? { pt: token.pt } : {}), ...(token.colors ? { cl: token.colors } : {}) };
     if (isMonarchToken({ tok: true, n: token.name })) { // (only one Monarch token on the table: Kevin, 2026-12-08)

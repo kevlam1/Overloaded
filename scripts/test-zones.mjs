@@ -487,4 +487,8 @@ check('a word that only contains Land does not count',!isLandCard({ t: 'Creature
   check('a 200-character notepad goes through the live table (packed and read back) as a notepad', isNotepad(back) && back.n === 'b'.repeat(200) && back.t === 'Note', JSON.stringify(back));
 }
 
+{ // (log entry 491) in a game with no commander list, an emblem in the command zone is not a commander (it took a slot with a tax pill)
+  const bare = { ...makeGame({ cards: [], commander: [] }, () => null, { random: seededRandom(1) }), cmd: undefined };
+  same('an emblem is never counted as a commander', commanderUids(createEmblem(bare, { n: 'The Ring', tt: 'Emblem', i: '00000000-0000-4000-8000-000000000072' }).game), []);
+}
 console.log(`All ${checks} zone checks passed.`);

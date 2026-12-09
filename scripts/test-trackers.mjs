@@ -1,6 +1,8 @@
 // Tests for shared/trackers.mjs: dungeons (rooms from the rules text, the map's rows, venturing, completing), the Ring-bearer and the Ring's level, and who holds the initiative.
 // The dungeon text below is Lost Mine of Phandelver's, copied from the card list's rules file (Scryfall's Oracle text, 2026-12-09).
-import { DUNGEONS, parseRooms, roomRows, readTracker, isTracker, enterDungeon, enterRoom, completeDungeon, leaveDungeon, setRingBearer, nextRooms, ventureChoices, ringAbilities, ringLevel, holdersOf, mentionsTrackers, trackersWanted } from '../shared/trackers.mjs';
+import { DUNGEONS, parseRooms, roomRows, readTracker, isTracker, enterDungeon, enterRoom, completeDungeon, leaveDungeon, setRingBearer, nextRooms, ventureChoices, ringAbilities, ringLevel, holdersOf, mentionsTrackers, trackersWanted, withTrackerTokens, isInitiativeToken, initiativeTokens, trackerShortcut } from '../shared/trackers.mjs';
+import { createToken, turnOver, makeGame, seededRandom } from '../shared/zones.mjs';
+import { packCard, unpackCard } from '../shared/game-sync.mjs';
 
 let checks = 0;
 const same = (label, actual, expected) => {
@@ -50,5 +52,25 @@ const marked = (card) => (card.n === 'Dungeon Map' ? { tk: 1 } : null);
 same('not for a deck of bears', trackersWanted({ cards: [{ n: 'Grizzly Bears' }], info: marked }), false);
 same('for a marked card, or a dungeon or The Ring by name', [trackersWanted({ cards: [{ n: 'Dungeon Map' }], info: marked }), trackersWanted({ cards: [{ n: 'Undercity' }] }), trackersWanted({ cards: [{ n: 'The Ring' }] })], [true, true, true]);
 same('for a player who has started', [{ tr: { dg: 'lmp:1' } }, { tr: { dgc: 1 } }, { pc: { ring: 1 } }, { pc: { initiative: 1 } }, { pc: { poison: 2 } }].map((player) => trackersWanted({ players: [player] })), [true, true, true, true, false]);
+
+// the tracker tokens (log entry 491)
+const tokenData = { tokens: [{ index: 0, name: 'Undercity', type: 'Dungeon — Undercity', pt: '', colors: '', text: '', emblem: false, printings: [{ id: 'u1', set: 'tclb', number: '20', year: '2022' }] }, { index: 1, name: 'The Ring', type: 'Emblem', pt: '', colors: '', text: '', emblem: false, printings: [{ id: 'r1', set: 'tltr', number: '38', year: '2023' }] }], links: new Map() };
+const listCards = DUNGEONS.filter((dungeon) => !dungeon.initiative).map((dungeon, at) => ({ n: dungeon.name, t: 'Dungeon', i: `d${at}` }));
+const withExtra = withTrackerTokens(tokenData, listCards);
+same('The Ring (a token typed Emblem in the file) is made as the emblem, and listed under Create emblem too', [withExtra.tokens[1].asEmblem, withExtra.tokens[2].name, withExtra.tokens[2].emblem], [true, 'The Ring', true]);
+same('Create token gains the four dungeons and The Initiative', withExtra.tokens.slice(3).map((token) => [token.name, token.type, token.emblem, Boolean(token.back)]), [['Lost Mine of Phandelver', 'Dungeon', false, false], ['Dungeon of the Mad Mage', 'Dungeon', false, false], ['Tomb of Annihilation', 'Dungeon', false, false], ["Baldur's Gate Wilderness", 'Dungeon', false, false], ['The Initiative', 'Card', false, true]]);
+same('The Initiative is made as Undercity, with its picture', [withExtra.tokens[7].madeType, withExtra.tokens[7].printings[0].id], ['Dungeon — Undercity', 'u1']);
+same('adding twice adds nothing more', withTrackerTokens(withExtra, listCards).tokens.length, withExtra.tokens.length);
+const undercityToken = { tok: true, n: 'Undercity // The Initiative', uid: 'c5' };
+same('the Initiative token is the Undercity token turned over', [isInitiativeToken(undercityToken), isInitiativeToken({ ...undercityToken, turned: true }), isInitiativeToken({ ...undercityToken, turned: true, faceDown: true })], [false, true, false]);
+same('who has it: the first in seat order', initiativeTokens({ a: [{ ...undercityToken, turned: true }], b: [{ ...undercityToken, uid: 'c9', turned: true }] }), [{ owner: 'a', uid: 'c5' }, { owner: 'b', uid: 'c9' }]);
+same('the window opens from a dungeon, the Undercity token or The Ring', [trackerShortcut({ n: 'Tomb of Annihilation' }), trackerShortcut(undercityToken), trackerShortcut({ n: 'The Ring', emb: true }), trackerShortcut({ n: 'The Ring', tok: true, t: 'Emblem' }), trackerShortcut({ n: 'The Ring' }), trackerShortcut({ n: 'Sol Ring' })], ['dungeon', 'dungeon', 'ring', 'ring', null, null]);
+same('the Undercity token counts for the button', trackersWanted({ cards: [undercityToken] }), true);
+{
+  const made = createToken(makeGame({ cards: [], commander: [] }, () => null, { random: seededRandom(1) }), { n: 'Undercity', tt: 'Dungeon — Undercity', i: '00000000-0000-4000-8000-000000000071' });
+  const initiative = turnOver(made.game, made.uid).zones.battlefield[0];
+  const back = unpackCard(packCard(initiative), () => null);
+  same('made, turned and read back by another page: still The Initiative', [initiative.b, isInitiativeToken(initiative), back.n, back.b, back.turned, isInitiativeToken(back)], [1, true, 'Undercity // The Initiative', 1, true, true]);
+}
 
 console.log(`All ${checks} tracker checks passed.`);

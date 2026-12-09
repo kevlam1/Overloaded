@@ -26,7 +26,50 @@ export const MAX_COMPLETED = 999;
 // dungeon or The Ring by name, as tokens are), or a player has started: in a dungeon or completed one, the initiative, or tempted by the Ring.
 const TRACKER_TEXT = /dungeon|venture into|the initiative|the Ring tempts you|Ring-bearer/i;
 export const mentionsTrackers = (text) => TRACKER_TEXT.test(String(text ?? ''));
-const TRACKER_NAMES = new Set([...DUNGEONS.map((dungeon) => dungeon.name), 'The Ring']);
+// The Undercity token is two-sided, like Day // Night: Scryfall's double-faced token "Undercity // The Initiative" (front Undercity, back The Initiative at the printing's /back/
+// picture, checked 2026-12-09: HTTP 200). Our token list keeps only its front, so a made one is named for both faces and has a back face (b: 1, shared/zones.mjs createToken).
+export const UNDERCITY_TOKEN = 'Undercity // The Initiative';
+export const INITIATIVE_NAME = 'The Initiative';
+const RING_NAME = 'The Ring';
+const TRACKER_NAMES = new Set([...DUNGEONS.map((dungeon) => dungeon.name), RING_NAME, UNDERCITY_TOKEN]);
+export const isUndercityToken = (card) => card?.tok === true && (card.n === UNDERCITY_TOKEN || card.n === 'Undercity');
+// The Initiative token (Kevin, 2026-12-09, log entry 491: "similar to the monarch token"): the Undercity token turned to its back. Whoever has it on their board has the initiative.
+export const isInitiativeToken = (card) => isUndercityToken(card) && card.turned === true && card.faceDown !== true;
+export function initiativeTokens(battlefields) {
+  const found = [];
+  for (const [owner, cards] of Object.entries(battlefields && typeof battlefields === 'object' ? battlefields : {})) for (const card of Array.isArray(cards) ? cards : []) if (isInitiativeToken(card)) found.push({ owner, uid: card.uid });
+  return found;
+}
+// A card that opens the Dungeon and Ring window from its menu (Kevin chose "Only a shortcut"): The Ring emblem ('ring'), a dungeon or the Undercity token ('dungeon'), else null.
+export function trackerShortcut(card) {
+  if (!card || card.faceDown === true) return null;
+  if (card.n === RING_NAME && (card.emb === true || (card.tok === true && /^Emblem/.test(card.t ?? '')))) return 'ring'; // (the emblem, or one made as a token before log entry 491)
+  if (isUndercityToken(card) || DUNGEONS.some((dungeon) => dungeon.name === card.n)) return 'dungeon';
+  return null;
+}
+// The token picker's list with the tracker tokens added (log entry 491). `data` is { tokens, links } (shared/card-tokens.mjs readTokens), `cards` the card list.
+// The four dungeons other than Undercity are cards in Scryfall's data, not tokens, so they come from the card list (one picture each). The Initiative is the Undercity token
+// shown by its back (back: true: its picture is the back, and it is made turned over). The Ring is an emblem, but the tokens file lists it as a token whose type is "Emblem"
+// (emblem 0, printed 2026-12-09), so Create token made a plain battlefield token of it. Now that row is made as the emblem (asEmblem), and a copy is listed under Create emblem too.
+export function withTrackerTokens(data, cards) {
+  if (!data || !Array.isArray(data.tokens)) return data;
+  const extra = [];
+  const ringAt = data.tokens.findIndex((token) => token.name === RING_NAME && /^Emblem/.test(token.type) && !token.emblem);
+  if (ringAt >= 0 && !data.tokens[ringAt].asEmblem) {
+    const ring = data.tokens[ringAt];
+    data = { ...data, tokens: data.tokens.map((token, at) => (at === ringAt ? { ...ring, asEmblem: true } : token)) };
+    if (!data.tokens.some((token) => token.name === RING_NAME && token.emblem)) extra.push({ ...ring, index: data.tokens.length, emblem: true });
+  }
+  const has = (name) => data.tokens.some((token) => token.name === name && !token.asEmblem);
+  for (const dungeon of DUNGEONS) {
+    if (dungeon.initiative || has(dungeon.name)) continue;
+    const entry = (Array.isArray(cards) ? cards : []).find((card) => card?.n === dungeon.name && card.t === 'Dungeon' && typeof card.i === 'string');
+    if (entry) extra.push({ index: data.tokens.length + extra.length, name: dungeon.name, type: 'Dungeon', pt: '', colors: '', text: '', emblem: false, printings: [{ id: entry.i, set: '', number: '', year: '' }] });
+  }
+  const undercity = data.tokens.find((token) => token.name === 'Undercity' && !token.emblem);
+  if (undercity && !has(INITIATIVE_NAME)) extra.push({ ...undercity, index: data.tokens.length + extra.length, name: INITIATIVE_NAME, type: 'Card', back: true, madeType: undercity.type });
+  return extra.length ? { ...data, tokens: [...data.tokens, ...extra] } : data;
+}
 const above0 = (value) => Number.isInteger(value) && value > 0;
 // cards: card objects ({ n, i, ... }); info(card): its card list entry or null; players: [{ tr, pc }].
 export function trackersWanted({ cards = [], info = () => null, players = [] } = {}) {

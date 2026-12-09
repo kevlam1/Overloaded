@@ -17,11 +17,11 @@ function keepArt(token, printing) { const all = readArts(); if (printing === tok
 
 const make = (tag, className, text) => { const element = document.createElement(tag); if (className) element.className = className; if (text !== undefined) element.textContent = text; return element; };
 
-function picture(id, name) {
+function picture(id, name, face = 'front') {
   const art = make('span', 'tile-art');
   art.setAttribute('aria-hidden', 'true');
   const fallback = () => { art.replaceChildren(make('span', 'tile-name', name)); art.classList.add('noimage'); };
-  const url = imageUrl(id, 'small');
+  const url = imageUrl(id, 'small', face); // (The Initiative shows the Undercity token's back: log entry 491)
   if (!url) { fallback(); return art; }
   const image = new Image();
   image.alt = '';
@@ -112,13 +112,14 @@ export function openTokenPicker({ root = document.body, data, deckNames = [], ki
     const caption = make('span', 'tile-caption');
     caption.append(make('strong', '', token.name));
     if (!emblem) caption.append(make('span', '', describe(token) || token.type)); // (an emblem's name already says it is one, and whose)
-    make_.append(picture(chosenArt(token).id, token.name), caption);
+    make_.append(picture(chosenArt(token).id, token.name, token.back ? 'back' : 'front'), caption);
     make_.addEventListener('click', () => create(token, random.checked ? token.printings[Math.floor(Math.random() * token.printings.length)] : chosenArt(token)));
     const art = make('button', 'secondary token-art', `Art (${token.printings.length})`);
     art.type = 'button';
     art.dataset.art = String(token.index);
     art.setAttribute('aria-label', `Choose the art of ${token.name}`);
     art.addEventListener('click', () => showPrintings(token));
+    art.hidden = !token.printings[0]?.set; // (a dungeon from the card list has one picture and no set to show: log entry 491)
     item.append(make_, art);
     return item;
   }
@@ -167,7 +168,7 @@ export function openTokenPicker({ root = document.body, data, deckNames = [], ki
       button.setAttribute('aria-label', `Make ${token.name} with the art of ${code}, ${printing.year}`);
       const caption = make('span', 'tile-caption');
       caption.append(make('strong', '', code), make('span', '', printing.year));
-      button.append(picture(printing.id, token.name), caption);
+      button.append(picture(printing.id, token.name, token.back ? 'back' : 'front'), caption);
       if (printing === chosenArt(token)) button.setAttribute('aria-pressed', 'true');
       button.addEventListener('click', () => { keepArt(token, printing); for (const other of grid.querySelectorAll('[aria-pressed]')) other.removeAttribute('aria-pressed'); button.setAttribute('aria-pressed', 'true'); create(token, printing); });
       item.append(button);

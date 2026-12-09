@@ -618,6 +618,7 @@ body.dragging-card #viewer { opacity: 0; pointer-events: none; transition: opaci
 .tracker-window .tk-hint { margin: 0; color: var(--text-2); font-size: var(--text-sm); }
 .tracker-window .tk-name { margin: 0; font-size: 0.95rem; font-weight: 700; }
 .tracker-window .tk-dungeons { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.tracker-window .tk-undercity { grid-column: 1 / -1; } /* (Undercity, by the initiative, across the whole row: log entry 491) */
 .tracker-window .tk-dungeon { min-height: 34px; padding: 4px 8px; font-size: var(--text-sm); line-height: 1.2; white-space: normal; }
 .tracker-window .tk-map { display: flex; flex-direction: column; gap: 5px; padding: 8px; border-radius: 10px; background: radial-gradient(120% 90% at 50% 0%, color-mix(in srgb, var(--gold) 9%, transparent), transparent 70%), var(--surface-2); }
 .tracker-window .tk-row { display: flex; justify-content: center; gap: 5px; }

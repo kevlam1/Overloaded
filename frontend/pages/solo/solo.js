@@ -68,6 +68,7 @@ import { mountMarksPanel } from '../../src/marks-panel.js';
 import { openCardMenu, closeCardMenu } from '../../src/card-menu.js';
 import { loadTokens } from '../../src/token-data.js';
 import { isDayNightToken, dayNightTokens } from '../../../shared/day-night.mjs';
+import { monarchMarkChange } from '../../../shared/monarch.mjs';
 import { dayNightWatcher } from '../../src/day-night.js';
 import { openTokenPicker } from '../../src/token-picker.js';
 import { mountCounterChips } from '../../src/counter-chips.js';
@@ -83,9 +84,9 @@ import { marksSentence, markClick, printedOf } from '../../../shared/marks.mjs';
 import { chipEntries, counterPanelRows, stepAction } from '../../../shared/player-counters.mjs';
 import { createCounterPanel } from '../../src/counter-panel.js';
 import { createTrackerWindow } from '../../src/trackers.js';
-import { enterDungeon, enterRoom, completeDungeon, leaveDungeon, setRingBearer, dungeonOf, readTracker, trackersWanted } from '../../../shared/trackers.mjs';
+import { enterDungeon, enterRoom, completeDungeon, leaveDungeon, setRingBearer, dungeonOf, readTracker, trackersWanted, withTrackerTokens, initiativeTokens } from '../../../shared/trackers.mjs';
 import { showLife, lifeMenuItems, lifeChanges, lifeWords, forgetLifeShown } from '../../../shared/life-moves.mjs';
-import { NOTEPAD_ID, noteLook, createNotepad, editNotepad, MAX_NOTEPAD_TEXT, gatherCards, mayEnterCommand, NOT_A_COMMANDER, NOT_A_COMMANDER_TOAST, rotateCard, reorderZone, canDelete, deleteCard, setNote, addCard, createToken, createEmblem, changeCounter, setFaceDown, makeGame, draw, moveCard, shuffleLibrary, setTapped, turnOver, untapAll, heldTapped, adjustLife, nextTurn, boardCells, placeCard, placeStack, placeGroup, zoneCounts, reorderHand, effectOnCards } from '../../../shared/zones.mjs';
+import { changePlayerCounter, NOTEPAD_ID, noteLook, createNotepad, editNotepad, MAX_NOTEPAD_TEXT, gatherCards, mayEnterCommand, NOT_A_COMMANDER, NOT_A_COMMANDER_TOAST, rotateCard, reorderZone, canDelete, deleteCard, setNote, addCard, createToken, createEmblem, changeCounter, setFaceDown, makeGame, draw, moveCard, shuffleLibrary, setTapped, turnOver, untapAll, heldTapped, adjustLife, nextTurn, boardCells, placeCard, placeStack, placeGroup, zoneCounts, reorderHand, effectOnCards } from '../../../shared/zones.mjs';
 import { createToolDocks } from '../../src/tool-dock.js';
 import { emptyUndo, remember, canUndo, takeBack, undoWords } from '../../../shared/undo.mjs';
 import { nextStep, PHASES, LAST_PHASE } from '../../../shared/phase.mjs';
@@ -99,6 +100,7 @@ const store = makeSafeStore();
 
 let deck = null;
 let lookup = null;
+let listCards = null;
 let game = null;
 let selected = null; // the uid of the selected card
 let deckEnd = null; // the first uid that is not a card of the deck (the game's nextUid right after makeGame): only cards from there on, tokens and emblems can be deleted
@@ -307,6 +309,7 @@ function render() {
   renderViewer();
   renderSelected();
   noteDayNight(); // (the table's light: shared/day-night.mjs)
+  noteInitiative(); // (The Initiative token on my board gives me the initiative: log entry 491)
 }
 
 function renderViewer() {
@@ -474,6 +477,7 @@ function pickFromGroupMenu(id, uids) {
 function pickFromMenu(uid, id, amount) {
   const found = findCard(uid);
   if (!found) return;
+  if (id.startsWith('trackers:')) { trackerWindow.open(document.querySelector(`.card[data-uid="${uid}"]`) ?? undefined, { at: id.slice(9) }); return; } // (Open dungeon, Open the Ring: log entry 491)
   if (id === 'stack') { stackWindow.add(found.card); return; } // a copy of the card as it is now goes on top of the stack window
   if (id === 'modify') { delete $('marks').dataset.moved; modifyOpen = true; render(); $('marks-amount').focus(); return; } // opens the Modify window next to the card
   if (id === 'notepad-edit') { // (List 9, entry 411) new words for a note on the battlefield
@@ -568,6 +572,16 @@ function noteDayNight() {
   if (!game) return;
   const [token] = dayNightTokens({ me: game.zones.battlefield });
   dayNight.note(token ?? null, game.zones.battlefield, soloMatch);
+}
+// The Initiative token (log entry 491): on my board, I have the initiative (only when it arrives; taking it off does not clear the mark, as with the Monarch at the table).
+let initiativeSeen;
+function noteInitiative() {
+  if (!game) return;
+  const holder = initiativeTokens({ me: game.zones.battlefield }).length ? 'me' : null;
+  const change = monarchMarkChange(initiativeSeen, holder, 'me');
+  initiativeSeen = holder;
+  if (change !== true || Boolean(game.pc?.initiative)) return;
+  queueMicrotask(() => { if (game && !game.pc?.initiative) apply(() => changePlayerCounter(game, 'initiative', 1), 'You have the initiative.'); });
 }
 async function placeDayNight() {
   const data = await loadTokens();
@@ -730,7 +744,8 @@ async function start() {
   const total = mainDeckCount(deck);
   $('deck-line').textContent = `${deck.name}: ${plural(total, 'card', 'cards')}. Your hand is dealt, and a refresh deals a new game.`;
   try {
-    lookup = makeLookup(await loadCardList());
+    listCards = await loadCardList(); // (kept for the dungeons in Create token: shared/trackers.mjs withTrackerTokens)
+    lookup = makeLookup(listCards);
   } catch {
     showBlocked('The card list could not be loaded, so the table cannot tell lands from other cards. Check your connection and try again.', { link: false, retry: true });
     return;
@@ -1010,18 +1025,23 @@ function openAdder() {
 async function openTokens(returnFocus, kind = 'token') {
   if (!game) return;
   say(`Loading the ${kind}s...`);
-  const data = await loadTokens();
+  const data = withTrackerTokens(await loadTokens(), listCards); // (plus the dungeons, The Initiative, and The Ring under tokens too: log entry 491)
   if (!data) { say('Tokens didn’t load. Check your connection.', true); return; }
   say('');
   const near = menuCell(false); // (where the battlefield menu was opened, 2026-12-04 feedback)
   menuPoint = null;
   const deckNames = Object.values(game.zones).flat().filter((card) => !card.tok).map((card) => card.n);
   openTokenPicker({ data, deckNames, kind, returnFocus, onCreate: ({ token, printing, count = 1 }) => {
-    if (kind === 'emblem') { // an emblem goes in the command zone and stays
+    if (kind === 'emblem' || token.asEmblem) { // an emblem goes in the command zone and stays
       if (!apply(() => createEmblem(game, { n: token.name, tt: token.type, i: printing.id }).game, `Made ${token.name}.`)) throw new Error(`Could not make ${token.name}.`);
       return `Made ${token.name}.`;
     }
     const spec = { n: token.name, tt: token.type, i: printing.id, ...(token.pt ? { pt: token.pt } : {}), ...(token.colors ? { cl: token.colors } : {}) };
+    if (token.back) { // The Initiative: the Undercity token made turned to its back, one only (log entry 491)
+      if (initiativeTokens({ me: game.zones.battlefield }).length) return 'The Initiative is already on your board.';
+      if (!apply(() => { const made = createToken(game, { n: 'Undercity', tt: token.madeType, i: printing.id }, { near }); return turnOver(made.game, made.uid); }, 'Made The Initiative.')) throw new Error('Could not make The Initiative.');
+      return 'Made The Initiative.';
+    }
     if (isDayNightToken({ tok: true, n: token.name, t: token.type })) { // (one Day/Night token: shared/day-night.mjs)
       if (dayNightTokens({ me: game.zones.battlefield }).length) return 'Day and night is already on your board.';
       count = 1;

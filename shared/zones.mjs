@@ -27,7 +27,7 @@ import { validCell, cellOf, cellOf as boardCellOf, cellOrder, firstEmptyCell, ce
 import { stackKey, stackCellFor, snapToStack } from './stacks.mjs';
 import { isDayNightToken, DAY_NIGHT_NAME } from './day-night.mjs';
 import { readEffect, addEffect, withLiveEffects, effectWords } from './end-of-turn.mjs';
-import { isTracker } from './trackers.mjs';
+import { isTracker, isUndercityToken, UNDERCITY_TOKEN } from './trackers.mjs';
 
 const SCRYFALL_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 export const ZONES = ['library', 'hand', 'battlefield', 'graveyard', 'exile', 'command', 'sideboard'];
@@ -525,7 +525,8 @@ export function createToken(game, spec, { near = null } = {}) { // near: the cel
   if (game.zones.battlefield.length >= MAX_ZONE_CARDS) throw new Error(`The battlefield holds at most ${MAX_ZONE_CARDS} cards.`);
   const uid = `c${game.nextUid}`;
   const dayNight = isDayNightToken({ tok: true, n, t }); // (the Day/Night token: named for both faces, with a back face to turn to Night; shared/day-night.mjs)
-  const token = { uid, i: spec.i, n: dayNight ? DAY_NIGHT_NAME : n, t, m: '', k: [], tok: true, ...(dayNight ? { b: 1 } : {}), ...(spec.pt ? { pt: spec.pt } : {}), ...(spec.cl ? { cl: spec.cl } : {}), ...(entersSick({ t, k: [] }) ? { sick: true } : {}), tapped: false, turnEntered: game.turn };
+  const undercity = !dayNight && isUndercityToken({ tok: true, n }); // (the Undercity token: its back is The Initiative, shared/trackers.mjs, log entry 491)
+  const token = { uid, i: spec.i, n: dayNight ? DAY_NIGHT_NAME : undercity ? UNDERCITY_TOKEN : n, t, m: '', k: [], tok: true, ...(dayNight || undercity ? { b: 1 } : {}), ...(spec.pt ? { pt: spec.pt } : {}), ...(spec.cl ? { cl: spec.cl } : {}), ...(entersSick({ t, k: [] }) ? { sick: true } : {}), tapped: false, turnEntered: game.turn };
   return { game: { ...game, zones: { ...game.zones, battlefield: [...game.zones.battlefield, withCell(game, token, (near ? snapToStack(game.zones.battlefield, token, near) : null), { center: true })] }, nextUid: game.nextUid + 1 }, uid };
 }
 
@@ -699,7 +700,7 @@ export function withDeckCommanders(game, dealt) {
   if (!uids.length || !uids.every((uid) => cardOf(game, uid) && cardOf(game, uid).i === cardOf(dealt, uid)?.i)) return game;
   return { ...game, cmd: [...uids] };
 }
-export const commanderUids = (game) => (Array.isArray(game.cmd) ? game.cmd : (game.zones?.command ?? []).map((card) => card.uid));
+export const commanderUids = (game) => (Array.isArray(game.cmd) ? game.cmd : (game.zones?.command ?? []).filter((card) => card.emb !== true).map((card) => card.uid)); // (an emblem is never a commander: in a game with no commander it took a commander slot with a tax pill, found 2026-12-09, log entry 491)
 export const MAX_CASTS = 99; // (the live table stores at most 99 casts per commander: shared/game-sync.mjs cleanTax and the database rules)
 export function changeTax(game, uid, delta) {
   if (!commanderUids(game).includes(uid)) throw new Error('That card is not one of your commanders.');
