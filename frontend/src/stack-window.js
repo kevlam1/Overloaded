@@ -9,6 +9,7 @@ import { isMacPlatform, platformText } from '../../shared/platform-keys.mjs';
 import { emptyStack, addCard, addText, setText, moveItem, removeItem, resolveTop, clearStack, undo, canUndo, cardCount, summary, addArrow, removeArrow, removeArrowsOf, arrowsOf, MAX_TEXT } from '../../shared/stack.mjs';
 import { arrowPath, visible, routePoints } from '../../shared/arrow-geometry.mjs';
 import { ribbonOf } from '../../shared/ribbon.mjs';
+import { mountArrowMask, hitDash, around } from './arrow-mask.js';
 import { mountFloatingBar } from './floating-bar.js';
 import { imageUrl } from '../../shared/card-image.mjs';
 
@@ -98,6 +99,8 @@ export function mountStackWindow({ root, printedStats = () => null, say = () => 
   // when they glide or the list scrolls. The path comes from shared/arrow-geometry.mjs. An arrow whose card is not on screen (scrolled out of the list, or a real card that left the table) is hidden.
   const layer = svgEl('svg', { class: 'stack-arrows', width: window.innerWidth, height: window.innerHeight, fill: 'none', 'aria-hidden': 'true' });
   document.body.append(layer);
+  const mask = mountArrowMask(layer); // (log entry 484: under the hand, the bars and the panels; src/arrow-mask.js)
+  let covers = { rects: [], key: '' };
   window.addEventListener('resize', () => { layer.setAttribute('width', String(window.innerWidth)); layer.setAttribute('height', String(window.innerHeight)); });
   const groups = new Map(); // arrow id -> { g, line, origin, body, marks, hit }
   let draft = null; // an arrow being drawn: { from, x, y, path }
@@ -119,6 +122,7 @@ export function mountStackWindow({ root, printedStats = () => null, say = () => 
     const ribbon = path ? ribbonOf(routePoints(path.points), { phase, size: 0.35 }) : null; // (thin: the stack window is a compact area, Kevin 2026-12-06)
     parts.line.setAttribute('d', path?.d ?? '');
     parts.hit?.setAttribute('d', path?.d ?? '');
+    if (parts.hit && path) parts.hit.setAttribute('stroke-dasharray', hitDash(parts.hit, {}, covers)); // (no right-click strip over the hand or a panel)
     parts.body.setAttribute('d', ribbon?.body ?? '');
     parts.marks.setAttribute('d', ribbon?.marks ?? '');
     if (ribbon) { parts.origin.setAttribute('cx', String(ribbon.origin.x)); parts.origin.setAttribute('cy', String(ribbon.origin.y)); parts.origin.setAttribute('r', String(ribbon.origin.r)); }
@@ -127,7 +131,7 @@ export function mountStackWindow({ root, printedStats = () => null, say = () => 
   const draftParts = ribbonParts('stack-arrow-draft');
   const draftPath = draftParts.g;
   draftPath.style.display = 'none';
-  layer.append(draftPath);
+  mask.group.append(draftPath);
 
   const realCardEl = (target) => (realCard ? realCard(target) : document.querySelector(`#battlefield .card[data-uid="${CSS.escape(target.card)}"]`));
   const itemEl = (itemId) => list.querySelector(`li.stack-item[data-id="${CSS.escape(itemId)}"]`);
@@ -155,6 +159,7 @@ export function mountStackWindow({ root, printedStats = () => null, say = () => 
     frameId = 0;
     if (!open) return;
     const phase = still.matches ? 0 : (now / 1000) * 38;
+    covers = mask.update(now, [around(root, 0)].filter(Boolean)); // (the window itself stays: an arrow shows which item it comes from)
     const listBox = list.getBoundingClientRect();
     for (const arrow of stack.arrows) {
       const parts = groups.get(arrow.id);
@@ -194,7 +199,7 @@ export function mountStackWindow({ root, printedStats = () => null, say = () => 
         openCardMenu({ title: 'Arrow', items: [{ id: 'remove', label: 'Remove' }], x: event.clientX, y: event.clientY, returnFocus: tab, onPick: () => act((s) => removeArrow(s, arrow.id), 'Arrow removed.') });
       });
       g.append(hit);
-      layer.insertBefore(g, draftPath);
+      mask.group.insertBefore(g, draftPath);
       groups.set(arrow.id, { ...parts, hit });
     }
     scheduleFrame();

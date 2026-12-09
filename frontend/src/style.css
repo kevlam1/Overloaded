@@ -1018,6 +1018,12 @@ main.wide:has(.deck-app[data-screen="deck"]) { max-width: 120rem; }
 .stat-note { color: var(--muted); font-size: 0.8rem; }
 .stat-footnote, .stat-empty { margin: 0.75rem 0 0; color: var(--muted); font-size: 0.78rem; line-height: 1.4; }
 .curve { display: flex; align-items: stretch; gap: 0.4rem; height: 11rem; }
+/* the opening hand panel (log entry 484): its columns are the curve's, a little lower, with the chance of 2 to 4 lands above and a small raised (?) when modal lands count */
+.curve.odds { height: 8.5rem; }
+.curve.odds .curve-count { font-size: 0.72rem; }
+.odds-main { margin: 0 0 0.6rem; font-weight: 700; }
+.odds-help { display: inline-grid; place-items: center; width: 0.95rem; height: 0.95rem; margin-left: 0.2rem; border: 1px solid currentColor; border-radius: 50%; font-size: 0.62rem; font-weight: 700; line-height: 1; opacity: 0.75; cursor: help; vertical-align: super; }
+.odds-help:hover, .odds-help:focus-visible { opacity: 1; outline: none; box-shadow: 0 0 0 2px var(--accent); }
 .curve-column { flex: 1 1 0; display: flex; flex-direction: column; align-items: center; gap: 0.2rem; min-width: 0; }
 .curve-count { min-height: 1.1rem; font-size: 0.8rem; font-weight: 700; }
 .curve-track { flex: 1 1 auto; width: 100%; display: flex; flex-direction: column; justify-content: flex-end; }
@@ -1594,7 +1600,7 @@ body.playing .stack-card .card .face { width: 100%; height: 100%; }
 .order-window.order-active { overflow: hidden; } /* while a card is carried and gliding home: no scroll bars (Kevin, 2026-11-17: a card moved past the right edge made the window show one) */
 
 /* the arrows of the stack window (Kevin, 2026-11-17): one layer over the page, from a card of the stack to another card of it or to a card on the battlefield */
-.stack-arrows { position: fixed; left: 0; top: 0; z-index: 48; overflow: visible; pointer-events: none; color: var(--accent); }
+.stack-arrows { position: fixed; left: 0; top: 0; z-index: 29; overflow: visible; pointer-events: none; color: var(--accent); }
 /* since 2026-12-06 (log entry 441) a ribbon like the target arrows (shared/ribbon.mjs): the body in the accent colour with a dark edge and a glow, white chevrons flowing on it */
 .stack-arrow, .stack-arrow-draft { filter: drop-shadow(0 0 4px color-mix(in srgb, currentColor 60%, transparent)) drop-shadow(0 1px 2px rgba(0, 0, 0, 0.6)); }
 .stack-arrow-body { stroke: rgba(0, 0, 0, 0.55); stroke-width: 1px; stroke-linejoin: round; }
@@ -2200,10 +2206,10 @@ body.playing.seats .cmd-slot.empty-slot :where(.slot-cards) { border-width: 1px;
 body.playing.seats .cmd-slot .tax-words { min-width: 1.1rem; min-height: 0; height: 1.1rem; padding: 0 0.3rem; border: 1px solid color-mix(in srgb, var(--gold, #d9b45f) 70%, transparent); border-radius: 0.8rem; background: rgba(20, 20, 26, 0.92); color: var(--gold, #d9b45f); font-size: 0.66rem; font-weight: 700; line-height: 1; }
 
 /* stack arrows fade in and out as their cards scroll in and out of the list (2026-11-26) */
-.stack-arrows > g { transition: opacity 0.14s ease; }
-.stack-arrows > g.arrow-gone { opacity: 0; pointer-events: none; }
-.stack-arrows > g.arrow-gone .stack-arrow-hit { pointer-events: none; }
-@media (prefers-reduced-motion: reduce) { .stack-arrows > g { transition: none; } }
+.stack-arrows > g > g { transition: opacity 0.14s ease; }
+.stack-arrows > g > g.arrow-gone { opacity: 0; pointer-events: none; }
+.stack-arrows > g > g.arrow-gone .stack-arrow-hit { pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { .stack-arrows > g > g { transition: none; } }
 /* the Next step button keeps one width whatever step it names, so the bar does not change size (and move) as the steps go by */
 #next-step .act-label { display: inline-block; min-width: 8.5ch; text-align: left; }
 /* Rotate 90 degrees (2026-11-26 feedback): the whole card turns by quarter turns clockwise, apart from tapping (a tapped card is a landscape box; this turns the box itself) */

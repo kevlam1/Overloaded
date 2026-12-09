@@ -11,7 +11,8 @@
 //   blocks()            [{ owner, f, t }] every Block arrow aimed at an attacking card (f: the blocking card, t: the attacker blocked, 'owner:cN').
 // Returns { sync }: the page calls it whenever anything stored changes.
 import { readTarget } from '../../shared/target-arrows.mjs';
-import { powerAt, attackWords, attackArrowPath, wayIn } from '../../shared/combat.mjs';
+import { powerAt, attackWords, attackArrowPath, wayIn, ATTACK_ARROW } from '../../shared/combat.mjs';
+import { mountArrowMask, around } from './arrow-mask.js';
 import { effectsMoving } from './vfx.js';
 
 const NS = 'http://www.w3.org/2000/svg';
@@ -21,6 +22,7 @@ const FLOW = 26;
 export function mountCombatLanes({ lanes, cardEl, playerEl, colorOf, powerOf, blocks }) {
   const layer = svgEl('svg', { class: 'combat-lanes', width: window.innerWidth, height: window.innerHeight, fill: 'none', 'aria-hidden': 'true' });
   document.body.append(layer);
+  const mask = mountArrowMask(layer); // (log entry 484: under the hand, the bars and the panels; src/arrow-mask.js)
   window.addEventListener('resize', () => { layer.setAttribute('width', String(window.innerWidth)); layer.setAttribute('height', String(window.innerHeight)); });
   const drawn = new Map(); // owner>target>card -> { g, body, marks, lane, uid, index, count }: one arrow for each attacking card (Kevin, 2026-12-08)
   const tags = new Map(); // target text -> { element, target }
@@ -61,6 +63,8 @@ export function mountCombatLanes({ lanes, cardEl, playerEl, colorOf, powerOf, bl
     const moving = effectsMoving();
     document.body.classList.toggle('lanes-still', current.length > 0 && !moving);
     const phase = moving ? (now / 1000) * FLOW : 0;
+    // a player attacked keeps their row or pill showing through the cut-out controls, with room for the heads
+    mask.update(now, current.filter((lane) => !lane.target.card).map((lane) => around(targetEl(lane.target), 44)).filter(Boolean));
     // every arrow at one target, from any player, fans out by where its card lies round the target (shared wayIn; 2026-12-09, log entry 483)
     const atTarget = new Map();
     for (const entry of drawn.values()) {
@@ -71,7 +75,9 @@ export function mountCombatLanes({ lanes, cardEl, playerEl, colorOf, powerOf, bl
     for (const group of atTarget.values()) {
       const to = group.find((one) => one.to)?.to;
       if (!to) continue;
-      const angles = wayIn(group.map((one) => (one.from ? { x: one.from.left + one.from.width / 2, y: one.from.top + one.from.height / 2 } : null)), { x: to.left + to.width / 2, y: to.top + to.height / 2 });
+      const widths = group.filter((one) => one.from).map((one) => Math.min(1.1, Math.max(0.35, one.from.width / ATTACK_ARROW.card)));
+      const apart = widths.length ? ATTACK_ARROW.headWidth * 0.9 * (widths.reduce((a, b) => a + b, 0) / widths.length) : 0; // (about a head apart, at the cards' size)
+      const angles = wayIn(group.map((one) => (one.from ? { x: one.from.left + one.from.width / 2, y: one.from.top + one.from.height / 2 } : null)), { x: to.left + to.width / 2, y: to.top + to.height / 2 }, { box: to, apart });
       group.forEach((one, n) => ways.set(one.entry, { ...one, angle: angles[n] }));
     }
     for (const entry of drawn.values()) {
@@ -101,7 +107,7 @@ export function mountCombatLanes({ lanes, cardEl, playerEl, colorOf, powerOf, bl
       const body = svgEl('path', { class: 'combat-lane-body', fill: 'currentColor' });
       const marks = svgEl('path', { class: 'combat-lane-marks', fill: '#ffffff' });
       g.append(body, marks);
-      layer.append(g);
+      mask.group.append(g);
       drawn.set(key, { g, body, marks, lane, uid, index, count, color: colorOf(lane.owner) });
     }
     // the words at each target: the power of every lane that comes to it

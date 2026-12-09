@@ -726,9 +726,9 @@ body.playing.seats .plane-piles.mine .plane-side-count { font-weight: 700; font-
 
 /* Target arrows (List 9, log entry 428; src/target-arrows.js): one layer over the table, each arrow its maker's colour, Block dashed. While aiming, the life pills and the
    Players rows glow, and the thing under the pointer is outlined. The glow pulses only when motion is allowed. */
-.target-arrows { position: fixed; left: 0; top: 0; z-index: 47; overflow: visible; pointer-events: none; }
-.target-arrows > g { transition: opacity 0.14s ease; }
-.target-arrows > g.arrow-gone { opacity: 0; }
+.target-arrows { position: fixed; left: 0; top: 0; z-index: 28; overflow: visible; pointer-events: none; }
+.target-arrows > g > g { transition: opacity 0.14s ease; }
+.target-arrows > g > g.arrow-gone { opacity: 0; }
 /* Since 2026-12-06 a ribbon (shared ribbonPath): the body in the maker's colour with a dark edge, a glow of that colour, white chevrons (Choose Target) or plates (Block). Since 2026-12-09 (log entry 483) Choose Target is dots and a crosshair ring, drawn with the same classes. */
 .target-arrow { filter: drop-shadow(0 0 5px color-mix(in srgb, currentColor 65%, transparent)) drop-shadow(0 2px 3px rgba(0, 0, 0, 0.6)); }
 .target-arrow-body { stroke: rgba(0, 0, 0, 0.55); stroke-width: 1.2px; stroke-linejoin: round; }
@@ -754,7 +754,7 @@ body.target-aiming .target-hover { outline: 2px solid var(--accent); outline-off
 /* Combat lanes (2026-12-08, src/combat-lanes.js): one arrow for each attacking card, thin with a large head, solid in its player's colour with a dark edge (Kevin, 2026-12-08:
    "far too thick", one arrow per attacker); attacking cards tilt forward, float with a shadow below and bob gently when motion is allowed, with a ring of that colour, a blocker has a dashed ring of its own player's colour, and each target shows "Attacked by N power". The tilt eases in only when motion
    is allowed (body.lanes-still: the Effects switch is off). */
-.combat-lanes { position: fixed; left: 0; top: 0; z-index: 46; overflow: visible; pointer-events: none; }
+.combat-lanes { position: fixed; left: 0; top: 0; z-index: 27; overflow: visible; pointer-events: none; }
 .combat-lane { transition: opacity 0.14s ease; }
 .combat-lane.lane-gone { opacity: 0; }
 .combat-lane-body { fill-opacity: 0.92; stroke: rgba(0, 0, 0, 0.55); stroke-width: 1px; stroke-linejoin: round; paint-order: stroke; }

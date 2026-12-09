@@ -13,6 +13,7 @@
 // toward the target at FLOW pixels a second; still when the system asks for reduced motion. Since 2026-12-09 (log entry 483) Choose Target is a dotted line ending in a
 // crosshair ring that turns slowly, and both kinds are sized from the card they come from (cardScale), so zooming out thins them. .target-arrow-line stays as the invisible centre curve (the live checks read it).
 import { ribbonPath, readTarget, cardScale } from '../../shared/target-arrows.mjs';
+import { mountArrowMask, around, hitDash } from './arrow-mask.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 const svgEl = (tag, attrs = {}) => { const element = document.createElementNS(NS, tag); for (const [name, value] of Object.entries(attrs)) element.setAttribute(name, String(value)); return element; };
@@ -22,6 +23,8 @@ const still = window.matchMedia('(prefers-reduced-motion: reduce)');
 export function mountTargetArrows({ arrows, cardEl, playerEl, colorOf, targetAt, onAim, onRemove, onMenu = null, me }) {
   const layer = svgEl('svg', { class: 'target-arrows', width: window.innerWidth, height: window.innerHeight, fill: 'none', 'aria-hidden': 'true' });
   document.body.append(layer);
+  const mask = mountArrowMask(layer); // (log entry 484: the arrows go under the hand, the bars and the panels; src/arrow-mask.js)
+  const content = mask.group;
   window.addEventListener('resize', () => { layer.setAttribute('width', String(window.innerWidth)); layer.setAttribute('height', String(window.innerHeight)); });
   const drawn = new Map(); // owner/slot -> { g, line, head, hit }
   let draft = null; // { from, kind, x, y, line, head, onEnd }
@@ -34,12 +37,12 @@ export function mountTargetArrows({ arrows, cardEl, playerEl, colorOf, targetAt,
   const boxOf = (element) => { const shown = carriedCopy(element) ?? element; if (!shown?.isConnected) return null; const r = shown.getBoundingClientRect(); return r.width > 0 && r.height > 0 ? r : null; };
   // an arrow at a card points at the middle of the card (Kevin, 2026-12-06: "should point to the center of target card"); at a player it stops at the edge of their pill or row
   const endOf = (t) => { const target = readTarget(t); if (!target) return null; if (!target.card) return boxOf(playerEl(target.owner)); const box = boxOf(cardEl(target.owner, target.card)); return box ? { x: box.left + box.width / 2, y: box.top + box.height / 2 } : null; };
-  function place(parts, path) {
+  function place(parts, path, covers) {
     parts.g.classList.toggle('arrow-gone', !path);
     if (!path) return;
     parts.line.setAttribute('d', path.line);
     parts.hit?.setAttribute('d', path.line);
-    parts.hit?.setAttribute('stroke-dasharray', `0 ${path.hit.skip} ${path.hit.length} 100000`); // (only between the two cards: a press on either card's middle picks the card up)
+    if (parts.hit) parts.hit.setAttribute('stroke-dasharray', hitDash(parts.hit, { from: path.hit.skip, till: path.hit.skip + path.hit.length }, covers)); // (only between the two cards, and never over the hand or a panel: a press there reaches what is under it)
     parts.body.setAttribute('d', path.body);
     parts.marks.setAttribute('d', path.marks);
     parts.origin.setAttribute('cx', String(path.origin.x)); parts.origin.setAttribute('cy', String(path.origin.y)); parts.origin.setAttribute('r', String(path.origin.r));
@@ -48,11 +51,15 @@ export function mountTargetArrows({ arrows, cardEl, playerEl, colorOf, targetAt,
     frameId = 0;
     const phase = still.matches ? 0 : (now / 1000) * FLOW;
     const list = arrows();
+    // what shows through the cut-out controls: a player an arrow points at (their row in the Players panel), and while aiming the thing under the pointer and the ring at it
+    const keep = list.map((arrow) => { const target = readTarget(arrow.t); return target && !target.card ? around(playerEl(target.owner), 24) : null; }).filter(Boolean);
+    if (draft) keep.push({ left: draft.x - 26, top: draft.y - 26, right: draft.x + 26, bottom: draft.y + 26 }, ...[around(marked, 24)].filter(Boolean));
+    const covers = mask.update(now, keep);
     for (const arrow of list) {
       const parts = drawn.get(`${arrow.owner}/${arrow.slot}`);
-      if (parts) { const from = boxOf(cardEl(arrow.owner, arrow.f)); const target = readTarget(arrow.t); place(parts, ribbonPath(from, endOf(arrow.t), { kind: arrow.k, phase, size: cardScale(from), endBox: target?.card ? boxOf(cardEl(target.owner, target.card)) : null })); }
+      if (parts) { const from = boxOf(cardEl(arrow.owner, arrow.f)); const target = readTarget(arrow.t); place(parts, ribbonPath(from, endOf(arrow.t), { kind: arrow.k, phase, size: cardScale(from), endBox: target?.card ? boxOf(cardEl(target.owner, target.card)) : null }), covers); }
     }
-    if (draft) { const from = boxOf(cardEl(me(), draft.from)); place(draft, ribbonPath(from, { x: draft.x, y: draft.y }, { kind: draft.kind, phase, size: cardScale(from) })); }
+    if (draft) { const from = boxOf(cardEl(me(), draft.from)); place(draft, ribbonPath(from, { x: draft.x, y: draft.y }, { kind: draft.kind, phase, size: cardScale(from) }), covers); }
     if (list.length || draft) frameId = requestAnimationFrame(frame);
   }
   const schedule = () => { if (!frameId) frameId = requestAnimationFrame(frame); };
@@ -92,7 +99,7 @@ export function mountTargetArrows({ arrows, cardEl, playerEl, colorOf, targetAt,
       const entry = { ...parts(colorOf(arrow.owner), arrow.k, mine), sig: `${arrow.f}|${arrow.t}|${arrow.k}|${colorOf(arrow.owner)}` };
       entry.g.dataset.owner = arrow.owner; entry.g.dataset.slot = arrow.slot; entry.g.dataset.kind = arrow.k;
       if (entry.hit) entry.hit.addEventListener('contextmenu', (event) => { event.preventDefault(); event.stopPropagation(); onMenu?.(arrow.slot, event); });
-      layer.insertBefore(entry.g, draft?.g ?? null);
+      content.insertBefore(entry.g, draft?.g ?? null);
       drawn.set(key, entry);
     }
     schedule();
@@ -121,7 +128,7 @@ export function mountTargetArrows({ arrows, cardEl, playerEl, colorOf, targetAt,
     stop();
     const built = parts(colorOf(me()), kind, false);
     built.g.classList.add('target-draft');
-    layer.append(built.g);
+    content.append(built.g);
     const mine = { ...built, from, kind, x, y, handlers: [] };
     draft = mine;
     document.body.classList.add('target-aiming');

@@ -165,6 +165,26 @@ try {
   check('the arrows show while the stack is in the rail', await ev(`getComputedStyle(document.querySelector('.stack-arrows')).display !== 'none'`));
 
   if (process.argv.includes('--screenshot')) await browser.screenshot('scratch-stack.png');
+  // (Kevin, 2026-12-09, log entry 484: arrows never over the page's controls, "especially my hand") a hand card moved over a shown stretch of an arrow hides it there, and a
+  // press there reaches the hand card, not the arrow
+  const under = await ev(`(async () => {
+    const card = document.querySelector('#hand > .card');
+    if (!card) return { card: false };
+    const hand = card.getBoundingClientRect(); const side = document.querySelector('.stack-window')?.getBoundingClientRect().left ?? innerWidth;
+    let at = null; let hit = null;
+    for (const each of document.querySelectorAll('.stack-arrows .stack-arrow-hit')) { for (let s = each.getTotalLength() / 2; s < each.getTotalLength() && !at; s += 4) { const p = each.getPointAtLength(s); if (p.y < hand.top - 40 && p.x < side - 40 && document.elementFromPoint(p.x, p.y) === each) { at = { x: p.x, y: p.y }; hit = each; } } if (at) break; }
+    if (!at) return { at };
+    const before = document.elementFromPoint(at.x, at.y)?.className?.baseVal ?? null;
+    card.style.translate = (at.x - hand.left - hand.width / 2) + 'px ' + (at.y - hand.top - hand.height / 2) + 'px';
+    await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))); await new Promise((done) => setTimeout(done, 60));
+    const r = card.getBoundingClientRect();
+    const cut = [...document.querySelectorAll('.stack-arrows mask path[fill="#000000"]')].map((path) => path.getAttribute('d')).join(' ');
+    const box = 'M ' + Math.round(r.left) + ' ' + Math.round(r.top) + ' H ' + Math.round(r.right);
+    return { at, before, cutHasCard: cut.includes(box), onTop: document.elementFromPoint(at.x, at.y)?.closest('#hand > .card') === card };
+  })()`);
+  if (process.argv.includes('--screenshot') && under?.at) await browser.screenshot('scratch-stack-under-hand.png', { clip: { x: Math.max(0, under.at.x - 160), y: Math.max(0, under.at.y - 140), width: 320, height: 280, scale: 2 } });
+  await ev(`document.querySelector('#hand > .card').style.translate = ''`);
+  check('a hand card over an arrow hides it there, and a press there reaches the card, not the arrow', under?.before === 'stack-arrow-hit' && under.cutHasCard && under.onTop, JSON.stringify(under));
   // ---- the limit ----
   for (let n = 0; n < 45; n++) await typeNote('n' + n);
   check('the stack holds 40 items and says "Stack full." for more', (await count('#stack-window .stack-item')) === 40 && /Stack full/.test(await status()));
