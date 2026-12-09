@@ -13,8 +13,8 @@
 <header class="top">
   <div class="wrap">
     <p class="crumb"><a href="/">Overloaded</a> / build log</p>
-    <h1>Build log <span class="version">Version 0.490</span></h1>
-    <p class="lede">490 entries, Oct 25 to Dec 9, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
+    <h1>Build log <span class="version">Version 0.491</span></h1>
+    <p class="lede">491 entries, Oct 25 to Dec 9, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
   </div>
 </header>
 
@@ -27,7 +27,7 @@
 <a class="week-link" href="#week-2" data-target="week-2"><span class="wl-name">Week 2</span><span class="wl-range">Nov 16 to Nov 22</span><span class="wl-count">56</span></a>
 <a class="week-link" href="#week-3" data-target="week-3"><span class="wl-name">Week 3</span><span class="wl-range">Nov 23 to Nov 29</span><span class="wl-count">60</span></a>
 <a class="week-link" href="#week-4" data-target="week-4"><span class="wl-name">Week 4</span><span class="wl-range">Nov 30 to Dec 6</span><span class="wl-count">117</span></a>
-<a class="week-link" href="#week-5" data-target="week-5"><span class="wl-name">Week 5</span><span class="wl-range">Dec 7 to Dec 13</span><span class="wl-count">44</span></a>
+<a class="week-link" href="#week-5" data-target="week-5"><span class="wl-name">Week 5</span><span class="wl-range">Dec 7 to Dec 13</span><span class="wl-count">45</span></a>
 <a class="week-link" href="#reflection" data-target="reflection"><span class="wl-name">Reflection</span><span class="wl-range">misreads and decisions</span></a>
 <a class="week-link" href="#feedback" data-target="feedback"><span class="wl-name">Feedback</span><span class="wl-range">180 things friends asked for</span></a>
 <a class="week-link" href="#todo" data-target="todo"><span class="wl-name">To-do list</span><span class="wl-range">45 open, 107 done</span></a>
@@ -7611,7 +7611,7 @@
 </div>
 </section>
 <section class="week collapsed" id="week-5" aria-labelledby="week-5-title">
-<h2 class="week-head" id="week-5-title"><button type="button" aria-expanded="false" aria-controls="week-5-days"><span class="wname">Week 5</span><span class="range">Dec 7 to Dec 13</span><span class="week-count">44 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
+<h2 class="week-head" id="week-5-title"><button type="button" aria-expanded="false" aria-controls="week-5-days"><span class="wname">Week 5</span><span class="range">Dec 7 to Dec 13</span><span class="week-count">45 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
 <div class="days" id="week-5-days">
 <div class="day">
 <h3 class="day-title">Monday 7 December <span class="day-count">16</span></h3>
@@ -8186,7 +8186,7 @@
 </div>
 </div>
 <div class="day">
-<h3 class="day-title">Wednesday 9 December <span class="day-count">8</span></h3>
+<h3 class="day-title">Wednesday 9 December <span class="day-count">9</span></h3>
 <div class="entries">
 <article class="entry" id="entry-483" data-n="483">
   <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-483-body">
@@ -8316,6 +8316,23 @@
 <ul><li>Each change was read against the words part of the file and the code: Poke in <code>shared/table-ops.mjs</code>, the Ring in the published rules (all ten player counters), Flip face down and Play face down in the hand's menu (<code>shared/card-menu.mjs</code>), and exile face down only in the solo table's pile menu.</li><li>The face-down item's original words are not in the repo (the 11-26 file isn't there), so its parts come from the summary line.</li></ul>
 <p class="sub"><strong>Decisions</strong></p>
 <ul><li>Face-down exile on the live table, and asking to see it, stay open.</li></ul>
+  </div></div></div>
+</article>
+<article class="entry" id="entry-491" data-n="491">
+  <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-491-body">
+    <span class="num">491</span>
+    <span class="head-text"><span class="title">Dungeon, Initiative and Ring tokens</span><span class="sum">&quot;theres no dungeon for undercity?</span></span>
+    <span class="caret" aria-hidden="true"></span>
+  </button></h4>
+  <div class="body" id="entry-491-body"><div class="body-in"><div class="body-pad">
+<p class="sub"><strong>What I asked for</strong></p>
+<ul><li>&quot;theres no dungeon for undercity? where would i spawn in the &quot;tomb of annihilation&quot; token too? when i type &quot;dungeon&quot; for create token i only see undercity. perhaps allow the spawning of the one ring token that can have the popup like how you have it in the top bar.&quot;</li><li>&quot;consider having &quot;the initiative&quot; token to be similar to the monarch token too.&quot;</li><li>Claude explained that Undercity was left out of the window's list on purpose (you only enter it by taking the initiative) and that Scryfall files the other four dungeons as cards, not tokens. I chose: Undercity in the list, labeled; dungeon and Ring cards only as shortcuts to the window; the Initiative token only moves the mark, with no venture.</li></ul>
+<p class="sub"><strong>What changed</strong></p>
+<ul><li>Create token finds all five dungeons (&quot;dungeon&quot; lists them), The Initiative (with the back of the Undercity token as its picture) and The Ring. The Ring is made as the emblem in the command zone, and Create emblem lists it too.</li><li>An Undercity token is two-sided now, like Day and Night: flip it to The Initiative.</li><li>The Initiative works like the Monarch. Whoever has it on their board has the initiative and everyone else loses it. There's only one: making a second offers to move the one that's out. On the solo table it gives me the mark.</li><li>A dungeon card, the Undercity token and The Ring have &quot;Open dungeon&quot; or &quot;Open the Ring&quot; first in their right-click menu, which opens the Dungeon and Ring window at that part. Not a double-click, since in the Shared view that taps another player's card.</li><li>The window lists &quot;Undercity (initiative)&quot; last, across its row. It takes the initiative and ventures in, like Take it.</li><li>A bug fixed on the way: in a game with no commander, any emblem took a commander slot with a tax pill. Claude checked that the committed code did it too, so it's older than today.</li></ul>
+<p class="sub"><strong>What I checked</strong></p>
+<ul><li>Trackers 34 of 34, card menu 263, zones 307, game sync 85, and the window check 21 of 21. The window check's new steps: Create token finds the five dungeons, The Ring and The Initiative; The Ring lands in the emblem row; The Initiative gives me the initiative; and Open dungeon on Tomb of Annihilation opens the window. Claude looked at screenshots with the real card pictures: The Initiative's back on the board, The Ring in the emblem row, the initiative chip, and the window with the four dungeons in a square and Undercity under them.</li><li>The full <code>npm test</code> passed 158 of 160. The <code>/logs/</code> check counted my to-do list's &quot;riffle&quot; as a log entry; its count is fixed and it passes 36 of 36. The stack window check failed one arrow step once and passed 32 of 32 alone.</li><li>Not checked: the Initiative token between two browsers (moving it, and the other player's mark clearing). It uses the Monarch's code, which was checked live in entry 467.</li></ul>
+<p class="sub"><strong>Decisions</strong></p>
+<ul><li>The Initiative counts only while the Undercity token shows its back. Turned back to Undercity, or gone, it leaves everyone's mark as it is, like the Monarch.</li><li>Claude's mistakes: it first looked for The Ring among emblems, but the tokens file lists it as a token whose type is &quot;Emblem&quot;, so it was made as a plain battlefield token; the browser check caught it. To compare with the committed code, it used <code>git stash</code> on my working folder after saying it would use a copy; everything came back. And its first emblem check used a selector that was too narrow.</li></ul>
   </div></div></div>
 </article>
 </div>

@@ -10683,6 +10683,30 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 **Decisions**
 - Face-down exile on the live table, and asking to see it, stay open.
 
+## 491. Dungeon, Initiative and Ring tokens (2026-12-09)
+
+**What I asked for**
+- "theres no dungeon for undercity? where would i spawn in the "tomb of annihilation" token too? when i type "dungeon" for create token i only see undercity. perhaps allow the spawning of the one ring token that can have the popup like how you have it in the top bar."
+- "consider having "the initiative" token to be similar to the monarch token too."
+- Claude explained that Undercity was left out of the window's list on purpose (you only enter it by taking the initiative) and that Scryfall files the other four dungeons as cards, not tokens. I chose: Undercity in the list, labeled; dungeon and Ring cards only as shortcuts to the window; the Initiative token only moves the mark, with no venture.
+
+**What changed**
+- Create token finds all five dungeons ("dungeon" lists them), The Initiative (with the back of the Undercity token as its picture) and The Ring. The Ring is made as the emblem in the command zone, and Create emblem lists it too.
+- An Undercity token is two-sided now, like Day and Night: flip it to The Initiative.
+- The Initiative works like the Monarch. Whoever has it on their board has the initiative and everyone else loses it. There's only one: making a second offers to move the one that's out. On the solo table it gives me the mark.
+- A dungeon card, the Undercity token and The Ring have "Open dungeon" or "Open the Ring" first in their right-click menu, which opens the Dungeon and Ring window at that part. Not a double-click, since in the Shared view that taps another player's card.
+- The window lists "Undercity (initiative)" last, across its row. It takes the initiative and ventures in, like Take it.
+- A bug fixed on the way: in a game with no commander, any emblem took a commander slot with a tax pill. Claude checked that the committed code did it too, so it's older than today.
+
+**What I checked**
+- Trackers 34 of 34, card menu 263, zones 307, game sync 85, and the window check 21 of 21. The window check's new steps: Create token finds the five dungeons, The Ring and The Initiative; The Ring lands in the emblem row; The Initiative gives me the initiative; and Open dungeon on Tomb of Annihilation opens the window. Claude looked at screenshots with the real card pictures: The Initiative's back on the board, The Ring in the emblem row, the initiative chip, and the window with the four dungeons in a square and Undercity under them.
+- The full `npm test` passed 158 of 160. The `/logs/` check counted my to-do list's "riffle" as a log entry; its count is fixed and it passes 36 of 36. The stack window check failed one arrow step once and passed 32 of 32 alone.
+- Not checked: the Initiative token between two browsers (moving it, and the other player's mark clearing). It uses the Monarch's code, which was checked live in entry 467.
+
+**Decisions**
+- The Initiative counts only while the Undercity token shows its back. Turned back to Undercity, or gone, it leaves everyone's mark as it is, like the Monarch.
+- Claude's mistakes: it first looked for The Ring among emblems, but the tokens file lists it as a token whose type is "Emblem", so it was made as a plain battlefield token; the browser check caught it. To compare with the committed code, it used `git stash` on my working folder after saying it would use a copy; everything came back. And its first emblem check used a selector that was too narrow.
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-08, entry 476) Claude first put the sleeve and playmat picker where it couldn't be seen without scrolling, and only the screenshot showed it. Three of its shell commands went wrong on quoting: one lost the backslashes in a test, one matched nothing, and one put backticks in a double-quoted string, which my rules say never to do, so the shell silently emptied a line of a check (a syntax check passed it; Claude saw it when the line was printed back). Its first tests of the limits compared the module with itself. Its first version of a live step reused names already in the file, which a syntax check caught.
 - (2026-12-08, entry 475) Claude's entry 469 said `npm run test:live` would show that the console didn't match the rules file until I pasted. It couldn't: `check-live-rules.mjs` had no batch 5 checks. Claude found this after the paste and added 29. Its quick chat (entry 472) sent the screen reader line through the dice banner, so every chat showed twice, and its check never looked for a banner. Its combat words (entry 474) counted blocked attackers. Three of its live check steps failed for the check's own reasons: two read the page before it was ready, and one right-clicked a card's edge thinking it was empty. Entries 471 and 474 changed what a right click on a card offers without running the lobby and deck live check, which still expected the old menus; the full run found it.
