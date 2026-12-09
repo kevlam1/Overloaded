@@ -279,6 +279,38 @@ try {
   const matChanged = await waitFor(async () => { const look = await lookOf(); return look?.mat && look.mat !== lookAtStart?.mat ? look : null; }, 15000, 250).catch(() => null);
   record('in the match Alice changes her playmat in Settings: the new one is stored and her sleeve stays as it was', Boolean(matChanged) && matChanged.sl === lookAtStart?.sl && /^data:image\/webp;base64,/.test(matChanged.mat), JSON.stringify({ matChanged: Boolean(matChanged), sameSleeve: matChanged?.sl === lookAtStart?.sl, status: await alice.eval(`document.getElementById('status').textContent`) }));
 
+  // (Kevin, 2026-12-08) the sleeve replaces the usual back everywhere it shows: a hand card under the pointer flipped with F turns at once (the hand's lifted copy turns too),
+  // and at no moment of a flip, either way, does the usual back show without the sleeve over it. Motion is on for these steps, so the flip turns.
+  await motion(alice, 'no-preference');
+  const handCard = await alice.eval(`(() => { const c = [...document.querySelectorAll('#hand > .card')].at(-1); const r = c?.getBoundingClientRect(); return c ? { uid: c.dataset.uid, x: r.x + r.width / 2, y: r.y + Math.min(40, r.height / 3) } : null; })()`);
+  const pressKey = async (page, key, code, keyCode) => { await page.send('Input.dispatchKeyEvent', { type: 'keyDown', key, code, text: key, windowsVirtualKeyCode: keyCode }); await page.send('Input.dispatchKeyEvent', { type: 'keyUp', key, code, windowsVirtualKeyCode: keyCode }); };
+  const flipWatched = async () => {
+    await alice.eval(`(() => { window.__flipBad = []; window.__flipStop = false; const bad = (img) => Boolean(img) && (img.getAttribute('src') ?? '').startsWith('https://backs.scryfall.io/') && !getComputedStyle(img).backgroundImage.includes('data:image');
+      const tick = () => { const real = document.querySelector('#hand .card[data-uid="${handCard?.uid}"] img'); const copy = [...document.querySelectorAll('.hand-lift-layer .card')].find((c) => c.dataset.copyOf === '${handCard?.uid}')?.querySelector('img');
+        if (bad(real)) window.__flipBad.push('card'); if (bad(copy)) window.__flipBad.push('copy'); if (!window.__flipStop) requestAnimationFrame(tick); }; tick(); })()`);
+    await pressKey(alice, 'f', 'KeyF', 70); await sleep(900);
+    return alice.eval(`(() => { window.__flipStop = true; const copy = [...document.querySelectorAll('.hand-lift-layer .card')].find((c) => c.dataset.copyOf === '${handCard?.uid}'); const img = copy?.querySelector('img');
+      return { copy: Boolean(copy), back: (img?.getAttribute('src') ?? '').startsWith('https://backs.scryfall.io/'), sleeve: Boolean(img) && getComputedStyle(img).backgroundImage.includes('data:image'), down: copy?.classList.contains('face-down') ?? null, bad: [...new Set(window.__flipBad)] }; })()`);
+  };
+  let flips = null;
+  if (handCard) {
+    await alice.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: handCard.x, y: handCard.y + 30, button: 'none', buttons: 0 }); await sleep(250);
+    await alice.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: handCard.x, y: handCard.y, button: 'none', buttons: 0 }); await sleep(500);
+    const lifted = await alice.eval(`[...document.querySelectorAll('.hand-lift-layer .card')].some((c) => c.dataset.copyOf === '${handCard.uid}')`);
+    const down = await flipWatched();
+    const up = await flipWatched();
+    flips = { lifted, down, up };
+  }
+  record('a hand card under the pointer flipped with F shows her sleeve at once, without moving the pointer, and flipped back its picture; no moment of either flip shows the usual back without her sleeve', Boolean(flips) && flips.lifted && flips.down.copy && flips.down.back && flips.down.sleeve && flips.down.down === true && flips.down.bad.length === 0 && flips.up.copy && !flips.up.back && flips.up.down === false && flips.up.bad.length === 0, JSON.stringify(flips));
+  await alice.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 640, y: 200, button: 'none', buttons: 0 }); await sleep(300);
+  await motion(alice, 'reduce');
+  // the opening hand's backs and a foil card's back: an opening hand's back as the page builds it (opening-hand.js), and a foil card turned face down, both made in her page
+  const madeBacks = await alice.eval(`(() => { const box = document.createElement('span'); box.className = 'opening-cardback'; const img = document.createElement('img'); img.src = 'https://backs.scryfall.io/normal/0/a/0aeebaf5-8c7d-4636-9e82-8c27447861f7.jpg'; box.append(img); document.body.append(box);
+    const opening = getComputedStyle(img).backgroundImage.includes('data:image'); box.remove();
+    const card = document.querySelector('#hand > .card'); if (!card) return { opening, foil: null }; const had = [card.classList.contains('foil'), card.classList.contains('face-down')]; card.classList.add('foil', 'face-down');
+    const shine = [getComputedStyle(card.querySelector('.face'), '::before').content, getComputedStyle(card.querySelector('.face'), '::after').content]; card.classList.toggle('foil', had[0]); card.classList.toggle('face-down', had[1]);
+    return { opening, shine }; })()`);
+  record("the opening hand's card backs show her sleeve, and a foil card face down has no foil shine", madeBacks.opening && Array.isArray(madeBacks.shine) && madeBacks.shine.every((c) => c === 'none'), JSON.stringify(madeBacks));
   // The game on the table page: Alice's own cards, saved as she moves (hand and library private, the rest public).
   const count = (browser, selector) => browser.eval(`document.querySelectorAll(${JSON.stringify(selector)}).length`);
   // What the buttons of the selected-card panel did is in the right-click menu of the card now: open the menu of the selected card with a real right click and pick, the way a person would.

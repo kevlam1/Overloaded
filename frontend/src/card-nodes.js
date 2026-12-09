@@ -181,35 +181,47 @@ const sizeOf = (picture) => (['normal', 'large'].includes(picture?.dataset.size)
 function showFace(button, card) {
   const picture = button.querySelector('img');
   const side = sideShown(card);
-  button.classList.toggle('face-down', card.faceDown === true);
-  button.classList.toggle('foil', card.foil === true); // (a shimmer over the picture: style.css)
-  setFoilLook(button, cardLookGroup(card)); // (which foil: data-foil, one of the 8 looks)
-  button.classList.toggle('exiled-down', card.xd === true); // (exiled face down: you see the card with a label, an opponent would not)
+  // the hand's lifted copy of this card (hand-view.js showLift) turns with it, so a flip under the pointer shows at once (Kevin, 2026-12-08: it showed only once the pointer left)
+  const uid = button.dataset.uid;
+  const copies = uid && typeof document !== 'undefined' ? [...document.querySelectorAll('.hand-lift-layer .card')].filter((copy) => copy.dataset.copyOf === uid) : [];
+  for (const shown of [button, ...copies]) {
+    shown.classList.toggle('face-down', card.faceDown === true);
+    shown.classList.toggle('foil', card.foil === true); // (a shimmer over the picture: style.css)
+    setFoilLook(shown, cardLookGroup(card)); // (which foil: data-foil, one of the 8 looks)
+    shown.classList.toggle('exiled-down', card.xd === true); // (exiled face down: you see the card with a label, an opponent would not)
+  }
+  const copyPictures = copies.map((copy) => copy.querySelector('img')).filter(Boolean);
   if (!picture || picture.dataset.side === side) return;
   const before = picture.dataset.side; // (none the first time the card is drawn: no turn then)
-  picture.dataset.side = side;
-  picture.dataset.tried = '';
-  button.classList.remove('noimage'); // the other face may have a picture even if this one had none
+  for (const shown of [picture, ...copyPictures]) { shown.dataset.side = side; shown.dataset.tried = ''; }
+  for (const shown of [button, ...copies]) shown.classList.remove('noimage'); // the other face may have a picture even if this one had none
   const next = pictureAddress(card, side, false, sizeOf(picture)) ?? '';
+  const setPictures = () => { for (const shown of [picture, ...copyPictures]) shown.src = next; };
   // A card turned over or flipped face down turns like the card on the home page (Kevin, 2026-11-28): edge on, the other face, and back; at once under reduced motion.
   const still = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (!before || still || typeof picture.animate !== 'function') { picture.src = next; return; }
+  if (!before || still || typeof picture.animate !== 'function') { setPictures(); return; }
   // the whole face turns, and the card's own box is hidden meanwhile (2026-11-28: it stayed behind the turning picture as a blank card)
   // the WHOLE card turns, its box, picture and marks together, like the card on the home page (Kevin, 2026-11-29: the card's box and its marks stood still behind the turning picture); in the hand the
-  // card's place is its transform, moved every frame, so there only the face turns
-  const turning = button.closest('#hand, .hand-lift-layer') ? (picture.closest('.face') ?? picture) : button;
+  // card's place is its transform, moved every frame, so there only the face turns. The sleeve shows only once the back's picture is in (game-shell.css reads the picture's address).
+  const inHand = Boolean(button.closest('#hand, .hand-lift-layer'));
+  const turning = inHand ? (picture.closest('.face') ?? picture) : button;
+  const copyFaces = copies.map((copy) => copy.querySelector('.face')).filter(Boolean);
   button.classList.add('flipping');
   // the other face is loaded while the card turns edge on, so it never shows as an empty grey card while it loads (2026-11-28; at most a short wait)
   const loading = typeof Image === 'function' ? Object.assign(new Image(), { referrerPolicy: 'no-referrer', src: next }) : null;
   const ready = loading?.decode ? Promise.race([loading.decode().catch(() => {}), new Promise((done) => setTimeout(done, 600))]) : Promise.resolve();
-  const away = turning.animate([{ transform: 'perspective(700px) rotateY(0deg)' }, { transform: 'perspective(700px) rotateY(90deg)' }], { duration: 140, easing: 'ease-in', fill: 'forwards' }); // (held edge on until the other face has loaded)
+  const AWAY = [[{ transform: 'perspective(700px) rotateY(0deg)' }, { transform: 'perspective(700px) rotateY(90deg)' }], { duration: 140, easing: 'ease-in', fill: 'forwards' }];
+  const away = turning.animate(...AWAY); // (held edge on until the other face has loaded)
+  const copyAways = copyFaces.map((face) => face.animate(...AWAY)); // (the hand's lifted copy turns alongside)
   away.onfinish = async () => {
     await ready;
-    if (picture.dataset.side !== side) { away.cancel(); return; } // (turned again meanwhile: the newer turn shows)
-    picture.src = next;
+    if (picture.dataset.side !== side) { away.cancel(); for (const copyAway of copyAways) copyAway.cancel(); return; } // (turned again meanwhile: the newer turn shows)
+    setPictures();
     try { await picture.decode(); } catch { /* shown as it comes */ }
-    const back = turning.animate([{ transform: 'perspective(700px) rotateY(-90deg)' }, { transform: 'perspective(700px) rotateY(0deg)' }], { duration: 200, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' });
+    const BACK = [[{ transform: 'perspective(700px) rotateY(-90deg)' }, { transform: 'perspective(700px) rotateY(0deg)' }], { duration: 200, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' }];
+    const back = turning.animate(...BACK);
     away.cancel(); // (the second half has taken over)
+    copyFaces.forEach((face, index) => { if (face.isConnected) face.animate(...BACK); copyAways[index].cancel(); });
     back.onfinish = () => button.classList.remove('flipping'); back.oncancel = back.onfinish;
   };
 }

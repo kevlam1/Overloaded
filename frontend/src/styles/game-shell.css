@@ -337,7 +337,9 @@ body.playing:is(.solo, .seats) .stack-window .stack-grip { height: 32px; flex: n
    on each of their areas for theirs) and --mat and --mat-tint; a player without one gets them unset there, so the usual back and felt show. Every card back reads
    var(--sleeve, the usual back). A face-down card's picture is an <img> of the usual back: with a sleeve its own picture is pushed out of view and the sleeve is
    its background; with none, both values are unset and nothing changes. */
-.card img[data-side="sleeve"] { background: #1a1a1a var(--sleeve) center / 100% 100% no-repeat; object-position: var(--sleeve-shift, 50% 50%); }
+/* (Kevin, 2026-12-08) the sleeve replaces the usual back wherever that picture is SHOWING, read from the picture itself: halfway through a flip, in the hand's lifted copy, and on the opening hand */
+.card img[src^="https://backs.scryfall.io/"], .opening-cardback img { background: #1a1a1a var(--sleeve) center / 100% 100% no-repeat; object-position: var(--sleeve-shift, 50% 50%); }
+.card.foil.face-down .face::before, .card.foil.face-down .face::after { content: none; } /* (no foil shine on a card's back, Kevin 2026-12-08) */
 .plane-hand { position: absolute; left: 50%; top: calc(100% + 12px); translate: -50% 0; display: flex; pointer-events: none; }
 .plane-home[data-facing="2"] .plane-hand { top: auto; bottom: calc(100% + 12px); rotate: 180deg; }
 .plane-back { flex: none; width: 70px; height: 98px; margin-left: -38px; border-radius: 4.8% / 3.4%; background: #1a1a1a var(--sleeve, url('https://backs.scryfall.io/normal/0/a/0aeebaf5-8c7d-4636-9e82-8c27447861f7.jpg')) center / 100% 100% no-repeat; box-shadow: 0 4px 10px rgba(0, 0, 0, 0.45); }

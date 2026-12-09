@@ -275,6 +275,7 @@ export function mountHand({ container, costOf = () => '', restHidden = () => 0.5
     clearLift();
     if (!card || card.classList.contains('dragging')) return;
     const node = card.cloneNode(true);
+    node.dataset.copyOf = card.dataset.uid; // (a flip of the card turns this copy too: card-nodes.js showFace)
     node.removeAttribute('data-uid');
     node.removeAttribute('aria-label');
     node.removeAttribute('id');

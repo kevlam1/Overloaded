@@ -10473,6 +10473,23 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 **What I checked**
 - The lobby page check passed 68 of 68, and the room check 62 of 64 with screenshots on, the same 2 enlarged-list steps as in entry 478. A screenshot shows one row and a wider search box. Claude didn't reproduce the two rows I saw, so the fix is checked by reading the code, not by a test.
 
+## 480. Sleeve fixes: the opening hand, flipping in the hand, and no foil on a back (2026-12-08)
+
+**What I asked for**
+- Three cases where the usual back still showed, and one more thing. In the opening hand the cards flying in had the usual back. With the pointer resting on a hand card, F didn't show the flip until I moved off it. Flipping a card down, it vanished for a moment, then showed the sleeve; flipping it up, it turned with the usual back. The sleeve replaces the usual back everywhere. A card's back shouldn't have the foil shine.
+
+**What changed**
+- The sleeve now follows the picture itself: it shows whenever the back's picture is in, and at no other time. Before, it followed a mark that changed at the start of a flip, while the picture changes halfway, so for half of every flip they disagreed.
+- A rule from 2026-11-28 cleared a card's background while it flips, and the sleeve is drawn as that background. The back keeps it now.
+- A hand card under the pointer is shown by a lifted copy, and a flip only changed the real card under it. The copy now turns with it.
+- The opening hand's backs show my sleeve.
+- A foil card turned face down has no shine.
+
+**What I checked**
+- The lobby and deck two-browser check passed 222 of 222, with two new steps. With the pointer resting on a hand card, F turns it to my sleeve and F again back to its picture, without moving the pointer; every frame of both flips is checked, and none shows the usual back without my sleeve. The first run caught the flip bug that way. The opening hand's back and a face-down foil card are checked on pieces made in the page, not the real opening hand.
+- The unit suites 126 of 126, the solo page 476 of 476, and the Shared view 69 of 69.
+- Still the usual back: the spotlight and the reveal window.
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-08, entry 476) Claude first put the sleeve and playmat picker where it couldn't be seen without scrolling, and only the screenshot showed it. Three of its shell commands went wrong on quoting: one lost the backslashes in a test, one matched nothing, and one put backticks in a double-quoted string, which my rules say never to do, so the shell silently emptied a line of a check (a syntax check passed it; Claude saw it when the line was printed back). Its first tests of the limits compared the module with itself. Its first version of a live step reused names already in the file, which a syntax check caught.
 - (2026-12-08, entry 475) Claude's entry 469 said `npm run test:live` would show that the console didn't match the rules file until I pasted. It couldn't: `check-live-rules.mjs` had no batch 5 checks. Claude found this after the paste and added 29. Its quick chat (entry 472) sent the screen reader line through the dice banner, so every chat showed twice, and its check never looked for a banner. Its combat words (entry 474) counted blocked attackers. Three of its live check steps failed for the check's own reasons: two read the page before it was ready, and one right-clicked a card's edge thinking it was empty. Entries 471 and 474 changed what a right click on a card offers without running the lobby and deck live check, which still expected the old menus; the full run found it.
