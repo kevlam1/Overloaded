@@ -66,7 +66,11 @@ export function mountStackWindow({ root, printedStats = () => null, say = () => 
   viewButton.textContent = textView ? 'Show as pictures' : 'Show as text'; // (it said only "Text" or "Pictures": review, log entry 433)
   viewButton.classList.add('stack-view');
   buttons.append(resolveButton, undoButton, textButton, clearButton, viewButton);
-  head.append(buttons, make('p', 'stack-hint', 'Drag to reorder. Shift+drag to aim.'));
+  // Priority on the live table (shared/priority.mjs): one line under the buttons for where each player stands on the top card, and Resolve top lit when everyone else passed.
+  const priorityLine = make('p', 'stack-priority');
+  priorityLine.setAttribute('role', 'status');
+  priorityLine.hidden = true;
+  head.append(buttons, priorityLine, make('p', 'stack-hint', 'Drag to reorder. Shift+drag to aim.'));
   const live = make('p', 'sr-only');
   live.setAttribute('role', 'status');
   live.setAttribute('aria-live', 'polite');
@@ -523,6 +527,16 @@ export function mountStackWindow({ root, printedStats = () => null, say = () => 
     },
     open: () => setOpen(true),
     close: () => setOpen(false),
+    current: () => stack,
+    // New items are numbered from at least n (the page passes the number above every stored priority answer, shared/priority.mjs nextAboveAnswers). Nothing is drawn or stored.
+    bumpNext(n) { if (Number.isInteger(n) && n > stack.next) stack = { ...stack, next: n }; },
+    // line: the words for the round, or '' for none; ready: everyone else passed, so Resolve top is lit.
+    priority({ line = '', ready = false } = {}) {
+      if (priorityLine.textContent !== line) priorityLine.textContent = line;
+      priorityLine.hidden = !line;
+      resolveButton.classList.toggle('ready', ready);
+      resolveButton.title = ready ? 'Everyone passed: remove the top card' : 'Remove the top card';
+    },
     isOpen: () => open,
     summary: () => summary(stack),
     cardCount: () => cardCount(stack),

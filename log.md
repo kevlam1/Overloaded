@@ -10332,7 +10332,32 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - A grid of buttons instead of a wheel. Twenty presets on a wheel would be hard to read.
 - The bubble and the history line are one write, so either both happen or neither does.
 
+## 473. Priority (2026-12-08)
+
+**What I asked for**
+- "Priority ping is good; ensure it works well with our current stack function; consider upgrading it if needed."
+
+**What changed**
+- When someone adds a card to the stack, every other player still in the game gets a bar under the top bar, in the caster's color: "Bob put Lightning Bolt on the stack." with Pass and Respond, and a ping.
+- The stack window has a line under its buttons that says where everyone stands on the top card, like "Alice passed, waiting for Carol." When everyone else has passed it says "Everyone passed.", and the caster's Resolve top lights up.
+- Respond also jumps to my hand, to find my answer. Nothing resolves by itself. Someone still presses Resolve top.
+- Only the top card counts, not a note above it. A new card on top starts a new round. When it resolves, the card under it has its old answers back.
+- An upgrade to the stack itself: its card numbers start again from 1 once it's empty, so an old "pass" could have counted for a new card. New cards are now numbered above every answer that's stored.
+- Until I paste rules batch 5, the database refuses a pass, and the bar comes back with "Not sent: the database rules need updating."
+
+**What I checked**
+- The new unit tests pass, 29 of 29: who is asked, who isn't (the caster, players who are out), a new card starting a new round, a resolved card getting its answers back, the words, and the safe numbering. Claude broke the module six ways on purpose, and the tests caught all six.
+- The two-browser live check passed 17 of 17 against the real database, with two new steps. Bob adds a card to the stack: Alice is asked, and Bob's stack window says "Waiting for Alice." That part needs only the stack, so it really works now. Then Alice presses Pass: the rules aren't pasted, so she is told it wasn't sent and is asked again.
+- Claude looked at a screenshot of Alice's page with the bar and her stack window. The first one said "You waiting.", which read wrong, so it became "Waiting for you."
+- The full test run passed, 154 of 154.
+- Not checked yet: after the paste, Bob's page saying everyone passed and his Resolve top lighting up. The same live check runs that path once the rules are published.
+
+**Decisions**
+- The bar sits under the top bar instead of next to the stack's tab, as the plan said, because the stack is in a different place in each view.
+- Bots are asked like anyone else and never answer, so with a bot at the table "Everyone passed" never shows.
+
 ## Where AI misread me, or I had to correct course
+- (2026-12-08, entry 473) Claude's first priority words read "You waiting." on my own page; the screenshot showed it. Its new live step reused a name from later in the file, which a syntax check caught. A run with screenshots failed because the step played Grizzly Bears from Alice's shuffled hand, which didn't hold one that time; it now adds the card with Add a card. Claude also cut one live run's output short with a filter, which could have stopped the script before it deleted its table; no browser was left running, and the next run replaces that table.
 - (2026-12-08, entry 472) Claude's first version of the new live check step had two mistakes that stopped it from running at all: an `await` inside a function that wasn't async, and a name already used earlier in the file. A syntax check caught both before it ran. The editing tool also turned its escaped quote marks into real ones again; they were visible quotes, so nothing broke, but Claude rewrote them from their numbers.
 - (2026-12-08, entry 471) Claude's batch 5 rules in entry 469 had no way to end an effect on another player's card, because what was sent had to hold a change. It found this while building the page, before I pasted, and changed the rule. Its first script for this step also failed on Windows line endings in one file and stopped before changing it, and it ran the full test run once through a filter that hid which suite failed, so the run had to be done twice.
 - (2026-12-08, entry 470) Two of Claude's new unit checks were wrong: one compared two different slices of a list and would have passed no matter what, and one compared two separate calls, which always gives two different objects, so it failed. Claude removed the first and fixed the second. The way it wrote the test file also turned two escapes into real invisible characters, which the hidden-character check caught.

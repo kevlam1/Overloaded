@@ -566,3 +566,12 @@ body.dragging-card #viewer { opacity: 0; pointer-events: none; transition: opaci
 .chat-bubble.still { animation: none; transition: none; }
 @keyframes chat-in { from { opacity: 0; translate: 0 4px; } }
 @media (prefers-reduced-motion: reduce) { .chat-bubble { animation: none; transition: none; } }
+
+/* Priority (shared/priority.mjs, 2026-12-08): where each player stands on the top card of the stack, Resolve top lit when everyone else passed, and the ask under the top bar */
+.stack-priority { margin: 6px 0 0; color: var(--text-2); font-size: var(--text-xs); line-height: 1.35; }
+.stack-priority[hidden] { display: none; }
+.stack-button.ready { border-color: var(--gold); color: var(--gold); box-shadow: 0 0 0 1px var(--gold), 0 0 12px color-mix(in srgb, var(--gold) 45%, transparent); }
+.priority-ask { position: fixed; z-index: 62; top: 56px; left: 50%; translate: -50% 0; display: flex; align-items: center; gap: 8px; max-width: calc(100vw - 1rem); padding: 7px 8px 7px 14px; border: 1px solid var(--line-strong); border-left: 3px solid var(--ask-color, var(--gold)); border-radius: 12px; background: var(--surface-1); color: var(--text); box-shadow: var(--win-shadow); }
+.priority-ask[hidden] { display: none; }
+.priority-ask .priority-words { min-width: 0; overflow: hidden; font-size: var(--text-sm); font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.priority-ask button { flex: none; min-height: 30px; padding: 0 12px; }

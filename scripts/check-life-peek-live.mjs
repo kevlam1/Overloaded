@@ -178,7 +178,14 @@ try {
   // ---- Until end of turn on another player's card (Kevin, 2026-12-08), in Grid view: Bob right-clicks Alice's Grizzly Bears, "Until end of turn...", Both + 2; Alice's page puts it on her card.
   // Before rules batch 5 is published the database refuses it, and Bob is told so: the check says which of the two it saw. ----
   const aliceUid = await uidOf(alice);
-  const playedBear = await menuOn(alice, '#hand > .card[aria-label^="Grizzly Bears"]', ['Play', 'Battlefield', 'Cast']);
+  // (Add a card, not her hand: her hand is shuffled and once held no Grizzly Bears)
+  await tableMenu(alice);
+  const bearAdderOpen = await pressItem(alice, 'Add a card...');
+  await waitFor(async () => (await alice.eval(`Boolean(document.querySelector('input[aria-label="Search every card by name"]'))`)) || null, 15000, 100).catch(() => {});
+  await alice.eval(`(() => { const f = document.querySelector('input[aria-label="Search every card by name"]'); f.value = 'Grizzly Bears'; f.dispatchEvent(new Event('input', { bubbles: true })); })()`);
+  await waitFor(async () => (await alice.eval(`Boolean(document.querySelector('button[aria-label="Add Grizzly Bears"]'))`)) || null, 15000, 100).catch(() => {});
+  const playedBear = bearAdderOpen && (await alice.eval(`(() => { const b = document.querySelector('button[aria-label="Add Grizzly Bears"]'); if (!b) return false; b.click(); return true; })()`));
+  await sleep(500); await escapeOn(alice);
   const bearUid = await waitFor(async () => (await alice.eval(`[...document.querySelectorAll('#battlefield > .card')].find((c) => (c.getAttribute('aria-label') ?? '').startsWith('Grizzly Bears'))?.dataset.uid ?? null`)), 15000, 100).catch(() => null);
   const theirBear = `.opponent .battlefield > .card[data-uid="${bearUid}"]`;
   await waitFor(async () => (await bob.eval(`Boolean(document.querySelector('${theirBear}'))`)) || null, 15000, 100).catch(() => {});
@@ -233,6 +240,28 @@ try {
     if (process.argv.includes('--screenshot')) await alice.screenshot('scratch-chat-bubble.png');
     record("Bob presses T and picks GG: both pages show a bubble by Bob's life (\"You: GG\" on his), and Alice's history says Bob said “GG”", chatOutcome === 'published' && chatWindow?.presets === 20, JSON.stringify({ chatOutcome, chatWindow, chatSeen }));
   }
+  // ---- Priority (Kevin, 2026-12-08), in Grid view: Bob adds a card of his hand to the stack. Alice is asked under the top bar and Bob's stack window says she is waiting (both need
+  // only the stack, which the rules already allow). She presses Pass: after the paste Bob's window says everyone passed and his Resolve top is lit; before it, she is told it was not sent. ----
+  const stacked = await menuOn(bob, '#hand > .card', ['Add to the stack']);
+  const priorityAsked = await waitFor(async () => (await alice.eval(`(() => { const a = document.getElementById('priority-ask'); return a && !a.hidden ? a.querySelector('.priority-words').textContent : null; })()`)), 15000, 150).catch(() => null);
+  const bobLine = async () => bob.eval(`document.querySelector('#stack-window .stack-priority')?.textContent ?? ''`);
+  const waiting = await waitFor(async () => ((await bobLine()) === 'Waiting for Alice.') || null, 15000, 150).catch(() => false);
+  if (process.argv.includes('--screenshot')) await alice.screenshot('scratch-priority-ask.png');
+  record("Bob adds a card to the stack: Alice is asked \"Bob put ... on the stack.\" with Pass and Respond, and Bob's stack window says it is waiting for Alice", stacked === true && /^Bob put .+ on the stack\.$/.test(priorityAsked ?? '') && Boolean(waiting) && (await alice.eval(`[...document.querySelectorAll('#priority-ask button')].map((b) => b.textContent).join()`)) === 'Pass,Respond', JSON.stringify({ stacked, priorityAsked, bobLine: await bobLine() }));
+  await alice.eval(`[...document.querySelectorAll('#priority-ask button')].find((b) => b.textContent === 'Pass').click()`);
+  const passOutcome = await waitFor(async () => {
+    if (/database rules need updating/.test(await alice.eval(`document.getElementById('status').textContent`))) return 'unpublished';
+    return (await bobLine()) === 'Everyone passed.' && (await bob.eval(`Boolean(document.querySelector('#stack-window .stack-button.ready'))`)) && (await alice.eval(`document.getElementById('priority-ask').hidden`)) ? 'published' : null;
+  }, 20000, 150).catch(() => null);
+  if (passOutcome === 'unpublished') {
+    console.log('NOTE  rules batch 5 is not published yet: the next check is the "before the paste" one.');
+    record('(before the paste) Alice presses Pass: the database refuses it, she is told so, and she is asked again', (await waitFor(async () => (await alice.eval(`!document.getElementById('priority-ask').hidden`)) || null, 5000, 100).catch(() => false)) === true, JSON.stringify({ alice: await alice.eval(`document.getElementById('status').textContent`) }));
+  } else {
+    if (process.argv.includes('--screenshot')) await bob.screenshot('scratch-priority-ready.png');
+    record("Alice presses Pass: her ask goes, Bob's stack window says everyone passed, and his Resolve top is lit", passOutcome === 'published', JSON.stringify({ passOutcome, bobLine: await bobLine() }));
+  }
+  await bob.eval(`document.querySelector('#stack-window .stack-button[title="Remove everything"]')?.click()`);
+  await waitFor(async () => (await alice.eval(`document.getElementById('priority-ask').hidden`)) || null, 15000, 150).catch(() => {});
   // ---- Bob asks to see Alice's library; she allows it (the test browser says yes to every confirm box); Bob sees her cards, the top first ----
   await bob.eval("document.querySelector('.opponent .opp-pile').click()");
   const shown = await waitFor(async () => (await bob.eval("document.querySelectorAll('.peek-window .peek-card').length")) || null, 20000, 250).catch(() => 0);

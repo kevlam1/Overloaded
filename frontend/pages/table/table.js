@@ -101,6 +101,7 @@ import { openScryWindow } from '../../src/scry-window.js';
 import { openDiceWindow, showRoll, announce } from '../../src/dice.js';
 import { openQuickChat, chatBubble } from '../../src/quick-chat.js';
 import { chatText, chatLine, newSays } from '../../../shared/quick-chat.mjs';
+import { priorityRound, asksMe, roundWords, nextAboveAnswers } from '../../../shared/priority.mjs';
 import { rollText, newRolls } from '../../../shared/dice.mjs';
 import { attachKind, attachCard, attachPlace, attachmentsOf, carryAttachments } from '../../../shared/attach.mjs';
 import { mountAttachUi } from '../../src/attach-ui.js';
@@ -2347,7 +2348,7 @@ async function start() {
     renderTurn();
     renderOpponents();
   });
-  watchPublic(tableCode, (value) => { publicAll = value && typeof value === 'object' ? value : {}; publicSeen = true; adoptRemoteChanges(); dealBots(); processPings(); answerAsks(); takeInbox(); takeEffects(); showChats(); syncArrows(); renderTurn(); renderOpponents(); });
+  watchPublic(tableCode, (value) => { publicAll = value && typeof value === 'object' ? value : {}; publicSeen = true; adoptRemoteChanges(); dealBots(); processPings(); answerAsks(); takeInbox(); takeEffects(); showChats(); renderPriority(); syncArrows(); renderTurn(); renderOpponents(); });
   watchStack(tableCode, (value) => { storedStack = value; showStoredStack(); }); // the table's one stack: any player's change shows on every page
   watchAsks(tableCode, myUid, (value) => { asksStored = value; answerAsks(); });
   watchInbox(tableCode, myUid, (value) => { inboxStored = value; takeInbox(); });
@@ -2660,11 +2661,54 @@ const stackWindow = mountStackWindow({
   // whose card it is comes from ownerOf: in the Shared view another player's cards are in their layer on the table, not in a panel (they were taken as yours, entry 406)
   targetOf: (element) => ({ card: element.dataset.uid, owner: ownerOf(element) }),
   realCard: (target) => cardElement(target.owner || myUid, target.card),
-  onChange: (stack) => { if (tableCode && myUid && meta) saveStack(tableCode, packStack(stack, myUid, meta.match)).catch((error) => say(`Stack not saved (${friendlyMessage(error)}).`, true)); },
+  onChange: (stack) => { if (tableCode && myUid && meta) saveStack(tableCode, packStack(stack, myUid, meta.match)).catch((error) => say(`Stack not saved (${friendlyMessage(error)}).`, true)); renderPriority(); },
 });
 stackWindowRef = stackWindow;
 floatingBars.push(stackWindow);
-function showStoredStack() { stackWindow.replace(readStack(storedStack, lookup ?? (() => null), meta?.match ?? null)); }
+function showStoredStack() { stackWindow.replace(readStack(storedStack, lookup ?? (() => null), meta?.match ?? null)); renderPriority(); }
+// Priority (Kevin, 2026-12-08: "Priority ping is good; ensure it works well with our current stack function; consider upgrading it if needed."; shared/priority.mjs, rules batch 5):
+// when a card is on top of the stack, every other player still in the game is asked under the top bar, "Bob put Lightning Bolt on the stack.", Pass or Respond, with a ping.
+// The answer is public/{me}/pr = { s, r }. The stack window says where each player stands, and the caster's Resolve top is lit once everyone else passed. Nothing resolves by itself.
+const playersInGame = () => Object.entries(members).filter(([uid, member]) => member && Number.isFinite(Number(member.seat)) && !conceded(uid)).sort(([, a], [, b]) => Number(a.seat) - Number(b.seat)).map(([uid]) => uid);
+const priorityAsk = make('div', 'priority-ask');
+priorityAsk.id = 'priority-ask';
+priorityAsk.setAttribute('role', 'region');
+priorityAsk.setAttribute('aria-label', 'Priority');
+priorityAsk.hidden = true;
+const askWords = make('span', 'priority-words');
+const passButton = make('button', '', 'Pass');
+const respondButton = make('button', 'secondary', 'Respond');
+for (const each of [passButton, respondButton]) each.type = 'button';
+passButton.addEventListener('click', () => answerPriority('p'));
+respondButton.addEventListener('click', () => answerPriority('h'));
+priorityAsk.append(askWords, passButton, respondButton);
+document.body.append(priorityAsk);
+let askedFor = null; // the stack item I was last asked about (its ping plays once)
+let answeredFor = null; // the item I answered here: the ask goes at once, before the database says so
+const roundNow = () => (game && tableCode && myUid && meta?.status === 'playing' ? priorityRound(stackWindow.current(), playersInGame(), publicAll, myUid) : null);
+function renderPriority() {
+  stackWindow.bumpNext(nextAboveAnswers(publicAll)); // (so an old answer never counts for a new card: see nextAboveAnswers)
+  const round = roundNow();
+  const names = Object.fromEntries(Object.entries(members).map(([uid, member]) => [uid, member.name]));
+  stackWindow.priority({ line: roundWords(round, names, myUid), ready: Boolean(round?.allPassed && round.caster === myUid) });
+  const ask = asksMe(round, myUid) && answeredFor !== round.item.id;
+  if (ask) {
+    askWords.textContent = `${members[round.caster]?.name ?? 'A player'} put ${round.item.card.n} on the stack.`;
+    priorityAsk.style.setProperty('--ask-color', playerColor(round.caster));
+    if (askedFor !== round.item.id) { askedFor = round.item.id; play('poke'); }
+  }
+  priorityAsk.hidden = !ask;
+}
+function answerPriority(r) {
+  const round = roundNow();
+  if (!asksMe(round, myUid)) { renderPriority(); return; }
+  const { id, card } = round.item;
+  answeredFor = id;
+  renderPriority();
+  if (r === 'h') { say(`Responding to ${card.n}: put your answer on the stack.`); $('hand')?.querySelector('.card')?.focus(); } else say(`Passed on ${card.n}.`);
+  saveGame(tableCode, { [`public/${myUid}/pr`]: { s: id, r } })
+    .catch((error) => { answeredFor = null; renderPriority(); say(isPermissionDenied(error) ? 'Not sent: the database rules need updating.' : `Not sent (${friendlyMessage(error)}).`, true); });
+}
 mountFacing($('facing-settings'), { store });
 mountHandRestSetting($('hand-rest-settings'), { onChange: () => handView.arrange() });
 mountHandSizeSetting($('hand-rest-settings'), { onChange: () => handView.arrange() });

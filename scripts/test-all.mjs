@@ -111,6 +111,7 @@ const suites = [
   { name: 'day and night: the token, the light, which daybound cards to turn', cmd: node, args: ['scripts/test-day-night.mjs'] },
   { name: 'until end of turn: the effect, ending it, saving it, its words', cmd: node, args: ['scripts/test-end-of-turn.mjs'] },
   { name: 'quick chat: the presets, which bubbles show, the history line', cmd: node, args: ['scripts/test-quick-chat.mjs'] },
+  { name: 'priority: the round for the top card, who is asked, the safe next id', cmd: node, args: ['scripts/test-priority.mjs'] },
   { name: 'asking to see a library or hand', cmd: node, args: ['scripts/test-peek.mjs'] },
   { name: 'cascade, reveal until and get basic land', cmd: node, args: ['scripts/test-library-reveal.mjs'] },
   { name: 'the hand: sorts, type order, fan layout, rearranging', cmd: node, args: ['scripts/test-hand.mjs'] },
