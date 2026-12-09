@@ -289,11 +289,29 @@ export function turnSweep(area, { mine = false, title = '', line = '', color = '
   const words = document.createElement('div');
   words.className = 'vfx-turn-words';
   const big = document.createElement('strong');
-  big.textContent = title;
+  if (mine) { // (Kevin, 2026-12-09: "Lets consider making it more flairish": the letters pop in one by one, a light sweeps across, the edges grow out from the middle, sparks; log entry 485)
+    [...title].forEach((letter, index) => { const one = document.createElement('i'); one.textContent = letter; one.style.setProperty('--i', String(index)); big.append(one); });
+    for (const name of ['vfx-turn-shine', 'vfx-turn-edge top', 'vfx-turn-edge bottom', 'vfx-turn-flare']) { const node = document.createElement('div'); node.className = name; band.append(node); }
+  } else big.textContent = title;
   words.append(big);
   if (mine && line) { const small = document.createElement('span'); small.textContent = line; words.append(small); }
   band.append(words);
-  setTimeout(() => band.remove(), 1600);
+  const made = [band];
+  if (mine && moving()) { // sparks off the two edges, outward, while the band is in
+    const middle = (top + bottom) / 2;
+    const half = 48;
+    for (let index = 0; index < 28; index++) {
+      const up = index % 2 === 0;
+      const x = left + (right - left) * (0.12 + Math.random() * 0.76);
+      const angle = (up ? -1 : 1) * (25 + Math.random() * 130);
+      const spark = piece('vfx-spark', { left: `${x}px`, top: `${middle + (up ? -half : half)}px`, rotate: `${angle}deg`, '--vfx-color': color });
+      made.push(spark);
+      const reach = 40 + Math.random() * 90;
+      const to = `${Math.round(Math.cos(angle * Math.PI / 180) * reach)}px ${Math.round(Math.sin(angle * Math.PI / 180) * reach)}px`;
+      animate(spark, { translate: ['0px 0px', to], scale: [1, 0.15], opacity: [0, 1, 0], duration: 620 + Math.random() * 360, delay: 120 + Math.random() * 520, ease: 'outCubic' });
+    }
+  }
+  setTimeout(() => { for (const node of made) node.remove(); }, mine && moving() ? 2500 : 1600);
 }
 
 // Settings: an Effects switch and the commander sound, added to the end of `host` (Settings > General). Changing them makes no sound and no effect.

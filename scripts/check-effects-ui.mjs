@@ -121,15 +121,15 @@ try {
   await ev(`(() => { const c = document.getElementById('effects-on'); c.checked = true; c.dispatchEvent(new Event('change')); })()`);
 
   // the turn handoff (2026-12-08): Next turn sweeps "Your turn" and the turn number across the board
-  const sweepLook = () => ev(`(() => { const s = [...document.querySelectorAll('.vfx-turn')]; const b = document.getElementById('my-board').getBoundingClientRect(); return { count: s.length, classes: s[0]?.className ?? '', text: s[0] ? [...s[0].querySelectorAll('strong, span')].map((n) => n.textContent) : [], across: s[0] ? Math.abs(s[0].getBoundingClientRect().width - b.width) < 2 : false, anim: s[0] ? getComputedStyle(s[0]).animationName : '', turn: document.getElementById('turn').textContent }; })()`);
+  const sweepLook = () => ev(`(() => { const s = [...document.querySelectorAll('.vfx-turn')]; const b = document.getElementById('my-board').getBoundingClientRect(); return { count: s.length, classes: s[0]?.className ?? '', text: s[0] ? [...s[0].querySelectorAll('strong, span')].map((n) => n.textContent) : [], across: s[0] ? Math.abs(s[0].getBoundingClientRect().width - b.width) < 2 : false, anim: s[0] ? getComputedStyle(s[0]).animationName : '', letters: s[0] ? s[0].querySelectorAll('strong > i').length : 0, turn: document.getElementById('turn').textContent }; })()`);
   const nextTurnClick = () => ev(`(() => { const t = document.getElementById('turn').textContent; const b = document.getElementById('next-turn'); b.click(); if (document.getElementById('turn').textContent === t) b.click(); })()`); // (the button first skips to the End step)
   await motion('no-preference');
   await nextTurnClick();
   await sleep(350);
   const sweep = await sweepLook();
   if (process.argv.includes('--screenshot')) await browser.screenshot('scratch-turn.png');
-  check('Next turn: one band sweeps across the board with "Your turn" and the new turn number', sweep.count === 1 && /\bmine\b/.test(sweep.classes) && JSON.stringify(sweep.text) === JSON.stringify(['Your turn', `Turn ${sweep.turn}`]) && sweep.across && sweep.anim === 'vfx-turn-wipe', JSON.stringify(sweep));
-  await sleep(1500);
+  check('Next turn: one band sweeps across the board with "Your turn" and the new turn number', sweep.count === 1 && /\bmine\b/.test(sweep.classes) && JSON.stringify(sweep.text) === JSON.stringify(['Your turn', `Turn ${sweep.turn}`]) && sweep.across && sweep.anim === 'vfx-turn-wipe-mine' && sweep.letters === 9, JSON.stringify(sweep));
+  if (process.argv.includes('--screenshot')) { await sleep(650); await browser.screenshot('scratch-turn-held.png'); await sleep(1650); } else await sleep(2300);
   check('the band is gone after its sweep', (await sweepLook()).count === 0);
   await motion('reduce');
   await nextTurnClick();

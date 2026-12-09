@@ -170,6 +170,29 @@
 @keyframes vfx-turn-wipe { 0% { clip-path: inset(0 100% 0 0); } 22% { clip-path: inset(0 0 0 0); } 74% { clip-path: inset(0 0 0 0); opacity: 1; } 100% { clip-path: inset(0 0 0 100%); opacity: 0.5; } }
 @keyframes vfx-turn-words { 0% { translate: -28px 0; opacity: 0; } 24% { translate: 0 0; opacity: 1; } 74% { translate: 0 0; opacity: 1; } 100% { translate: 28px 0; opacity: 0; } }
 @keyframes vfx-turn-fade { 0% { opacity: 0; } 15%, 80% { opacity: 1; } 100% { opacity: 0; } }
+/* my turn, with more flair (Kevin, 2026-12-09, log entry 485): 2.4 s to sit with the your-turn sounds; a light sweeps across, the edges grow out from the middle with a glow,
+   a flare behind the words, and the letters of "Your turn" pop in one by one (each letter an <i> with --i, its place). Under reduced motion (.still) all of it is still: the band only fades. */
+.vfx-turn.mine { height: 96px; overflow: visible; border-block: 0; animation-name: vfx-turn-wipe-mine; animation-duration: 2.4s; background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--vfx-color) 52%, rgb(0 0 0 / 0.5)) 16%, color-mix(in srgb, var(--vfx-color) 40%, rgb(0 0 0 / 0.55)) 50%, color-mix(in srgb, var(--vfx-color) 52%, rgb(0 0 0 / 0.5)) 84%, transparent); }
+.vfx-turn.mine.still { animation: vfx-turn-fade 1.5s linear forwards; }
+.vfx-turn.mine > :is(.vfx-turn-shine, .vfx-turn-edge, .vfx-turn-flare) { position: absolute; pointer-events: none; }
+.vfx-turn-shine { inset: 0; background: linear-gradient(105deg, transparent 42%, rgb(255 255 255 / 0.5) 49%, rgb(255 255 255 / 0.75) 50%, rgb(255 255 255 / 0.5) 51%, transparent 58%) no-repeat; background-size: 300% 100%; mix-blend-mode: overlay; animation: vfx-turn-shine 2.4s cubic-bezier(0.4, 0, 0.2, 1) forwards; }
+.vfx-turn-edge { left: 0; right: 0; height: 2px; background: linear-gradient(90deg, transparent, var(--vfx-color) 18%, #fff 50%, var(--vfx-color) 82%, transparent); box-shadow: 0 0 10px 1px color-mix(in srgb, var(--vfx-color) 80%, transparent); transform-origin: 50% 50%; animation: vfx-turn-edge 2.4s cubic-bezier(0.2, 0.8, 0.2, 1) forwards; }
+.vfx-turn-edge.top { top: -1px; }
+.vfx-turn-edge.bottom { bottom: -1px; }
+.vfx-turn-flare { left: 50%; top: 50%; width: 420px; height: 150px; margin: -75px 0 0 -210px; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, var(--vfx-color) 60%, #fff 20%), transparent); opacity: 0; mix-blend-mode: screen; animation: vfx-turn-flare 2.4s ease-out forwards; }
+.vfx-turn.mine .vfx-turn-words { position: relative; animation-name: vfx-turn-words-mine; animation-duration: 2.4s; }
+.vfx-turn.mine .vfx-turn-words strong { font-size: 2.5rem; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; }
+.vfx-turn.mine .vfx-turn-words i { display: inline-block; font-style: normal; white-space: pre; color: #fff; text-shadow: 0 0 16px var(--vfx-color), 0 0 4px color-mix(in srgb, var(--vfx-color) 70%, #fff), 0 2px 3px rgb(0 0 0 / 0.85); opacity: 0; animation: vfx-turn-letter 0.55s cubic-bezier(0.2, 1.4, 0.4, 1) forwards; animation-delay: calc(0.14s + var(--i) * 0.04s); }
+.vfx-turn.mine .vfx-turn-words span { opacity: 0; animation: vfx-turn-sub 2.4s ease-out forwards; }
+.vfx-turn.mine.still > :is(.vfx-turn-shine, .vfx-turn-edge, .vfx-turn-flare) { display: none; }
+.vfx-turn.mine.still .vfx-turn-words, .vfx-turn.mine.still .vfx-turn-words i, .vfx-turn.mine.still .vfx-turn-words span { animation: none; opacity: 1; }
+@keyframes vfx-turn-wipe-mine { 0% { clip-path: inset(-60px 100% -60px 0); } 14% { clip-path: inset(-60px 0 -60px 0); } 84% { clip-path: inset(-60px 0 -60px 0); opacity: 1; } 100% { clip-path: inset(-60px 0 -60px 100%); opacity: 0.4; } }
+@keyframes vfx-turn-shine { 0%, 12% { background-position: 120% 0; } 52%, 100% { background-position: -20% 0; } }
+@keyframes vfx-turn-edge { 0% { transform: scaleX(0); opacity: 0; } 22% { transform: scaleX(1); opacity: 1; } 80% { transform: scaleX(1); opacity: 1; } 100% { transform: scaleX(1); opacity: 0; } }
+@keyframes vfx-turn-flare { 0% { opacity: 0; transform: scale(0.5); } 18% { opacity: 0.85; transform: scale(1.05); } 45% { opacity: 0.35; transform: scale(1); } 85% { opacity: 0.25; } 100% { opacity: 0; } }
+@keyframes vfx-turn-letter { 0% { opacity: 0; transform: translateY(0.55em) scale(0.3) rotate(-10deg); filter: blur(6px); } 60% { opacity: 1; filter: blur(0); } 100% { opacity: 1; transform: none; filter: none; } }
+@keyframes vfx-turn-sub { 0%, 22% { opacity: 0; letter-spacing: 0.7em; } 40% { opacity: 0.9; letter-spacing: 0.22em; } 84% { opacity: 0.9; } 100% { opacity: 0; letter-spacing: 0.22em; } }
+@keyframes vfx-turn-words-mine { 0%, 84% { translate: 0 0; opacity: 1; } 100% { translate: 36px 0; opacity: 0; } }
 
 /* death and exile (vfx.js cardExit, shared/card-exits.mjs, 2026-12-08): a ghost of the card where it was, its picture unchanged under a veil (dark for a graveyard,
    a cold white for exile), and embers for a graveyard */
