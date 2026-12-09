@@ -10724,6 +10724,24 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 **Decisions**
 - Claude's mistake: the first arc was 150 degrees wide, so the end symbols sat on the cards beside the land, and the first symbols were too small because a symbol's size is its own width, not the font size. The screenshot showed both, and it fixed them. The tap check also read a picker that was still playing its exit, so it now reads only the one that is open.
 
+## 493. Main is live, and the Attack line shows its key (2026-12-09)
+
+**What I asked for**
+- I said yes to pushing `main` now, and to Claude carrying on with the planned list.
+
+**What changed**
+- `main` went up (`cdfbde6..528ed27`): everything since the Dec 7 show and tell. Vercel rebuilt the card list because its format changed (built 2026-12-09 23:12 UTC, 34,261 cards), so formats 18 and 19 went out together in one change.
+- The right-click menu's Attack line shows its key, A, before the arrow to its submenu. A line that opens a submenu never drew a key before.
+- The stack window check failed the same arrow step under the full `npm test` again, before the push. Its search for a piece of arrow found none, most likely because the arrows Undo had just brought back were not drawn yet. The search now tries again for up to 2 seconds.
+
+**What I checked**
+- The full `npm test` before the push: 159 of 160, the one failure being that stack window step. It passed 32 of 32 alone after the retry. I couldn't recreate the load, so the next full run is the real test.
+- The live site's card list info after the deploy: "rebuilt", "the cached list is in an older format".
+- The live lobby and table check against the real project, with a new step for Attack's key: 224 of 224. Claude looked at a screenshot of the menu with "A" before the arrow.
+
+**Decisions**
+- The plan was to push `main` on or after Dec 10, so the card list wouldn't change twice in a week. I chose today. The last list was built on Dec 4, so returning players download the list again five days after the last time, not seven.
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-08, entry 476) Claude first put the sleeve and playmat picker where it couldn't be seen without scrolling, and only the screenshot showed it. Three of its shell commands went wrong on quoting: one lost the backslashes in a test, one matched nothing, and one put backticks in a double-quoted string, which my rules say never to do, so the shell silently emptied a line of a check (a syntax check passed it; Claude saw it when the line was printed back). Its first tests of the limits compared the module with itself. Its first version of a live step reused names already in the file, which a syntax check caught.
 - (2026-12-08, entry 475) Claude's entry 469 said `npm run test:live` would show that the console didn't match the rules file until I pasted. It couldn't: `check-live-rules.mjs` had no batch 5 checks. Claude found this after the paste and added 29. Its quick chat (entry 472) sent the screen reader line through the dice banner, so every chat showed twice, and its check never looked for a banner. Its combat words (entry 474) counted blocked attackers. Three of its live check steps failed for the check's own reasons: two read the page before it was ready, and one right-clicked a card's edge thinking it was empty. Entries 471 and 474 changed what a right click on a card offers without running the lobby and deck live check, which still expected the old menus; the full run found it.
