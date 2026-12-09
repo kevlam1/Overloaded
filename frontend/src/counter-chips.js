@@ -17,9 +17,17 @@ function make(tag, className, text) {
 // entry: from counterEntry() or commanderDamageEntry(). onStep(id, delta): given for your own chips, which then work like the mana tracker's buttons (2026-12-04 feedback):
 // a click adds 1, a right-click takes 1 away, Shift makes it 5, holding asks for a number (sent as the difference); a mark's click does nothing, its right-click takes it off.
 // Returns { element, update(entry) }.
-function chipNode(entry, onStep) {
+function chipNode(entry, onStep, onOpen = null) {
   const element = make('span', 'counter-chip');
-  element.setAttribute('role', onStep ? 'button' : 'img');
+  const opens = Boolean(entry.info && onOpen); // (the dungeon chip: a click opens its window, log entry 485)
+  if (entry.info) onStep = null;
+  element.setAttribute('role', onStep || opens ? 'button' : 'img');
+  if (opens) {
+    element.tabIndex = 0;
+    element.classList.add('live');
+    element.addEventListener('click', (event) => { event.stopPropagation(); onOpen(current.id, element); });
+    element.addEventListener('keydown', (event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); event.stopPropagation(); onOpen(current.id, element); } });
+  }
   let current = entry;
   if (onStep) {
     element.tabIndex = 0;
@@ -59,8 +67,9 @@ function chipNode(entry, onStep) {
     seat.hidden = !damage;
     lethal.hidden = !next.lethal;
     element.classList.toggle('lethal', next.lethal);
-    const words = damage ? `Commander damage from ${next.label}: ${next.count}` : next.flag ? next.label : `${next.label} ${next.count}`;
-    const how = onStep ? (next.flag ? ' (right-click: off)' : ' (click +1, right-click -1, hold to type)') : '';
+    const words = damage ? `Commander damage from ${next.label}: ${next.count}` : next.flag || next.info ? next.label : `${next.label} ${next.count}`;
+    const how = onStep ? (next.flag ? ' (right-click: off)' : ' (click +1, right-click -1, hold to type)') : opens ? ' (click: open)' : '';
+    element.classList.toggle('in', next.in === true);
     element.title = `${next.lethal ? `${words} (lethal at ${next.lethalAt})` : words}${how}`;
     element.setAttribute('aria-label', next.lethal ? `${words} (lethal)` : words);
   }
@@ -70,14 +79,14 @@ function chipNode(entry, onStep) {
 
 // A block of chips. update(entries) draws exactly those entries (an entry that is gone loses its chip) and returns whether any chip is showing.
 // { onStep }: your own chips, which can be changed (see chipNode).
-export function mountCounterChips(container, { onStep = null } = {}) {
+export function mountCounterChips(container, { onStep = null, onOpen = null } = {}) {
   const nodes = new Map();
   return {
     element: container,
     update(entries) {
       const wanted = entries.map((entry) => {
         let node = nodes.get(entry.id);
-        if (!node) { node = chipNode(entry, onStep); nodes.set(entry.id, node); }
+        if (!node) { node = chipNode(entry, onStep, onOpen); nodes.set(entry.id, node); }
         node.update(entry);
         return node.element;
       });

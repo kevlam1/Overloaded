@@ -83,7 +83,7 @@ const structureChecks = () => {
   check('...which only the battlefield has', ALL_LISTS.filter((zone) => rules[branchOf(zone)].$uid[zone].$i?.x?.['.write']).join() === 'battlefield');
   check('only the battlefield takes an effect until end of turn', ALL_LISTS.filter((zone) => rules[branchOf(zone)].$uid[zone]?.$i?.eo).join() === 'battlefield');
   check('a list has only its own object check and the card rule (so nothing else can hide in one)', Object.keys(JSON.parse(blocks[0])).join() === '.validate,$i' && JSON.parse(blocks[0])['.validate'] === 'newData.hasChildren()');
-  check('the public branch has exactly the keys the pages write', Object.keys(rules.public.$uid).filter((key) => !key.startsWith('.') && key !== '$other').sort().join() === 'ack,ar,atk,battlefield,cd,command,counts,exile,graveyard,life,log,match,mulligans,next,pass,pc,phase,ping,pr,say,tax,turn'); // (ar: the target arrows, log entry 428)
+  check('the public branch has exactly the keys the pages write', Object.keys(rules.public.$uid).filter((key) => !key.startsWith('.') && key !== '$other').sort().join() === 'ack,ar,atk,battlefield,cd,command,counts,exile,graveyard,life,log,match,mulligans,next,pass,pc,phase,ping,pr,say,tax,tr,turn'); // (ar: the target arrows, log entry 428; tr: the dungeon and Ring-bearer, log entry 485)
   check('the private branch has exactly the three hidden lists', Object.keys(rules.private.$uid).filter((key) => !key.startsWith('.') && key !== '$other').sort().join() === 'hand,library,sideboard');
   const listCard = { ...JSON.parse(blocks[0]).$i }; delete listCard['.validate'];
   const pingCard = { ...rules.public.$uid.ping.card }; delete pingCard['.validate'];

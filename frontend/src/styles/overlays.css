@@ -605,3 +605,46 @@ body.dragging-card #viewer { opacity: 0; pointer-events: none; transition: opaci
 .priority-ask[hidden] { display: none; }
 .priority-ask .priority-words { min-width: 0; overflow: hidden; font-size: var(--text-sm); font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
 .priority-ask button { flex: none; min-height: 30px; padding: 0 12px; }
+
+/* The Dungeon and Ring window (src/trackers.js, 2026-12-09): a map of rooms, the initiative, the Ring's four lines and the Ring-bearer */
+.tracker-window { position: fixed; z-index: 80; display: flex; flex-direction: column; gap: 10px; width: min(23rem, calc(100vw - 1rem)); max-height: calc(100vh - 4rem); overflow-y: auto; padding: 10px 14px 14px; border: 1px solid var(--line-strong); border-radius: 14px; background: var(--surface-1); color: var(--text); box-shadow: var(--win-shadow); }
+.tracker-window .tk-top { display: flex; align-items: center; justify-content: space-between; }
+.tracker-window .tk-title { display: flex; align-items: center; gap: 8px; margin: 0; color: var(--gold); font-size: var(--text-sm); font-weight: 700; letter-spacing: 0.04em; }
+.tracker-window .tk-close { width: 28px; min-height: 28px; padding: 0; border: 1px solid var(--line); background: var(--surface-2); color: var(--text-2); font-size: 1.1rem; box-shadow: none; }
+.tracker-window .tk-section { display: flex; flex-direction: column; gap: 6px; padding-top: 10px; border-top: 1px solid var(--line); }
+.tracker-window .tk-head, .tracker-window .tk-line { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.tracker-window .tk-label { margin: 0; color: var(--text-2); font-size: var(--text-xs); font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
+.tracker-window .tk-done { color: var(--gold); font-size: var(--text-xs); font-weight: 650; }
+.tracker-window .tk-hint { margin: 0; color: var(--text-2); font-size: var(--text-sm); }
+.tracker-window .tk-name { margin: 0; font-size: 0.95rem; font-weight: 700; }
+.tracker-window .tk-dungeons { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.tracker-window .tk-dungeon { min-height: 34px; padding: 4px 8px; font-size: var(--text-sm); line-height: 1.2; white-space: normal; }
+.tracker-window .tk-map { display: flex; flex-direction: column; gap: 5px; padding: 8px; border-radius: 10px; background: radial-gradient(120% 90% at 50% 0%, color-mix(in srgb, var(--gold) 9%, transparent), transparent 70%), var(--surface-2); }
+.tracker-window .tk-row { display: flex; justify-content: center; gap: 5px; }
+.tracker-window .tk-map.open .tk-row { flex-wrap: wrap; }
+.tracker-window .tk-room { flex: 1 1 0; min-width: 0; min-height: 30px; padding: 3px 6px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-1); color: var(--text-2); font-size: 0.72rem; font-weight: 600; line-height: 1.15; white-space: normal; box-shadow: none; }
+.tracker-window .tk-map.open .tk-room { flex: 0 1 auto; }
+.tracker-window .tk-room:disabled { opacity: 0.55; cursor: default; }
+.tracker-window .tk-room.here { opacity: 1; border-color: var(--gold); color: var(--text); background: color-mix(in srgb, var(--gold) 18%, var(--surface-1)); box-shadow: 0 0 0 1px var(--gold), 0 0 14px color-mix(in srgb, var(--gold) 40%, transparent); }
+.tracker-window .tk-room.next { border-color: color-mix(in srgb, var(--gold) 60%, var(--line)); color: var(--text); cursor: pointer; }
+.tracker-window .tk-room.next:hover, .tracker-window .tk-room.next:focus-visible { background: var(--surface-3); border-color: var(--gold); }
+.tracker-window .tk-map.pick .tk-room.next { animation: tk-pulse 1.1s ease-in-out infinite; }
+@keyframes tk-pulse { 50% { box-shadow: 0 0 0 2px color-mix(in srgb, var(--gold) 55%, transparent); } }
+.tracker-window .tk-room-text { min-height: 2.4em; margin: 0; color: var(--text-2); font-size: var(--text-sm); line-height: 1.3; }
+.tracker-window .tk-room-text strong { color: var(--text); }
+.tracker-window .tk-pick { color: var(--gold); }
+.tracker-window .tk-actions { display: flex; gap: 6px; }
+.tracker-window .tk-act { min-height: 30px; padding: 0 12px; font-size: var(--text-sm); }
+.tracker-window .tk-actions .tk-act { flex: 1 1 0; }
+.tracker-window .tk-act:not(.primary) { border: 1px solid var(--line); background: var(--surface-2); color: var(--text); box-shadow: none; }
+.tracker-window .tk-dots { display: flex; gap: 4px; }
+.tracker-window .tk-dots i { width: 9px; height: 9px; border: 1px solid var(--gold); border-radius: 50%; }
+.tracker-window .tk-dots i.on { background: var(--gold); box-shadow: 0 0 8px color-mix(in srgb, var(--gold) 60%, transparent); }
+.tracker-window .tk-ring { display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 0 0 0 1.2rem; color: var(--muted); font-size: 0.78rem; line-height: 1.3; }
+.tracker-window .tk-ring li.on { color: var(--text); }
+.tracker-window .tk-ring li.on::marker { color: var(--gold); font-weight: 700; }
+.tracker-window .tk-bearer { white-space: nowrap; display: flex; align-items: center; gap: 8px; min-width: 0; color: var(--text-2); font-size: var(--text-sm); }
+.tracker-window .tk-bearer select { min-width: 0; max-width: 12rem; }
+.tracker-window .tk-others { display: flex; flex-direction: column; gap: 3px; margin: 0; padding: 0; list-style: none; font-size: var(--text-sm); }
+@media (prefers-reduced-motion: reduce) { .tracker-window .tk-map.pick .tk-room.next { animation: none; box-shadow: 0 0 0 2px color-mix(in srgb, var(--gold) 55%, transparent); } }
+.counter-chip[data-kind="dungeon"].in { color: var(--gold); border-color: color-mix(in srgb, var(--gold) 60%, transparent); }

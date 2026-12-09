@@ -272,6 +272,10 @@ try {
   await expect('a playmat during the match is allowed (batch 5)', call(member, 'PUT', `${look}/mat`, picture('webp', 200000)), 'allowed');
   await expect('a playmat of 280,001 characters is refused', call(member, 'PUT', `${look}/mat`, picture('webp', 280001)), 'refused');
   await expect('changing the sleeve during the match is refused (lobby only)', call(member, 'PUT', `${look}/sl`, picture('webp', 3000)), 'refused');
+  // Rules batch 6 (2026-12-09, log entry 485): a player's dungeon, dungeons completed and Ring-bearer. The OLD rules refused every write to tr.
+  await expect('a dungeon room, dungeons completed and a Ring-bearer are allowed (batch 6)', call(member, 'PUT', `${pub}/tr`, { dg: 'under:3', dgc: 2, rb: 'c12' }), 'allowed');
+  await expect('a dungeon this site does not know is refused', call(member, 'PUT', `${pub}/tr`, { dg: 'moria:1' }), 'refused');
+  await expect("the host cannot write the member's dungeon", call(host, 'PUT', `${pub}/tr`, { dg: 'lmp:1' }), 'refused');
   await expect('the member cannot delete their own last-seen time', call(member, 'DELETE', `${T}/presence/${member.uid}/lastSeen`), 'refused');
 
   // Coming back to your own seat mid-match, and the host freeing a seat nobody sits in (added 2026-10-28). The OLD

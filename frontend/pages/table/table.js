@@ -67,6 +67,8 @@ import { mountLifeControl } from '../../src/life-control.js';
 import { restHidden, mountHandRestSetting } from '../../src/hand-rest.js';
 import { mountHandSizeSetting, setHandSizeView } from '../../src/hand-size.js';
 import { createCounterPanel } from '../../src/counter-panel.js';
+import { createTrackerWindow } from '../../src/trackers.js';
+import { enterDungeon, enterRoom, completeDungeon, leaveDungeon, setRingBearer, dungeonOf, readTracker } from '../../../shared/trackers.mjs';
 import { mountFloatingBar } from '../../src/floating-bar.js';
 import { mountHistoryBar } from '../../src/history-bar.js';
 import { mountStackWindow } from '../../src/stack-window.js';
@@ -274,7 +276,7 @@ const commandSlots = new Map(); // uid -> 1 or 2: the command slot a commander w
 const damageSeats = () => commanderDamageSeatsFor(members, game?.cd, meta?.format);
 const seatNames = () => Object.fromEntries(damageSeats().map(({ seat, name }) => [seat, name]));
 const stepCounter = (id, delta) => { if (!game) return; const action = stepAction(id, delta, game, { live: true, names: seatNames(), lifeToo: cdHitsLife() }); if (action) apply(() => action.run(game), action.message); };
-const lifeChips = mountCounterChips($('life-chips'), { onStep: stepCounter });
+const lifeChips = mountCounterChips($('life-chips'), { onStep: stepCounter, onOpen: () => trackerWindow.open() });
 const counterPanel = createCounterPanel({
   anchor: $('life-counters'),
   groups: () => (game ? counterPanelRows(game, { live: true, seats: damageSeats(), me: myUid, flags: true }) : []),
@@ -297,6 +299,43 @@ const otherCounterPanel = createCounterPanel({
   },
   onClose: () => { theirCounters = null; },
 });
+// The Dungeon and Ring window (src/trackers.js, shared/trackers.mjs; Kevin, 2026-12-09, log entry 485). My dungeon and Ring-bearer are game.tr (public/{uid}/tr: everyone
+// sees it); the initiative and the Ring's level are my player counters. Taking the initiative takes it off everyone else, written to their counters as the panel above does.
+const creatureOf = (card) => { if (card.faceDown) return false; const type = lookup?.(card)?.t; return typeof type === 'string' ? type.includes('Creature') : card.tok === true; };
+const numberedNames = (cards) => { const seen = new Map(); return cards.map((card) => { const n = (seen.get(card.n) ?? 0) + 1; seen.set(card.n, n); return { uid: card.uid, name: n > 1 ? `${card.n} (${n})` : card.n }; }); };
+function trackerAct(kind, value) {
+  if (!game) return;
+  const now = readTracker(game.tr);
+  const name = dungeonOf(kind === 'enter' ? value : now.dungeon)?.name ?? 'the dungeon';
+  if (kind === 'enter') apply(() => enterDungeon(game, value), `Ventured into ${name}.`);
+  else if (kind === 'room') {
+    const room = value.layout.rooms[value.room];
+    const last = value.layout.mapped && room?.next.length === 0;
+    apply(() => enterRoom(game, value.room, value.layout), last ? `${room.name}. Completed ${name}.` : `Entered ${room?.name ?? 'a room'}.`);
+  } else if (kind === 'complete') apply(() => completeDungeon(game), `Completed ${name}.`);
+  else if (kind === 'leave') apply(() => leaveDungeon(game), `Left ${name}.`);
+  else if (kind === 'tempt') stepCounter('counter:ring', 1);
+  else if (kind === 'bearer') { const card = game.zones.battlefield.find((each) => each.uid === value); apply(() => setRingBearer(game, value), card ? `Ring-bearer: ${card.n}.` : 'No Ring-bearer.'); }
+  else if (kind === 'initiative') {
+    if (!(Number(game.pc?.initiative) > 0)) stepCounter('counter:initiative', 1);
+    if (tableCode) for (const uid of othersInOrder()) if (Number(publicAll[uid]?.pc?.initiative) > 0) writeShared(tableCode, { [`public/${uid}/pc/initiative`]: null }).catch((error) => say(`Not changed (${friendlyMessage(error)}).`, true));
+  }
+}
+const trackerWindow = createTrackerWindow({
+  anchor: $('trackers-button'),
+  loadRules: (name) => rulesLoader.load(name),
+  read: () => ({
+    tr: game?.tr ?? null,
+    pc: game?.pc ?? {},
+    creatures: numberedNames((game?.zones.battlefield ?? []).filter(creatureOf)),
+    others: othersInOrder().filter((uid) => members[uid]).map((uid) => {
+      const view = opponents.get(uid)?.view;
+      const bearer = readTracker(view?.tr).bearer;
+      return { name: members[uid].name, tr: view?.tr ?? null, pc: view?.pc ?? {}, bearerName: bearer ? (view?.zones?.battlefield ?? []).find((card) => card.uid === bearer)?.n ?? null : null };
+    }),
+  }),
+  act: trackerAct,
+});
 $('life-area').addEventListener('contextmenu', (event) => openCountersMenu(event));
 // (also from your own pill in the Shared view, where the life piece is hidden: 2026-12-03 feedback)
 function openCountersMenu(event) {
@@ -310,7 +349,7 @@ for (const [id, sign] of [['life-minus', -1], ['life-plus', 1]]) $(id).addEventL
 
 // A copy of a card (a token whose picture is a real card of the list) shows a COPY mark (Kevin, 2026-12-02).
 const isCopyCard = (card) => card?.tok === true && Boolean(lookup?.({ i: card.i, n: card.n }));
-const cardNodeOptions = { onSelect: (uid, event) => { if (!marqueeEnded) select(uid, event); }, isSelected: (uid) => uid === selected || multi.has(uid), onMark: (uid, hit) => markOnCard(uid, hit), onMenu: (uid, where) => openMenuFor(uid, where), onBadge: (uid, kind) => clearBadge(uid, kind), printedStats: (card) => printedOf(card, lookup), isCopy: (card) => isCopyCard(card) };
+const cardNodeOptions = { onSelect: (uid, event) => { if (!marqueeEnded) select(uid, event); }, isSelected: (uid) => uid === selected || multi.has(uid), onMark: (uid, hit) => markOnCard(uid, hit), onMenu: (uid, where) => openMenuFor(uid, where), onBadge: (uid, kind) => clearBadge(uid, kind), printedStats: (card) => printedOf(card, lookup), isCopy: (card) => isCopyCard(card), isBearer: (card) => card.uid === readTracker(game?.tr).bearer };
 const cardNodes = makeCardNodes(cardNodeOptions);
 const handViewNodes = makeCardNodes(cardNodeOptions); // (the cards of the hand as the pile window shows them, "View hand": copies, so the hand keeps its own, Kevin 2026-11-28)
 const place = cardNodes.place;
@@ -439,7 +478,8 @@ function findCard(uid) {
 
 function renderCounters() {
   if (!game) return;
-  lifeChips.update(chipEntries(game.pc, game.cd, commanderDamageSeatsFor(members, game.cd, meta?.format)));
+  lifeChips.update(chipEntries(game.pc, game.cd, commanderDamageSeatsFor(members, game.cd, meta?.format), game.tr));
+  if (trackerWindow.isOpen()) trackerWindow.update();
   if (counterPanel.isOpen()) counterPanel.update(); if (otherCounterPanel.isOpen()) otherCounterPanel.update(); // (another player's counters as they are stored now)
   renderPlayersPanel();
 }
@@ -567,7 +607,10 @@ let saveFailing = false;
 // Until end of turn (rules batch 5): until those rules are published, a battlefield write that holds an effect is refused, and a refused zone write stops every save. So after one
 // refusal this page leaves effects out of its saves (they still show here; the other players don't see them) and says so once.
 let effectsRefused = false;
-const sent = (each) => (effectsRefused && each ? withoutEffects(each) : each);
+// The dungeon and Ring-bearer (rules batch 6, log entry 485) the same way: until those rules are published, a save holding tr is refused, so after one refusal it is left out.
+let trackersRefused = false;
+const withoutTracker = (each) => { if (!each?.tr) return each; const { tr: _tr, ...rest } = each; return rest; };
+const sent = (each) => { const out = effectsRefused && each ? withoutEffects(each) : each; return trackersRefused ? withoutTracker(out) : out; };
 function sync() {
   saving = saving.then(async () => {
     const target = game;
@@ -582,9 +625,11 @@ function sync() {
       };
       const first = lastSaved === null;
       try { await saveGame(tableCode, writesFor()); } catch (error) {
-        if (effectsRefused || !isPermissionDenied(error) || withoutEffects(target) === target) throw error;
-        effectsRefused = true;
-        say('Until end of turn not saved: the database rules need updating.', true);
+        if (!isPermissionDenied(error)) throw error;
+        const dropTracker = !trackersRefused && Boolean(target.tr || lastSaved?.tr);
+        if (!dropTracker && (effectsRefused || withoutEffects(target) === target)) throw error;
+        if (dropTracker) { trackersRefused = true; say('Dungeon and Ring not saved: the database rules need updating.', true); }
+        else { effectsRefused = true; say('Until end of turn not saved: the database rules need updating.', true); }
         await saveGame(tableCode, writesFor());
       }
       if (first) savedTax = 'null';
@@ -1207,11 +1252,11 @@ function opponentPanel(uid) {
   const command = make('div', 'row opp-command'); command.dataset.empty = 'Empty.';
   const piles = { library: otherPile(uid, 'library', 'Library'), graveyard: otherPile(uid, 'graveyard', 'Graveyard'), exile: otherPile(uid, 'exile', 'Exile') };
   section.className = 'opponent seat-area';
-  panel = { section, title: make('h3', 'seat-name'), life: make('strong', 'opp-life'), stats: make('p', 'hint opp-stats'), waiting: make('p', 'hint opp-waiting', 'Has not been dealt a game yet.'), body: make('div', 'opp-body'), board, command, piles, backs: make('div', 'opp-backs'), handPill: make('span', 'hand-pill opp-hand-pill'), view: null, nodes: makeCardNodes({ readOnly: true, printedStats: (card) => printedOf(card, lookup), isCopy: (card) => isCopyCard(card) }) };
+  panel = { section, title: make('h3', 'seat-name'), life: make('strong', 'opp-life'), stats: make('p', 'hint opp-stats'), waiting: make('p', 'hint opp-waiting', 'Has not been dealt a game yet.'), body: make('div', 'opp-body'), board, command, piles, backs: make('div', 'opp-backs'), handPill: make('span', 'hand-pill opp-hand-pill'), view: null, nodes: makeCardNodes({ readOnly: true, printedStats: (card) => printedOf(card, lookup), isCopy: (card) => isCopyCard(card), isBearer: (card) => card.uid === readTracker(opponents.get(uid)?.view?.tr).bearer }) };
   // Another player's counters and the commander damage they have taken: the same nodes as yours, read-only, shown only once something has happened.
   const countersBox = make('div', 'opponent-counters counter-chips'); countersBox.setAttribute('role', 'group'); countersBox.setAttribute('aria-label', 'Counters and commander damage'); countersBox.hidden = true;
   panel.countersBox = countersBox;
-  panel.counterList = mountCounterChips(countersBox);
+  panel.counterList = mountCounterChips(countersBox, { onOpen: () => trackerWindow.open() });
   // The area is laid out like your own (the solo table's look): life at the top left and the name at the top in the middle, their battlefield (wrapped so the style sheet can turn it to face you),
   // their hand as a fan of card backs along the bottom with its count, and their piles and command zone at the bottom right. Their stats line is for a screen reader.
   const field = make('div', 'opp-field'); field.append(board);
@@ -1280,7 +1325,8 @@ async function renderOpponents() {
     panel.stats.hidden = false;
     panel.life.hidden = false;
     {
-      panel.countersBox.hidden = !panel.counterList.update(chipEntries(view.pc, view.cd, commanderDamageSeatsFor(members, view.cd, meta?.format)));
+      panel.countersBox.hidden = !panel.counterList.update(chipEntries(view.pc, view.cd, commanderDamageSeatsFor(members, view.cd, meta?.format), view.tr));
+      if (trackerWindow.isOpen()) trackerWindow.update(); // (what they have shows in its Others part)
       showLife(panel.life, view.life);
       panel.life.setAttribute('aria-label', `Life ${view.life}`);
       panel.stats.textContent = dealt ? `Hand ${view.counts.hand} · Library ${view.counts.library}` : 'No game yet';
@@ -1949,7 +1995,7 @@ function planePill(uid, member, home, seats) {
   pill.dataset.chipsOut = (right && !top) || (left && top) || (!left && !right && !top) ? 'end' : 'start';
   const life = lifeOf(uid);
   if (Number.isFinite(life)) showLife(number, life); else number.textContent = '';
-  entry.counterBox.hidden = !entry.counterChips.update(chipEntries(uid === myUid ? game?.pc : opponents.get(uid)?.view?.pc));
+  entry.counterBox.hidden = !entry.counterChips.update(chipEntries(uid === myUid ? game?.pc : opponents.get(uid)?.view?.pc, null, [], uid === myUid ? game?.tr : opponents.get(uid)?.view?.tr));
   number.title = `${member.name}: ${life ?? ''} life. Hold to type a number.`;
   for (const button of pill.querySelectorAll('.plane-life-step')) button.setAttribute('aria-label', `${button.textContent === '+' ? 'Gain' : 'Lose'} 1 life for ${member.name} (Shift: 5)`);
   // a chip for every other player at the table, at 0 too
@@ -2026,7 +2072,7 @@ function renderPlane() {
     if (!entry) {
       const layer = make('div', 'plane-layer battlefield plane-keep'); // (battlefield: its cards get the battlefield's card rules; src/styles/game-shell.css undoes the board's own look on it)
       layer.dataset.owner = uid;
-      entry = { layer, nodes: makeCardNodes({ readOnly: true, printedStats: (card) => printedOf(card, lookup), isCopy: (card) => isCopyCard(card) }) };
+      entry = { layer, nodes: makeCardNodes({ readOnly: true, printedStats: (card) => printedOf(card, lookup), isCopy: (card) => isCopyCard(card), isBearer: (card) => card.uid === readTracker(opponents.get(uid)?.view?.tr).bearer }) };
       planeLayers.set(uid, entry);
     }
     if (entry.layer.parentElement !== board) homes.after(entry.layer);

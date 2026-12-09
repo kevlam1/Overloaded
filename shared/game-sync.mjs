@@ -16,6 +16,7 @@ import { validPass } from './turn-order.mjs';
 import { isCounterKey } from './counter-catalog.mjs';
 import { isDayNightToken } from './day-night.mjs';
 import { readEffect, packEffect } from './end-of-turn.mjs';
+import { cleanTracker } from './trackers.mjs';
 import { ZONES, MAX_LIFE, MAX_TURN, COUNTER_KINDS, MAX_COUNTER_KINDS, MAX_COUNT, MAX_MODIFIER, MAX_NOTE, MAX_TOKEN_TEXT, PLAYER_COUNTERS, PLAYER_FLAGS, COMMANDER_SEATS, TOKEN_POWER_TOUGHNESS, TOKEN_COLORS, isFaceDownKind } from './zones.mjs';
 
 export const PUBLIC_ZONES = ['battlefield', 'graveyard', 'exile', 'command'];
@@ -173,6 +174,7 @@ export function splitGame(game) {
       life: game.life, turn: game.turn, mulligans: game.mulligans, next: game.nextUid, counts,
       ...(game.pc ? { pc: { ...game.pc } } : {}), // poison, energy, experience: only counts above 0 are stored
       ...(game.cd ? { cd: { ...game.cd } } : {}), // commander damage by seat
+      ...(game.tr ? { tr: { ...game.tr } } : {}), // the dungeon, the dungeons completed and the Ring-bearer (shared/trackers.mjs, log entry 485)
       ...(game.pass ? { pass: { n: game.pass.n, to: game.pass.to, ...(game.pass.from ? { from: { n: game.pass.from.n, to: game.pass.from.to } } : {}), ...(Number.isSafeInteger(game.pass.at) && game.pass.at > 0 ? { at: game.pass.at } : {}) } } : {}), // the turn this player last passed (and the one it replaced): shared/turn-order.mjs
       ...Object.fromEntries(PUBLIC_ZONES.map((zone) => [zone, game.zones[zone].map(zone === 'battlefield' ? packOnBattlefield : packCard)])),
     },
@@ -203,6 +205,7 @@ export function joinGame(storedPublic, storedPrivate, lookup) {
     ...(commandersOf(zones, cleanTax(storedPublic.tax)).length ? { cmd: commandersOf(zones, cleanTax(storedPublic.tax)) } : {}),
     ...(Object.keys(cleanCounts(storedPublic.pc, PLAYER_COUNTERS)).length ? { pc: cleanCounts(storedPublic.pc, PLAYER_COUNTERS) } : {}),
     ...(Object.keys(cleanCounts(storedPublic.cd, COMMANDER_SEATS)).length ? { cd: cleanCounts(storedPublic.cd, COMMANDER_SEATS) } : {}),
+    ...(cleanTracker(storedPublic.tr) ? { tr: cleanTracker(storedPublic.tr) } : {}),
     ...(validPass(storedPublic.pass) ? { pass: validPass(storedPublic.pass) } : {}),
     ...(Object.keys(cleanTax(storedPublic.tax)).length ? { tax: cleanTax(storedPublic.tax) } : {}),
   };
@@ -219,6 +222,7 @@ export function readPublic(stored, lookup) {
     counts: Object.fromEntries(PRIVATE_ZONES.map((zone) => [zone, count(stored.counts?.[zone])])),
     pc: cleanCounts(stored.pc, PLAYER_COUNTERS), // always an object; only valid kinds with whole counts from 1 to the number limit survive
     cd: cleanCounts(stored.cd, COMMANDER_SEATS),
+    tr: cleanTracker(stored.tr), // the dungeon and the Ring-bearer, or null
     tax: cleanTax(stored.tax), // always an object: commander card uid -> casts
     pass: validPass(stored.pass), // the newest of these across the table is whose turn it is (shared/turn-order.mjs), or null
     zones: Object.fromEntries(PUBLIC_ZONES.map((zone) => [zone, readCards(stored[zone], lookup)])),
@@ -238,7 +242,7 @@ export function gameWrites(uid, before, after) {
   };
   for (const key of ['life', 'turn', 'mulligans', 'next']) put(`public/${uid}/${key}`, now.public[key], then?.public[key]);
   for (const zone of PRIVATE_ZONES) put(`public/${uid}/counts/${zone}`, now.public.counts[zone], then?.public.counts[zone]);
-  for (const key of ['pc', 'cd']) put(`public/${uid}/${key}`, now.public[key] ?? null, then ? (then.public[key] ?? null) : undefined);
+  for (const key of ['pc', 'cd', 'tr']) put(`public/${uid}/${key}`, now.public[key] ?? null, then ? (then.public[key] ?? null) : undefined);
   // A pass that is new (or taken back) is stamped with the database's own clock, so every page can show how long the turn has taken. A pass that already carries its time (one read back from the database) keeps it.
   const passNow = now.public.pass ?? null;
   put(`public/${uid}/pass`, passNow && !('at' in passNow) ? { ...passNow, at: SERVER_TIME } : passNow, then ? (then.public.pass ?? null) : undefined, passNow);

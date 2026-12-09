@@ -179,6 +179,21 @@
                 }
               }
             },
+            "tr": {
+              ".validate": "newData.hasChildren()",
+              "dg": {
+                ".validate": "newData.isString() && newData.val().matches(/^(lmp|mad|tomb|under|bgw):[1-9][0-9]?$/)"
+              },
+              "dgc": {
+                ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 1 && newData.val() <= 999"
+              },
+              "rb": {
+                ".validate": "newData.isString() && newData.val().matches(/^c[1-9][0-9]{0,5}$/)"
+              },
+              "$other": {
+                ".validate": false
+              }
+            },
             "pc": {
               ".validate": "newData.hasChildren()",
               ".write": "auth != null && auth.uid !== $uid && root.child('tables').child($code).child('members').child(auth.uid).exists() && root.child('tables').child($code).child('meta').child('status').val() === 'playing' && root.child('tables').child($code).child('meta').child('createdAt').val() + 28800000 > now && root.child('tables').child($code).child('activity').child('lastActive').val() + root.child('tables').child($code).child('meta').child('idleLimit').val() > now",

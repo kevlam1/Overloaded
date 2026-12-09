@@ -27,6 +27,7 @@ import { validCell, cellOf, cellOf as boardCellOf, cellOrder, firstEmptyCell, ce
 import { stackKey, stackCellFor, snapToStack } from './stacks.mjs';
 import { isDayNightToken, DAY_NIGHT_NAME } from './day-night.mjs';
 import { readEffect, addEffect, withLiveEffects, effectWords } from './end-of-turn.mjs';
+import { isTracker } from './trackers.mjs';
 
 const SCRYFALL_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 export const ZONES = ['library', 'hand', 'battlefield', 'graveyard', 'exile', 'command', 'sideboard'];
@@ -910,6 +911,7 @@ export function checkGame(game) {
     const ok = game.cd && typeof game.cd === 'object' && !Array.isArray(game.cd) && Object.keys(game.cd).length > 0 && Object.entries(game.cd).every(([key, value]) => COMMANDER_SEATS.includes(key) && Number.isInteger(value) && value >= 1 && value <= MAX_COUNT);
     if (!ok) problems.push('the commander damage is damaged');
   }
+  if ('tr' in game && !isTracker(game.tr)) problems.push('the dungeon and Ring are damaged'); // (game.tr: shared/trackers.mjs, log entry 485)
   if ('cmd' in game) {
     const everyCard = ZONES.flatMap((zone) => (Array.isArray(game.zones[zone]) ? game.zones[zone] : []).map((card) => card?.uid));
     const ok = Array.isArray(game.cmd) && game.cmd.length > 0 && game.cmd.length <= 2 && new Set(game.cmd).size === game.cmd.length && game.cmd.every((uid) => everyCard.includes(uid));

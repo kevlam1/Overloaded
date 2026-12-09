@@ -82,6 +82,8 @@ import { menuItems, menuAction, turnLabel, turnMessage, playBackLabel, PLAY_BACK
 import { marksSentence, markClick, printedOf } from '../../../shared/marks.mjs';
 import { chipEntries, counterPanelRows, stepAction } from '../../../shared/player-counters.mjs';
 import { createCounterPanel } from '../../src/counter-panel.js';
+import { createTrackerWindow } from '../../src/trackers.js';
+import { enterDungeon, enterRoom, completeDungeon, leaveDungeon, setRingBearer, dungeonOf, readTracker } from '../../../shared/trackers.mjs';
 import { showLife, lifeMenuItems, lifeChanges, lifeWords, forgetLifeShown } from '../../../shared/life-moves.mjs';
 import { NOTEPAD_ID, noteLook, createNotepad, editNotepad, MAX_NOTEPAD_TEXT, gatherCards, mayEnterCommand, NOT_A_COMMANDER, NOT_A_COMMANDER_TOAST, rotateCard, reorderZone, canDelete, deleteCard, setNote, addCard, createToken, createEmblem, changeCounter, setFaceDown, makeGame, draw, moveCard, shuffleLibrary, setTapped, turnOver, untapAll, heldTapped, adjustLife, nextTurn, boardCells, placeCard, placeStack, placeGroup, zoneCounts, reorderHand, effectOnCards } from '../../../shared/zones.mjs';
 import { createToolDocks } from '../../src/tool-dock.js';
@@ -136,11 +138,36 @@ function make(tag, className, content) {
 // What a player has on them (src/counter-chips.js, shared/player-counters.mjs): chips next to the life total, and a right-click on the life area adds or removes any of them. Commander damage needs opponents, so it is on the live table only.
 // Both open ONE panel of buttons that work like the mana tracker's, and the chips themselves can be clicked the same way (2026-12-04 feedback; src/counter-panel.js).
 const stepCounter = (id, delta) => { if (!game) return; const action = stepAction(id, delta, game); if (action) apply(() => action.run(game), action.message); };
-const lifeChips = mountCounterChips($('life-chips'), { onStep: stepCounter });
+const lifeChips = mountCounterChips($('life-chips'), { onStep: stepCounter, onOpen: () => trackerWindow.open() });
 const counterPanel = createCounterPanel({
   anchor: $('life-counters'),
   groups: () => (game ? counterPanelRows(game, { flags: true }) : []),
   onStep: stepCounter,
+});
+// The Dungeon and Ring window (src/trackers.js, shared/trackers.mjs; Kevin, 2026-12-09, log entry 485): my dungeon and Ring-bearer are game.tr; the initiative and the Ring's
+// level are my player counters. The same window as the table page's, with no one else.
+const creatureOf = (card) => { if (card.faceDown) return false; const type = lookup?.(card)?.t; return typeof type === 'string' ? type.includes('Creature') : card.tok === true; };
+const numberedNames = (cards) => { const seen = new Map(); return cards.map((card) => { const n = (seen.get(card.n) ?? 0) + 1; seen.set(card.n, n); return { uid: card.uid, name: n > 1 ? `${card.n} (${n})` : card.n }; }); };
+function trackerAct(kind, value) {
+  if (!game) return;
+  const now = readTracker(game.tr);
+  const name = dungeonOf(kind === 'enter' ? value : now.dungeon)?.name ?? 'the dungeon';
+  if (kind === 'enter') apply(() => enterDungeon(game, value), `Ventured into ${name}.`);
+  else if (kind === 'room') {
+    const room = value.layout.rooms[value.room];
+    const last = value.layout.mapped && room?.next.length === 0;
+    apply(() => enterRoom(game, value.room, value.layout), last ? `${room.name}. Completed ${name}.` : `Entered ${room?.name ?? 'a room'}.`);
+  } else if (kind === 'complete') apply(() => completeDungeon(game), `Completed ${name}.`);
+  else if (kind === 'leave') apply(() => leaveDungeon(game), `Left ${name}.`);
+  else if (kind === 'tempt') stepCounter('counter:ring', 1);
+  else if (kind === 'bearer') { const card = game.zones.battlefield.find((each) => each.uid === value); apply(() => setRingBearer(game, value), card ? `Ring-bearer: ${card.n}.` : 'No Ring-bearer.'); }
+  else if (kind === 'initiative' && !(Number(game.pc?.initiative) > 0)) stepCounter('counter:initiative', 1);
+}
+const trackerWindow = createTrackerWindow({
+  anchor: $('trackers-button'),
+  loadRules: (name) => rulesLoader.load(name),
+  read: () => ({ tr: game?.tr ?? null, pc: game?.pc ?? {}, creatures: numberedNames((game?.zones.battlefield ?? []).filter(creatureOf)), others: [] }),
+  act: trackerAct,
 });
 $('life-area').addEventListener('contextmenu', (event) => {
   if (!game || event.target.closest('#life-counters, .counter-chip')) return;
@@ -152,7 +179,7 @@ $('life-area').addEventListener('contextmenu', (event) => {
 
 // A copy of a card (a token whose picture is a real card of the list) shows a COPY mark (Kevin, 2026-12-02).
 const isCopyCard = (card) => card?.tok === true && Boolean(lookup?.({ i: card.i, n: card.n }));
-const cardNodeOptions = { onSelect: (uid, event) => { if (!marqueeEnded) select(uid, event); }, isSelected: (uid) => uid === selected || multi.has(uid), onMark: (uid, hit) => markOnCard(uid, hit), onMenu: (uid, where) => openMenuFor(uid, where), onBadge: (uid, kind) => clearBadge(uid, kind), printedStats: (card) => printedOf(card, lookup), isCopy: (card) => isCopyCard(card) };
+const cardNodeOptions = { onSelect: (uid, event) => { if (!marqueeEnded) select(uid, event); }, isSelected: (uid) => uid === selected || multi.has(uid), onMark: (uid, hit) => markOnCard(uid, hit), onMenu: (uid, where) => openMenuFor(uid, where), onBadge: (uid, kind) => clearBadge(uid, kind), printedStats: (card) => printedOf(card, lookup), isCopy: (card) => isCopyCard(card), isBearer: (card) => card.uid === readTracker(game?.tr).bearer };
 const cardNodes = makeCardNodes(cardNodeOptions);
 const handViewNodes = makeCardNodes(cardNodeOptions); // (the cards of the hand as the pile window shows them, "View hand": copies, so the hand keeps its own, Kevin 2026-11-28)
 const place = cardNodes.place;
@@ -250,8 +277,9 @@ function render() {
   $('next-step').disabled = phaseStep >= LAST_PHASE;
   { const words = phaseStep < LAST_PHASE ? 'Skip to end step' : 'Next turn'; const label = $('next-turn').querySelector('.act-label'); if (label) label.textContent = words; $('next-turn').title = words; }
   showLife($('life'), game.life);
-  lifeChips.update(chipEntries(game.pc));
+  lifeChips.update(chipEntries(game.pc, null, [], game.tr));
   if (counterPanel.isOpen()) counterPanel.update();
+  if (trackerWindow.isOpen()) trackerWindow.update();
   place($('battlefield'), game.zones.battlefield, { battlefield: true, cells: boardCells(game), sharp: true });
   place($('hand'), shownHand());
   handView.arrange();

@@ -15,6 +15,7 @@ const PATHS = {
   initiative: 'M12 2l8 3v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5z', // a shield
   blessing: 'M3 22V12h5V4h5v18h2V9h6v13z', // a city skyline
   damage: 'M19 3l2 2-9.5 9.5-1.5-1.5zM9 14l1 1-4 4-1.5-.5-.5-1.5z', // a sword
+  dungeon: 'M4 22V11a8 8 0 0 1 16 0v11h-5v-6a3 3 0 0 0-6 0v6z', // an arched doorway (2026-12-09)
 };
 
 export const ICON_KINDS = Object.keys(PATHS);

@@ -10,6 +10,7 @@
 // Nothing here is enforced: poison 10 and commander damage 21 are shown as lethal, like a friend saying so across the table. The game
 // goes on, because this is casual play and players manage their own cards and numbers.
 import { PLAYER_COUNTERS, PLAYER_FLAGS, COMMANDER_SEATS, MAX_COUNT, changePlayerCounter, changeCommanderDamage, adjustLife } from './zones.mjs';
+import { readTracker, dungeonOf } from './trackers.mjs';
 
 export const POISON_LETHAL = 10;
 export const COMMANDER_LETHAL = 21; // damage from ONE commander
@@ -100,10 +101,20 @@ export function countersSentence(counterEntries, damageEntries = []) {
 // ---- what a player shows next to their life, and what the right-click menu of the life offers ----
 // The chips to draw: every counter above 0 (a mark such as the monarch is one chip with no number), then the commander damage above 0. Each is an
 // entry from counterEntry() or commanderDamageEntry(), in a fixed order, so the same game always draws the same chips.
-export function chipEntries(pc, cd = null, seats = []) {
+export function chipEntries(pc, cd = null, seats = [], tr = null) {
   const counters = playerCounterEntries(pc).filter((entry) => entry.count > 0);
   const damage = commanderDamageEntries(cd, seats).filter((entry) => entry.count > 0);
-  return [...counters, ...damage];
+  const dungeon = dungeonChip(tr);
+  return [...counters, ...(dungeon ? [dungeon] : []), ...damage];
+}
+
+// The dungeon chip (game.tr, shared/trackers.mjs, log entry 485): shown while the player is in a dungeon or has completed one. Its number is the dungeons completed
+// (none: no number). info: a click opens the Dungeon and Ring window instead of changing a number.
+export function dungeonChip(tr) {
+  const now = readTracker(tr);
+  if (!now.dungeon && !now.completed) return null;
+  const where = now.dungeon ? `In ${dungeonOf(now.dungeon).name}, room ${now.room + 1}` : 'Dungeons';
+  return { id: 'dungeon', kind: 'dungeon', info: true, in: Boolean(now.dungeon), count: now.completed, flag: now.completed === 0, label: now.completed ? `${where}; ${now.completed} completed` : where };
 }
 
 const STEP_ITEMS = (count) => [

@@ -98,7 +98,8 @@ check('writes only ever name this player\'s own paths', Object.keys(gameWrites('
 // ---- what another player sees ----
 {
   const view = readPublic(JSON.parse(JSON.stringify(parts.public)), lookup);
-  same('an opponent view has life, turn, counts, the player counters (empty here), the last pass (none here) and the four public zones', [Object.keys(view).sort(), Object.keys(view.zones).sort(), view.pc, view.cd, view.pass], [['cd', 'counts', 'life', 'pass', 'pc', 'tax', 'turn', 'zones'], [...PUBLIC_ZONES].sort(), {}, {}, null]);
+  same('an opponent view has life, turn, counts, the player counters (empty here), the last pass (none here), the dungeon and Ring (none here) and the four public zones', [Object.keys(view).sort(), Object.keys(view.zones).sort(), view.pc, view.cd, view.pass, view.tr], [['cd', 'counts', 'life', 'pass', 'pc', 'tax', 'tr', 'turn', 'zones'], [...PUBLIC_ZONES].sort(), {}, {}, null, null]);
+  same('a dungeon and Ring-bearer go to public/{uid}/tr and come back, and a damaged one is dropped', [gameWrites('u1', null, { ...start(), tr: { dg: 'lmp:2', rb: 'c3' } })['public/u1/tr'], readPublic({ tr: { dg: 'lmp:2', dgc: 1 } }, null).tr, readPublic({ tr: { dg: 'evil' } }, null).tr], [{ dg: 'lmp:2', rb: 'c3' }, { dg: 'lmp:2', dgc: 1 }, null]);
   same('and the hidden zones only as counts', view.counts, { library: game.zones.library.length, hand: game.zones.hand.length, sideboard: game.zones.sideboard.length });
   same('the commander shows in the command zone', view.zones.command.map((c) => c.n), ['Krenko, Mob Boss']);
   same('nothing stored gives no view', [readPublic(null, lookup), readPublic(undefined, lookup), readPublic(5, lookup)], [null, null, null]);
