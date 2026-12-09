@@ -13,8 +13,8 @@
 <header class="top">
   <div class="wrap">
     <p class="crumb"><a href="/">Overloaded</a> / build log</p>
-    <h1>Build log <span class="version">Version 0.477</span></h1>
-    <p class="lede">477 entries, Oct 25 to Dec 8, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
+    <h1>Build log <span class="version">Version 0.478</span></h1>
+    <p class="lede">478 entries, Oct 25 to Dec 8, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
   </div>
 </header>
 
@@ -27,7 +27,7 @@
 <a class="week-link" href="#week-2" data-target="week-2"><span class="wl-name">Week 2</span><span class="wl-range">Nov 16 to Nov 22</span><span class="wl-count">56</span></a>
 <a class="week-link" href="#week-3" data-target="week-3"><span class="wl-name">Week 3</span><span class="wl-range">Nov 23 to Nov 29</span><span class="wl-count">60</span></a>
 <a class="week-link" href="#week-4" data-target="week-4"><span class="wl-name">Week 4</span><span class="wl-range">Nov 30 to Dec 6</span><span class="wl-count">117</span></a>
-<a class="week-link" href="#week-5" data-target="week-5"><span class="wl-name">Week 5</span><span class="wl-range">Dec 7 to Dec 13</span><span class="wl-count">31</span></a>
+<a class="week-link" href="#week-5" data-target="week-5"><span class="wl-name">Week 5</span><span class="wl-range">Dec 7 to Dec 13</span><span class="wl-count">32</span></a>
 <a class="week-link" href="#reflection" data-target="reflection"><span class="wl-name">Reflection</span><span class="wl-range">misreads and decisions</span></a>
 <a class="week-link" href="#feedback" data-target="feedback"><span class="wl-name">Feedback</span><span class="wl-range">180 things friends asked for</span></a>
 <a class="week-link" href="#todo" data-target="todo"><span class="wl-name">To-do list</span><span class="wl-range">39 open, 104 done</span></a>
@@ -7611,7 +7611,7 @@
 </div>
 </section>
 <section class="week collapsed" id="week-5" aria-labelledby="week-5-title">
-<h2 class="week-head" id="week-5-title"><button type="button" aria-expanded="false" aria-controls="week-5-days"><span class="wname">Week 5</span><span class="range">Dec 7 to Dec 13</span><span class="week-count">31 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
+<h2 class="week-head" id="week-5-title"><button type="button" aria-expanded="false" aria-controls="week-5-days"><span class="wname">Week 5</span><span class="range">Dec 7 to Dec 13</span><span class="week-count">32 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
 <div class="days" id="week-5-days">
 <div class="day">
 <h3 class="day-title">Monday 7 December <span class="day-count">16</span></h3>
@@ -7865,7 +7865,7 @@
 </div>
 </div>
 <div class="day">
-<h3 class="day-title">Tuesday 8 December <span class="day-count">15</span></h3>
+<h3 class="day-title">Tuesday 8 December <span class="day-count">16</span></h3>
 <div class="entries">
 <article class="entry" id="entry-463" data-n="463">
   <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-463-body">
@@ -8106,6 +8106,21 @@
 <ul><li>Every seat is at least as tall as a full one, filled or empty, at any window size. Before, only a wide and tall window gave them a fixed height.</li><li>The sleeve and playmat row is its own card under the deck card in the left column, instead of the deck card's footer.</li></ul>
 <p class="sub"><strong>What I checked</strong></p>
 <ul><li>The lobby page check passed 68 of 68 and the two-browser lobby check 220 of 220. Claude looked at a screenshot at 1280 by 800: the four seats are the same height and the new card sits under the deck card. At that size the left column now scrolls a little.</li></ul>
+  </div></div></div>
+</article>
+<article class="entry" id="entry-478" data-n="478">
+  <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-478-body">
+    <span class="num">478</span>
+    <span class="head-text"><span class="title">A roomier deck card in the lobby</span><span class="sum">Move the sleeve and playmat section below Your color, give the deck card more room for the decks, put the mana symbols beside the Precons tab and make them smaller, make the deck card's top and bottom thinner, and remove the &quot;186 of 186...</span></span>
+    <span class="caret" aria-hidden="true"></span>
+  </button></h4>
+  <div class="body" id="entry-478-body"><div class="body-in"><div class="body-pad">
+<p class="sub"><strong>What I asked for</strong></p>
+<ul><li>Move the sleeve and playmat section below Your color, give the deck card more room for the decks, put the mana symbols beside the Precons tab and make them smaller, make the deck card's top and bottom thinner, and remove the &quot;186 of 186 Commander precons. Lists from MTGJSON.&quot; line.</li></ul>
+<p class="sub"><strong>What changed</strong></p>
+<ul><li>The sleeve and playmat card is now under Your color in the right column.</li><li>On the Precons tab the color filter sits in the deck card's top row, beside the tabs, at about two thirds of its old size.</li><li>The count line is gone from the lobby. &quot;Loading precons...&quot;, a failure to load and &quot;No precon matches.&quot; still show. The Decks page keeps its line.</li><li>The deck card has less space above its tabs and below its decks.</li></ul>
+<p class="sub"><strong>What I checked</strong></p>
+<ul><li>The lobby page check passed 68 of 68, and the two-browser room check 64 of 64, as it did before the change. With screenshots on, 2 of its 64 failed, both in the enlarged deck list; Claude didn't run the old code with screenshots, so it isn't known whether that is new.</li><li>Claude looked at screenshots at 1280 by 800. At that size the right column now scrolls to reach the sleeve and playmat, and the left column still scrolls a little.</li></ul>
   </div></div></div>
 </article>
 </div>

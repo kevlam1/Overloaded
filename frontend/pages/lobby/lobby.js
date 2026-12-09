@@ -750,6 +750,7 @@ function drawTiles() {
   $('deck-tiles').hidden = deckTab !== 'mine';
   $('precon-tiles').hidden = deckTab !== 'precons';
   $('precon-note').hidden = deckTab !== 'precons';
+  $('deck-tabs').parentElement.querySelector(':scope > .precon-colors')?.remove(); // (the color filter sits beside the tabs only on Precons: drawPrecons)
   $('deck-search').placeholder = deckTab === 'precons' ? 'Search precons' : 'Search decks';
   if (deckTab === 'precons') { $('deck-search').hidden = false; drawPrecons(); return; }
   $('deck-search').hidden = decks.length === 0;
@@ -775,7 +776,14 @@ async function deleteDeck(id, button) {
 // ---- preconstructed decks: drawn by src/precon-tiles.js (the deck page has the same tab), fetched the first time the tab is opened ----
 function drawPrecons({ retry = false } = {}) {
   ensureCards(); // (the colors of the commanders)
+  const drawn = () => {
+    // (Kevin, 2026-12-08) the color filter moves up beside the tabs, smaller; the count line is left out (Loading, a failure and No precon matches still show)
+    const bar = $('precon-tiles').querySelector(':scope > .precon-colors');
+    if (bar) $('deck-tabs').after(bar);
+    $('precon-note').hidden = / Commander precons./.test($('precon-note').textContent);
+  };
   drawPreconTiles($('precon-tiles'), $('precon-note'), { query: deckQuery, byName: cardsByName, retry, chosen: (id) => chosenDeckId === `${BORROWED}${id}`, onPick: pickPrecon, onOpen: usePrecon, redraw: () => { if (deckTab === 'precons') drawTiles(); } });
+  drawn();
 }
 // A click on a precon (Kevin, 2026-12-03: a left click only selects it; View or a right click shows the list): a precon you already saved is chosen, any other
 // is read by the importer without showing it and brought as it is (not added to your decks), as Use Deck does.

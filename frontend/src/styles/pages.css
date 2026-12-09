@@ -364,6 +364,14 @@ body[data-screen] main #room-wait[hidden] { display: none; }
 .precon-colors:has([aria-pressed="true"]) .precon-color[aria-pressed="false"] { opacity: 0.45; }
 .precon-color[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
 .precon-color:hover, .precon-color:focus-visible { opacity: 1; }
+/* (Kevin, 2026-12-08) in the lobby the filter sits beside the tabs, smaller */
+.deck-head > .precon-colors { flex: none; flex-wrap: nowrap; gap: 3px; }
+.deck-head > .precon-colors .precon-color { width: 1.55rem; height: 1.55rem; }
+.deck-head > .precon-colors .precon-color .pip-img, .deck-head > .precon-colors .precon-color .pip { width: 1rem; height: 1rem; }
+body[data-screen="room"] .room-deck { padding-top: 0.75rem; padding-bottom: 0.7rem; }
+body[data-screen="room"] .room-deck .deck-head { margin-bottom: 0.45rem; }
+body[data-screen="room"] .room-deck #deck-note:empty, body[data-screen="room"] .room-deck #precon-note[hidden] { display: none; }
+body[data-screen="room"] .room-side .room-look { margin: 0; padding: 0.8rem 1.1rem; }
 /* the paste box label, shown (review, Kevin 2026-12-06) */
 #paste .paste-label { display: block; margin: 0.9rem 0 0.35rem; font-weight: 600; }
 /* the line over the name box says who sees it instead of repeating "Name" under "Your name" (review, Kevin 2026-12-06); the box is named by the heading */
