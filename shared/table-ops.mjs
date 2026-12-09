@@ -19,6 +19,7 @@ import { limitsAt } from './table-limits.mjs';
 import { makeTabId, summarize, hostIsGone } from './presence.mjs';
 import { readFormat, DEFAULT_FORMAT } from './formats.mjs';
 import { packEffect } from './end-of-turn.mjs';
+import { goodPicture, lookWrites } from './look.mjs';
 import { cleanDeckFields, deckFieldsChanged, deckArtChanged } from './deck-fields.mjs';
 
 export const LOBBY_IDLE_MS = 30 * 60 * 1000; // must equal the lobby idle limit in the rules
@@ -301,6 +302,18 @@ export function createTableOps({ sdk, db, getUid, makeCode = makeTableCode }) {
     if (takenColors(members ?? {}, uid).has(color)) refuse('Another player has that color.');
     await update(ref(db), { [`tables/${code}/members/${uid}/color`]: color });
     return { color, changed: true };
+  }
+
+  // My sleeve and playmat (rules batch 5, shared/look.mjs; Kevin, 2026-12-08: "my own sleeves and playmats that the other players see"). pictures: { sl, mat },
+  // each a data URL or null, checked against the rules' limits before any request. In the lobby the whole entry is written; in a match only the playmat, because the
+  // sleeve is fixed once the match starts (the rules refuse a change). Returns { inLobby }.
+  async function setLook(code, pictures) {
+    for (const key of ['sl', 'mat']) if (pictures?.[key] && !goodPicture(key, pictures[key])) refuse('That picture can\'t be used.');
+    const { uid, meta, mine } = await look(code);
+    if (!meta || !mine) refuse('You are not at that table.');
+    const inLobby = meta.status === 'lobby';
+    await update(ref(db), Object.fromEntries(lookWrites(uid, pictures ?? {}, { inLobby }).map(([path, value]) => [`tables/${code}/${path}`, value])));
+    return { inLobby };
   }
 
   // The host changes the table's format (Commander or Standard). Only in the lobby. Everyone's pages see the change and take their own deck and ready mark back (a player can only write their own entry).
@@ -608,6 +621,8 @@ export function createTableOps({ sdk, db, getUid, makeCode = makeTableCode }) {
       if (ownSlotIsThisTable) writes[`hosts/${uid}`] = null;
       return update(ref(db), writes);
     }
+    // (my sleeve and playmat go with me from a lobby; in its own write, so a refusal there can never stop the leave. In a match they stay until the table is deleted.)
+    if (meta.status === 'lobby') await update(ref(db), { [`tables/${code}/look/${uid}`]: null }).catch(() => {});
     const writes = { [`tables/${code}/members/${uid}`]: null };
     if (meta.status === 'lobby') writes[`tables/${code}/seats/${mine.seat}`] = null;
     if (!isHost) return update(ref(db), writes);
@@ -692,6 +707,7 @@ export function createTableOps({ sdk, db, getUid, makeCode = makeTableCode }) {
   const watch = (path, onChange) => onValue(ref(db, path), (snapshot) => onChange(snapshot.val()), (error) => onChange(null, error));
   const watchActivity = (code, onChange) => watch(`tables/${code}/activity/lastActive`, onChange); // a time in ms
   const watchMeta = (code, onChange) => watch(`tables/${code}/meta`, onChange); // { createdAt, idleLimit, status, match, ... }
+  const watchLooks = (code, onChange) => watch(`tables/${code}/look`, onChange); // { uid: { sl?, mat? } }, every member's sleeve and playmat (read safely with shared/look.mjs looksOf)
   // true while this computer is connected to the database, false when the connection is lost (then it retries by itself).
   const watchConnection = (onChange) => watch('.info/connected', (connected) => onChange(connected === true));
 
@@ -822,5 +838,5 @@ export function createTableOps({ sdk, db, getUid, makeCode = makeTableCode }) {
     );
   }
 
-  return { poke, watchPokes, sendMove, watchInbox, clearMove, sendEffect, watchEffects, clearSentEffect, markDead, askToSee, watchAsks, answerAsk, watchShown, closeShown, findMyTable, createTable, closeIfExpired, rejoinTable, joinTable, watchMembers, setReady, clearReady, setName, setColor, setFormat, setView, setFirst, setMulligan, moveSeat, placePlayer, removePlayer, askReady, watchAsked, wasRemoved, writeShared, setBracketLimit, setDeck, startMatch, concede, endMatch, freeEmptySeats, endTable, leaveTable, passHost, takeOverHost, claimHostSlot, heartbeat, watchActivity, watchMeta, watchServerOffset, watchConnection, startPresence, watchPresence, saveGame, loadGame, watchPublic, saveStack, watchStack, savePlaneMove, clearPlaneEntries, watchPlane, setCarry, armCarry, watchCarry };
+  return { poke, watchPokes, sendMove, watchInbox, clearMove, sendEffect, watchEffects, clearSentEffect, markDead, askToSee, watchAsks, answerAsk, watchShown, closeShown, findMyTable, createTable, closeIfExpired, rejoinTable, joinTable, watchMembers, setReady, clearReady, setName, setColor, setLook, watchLooks, setFormat, setView, setFirst, setMulligan, moveSeat, placePlayer, removePlayer, askReady, watchAsked, wasRemoved, writeShared, setBracketLimit, setDeck, startMatch, concede, endMatch, freeEmptySeats, endTable, leaveTable, passHost, takeOverHost, claimHostSlot, heartbeat, watchActivity, watchMeta, watchServerOffset, watchConnection, startPresence, watchPresence, saveGame, loadGame, watchPublic, saveStack, watchStack, savePlaneMove, clearPlaneEntries, watchPlane, setCarry, armCarry, watchCarry };
 }

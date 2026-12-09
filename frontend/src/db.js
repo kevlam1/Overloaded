@@ -106,6 +106,8 @@ export const clearReady = (...args) => tableOps().clearReady(...args);
 export const setDeck = (...args) => tableOps().setDeck(...args);
 export const setName = (...args) => tableOps().setName(...args);
 export const setColor = (...args) => tableOps().setColor(...args);
+export const setLook = (...args) => tableOps().setLook(...args); // (my sleeve and playmat: shared/look.mjs)
+export const watchLooks = (...args) => tableOps().watchLooks(...args);
 export const setFormat = (...args) => tableOps().setFormat(...args);
 export const setView = (...args) => tableOps().setView(...args);
 export const setFirst = (...args) => tableOps().setFirst(...args);

@@ -1232,7 +1232,7 @@ body.playing .hand-lift-layer > .card .hand-cost .pip, body.playing .hand-lift-l
 body.playing .card .face, body.playing .opponent .card.tapped .face { border-radius: 4.8% / 3.4%; }
 body.playing .card .face img { border-radius: 4.8% / 3.4%; }
 /* The library is the real Magic card back (Scryfall's back server, shared/card-image.mjs cardBackUrl; the address is repeated here because a style sheet cannot import it). */
-body.playing .pile-stack .stack-face.back { border: 0; border-radius: 4.8% / 3.4%; background: #1a1a1a url('https://backs.scryfall.io/normal/0/a/0aeebaf5-8c7d-4636-9e82-8c27447861f7.jpg') center / 100% 100% no-repeat; box-shadow: none; }
+body.playing .pile-stack .stack-face.back { border: 0; border-radius: 4.8% / 3.4%; background: #1a1a1a var(--sleeve, url('https://backs.scryfall.io/normal/0/a/0aeebaf5-8c7d-4636-9e82-8c27447861f7.jpg')) center / 100% 100% no-repeat; box-shadow: none; }
 .pile-stack .stack-layer { border-radius: 4.8% / 3.4%; }
 
 /* The card preview's picture box is exactly the shape of a card (it used to stretch to the height of the column and show the card letterboxed in it, so the rounded clip was on the box and the card's own
@@ -2140,7 +2140,7 @@ body.playing.seats .seats-stage.hand-docked .seat-area.focused :is(.opp-hand, .o
 /* their hand: card backs in a fan, lowered like yours; only how many is known */
 body.playing.seats .opp-hand { position: absolute; z-index: 3; left: var(--bl); width: var(--hw); bottom: 0; height: var(--hh); display: flex; justify-content: center; align-items: flex-end; overflow: visible; pointer-events: none; }
 body.playing.seats .opp-backs { --bh: calc(var(--hh) - 2.8rem); display: flex; align-items: flex-end; }
-body.playing.seats .opp-back { flex: none; width: calc(var(--bh) / 1.4015); height: var(--bh); margin-left: calc(var(--bh) / 1.4015 * -0.55); border-radius: 4.8% / 3.4%; background: #1a1a1a url('https://backs.scryfall.io/normal/0/a/0aeebaf5-8c7d-4636-9e82-8c27447861f7.jpg') center / 100% 100% no-repeat; box-shadow: 0 0.2rem 0.5rem rgba(0, 0, 0, 0.45); transform-origin: 50% 140%; transform: translateY(calc(var(--bh) * 0.5)) rotate(calc(var(--i, 0) * 2.2deg)); }
+body.playing.seats .opp-back { flex: none; width: calc(var(--bh) / 1.4015); height: var(--bh); margin-left: calc(var(--bh) / 1.4015 * -0.55); border-radius: 4.8% / 3.4%; background: #1a1a1a var(--sleeve, url('https://backs.scryfall.io/normal/0/a/0aeebaf5-8c7d-4636-9e82-8c27447861f7.jpg')) center / 100% 100% no-repeat; box-shadow: 0 0.2rem 0.5rem rgba(0, 0, 0, 0.45); transform-origin: 50% 140%; transform: translateY(calc(var(--bh) * 0.5)) rotate(calc(var(--i, 0) * 2.2deg)); }
 body.playing.seats .opp-back:first-child { margin-left: 0; }
 body.playing.seats .opp-hand-pill { right: calc(100cqw - var(--bl) - var(--hw) + 0.3rem); }
 

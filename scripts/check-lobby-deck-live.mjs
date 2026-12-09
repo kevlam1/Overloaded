@@ -203,6 +203,33 @@ try {
   const unready = await waitFor(async () => (!(await row(alice, 'Alice')).includes('Ready') ? true : null), 10000, 200);
   record('Not ready takes the mark back', Boolean(unready) && (await readyText(alice)) === 'Ready');
 
+  // Sleeves and playmats (Kevin, 2026-12-08: "my own sleeves and playmats that the other players see"; rules batch 5): Alice picks both in the lobby. A real file box
+  // can't be driven here, so the picture is drawn in her page (a canvas saved as PNG, the kind a person picks) and given to the page's own file box, with the change
+  // event a pick sends. The page shrinks it to WebP and stores it; the picture is plain colors, so the sizes say little about a photo.
+  await alice.send('Page.setInterceptFileChooserDialog', { enabled: true }); await bob.send('Page.setInterceptFileChooserDialog', { enabled: true }); // (the pick buttons open no window)
+  const pickPicture = (page, buttonId, boxId, width, height, color) => page.eval(`(async () => {
+    document.getElementById('${buttonId}')?.click();
+    const canvas = Object.assign(document.createElement('canvas'), { width: ${width}, height: ${height} }); const c = canvas.getContext('2d');
+    c.fillStyle = '${color}'; c.fillRect(0, 0, ${width}, ${height}); c.fillStyle = '#ffffff'; c.fillRect(${width} * 0.3, ${height} * 0.3, ${width} * 0.4, ${height} * 0.4);
+    const blob = await new Promise((done) => canvas.toBlob(done, 'image/png'));
+    const box = document.getElementById('${boxId}'); const files = new DataTransfer(); files.items.add(new File([blob], 'picked.png', { type: 'image/png' })); box.files = files.files;
+    box.dispatchEvent(new Event('change', { bubbles: true })); return blob.size; })()`);
+  const lookOf = async () => (await rest('GET', `tables/${code}/look/${cleanup.alice.uid}`, cleanup.alice.token)).json;
+  await pickPicture(alice, 'pick-sleeve', 'look-file', 600, 840, '#b3261e');
+  await waitFor(async () => ((await lookOf())?.sl ? true : null), 15000, 250).catch(() => null);
+  await pickPicture(alice, 'pick-mat', 'look-file', 1920, 1080, '#1d4e89');
+  const lookStored = await waitFor(async () => { const look = await lookOf(); return look?.sl && look?.mat ? look : null; }, 15000, 250).catch(() => null);
+  const lookTiles = await alice.eval(`({ sleeve: document.getElementById('pick-sleeve').classList.contains('set'), mat: document.getElementById('pick-mat').classList.contains('set'), status: document.getElementById('status').textContent })`);
+  if (process.argv.includes('--screenshot')) await alice.screenshot('scratch-lobby-look.png');
+  record('Alice picks a sleeve and a playmat in the lobby: both show on her tiles and are stored as WebP within the limits (60,000 and 280,000 characters)', Boolean(lookStored) && /^data:image\/webp;base64,/.test(lookStored.sl) && lookStored.sl.length <= 60000 && /^data:image\/webp;base64,/.test(lookStored.mat) && lookStored.mat.length <= 280000 && lookTiles.sleeve && lookTiles.mat, JSON.stringify({ sl: lookStored?.sl?.length, mat: lookStored?.mat?.length, lookTiles }));
+  // the × beside the playmat takes it away: gone from the database, the sleeve kept, the tile empty again; then she picks one again for the table steps below
+  await alice.eval(`document.getElementById('clear-mat').click()`);
+  const matGone = await waitFor(async () => { const look = await lookOf(); return look?.sl && !look.mat ? look : null; }, 15000, 250).catch(() => null);
+  const emptyTile = await alice.eval(`({ set: document.getElementById('pick-mat').classList.contains('set'), clearShown: !document.getElementById('clear-mat').hidden, status: document.getElementById('status').textContent })`);
+  record('the × beside her playmat removes it: the database keeps only her sleeve, and the tile is empty again', Boolean(matGone) && matGone.sl === lookStored?.sl && !emptyTile.set && !emptyTile.clearShown && emptyTile.status === 'Playmat removed.', JSON.stringify({ gone: Boolean(matGone), emptyTile }));
+  await pickPicture(alice, 'pick-mat', 'look-file', 1920, 1080, '#1d4e89');
+  const lookAtStart = await waitFor(async () => { const look = await lookOf(); return look?.sl && look?.mat ? look : null; }, 15000, 250).catch(() => null);
+
   // Start: only the host sees it, it waits until everyone is ready, and then both browsers are taken to the table page.
   // A page that is still loading (or is not the lobby screen) has no start box yet: report that, with where the page is, instead of throwing out of a retry loop.
   const startState = (browser) => browser.eval(`(() => { const box = document.getElementById('start-box'); const button = document.getElementById('start'); const note = document.getElementById('start-note'); if (!box || !button || !note) return { missing: true, url: location.pathname, boxHidden: true, disabled: true, note: '' }; return { boxHidden: box.hidden, disabled: button.disabled, note: note.textContent }; })()`);
@@ -227,6 +254,30 @@ try {
   await tableRows(alice);
   const meta = (await rest('GET', `tables/${code}/meta`, cleanup.alice.token)).json;
   record('the database says the table is playing, with the one-hour idle limit', meta?.status === 'playing' && meta.idleLimit === 3600000, JSON.stringify(meta));
+
+  // Sleeves and playmats at the table (Grid view): what each page draws, read from the browser's own computed styles.
+  const aliceUid = cleanup.alice.uid;
+  const looksOn = (page) => page.eval(`(() => {
+    const bg = (selector) => { const e = document.querySelector(selector); return e ? getComputedStyle(e).backgroundImage : null; };
+    const kind = (value) => value === null ? 'missing' : value.includes('data:image/webp') ? 'picked' : value.includes('backs.scryfall.io') ? 'usual back' : 'none';
+    return {
+      herPile: kind(bg('.opp-pile[data-owner="${aliceUid}"][data-zone="library"] .stack-face.back')), herField: kind(bg('.opponent[data-uid="${aliceUid}"] .opp-field > .battlefield')),
+      myPile: kind(bg('#pile-library .stack-face.back')), myField: kind(bg('#my-board > .battlefield')),
+    };
+  })()`);
+  const bobLooks = await waitFor(async () => { const seen = await looksOn(bob); return seen.herPile === 'picked' && seen.herField === 'picked' ? seen : null; }, 20000, 250).catch(() => null) ?? await looksOn(bob);
+  record("on Bob's page Alice's library shows her sleeve and her battlefield her playmat, and his own pile keeps the usual back", bobLooks.herPile === 'picked' && bobLooks.herField === 'picked' && bobLooks.myPile === 'usual back' && bobLooks.myField === 'none', JSON.stringify(bobLooks));
+  const aliceLooks = await looksOn(alice);
+  record('on her own page Alice sees her sleeve on her library and her playmat under her battlefield', aliceLooks.myPile === 'picked' && aliceLooks.myField === 'picked', JSON.stringify(aliceLooks));
+  if (process.argv.includes('--screenshot')) await bob.screenshot('scratch-table-look.png');
+  await bob.eval(`document.getElementById('others-look').click()`); await sleep(300);
+  const hidden = await looksOn(bob);
+  await bob.eval(`document.getElementById('others-look').click()`); await sleep(300);
+  const shownAgain = await looksOn(bob);
+  record("Bob switches off others' sleeves and playmats in Settings: Alice's pile shows the usual back and her battlefield the felt; switched on, they come back", hidden.herPile === 'usual back' && hidden.herField === 'none' && shownAgain.herPile === 'picked' && shownAgain.herField === 'picked', JSON.stringify({ hidden, shownAgain }));
+  await pickPicture(alice, 'my-mat', 'my-mat-file', 1600, 900, '#2e7d32');
+  const matChanged = await waitFor(async () => { const look = await lookOf(); return look?.mat && look.mat !== lookAtStart?.mat ? look : null; }, 15000, 250).catch(() => null);
+  record('in the match Alice changes her playmat in Settings: the new one is stored and her sleeve stays as it was', Boolean(matChanged) && matChanged.sl === lookAtStart?.sl && /^data:image\/webp;base64,/.test(matChanged.mat), JSON.stringify({ matChanged: Boolean(matChanged), sameSleeve: matChanged?.sl === lookAtStart?.sl, status: await alice.eval(`document.getElementById('status').textContent`) }));
 
   // The game on the table page: Alice's own cards, saved as she moves (hand and library private, the rest public).
   const count = (browser, selector) => browser.eval(`document.querySelectorAll(${JSON.stringify(selector)}).length`);

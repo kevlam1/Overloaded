@@ -63,6 +63,20 @@ try {
     await alice.eval(`document.querySelector('#players button[data-bot="add"][data-seat="${seat}"]').click()`);
     await waitFor(async () => (await alice.eval(`[...document.querySelectorAll('#players .seat')].filter((s) => s.dataset.ready === '1').length`)) >= seat || null, 30000, 300);
   }
+  // Sleeves and playmats in the Shared view (2026-12-08): Alice picks both in the lobby, given to the page's own file box as in check-lobby-deck-live.mjs
+  await alice.send('Page.setInterceptFileChooserDialog', { enabled: true });
+  const pickPicture = (page, buttonId, boxId, width, height, color) => page.eval(`(async () => {
+    document.getElementById('${buttonId}')?.click();
+    const canvas = Object.assign(document.createElement('canvas'), { width: ${width}, height: ${height} }); const c = canvas.getContext('2d');
+    c.fillStyle = '${color}'; c.fillRect(0, 0, ${width}, ${height}); c.fillStyle = '#ffffff'; c.fillRect(${width} * 0.3, ${height} * 0.3, ${width} * 0.4, ${height} * 0.4);
+    const blob = await new Promise((done) => canvas.toBlob(done, 'image/png'));
+    const box = document.getElementById('${boxId}'); const files = new DataTransfer(); files.items.add(new File([blob], 'picked.png', { type: 'image/png' })); box.files = files.files;
+    box.dispatchEvent(new Event('change', { bubbles: true })); return blob.size; })()`);
+  const aliceLook = async () => (await rest('GET', `tables/${code}/look/${aliceAuth.uid}`, aliceAuth.token)).json;
+  await pickPicture(alice, 'pick-sleeve', 'look-file', 600, 840, '#b3261e');
+  await waitFor(async () => ((await aliceLook())?.sl ? true : null), 15000, 250).catch(() => null);
+  await pickPicture(alice, 'pick-mat', 'look-file', 1920, 1080, '#1d4e89');
+  const lookReady = await waitFor(async () => { const look = await aliceLook(); return look?.sl && look?.mat ? true : null; }, 15000, 250).catch(() => false);
   await alice.eval(`document.querySelector('#view-switch button[data-view="shared"]').click()`);
   const seen = await waitFor(async () => (await bob.eval(`document.querySelector('#view-switch button[data-view="shared"]').getAttribute('aria-pressed')`)) === 'true' || null, 15000, 250).catch(() => false);
   record('the host picks Shared in the lobby and Bob sees it', Boolean(seen));
@@ -101,6 +115,25 @@ try {
   const aliceHome = await bob.eval(`(() => { const home = document.querySelector('#battlefield .plane-home[data-name="Alice"]'); return home ? { col: Number(home.style.gridColumnStart || home.style.gridColumn.split('/')[0]) - 1, row: Number(home.style.gridRowStart || home.style.gridRow.split('/')[0]) - 1 } : null; })()`);
   record("the card Alice plays shows on Bob's plane, in Alice's home", Boolean(onBob) && Boolean(aliceHome) && onBob.col >= aliceHome.col && onBob.col < aliceHome.col + 112 && onBob.row >= aliceHome.row && onBob.row < aliceHome.row + 50, JSON.stringify({ aliceCard, onBob, aliceHome }));
   if (process.argv.includes('--screenshot')) await bob.screenshot('scratch-shared-bob.png');
+  // Sleeves and playmats on the Shared view: on Bob's page Alice's home has her playmat and her hand's backs her sleeve; the table round the homes has no playmat
+  // (there the whole table is a player's board, so a playmat on it would cover everyone's); on her own page her home has it too.
+  const lookKind = (page, selector) => page.eval(`(() => { const e = document.querySelector(${JSON.stringify(selector)}); if (!e) return 'missing'; const v = getComputedStyle(e).backgroundImage; return v.includes('data:image/webp') ? 'picked' : v.includes('backs.scryfall.io') ? 'usual back' : 'none'; })()`);
+  const planeLooks = async () => ({
+    herHome: await lookKind(bob, `#battlefield .plane-home[data-owner="${aliceAuth.uid}"]`), herBacks: await lookKind(bob, `#battlefield .plane-home[data-owner="${aliceAuth.uid}"] .plane-back`),
+    table: await lookKind(bob, '#battlefield'), bobHome: await lookKind(bob, '#battlefield .plane-home.mine'), bobPile: await lookKind(bob, '.plane-piles.mine .stack-face.back'),
+    ownHome: await lookKind(alice, '#battlefield .plane-home.mine'), ownPile: await lookKind(alice, '.plane-piles.mine .stack-face.back'),
+  });
+  const looksSeen = await waitFor(async () => { const seen = await planeLooks(); return seen.herHome === 'picked' && seen.herBacks === 'picked' ? seen : null; }, 15000, 250).catch(() => null) ?? await planeLooks();
+  record("in the Shared view Bob sees Alice's playmat on her home and her sleeve on her hand; the table round the homes and Bob's own home and pile have none of it; Alice sees both on her own", lookReady && looksSeen.herHome === 'picked' && looksSeen.herBacks === 'picked' && looksSeen.table === 'none' && looksSeen.bobHome === 'none' && looksSeen.bobPile === 'usual back' && looksSeen.ownHome === 'picked' && looksSeen.ownPile === 'picked', JSON.stringify({ lookReady, ...looksSeen }));
+  // A card Alice turns face down (F, pointing at it) shows her sleeve on Bob's page: its picture is pushed out of view and the sleeve is its background
+  const downAt = await alice.eval(`(() => { const r = document.querySelector('#battlefield > .card[data-uid="${aliceCard}"]')?.getBoundingClientRect(); return r ? { x: r.x + r.width / 2, y: r.y + r.height / 2 } : null; })()`);
+  const pressF = async () => { if (!downAt) return; await alice.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: downAt.x, y: downAt.y, button: 'none', buttons: 0 }); await sleep(150); await alice.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'f', code: 'KeyF', text: 'f', windowsVirtualKeyCode: 70 }); await alice.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'f', code: 'KeyF', windowsVirtualKeyCode: 70 }); };
+  await pressF();
+  const downSeen = await waitFor(async () => { const seen = await bob.eval(`(() => { const img = document.querySelector('#battlefield .plane-layer > .card[data-uid="${aliceCard}"] img'); if (!img) return null; const style = getComputedStyle(img); return { side: img.dataset.side, sleeve: style.backgroundImage.includes('data:image/webp'), shifted: style.objectPosition.startsWith('-99999px') }; })()`); return seen?.side === 'sleeve' && seen.sleeve && seen.shifted ? seen : null; }, 15000, 250).catch(() => null);
+  if (process.argv.includes('--screenshot')) { await bob.eval(`document.querySelector('.plane-button[aria-label="See the whole table"]')?.click()`); await sleep(700); await bob.screenshot('scratch-shared-look.png'); await bob.eval(`[...document.querySelectorAll('.plane-button')].find((b) => b.textContent.trim() === 'Mine')?.click()`); await sleep(500); } // (the whole table for the picture, then back to Bob's home)
+  await pressF(); // (face up again, for the steps below)
+  const upAgain = await waitFor(async () => (await bob.eval(`document.querySelector('#battlefield .plane-layer > .card[data-uid="${aliceCard}"] img')?.dataset.side ?? null`)) === 'front' || null, 15000, 250).catch(() => false);
+  record("a card Alice turns face down shows her sleeve on Bob's page, and face up again it shows its picture", Boolean(downSeen) && Boolean(upAgain), JSON.stringify({ downAt, downSeen, upAgain }));
   // (Kevin, 2026-12-02) a card beside the piles could never be picked up: the pile column's empty space must let the pointer through to the table
   const besidePiles = await bob.eval(`(() => { const wrap = document.querySelector('.plane-piles.mine'); const pile = wrap?.querySelector('.pile-stack'); if (!pile) return null; const w = wrap.getBoundingClientRect(); const p = pile.getBoundingClientRect(); const x = p.left - w.left > w.right - p.right ? (w.left + p.left) / 2 : (p.right + w.right) / 2; const y = p.top + p.height / 2; const hit = document.elementFromPoint(x, y); return { inWrap: x > w.left && x < w.right, onWrap: Boolean(hit?.closest('.plane-piles')), pileWidth: Math.round(p.width) }; })()`);
   // (2026-12-03 feedback) library, graveyard and exile line up under the command slot nearest the battlefield

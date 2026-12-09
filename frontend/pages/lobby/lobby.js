@@ -7,7 +7,8 @@ import '../../src/look-settings.js'; // (the theme chosen in Settings)
 import { askConfirm } from '../../src/confirm-box.js';
 import { readFirst } from '../../../shared/first-player.mjs';
 import { readMulligan } from '../../../shared/mulligan-kinds.mjs';
-import { botClient, createTable, joinTable, rejoinTable, findMyTable, watchMembers, heartbeat, watchActivity, watchMeta, setFirst, moveSeat, placePlayer, removePlayer, askReady, watchAsked, wasRemoved, watchServerOffset, startPresence, watchPresence, watchConnection, takeOverHost, setDeck, setName, setColor, setFormat, setView, setMulligan, setBracketLimit, closeIfExpired, setReady, clearReady, startMatch, leaveTable, freeEmptySeats } from '../../src/db.js';
+import { botClient, createTable, joinTable, rejoinTable, findMyTable, watchMembers, heartbeat, watchActivity, watchMeta, setFirst, moveSeat, placePlayer, removePlayer, askReady, watchAsked, wasRemoved, watchServerOffset, startPresence, watchPresence, watchConnection, takeOverHost, setDeck, setName, setColor, setLook, setFormat, setView, setMulligan, setBracketLimit, closeIfExpired, setReady, clearReady, startMatch, leaveTable, freeEmptySeats } from '../../src/db.js';
+import { pictureFromFile, myLook, keepMyLook, cssPicture } from '../../src/look-pictures.js';
 import { PLAYER_COLORS, tableColors, takenColors, colorValue } from '../../../shared/player-colors.mjs';
 import { presenceStatus, presenceText, ownConnectionText, hostIsGone } from '../../../shared/presence.mjs';
 import { startKeepAlive } from '../../src/keep-alive.js';
@@ -121,6 +122,7 @@ let currentHost = null;
 let currentMembers = {};
 let currentMeta = null;
 let readyAfterPick = false; // Ready was pressed with no deck, which enlarged the deck list: the deck picked next (a tile, a precon or an import) makes you ready
+let lookSentFor = null; // the table my remembered sleeve and playmat were sent to (once a table, like the default color)
 let savingDefaultColor = null; // the table whose default color is being saved as your pick (once)
 let chosenDeckId = null; // the saved deck (an id in this browser's library) you brought to this table, or null
 let restoringDeck = null; // the promise of putting the remembered deck back (a database write), while it is still going
@@ -406,11 +408,52 @@ function renderColors() {
   }
 }
 
+// Your sleeve and playmat (Kevin, 2026-12-08: "my own sleeves and playmats that the other players see"). Pictures from this computer, made small and stored as WebP
+// (src/look-pictures.js); the last ones picked are remembered in this browser and sent to each lobby you are in, once. Every player sees them at the table.
+let lookKey = 'sl'; // which picture the file box is open for
+const LOOK_IDS = { sl: 'sleeve', mat: 'mat' };
+function renderLook() {
+  const mine = myLook();
+  for (const [key, id] of Object.entries(LOOK_IDS)) {
+    const choose = $(`pick-${id}`);
+    if (!choose) return;
+    choose.querySelector('.look-preview').style.backgroundImage = cssPicture(mine[key]);
+    choose.classList.toggle('set', Boolean(mine[key]));
+    $(`clear-${id}`).hidden = !mine[key];
+  }
+  if (myUid && currentCode && currentMembers[myUid] && currentMeta?.status === 'lobby' && lookSentFor !== currentCode && (mine.sl || mine.mat)) {
+    lookSentFor = currentCode;
+    setLook(currentCode, mine).catch(() => {}); // (quiet: the pictures still show on your own page, and a pick sends them again)
+  }
+}
+// Sends my pictures to the table I am in (if any), after keeping them in this browser.
+async function changeLook(key, url) {
+  const next = { ...myLook(), [key]: url };
+  keepMyLook(next);
+  renderLook();
+  if (currentCode && currentMembers[myUid]) { await setLook(currentCode, next); lookSentFor = currentCode; }
+}
+for (const [key, id] of Object.entries(LOOK_IDS)) {
+  $(`pick-${id}`)?.addEventListener('click', () => { lookKey = key; $('look-file').value = ''; $('look-file').click(); });
+  $(`clear-${id}`)?.addEventListener('click', () => run(async () => { await changeLook(key, null); say(key === 'sl' ? 'Sleeve removed.' : 'Playmat removed.'); $(`pick-${id}`).focus(); }));
+}
+$('look-file')?.addEventListener('change', () => run(async () => {
+  const file = $('look-file').files?.[0];
+  if (!file) return;
+  const key = lookKey;
+  say(key === 'sl' ? 'Making your sleeve...' : 'Making your playmat...');
+  const made = await pictureFromFile(file, key);
+  if (made.error) { say(made.error, true); return; }
+  await changeLook(key, made.url);
+  say(key === 'sl' ? 'Sleeve set.' : 'Playmat set.');
+}));
+
 function renderPlayers() {
   const list = $('players');
   const keepEditFocus = document.activeElement instanceof HTMLElement && document.activeElement.classList.contains('seat-name-input');
   list.replaceChildren();
   renderColors();
+  renderLook();
   if (!cardsByName && Object.values(currentMembers).some((member) => seatCommander(member))) ensureCards(); // art for the seats
   const now = serverOffset === null ? null : Date.now() + serverOffset;
   // Names come from other people, so they are put in as text, never as markup. A seat is a card of a fixed size: the commander's art behind it, the player's name and what they bring on two lines that never grow

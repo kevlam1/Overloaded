@@ -101,6 +101,9 @@ import { mountAutoTaxSetting, autoTaxOn } from '../../src/auto-tax-setting.js';
 import { applyScry, topCards } from '../../../shared/scry.mjs';
 import { openScryWindow } from '../../src/scry-window.js';
 import { openDiceWindow, showRoll, announce } from '../../src/dice.js';
+import { setLook, watchLooks } from '../../src/db.js';
+import { looksOf, lookStyleText, readLook } from '../../../shared/look.mjs';
+import { pictureFromFile, myLook, keepMyLook, othersLookOn, mountOthersLookSwitch, mountMatSetting } from '../../src/look-pictures.js';
 import { openQuickChat, chatBubble, speakChat } from '../../src/quick-chat.js';
 import { chatText, chatLine, newSays } from '../../../shared/quick-chat.mjs';
 import { priorityRound, asksMe, roundWords, nextAboveAnswers } from '../../../shared/priority.mjs';
@@ -163,6 +166,8 @@ function make(tag, className, content) {
 let tableCode = null;
 let myUid = null;
 let members = {};
+let lookBranch = null; // everyone's sleeve and playmat as stored (tables/{code}/look): applyLooks
+let mySleeve = null; // my sleeve as stored, for the back in the draw and shuffle animations (myBack)
 let presence = {};
 let meta = null;
 let host = null;
@@ -383,7 +388,7 @@ const dealer = createDealer({
 // A card just put in the hand (a draw, a deal) flies out of the library and turns face up on the way; the real card is hidden until it lands.
 function flyDrawn(uid) {
   const node = [...$('hand').children].find((child) => child.dataset.uid === uid);
-  if (node) flyDraw(node, $('pile-library'), cardBackUrl('small'));
+  if (node) flyDraw(node, $('pile-library'), myBack('small'));
 }
 
 // The hand as it is shown: the cards dealt so far, in the order of the sorts that are on (a view: the hand's own order is not changed, shared/hand-sort.mjs), as on the solo table.
@@ -1059,7 +1064,7 @@ async function doMulligan() {
   const nodes = [...$('hand').children].filter((child) => child.classList.contains('card'));
   if (nodes.length && !reducedMotion()) { // the hand gathers, goes into the library and the library is shuffled, then the new hand comes out of it (as on the solo table)
     $('hand').style.visibility = 'hidden';
-    try { await gatherIntoPile(nodes, $('hand').getBoundingClientRect(), $('pile-library'), cardBackUrl('small')); play('shuffle'); await shuffleAnimation($('pile-library'), cardBackUrl('small')); } finally { $('hand').style.visibility = ''; }
+    try { await gatherIntoPile(nodes, $('hand').getBoundingClientRect(), $('pile-library'), myBack('small')); play('shuffle'); await shuffleAnimation($('pile-library'), myBack('small')); } finally { $('hand').style.visibility = ''; }
   } else play('shuffle');
   mulliganing = false;
   if (!game) return;
@@ -1989,6 +1994,7 @@ function renderPlane() {
     const facing = facingOf(String(member.seat), seats);
     frame.dataset.facing = String(facing);
     frame.dataset.name = member.name;
+    frame.dataset.owner = uid; // (their sleeve and playmat: shared/look.mjs lookStyleText)
     const backs = make('div', 'plane-hand');
     for (let n = 0; n < Math.min(Number(hand) || 0, 15); n++) backs.append(make('span', 'plane-back'));
     if (hand !== undefined) backs.append(make('span', 'plane-hand-count num', String(hand)));
@@ -2358,7 +2364,9 @@ async function start() {
     renderTurn();
     renderOpponents();
     syncCombat(); // (a player who concedes takes their lanes, and the lanes at them, away)
+    applyLooks(); // (whose areas get which sleeve and playmat)
   });
+  watchLooks(tableCode, (value) => { lookBranch = value && typeof value === 'object' ? value : null; applyLooks(); });
   watchPublic(tableCode, (value) => { publicAll = value && typeof value === 'object' ? value : {}; publicSeen = true; adoptRemoteChanges(); dealBots(); processPings(); answerAsks(); takeInbox(); takeEffects(); showChats(); renderPriority(); syncArrows(); syncCombat(); renderTurn(); renderOpponents(); });
   watchStack(tableCode, (value) => { storedStack = value; showStoredStack(); }); // the table's one stack: any player's change shows on every page
   watchAsks(tableCode, myUid, (value) => { asksStored = value; answerAsks(); });
@@ -2502,6 +2510,38 @@ $('untap-all').addEventListener('click', () => { if (game) { const info = curren
 // Next step does what its step does (Kevin, 2026-11-28): in Untap it untaps everything and in Draw it draws a card (those buttons move the step on themselves); otherwise it moves on
 $('next-step').addEventListener('click', () => { if (!game) return; const info = currentTurnInfo(); if (info.uid !== myUid) return; const step = phaseNow(info); if (step === 0) $('untap-all').click(); else setStep(nextStep(step)); }); // (Draw » only moves on: it does not draw, Kevin 2026-11-28)
 mountLookSettings($('look-settings'));
+// Sleeves and playmats (Kevin, 2026-12-08: "my own sleeves and playmats that the other players see"; shared/look.mjs, src/look-pictures.js). Everyone's pictures go into
+// one style element (lookStyleText): every card back reads --sleeve, every battlefield --mat, set per player. Settings, Look: my playmat (the sleeve is fixed once the
+// match starts) and a switch to hide other players' pictures.
+const lookStyleElement = document.head.appendChild(document.createElement('style'));
+lookStyleElement.id = 'look-style';
+const matRow = mountMatSetting($('look-settings'), {
+  onFile: async (file) => {
+    say('Making your playmat...');
+    const made = await pictureFromFile(file, 'mat');
+    if (made.error) { say(made.error, true); return; }
+    sendMat(made.url, 'Playmat set.');
+  },
+  onRemove: () => sendMat(null, 'Playmat removed.'),
+});
+mountOthersLookSwitch($('look-settings'), () => applyLooks());
+function applyLooks() {
+  const looks = looksOf(lookBranch, members, { me: myUid, hideOthers: !othersLookOn() });
+  const css = lookStyleText(looks, myUid, Object.keys(members));
+  if (lookStyleElement.textContent !== css) lookStyleElement.textContent = css;
+  mySleeve = looks.get(myUid)?.sl ?? null;
+  matRow.show(looks.get(myUid)?.mat ?? null);
+}
+// My playmat from Settings: kept in this browser for the next table too, and sent (in a match only the playmat is written, so my sleeve stays as it is).
+function sendMat(url, words) {
+  if (!tableCode || !myUid) { say('Not at a table.', true); return; }
+  keepMyLook({ ...myLook(), mat: url });
+  setLook(tableCode, { sl: readLook(lookBranch?.[myUid]).sl, mat: url })
+    .then(() => say(words))
+    .catch((error) => say(isPermissionDenied(error) ? 'Not saved: the database rules need updating.' : `Not saved (${friendlyMessage(error)}).`, true));
+}
+// The back of my library's cards in the draw and shuffle animations: my sleeve, else the usual back.
+function myBack(size) { return mySleeve ?? cardBackUrl(size); }
 mountEffectSettings($('look-settings'));
 mountSoundSettings($('sound-settings'));
 const turnClock = mountTurnClock({ element: $('turn-clock'), store, serverOffset: () => serverOffset });
@@ -2566,14 +2606,14 @@ function pickFromPileMenu(zone, id, amount) {
   if (zone === 'library' && /^(cascade$|revealuntil:|basic:)/.test(id)) { runLibraryLine(id, amount, libraryPage); return; }
   const action = pileAction(id, zone, amount);
   if (!action) return;
-  if (id === 'shuffle') { play('shuffle'); if (zone === 'library') shuffleAnimation($('pile-library'), cardBackUrl('small')); } else if (id === 'intolibrary') play('shuffle'); else if (id === 'draw') play('draw');
+  if (id === 'shuffle') { play('shuffle'); if (zone === 'library') shuffleAnimation($('pile-library'), myBack('small')); } else if (id === 'intolibrary') play('shuffle'); else if (id === 'draw') play('draw');
   apply(() => action.run(game), action.message, { note: id === 'shuffle' || id === 'intolibrary' ? 'shuffle' : null });
 }
 // Cascade, Reveal until and Get basic land (src/library-reveal-ui.js, 2026-12-02): the others see each one in the history and a banner
 const libraryPage = {
   getGame: () => game,
   commit: (next, message, text) => { if (!game) return; apply(() => next, message); if (text) logText(text); },
-  shuffled: () => shuffleAnimation($('pile-library'), cardBackUrl('small')),
+  shuffled: () => shuffleAnimation($('pile-library'), myBack('small')),
   get anchor() { return $('pile-library'); },
   get board() { return document.querySelector('#battlefield .plane-home.mine') ?? $('battlefield'); }, // (in the Shared view the play area is my home on the plane)
   targets: () => ({ battlefield: document.querySelector('#battlefield .plane-home.mine') ?? $('battlefield'), hand: $('hand'), graveyard: $('pile-graveyard') }),
@@ -3196,7 +3236,7 @@ function zoneSource(target) {
     const zone = stack.dataset.zone;
     const top = ['library', 'graveyard', 'exile'].includes(zone) ? game.zones[zone][0] : null; // the top of the library is its first card; of the graveyard and the exile, the newest
     if (!top) return null;
-    return { button: stack, uid: top.uid, from: zone, picture: zone === 'library' ? cardBackUrl('small') : null };
+    return { button: stack, uid: top.uid, from: zone, picture: zone === 'library' ? myBack('small') : null };
   }
   const slot = target.closest('#command .card');
   return slot ? { button: slot, uid: slot.dataset.uid, from: 'command' } : null;

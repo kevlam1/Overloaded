@@ -23,6 +23,7 @@ export const SETTING_WORDS = {
   'mulligan-kind': { name: 'Mulligan rule' },
   'theme-pick': { name: 'Theme' },
   'pattern-pick': { name: 'Battlefield pattern', hint: 'The marks on every battlefield.' },
+  'others-look': { name: 'Others’ sleeves and playmats', hint: 'The pictures other players picked.' },
   'effects-on': { name: 'Effects', hint: 'Animations when a commander is cast and when your hand is sorted.' },
   'commander-sound': { name: 'Commander sound', hint: 'Plays when a commander is cast.' },
   'sound-on': { name: 'Sound' },
