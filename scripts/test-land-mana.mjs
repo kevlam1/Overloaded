@@ -1,5 +1,5 @@
 // Tests for shared/land-mana.mjs: the mana a land makes when tapped, read from its rules text (the texts below are copied from Scryfall's Oracle file, 2026-11-05).
-import { landManaChoices, manaChoicesFor, manaCounts, manaWords, isManaChoice, tapChanges, arcPlaces } from '../shared/land-mana.mjs';
+import { landManaChoices, manaChoicesFor, manaCounts, manaWords, isManaChoice, tapChanges, arcPlaces, manaPickSize } from '../shared/land-mana.mjs';
 
 let checks = 0;
 const same = (label, actual, expected) => {
@@ -43,4 +43,9 @@ const two = arcPlaces(2, { x: 500, y: 500 }); const five = arcPlaces(5, { x: 500
 same('five choices fan wider and reach further than two', [spread(five) > spread(two), reach(five) > reach(two)], [true, true]);
 same('above the card, left to right, the middle one highest', [five.every((at) => at.y < 0), five.every((at, i) => i === 0 || at.x > five[i - 1].x), Math.min(...five.map((at) => at.y)) === five[2].y], [true, true, true]);
 same('no room above: below the card, still left to right', (() => { const low = arcPlaces(3, { x: 500, y: 40 }); return [low.every((at) => at.y > 0), low[0].x < low[2].x]; })(), [true, true]);
+// (log entry 494) the symbols follow the land's size on screen: a board zoomed to 60% gives smaller symbols, closer to the card
+{ const full = { width: 99, height: 71 }; const small = { width: 59, height: 43 };
+  same('a zoomed-out land gets smaller symbols, nearer the card', [manaPickSize(small) < manaPickSize(full), reach(arcPlaces(5, { x: 500, y: 500 }, small)) < reach(arcPlaces(5, { x: 500, y: 500 }, full))], [true, true]);
+  const five = arcPlaces(5, { x: 500, y: 500 }, full); const size = manaPickSize(full);
+  same('neighbours sit a symbol apart, no more than 1.2 symbols', five.slice(1).every((at, i) => { const d = Math.hypot(at.x - five[i].x, at.y - five[i].y); return d >= size && d <= size * 1.2; }), true); }
 console.log(`All ${checks} land mana checks passed.`);

@@ -4,7 +4,7 @@
 // card list (mn and bmn, shared/land-mana.mjs); a land the list can't read (Gaea's Cradle) adds nothing, and the box is still there to add by hand.
 // A land that can make more than one kind shows a small picker above the card: a press (or its number key) adds that mana; Esc or a press elsewhere adds none.
 // Settings, Cards: "Tapping lands adds mana" (on by default, kept in this browser under overloaded.landMana). Only for me: nothing is saved or sent.
-import { manaChoicesFor, manaCounts, manaWords, tapChanges, arcPlaces } from '../../shared/land-mana.mjs';
+import { manaChoicesFor, manaCounts, manaWords, tapChanges, arcPlaces, manaPickSize } from '../../shared/land-mana.mjs';
 import { effectsMoving } from './vfx.js';
 import { manaNode } from './mana-pips.js';
 
@@ -55,7 +55,9 @@ export function mountTapMana({ pool, info, cardOf }) {
     picker.setAttribute('aria-label', `Mana from ${card.n ?? 'this land'}`);
     const box = element.getBoundingClientRect();
     const middle = { x: box.left + box.width / 2, y: box.top + box.height / 2 };
-    const places = arcPlaces(choices.length, middle, box);
+    const size = manaPickSize(box);
+    picker.style.setProperty('--pick-size', `${size}px`);
+    const places = arcPlaces(choices.length, middle, box, size);
     // the whole arc moves back onto the screen when the land is near an edge (a land at the far left once lost its first symbols off the side)
     const edge = 30;
     const shift = Math.max(0, edge - (middle.x + Math.min(...places.map((at) => at.x)))) - Math.max(0, middle.x + Math.max(...places.map((at) => at.x)) - (window.innerWidth - edge));
