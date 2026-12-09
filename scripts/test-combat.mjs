@@ -1,6 +1,6 @@
 // Tests for shared/combat.mjs: reading and storing attacks, declaring and taking them back, cards that leave, the lanes every page draws, and the power at each target.
 // Run: node scripts/test-combat.mjs
-import { readAttacks, packAttacks, declareAttack, stillAttacking, combatLanes, powerAt, attackWords, MAX_ATTACKERS } from '../shared/combat.mjs';
+import { readAttacks, packAttacks, declareAttack, stillAttacking, combatLanes, powerAt, attackWords, MAX_ATTACKERS, attackArrowPath, ATTACK_ARROW } from '../shared/combat.mjs';
 
 let checks = 0;
 const same = (label, actual, expected) => {
@@ -67,5 +67,21 @@ same('...and the words count only the open one', attackWords(blocked.get('bob'))
 const allBlocked = powerAt(lanes, powerOf, new Set(['alice:c3', 'alice:c5']));
 same('every attacker at Bob blocked: "Attacked, all blocked"', attackWords(allBlocked.get('bob')), 'Attacked, all blocked');
 same('a block on another player’s card of the same number does not count', powerAt(lanes, powerOf, new Set(['carol:c3'])).get('bob').power, 9);
+
+// One arrow per attacking card (Kevin, 2026-12-08): the head points at the target's middle, the tail is a sharp point, the size follows the card's size on screen, and several fan out
+{const pill = { left: 60, top: 150, width: 190, height: 40 };
+const card = (x, y, w = 120) => ({ left: x, top: y, width: w, height: w * 1.4 });
+const arrow = attackArrowPath(card(1000, 380), pill);
+const deg = (v) => Math.atan2(v.y, v.x) * 180 / Math.PI;
+const last = arrow.route.at(-1); const before = arrow.route.at(-2);
+const headWay = deg({ x: last.x - before.x, y: last.y - before.y }); const toMiddle = deg({ x: arrow.aim.x - last.x, y: arrow.aim.y - last.y });
+same("the head points at the target's middle (within 2 degrees)", Math.abs(headWay - toMiddle) < 2, true);
+same("the tip is just outside the target's box", arrow.tip.y >= pill.top + pill.height && arrow.tip.y <= pill.top + pill.height + ATTACK_ARROW.gap + 0.01 || arrow.tip.x >= pill.left + pill.width, true);
+const firstBody = arrow.body.match(/^M ([\d.-]+) ([\d.-]+)/).slice(1).map(Number);
+same("the tail starts as a point (no width at the card)", Math.hypot(firstBody[0] - arrow.origin.x, firstBody[1] - arrow.origin.y) < 0.2, true);
+same("a card zoomed far out (30 px) gets a thin arrow, a card at full size a full one", [attackArrowPath(card(1000, 380, 30), pill).scale, attackArrowPath(card(1000, 380, 120), pill).scale], [0.35, 1]);
+const fanned = [0, 1].map((index) => attackArrowPath(card(1000, 380), pill, { index, count: 2 }).tip);
+same("two attackers at one target: two arrows that end apart", Math.hypot(fanned[0].x - fanned[1].x, fanned[0].y - fanned[1].y) > 10, true);
+same("no box: no arrow", attackArrowPath(null, pill), null);}
 
 console.log(`All ${checks} combat checks passed.`);

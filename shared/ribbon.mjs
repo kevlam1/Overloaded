@@ -4,6 +4,8 @@
 //   kind 'solid'   one closed shape with chevrons on it (Choose Target, the stack's arrows);
 //   kind 'plates'  the ribbon cut into plates, the head on its own (Block Target).
 // phase is how far the marks have moved, in pixels (0 = still). size scales every number of the size (a short route scales it down further, to 55% at most).
+// dims overrides any of RIBBON's numbers (an attack arrow is thin with a large head, shared/combat.mjs); taper is how far from the start the body reaches its full width
+// (default: all the way to the head; a short taper with tail 0 gives a sharp point at the start).
 // Returns { body, marks, origin: { x, y, r } } (body and marks SVG path text), or null.
 export const RIBBON = { tail: 6, neck: 22, headLength: 34, headWidth: 48, chevronGap: 34, plate: 20, plateGap: 7 };
 
@@ -28,12 +30,13 @@ export function alongPoints(points) {
   return { total, at, end: list.at(-1) };
 }
 
-export function ribbonOf(points, { kind = 'solid', phase = 0, size = 1 } = {}) {
+export function ribbonOf(points, { kind = 'solid', phase = 0, size = 1, dims = null, taper = null } = {}) {
   const route = alongPoints(points ?? []);
   if (!route || route.total < 1) return null;
   const { total, at } = route;
   const scale = size * Math.min(1, Math.max(0.55, total / 260));
-  const [tail, neck, fullHead, fullWidth] = [RIBBON.tail, RIBBON.neck, RIBBON.headLength, RIBBON.headWidth].map((n) => n * scale);
+  const sizes = { ...RIBBON, ...(dims ?? {}) };
+  const [tail, neck, fullHead, fullWidth] = [sizes.tail, sizes.neck, sizes.headLength, sizes.headWidth].map((n) => n * scale);
   // the head fits on the route's last straight run (a square-cornered route may turn just before its end: a longer head would sit on the bend), and narrows with it
   const lastWay = at(total).u;
   let run = 0;
@@ -41,7 +44,8 @@ export function ribbonOf(points, { kind = 'solid', phase = 0, size = 1 } = {}) {
   const headLength = Math.max(Math.min(fullHead, run / 1.3), Math.min(fullHead, 5 * scale)); // (1.3: room for the wings, which sweep back behind the head's base)
   const headWidth = fullWidth * headLength / fullHead;
   const base = Math.max(0, total - headLength);
-  const width = (s) => tail + (neck - tail) * Math.pow(Math.min(1, s / (base || 1)), 0.9);
+  const reach = Number.isFinite(taper) && taper > 0 ? Math.min(base, taper * scale) : base;
+  const width = (s) => tail + (neck - tail) * Math.pow(Math.min(1, s / (reach || 1)), 0.9);
   const side = (s, sign) => { const { p, n } = at(s); const w = width(s) / 2 * sign; return { x: p.x + n.x * w, y: p.y + n.y * w }; };
   // the steps along the body: every 6 pixels (close enough for a corner rounded by 7 pixels or more)
   const range = (from, till) => {
@@ -58,9 +62,9 @@ export function ribbonOf(points, { kind = 'solid', phase = 0, size = 1 } = {}) {
   let marks = '';
   if (kind === 'plates') {
     const pieces = [];
-    const step = (RIBBON.plate + RIBBON.plateGap) * scale;
+    const step = (sizes.plate + sizes.plateGap) * scale;
     for (let s0 = (phase % step) - step; s0 < base; s0 += step) {
-      const from = Math.max(0, s0); const till = Math.min(base - 3 * scale, s0 + RIBBON.plate * scale);
+      const from = Math.max(0, s0); const till = Math.min(base - 3 * scale, s0 + sizes.plate * scale);
       if (till - from < 2) continue;
       const span = range(from, till);
       pieces.push(`M ${pts([...span.map((s) => side(s, 1)), ...[...span].reverse().map((s) => side(s, -1))])} Z`);
@@ -70,7 +74,7 @@ export function ribbonOf(points, { kind = 'solid', phase = 0, size = 1 } = {}) {
   } else {
     const span = range(0, base);
     body = `M ${pts([...span.map((s) => side(s, 1)), wingL, tip, wingR, ...[...span].reverse().map((s) => side(s, -1))])} Z`;
-    const gap = RIBBON.chevronGap * scale;
+    const gap = sizes.chevronGap * scale;
     const chevrons = [];
     for (let s = phase % gap; s < base - 4 * scale; s += gap) {
       if (s < 10 * scale) continue;

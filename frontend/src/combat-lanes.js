@@ -1,7 +1,7 @@
 // Combat lanes (Kevin, 2026-12-08: "Do combat lanes, curious how that would look."; the stored shape and the logic are in shared/combat.mjs). One SVG layer under the target
-// arrows, drawn again every animation frame while anyone attacks, so a lane follows its cards when they move or the camera pans. A lane is a wide, faint ribbon in the attacker's
-// colour (the same ribbon as the arrows, shared/ribbon.mjs, at twice the size) from the box round that player's attacking cards to what they attack: a player's life pill (or their
-// Players row) or a planeswalker or battle. Attacking cards tilt forward with a ring in their player's colour (.attacking); a card whose Block arrow points at an attacker gets
+// arrows, drawn again every animation frame while anyone attacks, so a lane follows its cards when they move, are dragged or the camera pans. Since 2026-12-08 (Kevin: "far too
+// thick", "points off to the side", one per attacker) each attacking card has its own arrow (shared/combat.mjs attackArrowPath): thin, sized from the card on screen, a sharp tail
+// and a large head that points at the middle of what it attacks: a player's life pill (or their Players row) or a planeswalker or battle. Attacking cards tilt forward with a ring in their player's colour (.attacking); a card whose Block arrow points at an attacker gets
 // a dashed ring in its own player's colour (.blocking). Each target shows "Attacked by N power". The chevrons flow only when motion is allowed (the Effects switch and the
 // system's reduced motion setting); the lanes stay, still.
 // mountCombatLanes({ lanes, cardEl, playerEl, colorOf, powerOf, blocks }):
@@ -10,35 +10,28 @@
 //   colorOf(owner)      a CSS colour;  powerOf(owner, uid)  a card's power now, or null;
 //   blocks()            [{ owner, f, t }] every Block arrow aimed at an attacking card (f: the blocking card, t: the attacker blocked, 'owner:cN').
 // Returns { sync }: the page calls it whenever anything stored changes.
-import { ribbonPath, readTarget } from '../../shared/target-arrows.mjs';
-import { powerAt, attackWords } from '../../shared/combat.mjs';
+import { readTarget } from '../../shared/target-arrows.mjs';
+import { powerAt, attackWords, attackArrowPath } from '../../shared/combat.mjs';
 import { effectsMoving } from './vfx.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 const svgEl = (tag, attrs = {}) => { const element = document.createElementNS(NS, tag); for (const [name, value] of Object.entries(attrs)) element.setAttribute(name, String(value)); return element; };
 const FLOW = 26;
-const SIZE = 2;
 
 export function mountCombatLanes({ lanes, cardEl, playerEl, colorOf, powerOf, blocks }) {
   const layer = svgEl('svg', { class: 'combat-lanes', width: window.innerWidth, height: window.innerHeight, fill: 'none', 'aria-hidden': 'true' });
   document.body.append(layer);
   window.addEventListener('resize', () => { layer.setAttribute('width', String(window.innerWidth)); layer.setAttribute('height', String(window.innerHeight)); });
-  const drawn = new Map(); // owner>target -> { g, body, marks, lane }
+  const drawn = new Map(); // owner>target>card -> { g, body, marks, lane, uid, index, count }: one arrow for each attacking card (Kevin, 2026-12-08)
   const tags = new Map(); // target text -> { element, target }
   let marked = new Map(); // element -> 'attacking' | 'blocking'
   let current = [];
   let blockers = [];
   let frameId = 0;
 
-  const boxOf = (element) => { if (!element?.isConnected) return null; const r = element.getBoundingClientRect(); return r.width > 0 && r.height > 0 ? r : null; };
-  // the box round every card of a lane that can be seen (a card hidden in a closed panel is left out)
-  function unionBox(owner, cards) {
-    const boxes = cards.map((uid) => boxOf(cardEl(owner, uid))).filter(Boolean);
-    if (!boxes.length) return null;
-    const left = Math.min(...boxes.map((b) => b.left)); const top = Math.min(...boxes.map((b) => b.top));
-    const right = Math.max(...boxes.map((b) => b.right)); const bottom = Math.max(...boxes.map((b) => b.bottom));
-    return { left, top, width: right - left, height: bottom - top, right, bottom };
-  }
+  // a card being dragged is hidden and a copy of it follows the pointer: the arrow follows the copy, as the target arrows do (src/target-arrows.js; Kevin, 2026-12-08)
+  const carriedCopy = (element) => (element?.classList.contains('dragging') ? document.querySelector('.drag-ghost') : element?.classList.contains('plane-lifted') ? document.querySelector('.plane-ghost') : null);
+  const boxOf = (element) => { const shown = carriedCopy(element) ?? element; if (!shown?.isConnected) return null; const r = shown.getBoundingClientRect(); return r.width > 0 && r.height > 0 ? r : null; };
   const targetEl = (target) => (target.card ? cardEl(target.owner, target.card) : playerEl(target.owner));
   const targetBox = (target) => boxOf(targetEl(target));
 
@@ -69,7 +62,7 @@ export function mountCombatLanes({ lanes, cardEl, playerEl, colorOf, powerOf, bl
     document.body.classList.toggle('lanes-still', current.length > 0 && !moving);
     const phase = moving ? (now / 1000) * FLOW : 0;
     for (const entry of drawn.values()) {
-      const path = ribbonPath(unionBox(entry.lane.owner, entry.lane.cards), targetBox(entry.lane.target), { kind: 't', phase, bend: 0.1, size: SIZE });
+      const path = attackArrowPath(boxOf(cardEl(entry.lane.owner, entry.uid)), targetBox(entry.lane.target), { index: entry.index, count: entry.count, phase });
       entry.g.classList.toggle('lane-gone', !path);
       if (path) { entry.body.setAttribute('d', path.body); entry.marks.setAttribute('d', path.marks); }
     }
@@ -83,19 +76,19 @@ export function mountCombatLanes({ lanes, cardEl, playerEl, colorOf, powerOf, bl
   function sync() {
     current = lanes();
     blockers = current.length ? blocks() : [];
-    const wanted = new Map(current.map((lane) => [`${lane.owner}>${lane.text}`, lane]));
+    const wanted = new Map(current.flatMap((lane) => lane.cards.map((uid, index) => [`${lane.owner}>${lane.text}>${uid}`, { lane, uid, index, count: lane.cards.length }])));
     for (const [key, entry] of drawn) if (!wanted.has(key) || entry.color !== colorOf(entry.lane.owner)) { entry.g.remove(); drawn.delete(key); }
-    for (const [key, lane] of wanted) {
+    for (const [key, { lane, uid, index, count }] of wanted) {
       const old = drawn.get(key);
-      if (old) { old.lane = lane; continue; }
+      if (old) { Object.assign(old, { lane, index, count }); continue; }
       const g = svgEl('g', { class: 'combat-lane' });
       g.style.color = colorOf(lane.owner);
-      g.dataset.owner = lane.owner; g.dataset.target = lane.text;
+      g.dataset.owner = lane.owner; g.dataset.target = lane.text; g.dataset.card = uid;
       const body = svgEl('path', { class: 'combat-lane-body', fill: 'currentColor' });
       const marks = svgEl('path', { class: 'combat-lane-marks', fill: '#ffffff' });
       g.append(body, marks);
       layer.append(g);
-      drawn.set(key, { g, body, marks, lane, color: colorOf(lane.owner) });
+      drawn.set(key, { g, body, marks, lane, uid, index, count, color: colorOf(lane.owner) });
     }
     // the words at each target: the power of every lane that comes to it
     const totals = powerAt(current, powerOf, new Set(blockers.map((block) => block.t))); // (a blocked attacker deals nothing to the player)

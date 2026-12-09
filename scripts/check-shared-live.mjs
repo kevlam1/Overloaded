@@ -855,6 +855,39 @@ try {
     } else {
       if (process.argv.includes('--screenshot')) { await sleep(500); await bob.screenshot('scratch-shared-combat.png'); }
       record('in the Shared view Alice points at her card and presses A: it attacks Bob, and both pages draw the lane to his life pill with its words and ring her card', laneOutcome === 'published', JSON.stringify({ attacker, laneOutcome, laneSeen }));
+      // (Kevin, 2026-12-08) one arrow for each attacking card, each head pointing at what it attacks, and an arrow follows its card while it is dragged
+      const second = await alice.eval(`(() => { const c = [...document.querySelectorAll('#battlefield > .card')].find((e) => e.dataset.uid !== '${attacker.uid}' && !/^(The Monarch|Day)/.test(e.getAttribute('aria-label') ?? '')); if (!c) return null; const r = c.getBoundingClientRect(); return { uid: c.dataset.uid, x: r.x + r.width / 2, y: r.y + r.height / 2 }; })()`);
+      if (second) { await alice.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: second.x, y: second.y, button: 'none', buttons: 0 }); await sleep(150); await alice.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'a', code: 'KeyA', text: 'a', windowsVirtualKeyCode: 65 }); await alice.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'a', code: 'KeyA', windowsVirtualKeyCode: 65 }); }
+      // each arrow's shape as drawn: its tip, the middle of its head's base (the head points from there to the tip) and its first point (the tail, on the card)
+      const arrowsOn = (page) => page.eval(`(() => [...document.querySelectorAll('.combat-lane[data-owner="${aliceUid}"][data-target="${bobUid}"]:not(.lane-gone)')].map((g) => {
+        const p = (g.querySelector('.combat-lane-body').getAttribute('d') ?? '').replace(/^M /, '').replace(/ Z$/, '').split(' L ').map((pair) => pair.split(' ').map(Number)); const n = (p.length - 3) / 2;
+        return { card: g.dataset.card, tail: p[0], tip: p[n + 1], base: [(p[n - 1][0] + p[n + 3][0]) / 2, (p[n - 1][1] + p[n + 3][1]) / 2] }; }))()`);
+      const two = await waitFor(async () => { const list = await arrowsOn(bob); return list.length === 2 ? list : null; }, 15000, 200).catch(() => null) ?? await arrowsOn(bob);
+      const pillBox = await bob.eval(`(() => { const b = document.querySelector('#battlefield .plane-pill[data-owner="${bobUid}"]')?.getBoundingClientRect(); return b ? { x: b.x + b.width / 2, y: b.y + b.height / 2, left: b.left, right: b.right, top: b.top, bottom: b.bottom } : null; })()`);
+      const deg = (dx, dy) => Math.atan2(dy, dx) * 180 / Math.PI; const turnBy = (a, b) => Math.abs(((a - b + 540) % 360) - 180);
+      const aims = (two ?? []).map((one) => pillBox ? Math.round(turnBy(deg(one.tip[0] - one.base[0], one.tip[1] - one.base[1]), deg(pillBox.x - one.tip[0], pillBox.y - one.tip[1]))) : null);
+      const apart = two?.length === 2 ? Math.round(Math.hypot(two[0].tip[0] - two[1].tip[0], two[0].tip[1] - two[1].tip[1])) : 0;
+      record("Alice attacks with a second card: Bob's page draws two arrows, one from each card, that end apart, each head pointing at Bob's life pill", Boolean(second) && two?.length === 2 && apart > 4 && aims.every((a) => a !== null && a < 8), JSON.stringify({ second: second?.uid, arrows: two?.length, apart, aims, pill: Boolean(pillBox) }));
+      if (process.argv.includes('--screenshot')) { await sleep(400); await bob.screenshot('scratch-shared-arrows-far.png'); for (let i = 0; i < 4; i++) { await bob.eval(`[...document.querySelectorAll('.plane-button')].find((b) => b.textContent.trim() === '+')?.click()`); await sleep(200); } await sleep(600); await bob.screenshot('scratch-shared-arrows-near.png'); await bob.eval(`[...document.querySelectorAll('.plane-button')].find((b) => b.textContent.trim() === 'Fit')?.click()`); await sleep(400); }
+      // dragging an attacker: its arrow starts at the copy that follows the pointer
+      const held = await alice.eval(`(() => { const r = document.querySelector('#battlefield > .card[data-uid="${attacker.uid}"]')?.getBoundingClientRect(); return r ? { x: r.x + r.width / 2, y: r.y + r.height / 2 } : null; })()`);
+      let follow = null;
+      if (held) {
+        await alice.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: held.x, y: held.y, button: 'none', buttons: 0 });
+        await alice.send('Input.dispatchMouseEvent', { type: 'mousePressed', x: held.x, y: held.y, button: 'left', buttons: 1, clickCount: 1 });
+        for (let i = 1; i <= 6; i++) { await alice.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: held.x - 12 * i, y: held.y - 8 * i, button: 'left', buttons: 1 }); await sleep(40); }
+        await sleep(250);
+        follow = await alice.eval(`(() => { const ghost = document.querySelector('.plane-ghost, .drag-ghost'); const g = document.querySelector('.combat-lane[data-card="${attacker.uid}"]:not(.lane-gone)'); if (!ghost || !g) return { ghost: Boolean(ghost), arrow: Boolean(g) }; const r = ghost.getBoundingClientRect(); const first = (g.querySelector('.combat-lane-body').getAttribute('d') ?? '').replace(/^M /, '').split(' L ')[0].split(' ').map(Number); return { off: Math.round(Math.hypot(first[0] - (r.x + r.width / 2), first[1] - (r.y + r.height / 2))) }; })()`);
+        for (let i = 5; i >= 0; i--) { await alice.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: held.x - 12 * i, y: held.y - 8 * i, button: 'left', buttons: 1 }); await sleep(40); }
+        await alice.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: held.x, y: held.y, button: 'left', buttons: 0, clickCount: 1 }); await sleep(400);
+      }
+      // an attacking card floats a little above the table with a shadow under it, and bobs while motion is allowed (Bob's page: motion on for this look only)
+      await bob.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] }); await sleep(300);
+      const floating = await bob.eval(`(() => { const face = document.querySelector('.card.attacking > .face'); if (!face) return null; const s = getComputedStyle(face); return { lift: s.translate, bob: s.animationName, shadow: s.boxShadow.includes('22px') }; })()`);
+      await bob.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] }); await sleep(200);
+      const resting = await bob.eval(`getComputedStyle(document.querySelector('.card.attacking > .face')).animationName`);
+      record('an attacking card floats with a shadow under it and bobs when motion is allowed, and holds still when it is not', Boolean(floating) && floating.lift !== 'none' && floating.bob === 'attack-hover' && floating.shadow && resting === 'none', JSON.stringify({ floating, resting }));
+      record("while Alice drags an attacking card, its arrow starts at the copy that follows her pointer", Number.isFinite(follow?.off) && follow.off <= 3, JSON.stringify(follow));
       const spot = await emptyIn(alice, 'Alice');
       if (spot) { await alice.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: spot.x, y: spot.y, button: 'none', buttons: 0 }); await alice.send('Input.dispatchMouseEvent', { type: 'mousePressed', x: spot.x, y: spot.y, button: 'right', buttons: 2, clickCount: 1 }); await alice.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: spot.x, y: spot.y, button: 'right', buttons: 0, clickCount: 1 }); await sleep(300); }
       const menuSeen = await alice.eval(`({ title: document.querySelector('.card-menu .card-menu-title, .card-menu h2, .card-menu [class*="title"]')?.textContent ?? null, items: [...document.querySelectorAll('.card-menu [role="menuitem"]')].map((x) => x.textContent.trim()), under: (() => { const e = document.elementFromPoint(${spot?.x ?? 0}, ${spot?.y ?? 0}); return e ? e.tagName + '.' + [...e.classList].join('.') : null; })() })`);

@@ -10504,6 +10504,25 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - The Monarch unit tests passed 22 of 22, with my case added: a token whose middle is past Bob's edge but still covers one cell of his home is Bob's, and one just past the edge changes nothing. The Shared view two-browser check passed 69 of 69.
 - Claude's diagram page from earlier shows the old rule.
 
+## 482. Attack arrows: thin, one per attacker, aimed true, and attackers that float (2026-12-08)
+
+**What I asked for**
+- I tested all 11 features and they're solid, so now refinements. For the attack arrows: far too thick, especially zoomed out; keep them thin with a larger point. The head pointed off to the side. The tail should be thinner and pointier. The arrow should follow a card I drag, like targeting and blocking do. Attacking with two creatures drew one arrow, and it should be one each. The tilt of an attacking card is good, but it should look more like it hovers, maybe with a little animation. I also asked Claude to consider swapping the looks of the attack and targeting arrows.
+
+**What changed**
+- Each attacking card has its own arrow from its middle. Several at one player fan out a little, so they don't sit on each other.
+- The arrows are thin, with a sharp tail and a larger head, solid in my color with a dark edge. Their size follows the size of the cards on screen, so zoomed out they get thinner with the cards.
+- The head points at the middle of what is attacked. Before, the curve was bent one way and the tip placed as if the line were straight, so the head came in at an angle.
+- An attacker's arrow follows the card while I drag it.
+- An attacking card keeps its tilt, rises a little with a shadow under it, and bobs slowly. It holds still under reduced motion or with Effects off.
+- The targeting arrows are unchanged for now.
+
+**What I checked**
+- The combat unit tests passed 33 of 33, with six new ones: the head points at the target's middle, the tail is a point, the size follows the card, and two attackers give two arrows. Two broken copies of the code were caught.
+- The Shared view two-browser check passed 72 of 72, with three new steps. Alice attacks with a second card, and Bob's page draws two arrows that end apart, each head within 8 degrees of his life pill's middle (they measured 0 and 1). While she drags an attacker, its arrow starts on the dragged copy. Her attacking card floats and bobs with motion on, and holds still with it off.
+- The Grid view two-browser check passed 28 of 28, and the unit suites 126 of 126. Claude looked at screenshots zoomed out, at 57%, and in the Grid view.
+- Arrows from attackers off the edge of the zoomed table still cross the side panel, as target arrows already did.
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-08, entry 476) Claude first put the sleeve and playmat picker where it couldn't be seen without scrolling, and only the screenshot showed it. Three of its shell commands went wrong on quoting: one lost the backslashes in a test, one matched nothing, and one put backticks in a double-quoted string, which my rules say never to do, so the shell silently emptied a line of a check (a syntax check passed it; Claude saw it when the line was printed back). Its first tests of the limits compared the module with itself. Its first version of a live step reused names already in the file, which a syntax check caught.
 - (2026-12-08, entry 475) Claude's entry 469 said `npm run test:live` would show that the console didn't match the rules file until I pasted. It couldn't: `check-live-rules.mjs` had no batch 5 checks. Claude found this after the paste and added 29. Its quick chat (entry 472) sent the screen reader line through the dice banner, so every chat showed twice, and its check never looked for a banner. Its combat words (entry 474) counted blocked attackers. Three of its live check steps failed for the check's own reasons: two read the page before it was ready, and one right-clicked a card's edge thinking it was empty. Entries 471 and 474 changed what a right click on a card offers without running the lobby and deck live check, which still expected the old menus; the full run found it.

@@ -751,19 +751,21 @@ body.target-aiming .target-hover { outline: 2px solid var(--accent); outline-off
   @keyframes target-glow { from { box-shadow: 0 0 0 2px var(--accent), 0 0 6px 0 color-mix(in srgb, var(--accent) 40%, transparent); } to { box-shadow: 0 0 0 2px var(--accent), 0 0 16px 3px color-mix(in srgb, var(--accent) 65%, transparent); } }
 }
 
-/* Combat lanes (2026-12-08, src/combat-lanes.js): a wide, faint ribbon under the target arrows from a player's attackers to what they attack, in their colour; attacking cards
-   tilt forward with a ring of that colour, a blocker has a dashed ring of its own player's colour, and each target shows "Attacked by N power". The tilt eases in only when motion
+/* Combat lanes (2026-12-08, src/combat-lanes.js): one arrow for each attacking card, thin with a large head, solid in its player's colour with a dark edge (Kevin, 2026-12-08:
+   "far too thick", one arrow per attacker); attacking cards tilt forward, float with a shadow below and bob gently when motion is allowed, with a ring of that colour, a blocker has a dashed ring of its own player's colour, and each target shows "Attacked by N power". The tilt eases in only when motion
    is allowed (body.lanes-still: the Effects switch is off). */
 .combat-lanes { position: fixed; left: 0; top: 0; z-index: 46; overflow: visible; pointer-events: none; }
 .combat-lane { transition: opacity 0.14s ease; }
 .combat-lane.lane-gone { opacity: 0; }
-.combat-lane-body { fill-opacity: 0.2; stroke: currentColor; stroke-opacity: 0.45; stroke-width: 1px; stroke-linejoin: round; }
-.combat-lane-marks { fill-opacity: 0.28; }
+.combat-lane-body { fill-opacity: 0.92; stroke: rgba(0, 0, 0, 0.55); stroke-width: 1px; stroke-linejoin: round; paint-order: stroke; }
+.combat-lane-marks { fill-opacity: 0.75; }
 .card.attacking { perspective: 30rem; }
-.card.attacking > .face { rotate: x 16deg; box-shadow: 0 0 0 2px var(--atk-color, var(--accent)), 0 6px 14px 2px color-mix(in srgb, var(--atk-color, var(--accent)) 55%, transparent); }
+.card.attacking > .face { rotate: x 16deg; translate: 0 -5%; box-shadow: 0 0 0 2px var(--atk-color, var(--accent)), 0 6px 14px 2px color-mix(in srgb, var(--atk-color, var(--accent)) 55%, transparent), 0 22px 18px -8px rgba(0, 0, 0, 0.7); }
+@keyframes attack-hover { 0%, 100% { translate: 0 -4%; } 50% { translate: 0 -7.5%; } }
+@media (prefers-reduced-motion: no-preference) { body:not(.lanes-still) .card.attacking > .face { animation: attack-hover 2.6s ease-in-out infinite; } }
 .card.blocking { outline: 2px dashed var(--block-color, var(--accent)); outline-offset: 3px; }
 /* (:where keeps this rule weaker than any other on a face, like the attach lift's own transition in style.css, which it would otherwise replace on every card) */
-@media (prefers-reduced-motion: no-preference) { :where(body:not(.lanes-still) .card) > .face { transition: rotate 0.2s ease-out; } }
+@media (prefers-reduced-motion: no-preference) { :where(body:not(.lanes-still) .card) > .face { transition: rotate 0.2s ease-out, translate 0.2s ease-out; } }
 .attack-tag { position: fixed; z-index: 48; translate: -50% -100%; padding: 1px 8px; border-radius: 999px; background: color-mix(in srgb, var(--danger) 85%, #000); color: #fff; font-size: 0.72rem; font-weight: 700; line-height: 1.5; white-space: nowrap; pointer-events: none; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45); }
 .attack-tag.below { translate: -50% 0; }
 .attack-tag.on-row { translate: -50% -50%; } /* (on a Players row's top edge, src/combat-lanes.js) */
