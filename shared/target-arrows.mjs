@@ -61,12 +61,13 @@ export function curvePath(fromBox, to, bend = 0.18) {
 // bent a little more, drawn by shared/ribbon.mjs. Choose Target is one solid ribbon with chevrons; Block Target is the ribbon cut into plates (it was dashed before).
 // phase is how far the marks have moved, in pixels (0 = still). Returns { line, body, marks, origin } (line the centre curve), or null.
 export { RIBBON };
-export function ribbonPath(fromBox, to, { kind = 't', phase = 0, bend = 0.22 } = {}) {
+// size scales the ribbon (a combat lane is a wide one, src/combat-lanes.js).
+export function ribbonPath(fromBox, to, { kind = 't', phase = 0, bend = 0.22, size = 1 } = {}) {
   const curve = curveOf(fromBox, to, bend);
   if (!curve) return null;
   const { a, c, b } = curve;
   const points = Array.from({ length: 49 }, (_, i) => { const t = i / 48; const v = 1 - t; return { x: v * v * a.x + 2 * v * t * c.x + t * t * b.x, y: v * v * a.y + 2 * v * t * c.y + t * t * b.y }; });
-  const ribbon = ribbonOf(points, { kind: kind === 'b' ? 'plates' : 'solid', phase });
+  const ribbon = ribbonOf(points, { kind: kind === 'b' ? 'plates' : 'solid', phase, size });
   return ribbon && { line: curvePath(fromBox, to, bend).d, ...ribbon };
 }
 

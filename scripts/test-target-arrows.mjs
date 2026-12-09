@@ -33,6 +33,7 @@ same('Block Target is cut into plates, plus the head', ribbonPath(box, { x: 410,
 same('the marks move with the phase, and a whole step later are back where they were', [solid.marks === ribbonPath(box, { x: 410, y: 10 }, { kind: 't', phase: 10 }).marks, solid.marks === ribbonPath(box, { x: 410, y: 10 }, { kind: 't', phase: RIBBON.chevronGap }).marks], [false, true]);
 same('the centre curve is the same curve as before, starting at the card', ribbonPath(box, { x: 410, y: 10 }).line.startsWith('M 10 10 Q '), true);
 same('no box, no ribbon', ribbonPath(null, { x: 1, y: 1 }), null);
+same('size 2 (a combat lane) makes the ribbon twice as wide at its start', [solid.origin.r, ribbonPath(box, { x: 410, y: 10 }, { size: 2 }).origin.r], [5, 10]);
 
 if (failed) { console.error(`${failed} of ${count} target arrow checks FAILED.`); process.exit(1); }
 console.log(`All ${count} target arrow checks passed.`);

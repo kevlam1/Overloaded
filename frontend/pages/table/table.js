@@ -25,7 +25,9 @@ import { makeSafeStore } from '../../src/safe-store.js';
 import { cardBackUrl } from '../../../shared/card-image.mjs';
 import { play, mountSoundSettings } from '../../src/sound.js';
 import { mountTargetArrows } from '../../src/target-arrows.js';
-import { readArrows, addArrow, readTarget, arrowsFrom } from '../../../shared/target-arrows.mjs';
+import { readArrows, addArrow, readTarget, arrowsFrom, targetKey } from '../../../shared/target-arrows.mjs';
+import { readAttacks, packAttacks, declareAttack, stillAttacking, combatLanes } from '../../../shared/combat.mjs';
+import { mountCombatLanes } from '../../src/combat-lanes.js';
 import { mountTurnClock } from '../../src/turn-clock.js';
 import { mountPileStyle } from '../../src/pile-style.js';
 import { mountPtSetting } from '../../src/pt-setting.js';
@@ -107,7 +109,7 @@ import { attachKind, attachCard, attachPlace, attachmentsOf, carryAttachments } 
 import { mountAttachUi } from '../../src/attach-ui.js';
 import { flyAway, flyDraw, shuffleAnimation, gatherIntoPile, reducedMotion } from '../../src/card-fly.js';
 import { menuItems, menuAction, turnLabel, turnMessage, playBackLabel, PLAY_BACK_ZONES, noUntapLabel, sickLabel, untapMessage } from '../../../shared/card-menu.mjs';
-import { marksSentence, markClick, printedOf } from '../../../shared/marks.mjs';
+import { marksSentence, markClick, printedOf, statsOf } from '../../../shared/marks.mjs';
 import { nextSeatAfter, currentTurn, passAction, takeBackAction, canTakeBack, turnToStart, whoseWords, turnWords } from '../../../shared/turn-order.mjs';
 import { chipEntries, stepAction, commanderDamageSeatsFor, counterPanelRows, damageHitsLife, lifeForDamage } from '../../../shared/player-counters.mjs';
 import { presenceStatus, presenceText, ownConnectionText, hostIsGone } from '../../../shared/presence.mjs';
@@ -732,7 +734,7 @@ function openMenuFor(uid, where) {
   if (found.zone === 'hand' && multi.size > 1 && multi.has(uid)) { openGroupMenu(where); return; } // (several cards of the hand picked: the menu is for all of them)
   select(uid);
   menuPoint = Number.isFinite(where?.x) && Number.isFinite(where?.y) ? { x: where.x, y: where.y } : null;
-  openCardMenu({ title: found.card.n, items: menuItems(found.card, found.zone, { deletable: canDelete(found.card, deckEnd), live: true, details: true, peek: true, stack: true, counters: NAMED_COUNTERS_LIVE, arrows: found.zone === 'battlefield' ? arrowsFrom(myArrows(), found.card.uid).length : 0 }), x: where.x, y: where.y, returnFocus: where.element, onPick: (id, amount) => pickFromMenu(uid, id, amount) });
+  openCardMenu({ title: found.card.n, items: menuItems(found.card, found.zone, { deletable: canDelete(found.card, deckEnd), live: true, details: true, peek: true, stack: true, counters: NAMED_COUNTERS_LIVE, arrows: found.zone === 'battlefield' ? arrowsFrom(myArrows(), found.card.uid).length : 0, defenders: found.zone === 'battlefield' && meta?.status === 'playing' ? defendersOf() : null, attacking: found.zone === 'battlefield' && myAttacks().has(found.card.uid) }), x: where.x, y: where.y, returnFocus: where.element, onPick: (id, amount) => pickFromMenu(uid, id, amount) });
 }
 
 // The menu of the picked cards of the hand (shared/group-menu.mjs): Play, Discard, Exile, Top and Bottom of library (each asks for the order first) and Move to. The cards go in the order they have in the hand.
@@ -805,6 +807,13 @@ function pickFromMenu(uid, id, amount) {
   if (id === 'modify') { delete $('marks').dataset.moved; modifyOpen = true; render(); $('marks-amount').focus(); return; }
   if (id === 'ping') { sendPing(found.card, found.zone); return; }
   if (id === 'clear-card-arrows') { const slots = arrowsFrom(myArrows(), uid); if (slots.length) writeArrows(Object.fromEntries(slots.map((slot) => [`public/${myUid}/ar/${slot}`, null])), `Cleared the arrows from ${found.card.n}.`); return; } // (Kevin, 2026-12-06: on the card the arrows come from)
+  if (id.startsWith('attack:') || id === 'attack-stop') { // (combat lanes) with several cards picked, for all of them
+    const cards = multi.size > 1 && multi.has(uid) ? [...multi].filter((each) => findCard(each)?.zone === 'battlefield') : [uid];
+    if (id === 'attack-stop') { stopAttacking(cards); return; }
+    const at = menuPoint ?? centerOf(cardElement(myUid, uid)); menuPoint = null;
+    pickAttack(cards, id, at);
+    return;
+  }
   if (id === 'aim' || id === 'block') { const at = menuPoint ?? centerOf(cardElement(myUid, uid)); menuPoint = null; targetArrows.start(uid, id === 'aim' ? 't' : 'b', at.x, at.y); say(id === 'aim' ? 'Click a card or a player to target. Esc cancels.' : 'Click a card or a player to block. Esc cancels.'); return; }
   if (id === 'details') { openCardDetails({ card: found.card, info: lookup?.(found.card) ?? null, loader: rulesLoader, rulingsLoader, returnFocus: document.activeElement instanceof HTMLElement ? document.activeElement : null }); return; }
   // (Kevin, 2026-12-02) with several cards picked, a menu line for one of them is for all of them (Move to, Tap, Flip, Rotate, Delete, the counters, the marks)
@@ -2336,6 +2345,7 @@ async function start() {
     renderCounters();
     renderTurn();
     renderOpponents();
+    syncCombat(); // (a match that ends takes its lanes away)
   });
   watchMembers(tableCode, (value, error) => {
     if (!value) { members = {}; renderPlayers(); if (error) say('Lost sight of the table. It may have closed.', true); return; }
@@ -2347,8 +2357,9 @@ async function start() {
     renderCounters();
     renderTurn();
     renderOpponents();
+    syncCombat(); // (a player who concedes takes their lanes, and the lanes at them, away)
   });
-  watchPublic(tableCode, (value) => { publicAll = value && typeof value === 'object' ? value : {}; publicSeen = true; adoptRemoteChanges(); dealBots(); processPings(); answerAsks(); takeInbox(); takeEffects(); showChats(); renderPriority(); syncArrows(); renderTurn(); renderOpponents(); });
+  watchPublic(tableCode, (value) => { publicAll = value && typeof value === 'object' ? value : {}; publicSeen = true; adoptRemoteChanges(); dealBots(); processPings(); answerAsks(); takeInbox(); takeEffects(); showChats(); renderPriority(); syncArrows(); syncCombat(); renderTurn(); renderOpponents(); });
   watchStack(tableCode, (value) => { storedStack = value; showStoredStack(); }); // the table's one stack: any player's change shows on every page
   watchAsks(tableCode, myUid, (value) => { asksStored = value; answerAsks(); });
   watchInbox(tableCode, myUid, (value) => { inboxStored = value; takeInbox(); });
@@ -2844,6 +2855,7 @@ document.addEventListener('keydown', (event) => {
   if (event.target instanceof Element && event.target.closest('input, select, textarea, [contenteditable]')) return; // typing a number or a search is not a tap
   if (action === 'draw') { if (game) { event.preventDefault(); drawOne(); } return; }
   if (action === 'chat') { if (game) { event.preventDefault(); openQuickChat({ anchor: $('quick-chat'), onPick: sendChat }); } return; }
+  if (action === 'attack') { if (game && meta?.status === 'playing') { const cards = attackersNow(); if (cards.length) { event.preventDefault(); chooseDefender(cards, pointerAt); } else say('Pick cards on your battlefield, then press it.'); } return; } // (combat lanes)
   if (action === 'nextTurn') { const button = $('pass-turn'); if (game && button && !button.disabled && !button.hidden) { event.preventDefault(); passTurn(); } return; }
   if (action === 'untapAll') { const button = $('untap-all'); if (game && button && !button.disabled) { event.preventDefault(); button.click(); } return; }
   if (GAME_KEYS.has(action)) { if (game && runGameKey(action)) event.preventDefault(); return; }
@@ -3025,7 +3037,7 @@ function makeNotepad() {
 // a right click on another player's area or the empty parts of the table, never on a card, a button, a pile, a hand or a name strip (Kevin, 2026-12-07, entry 448: "take the right click on the table options from shared view and move it over to the other views too").
 function openTableMenu(event) {
   menuPoint = { x: event.clientX, y: event.clientY };
-  openCardMenu({ title: 'Battlefield', items: [{ id: 'token', label: 'Create token...' }, { id: 'emblem', label: 'Create emblem...' }, { id: 'notepad', label: 'Create note...' }, { id: 'card', label: 'Add a card...' }, { id: 'dice', label: 'Roll dice / Flip coin...' }, ...(myArrows().length ? [{ id: 'clear-arrows', label: 'Clear my arrows' }] : []), ...lifeMenuItems({ live: true, players: [...opponents.keys()].filter((uid) => Number.isSafeInteger(lifeOf(uid))).map((uid) => ({ uid, name: members[uid]?.name ?? 'A player' })) })], x: event.clientX, y: event.clientY, returnFocus: $('battlefield'), onPick: (id, x) => { if (id === 'token' || id === 'emblem') openTokens($('battlefield'), id); else if (id === 'notepad') makeNotepad(); else if (id === 'card') openAdder(); else if (id === 'dice') rollOnTable(); else if (id === 'clear-arrows') clearMyArrows(); else if (id.startsWith('life:')) lifeMove(id, x); } });
+  openCardMenu({ title: 'Battlefield', items: [{ id: 'token', label: 'Create token...' }, { id: 'emblem', label: 'Create emblem...' }, { id: 'notepad', label: 'Create note...' }, { id: 'card', label: 'Add a card...' }, { id: 'dice', label: 'Roll dice / Flip coin...' }, ...(myArrows().length ? [{ id: 'clear-arrows', label: 'Clear my arrows' }] : []), ...(myAttacks().size ? [{ id: 'end-combat', label: 'End combat' }] : []), ...lifeMenuItems({ live: true, players: [...opponents.keys()].filter((uid) => Number.isSafeInteger(lifeOf(uid))).map((uid) => ({ uid, name: members[uid]?.name ?? 'A player' })) })], x: event.clientX, y: event.clientY, returnFocus: $('battlefield'), onPick: (id, x) => { if (id === 'token' || id === 'emblem') openTokens($('battlefield'), id); else if (id === 'notepad') makeNotepad(); else if (id === 'card') openAdder(); else if (id === 'dice') rollOnTable(); else if (id === 'clear-arrows') clearMyArrows(); else if (id === 'end-combat') endCombat(); else if (id.startsWith('life:')) lifeMove(id, x); } });
 }
 $('battlefield').addEventListener('contextmenu', (event) => {
   if (event.defaultPrevented || event.target.closest('.card, [data-mark], [data-badge]') || !game) return;
@@ -3317,7 +3329,10 @@ function allArrows() {
 }
 function playerElement(owner) {
   const candidates = [document.querySelector(`#battlefield .plane-pill[data-owner="${owner}"]`), owner === myUid ? $('life-area') : document.querySelector(`.opponent[data-uid="${owner}"] .opp-life-box`), document.querySelector(`#players-panel .pp-row[data-uid="${owner}"]`)];
-  return candidates.find((element) => element?.isConnected && element.getClientRects().length && element.getBoundingClientRect().width > 0) ?? null;
+  // (2026-12-08) a seat's nameplate strip is kept only for screen readers, 1 pixel and clipped, in every view but the Shared one (game-shell.css, Kevin 2026-11-26), and its
+  // life box still has a size: it is out of sight, so the Players row stands for the player there. Arrows, chat bubbles and combat lanes pointed under the side rail before.
+  const outOfSight = (element) => (element.closest('.seat-head')?.getBoundingClientRect().width ?? 2) <= 1;
+  return candidates.find((element) => element?.isConnected && element.getClientRects().length && element.getBoundingClientRect().width > 0 && !outOfSight(element)) ?? null;
 }
 function arrowTargetAt(element) {
   const card = element.closest?.('.card[data-uid]');
@@ -3344,6 +3359,7 @@ const targetArrows = mountTargetArrows({
   targetAt: arrowTargetAt,
   me: () => myUid,
   onAim: ({ from, kind, target }) => {
+    if (kind === 'x') { const cards = attackAiming.length ? attackAiming : [from]; attackAiming = []; attackWith(cards, target); return; } // (an attack on a planeswalker or battle, combat lanes)
     const added = addArrow(myArrows(), { from, target, kind, me: myUid });
     if (added.error) { say(added.error, true); return; }
     const card = game?.zones.battlefield.find((each) => each.uid === from);
@@ -3363,6 +3379,88 @@ function syncArrows() {
   // an arrow from a card that left my battlefield goes too
   const gone = mine.filter((arrow) => !game.zones.battlefield.some((card) => card.uid === arrow.f)).map((arrow) => arrow.slot);
   if (gone.length) writeArrows(Object.fromEntries(gone.map((slot) => [`public/${myUid}/ar/${slot}`, null])), '');
+}
+// ---- Combat lanes (Kevin, 2026-12-08: "Do combat lanes, curious how that would look."; shared/combat.mjs, src/combat-lanes.js). My attackers are public/{me}/atk = { n: turn, a: { cN: target } }
+// (rules batch 5), written straight away like the arrows (not a move of the game: no Undo). They count only in their turn; the next turn deletes mine, and so does End combat.
+// Pick cards and press A (or Attack in a card's menu): with one opponent they attack that player, with more a menu asks which, or "A planeswalker or battle..." points at one.
+const matchBranches = () => Object.fromEntries(Object.keys(members).filter((uid) => publicAll[uid]?.match === meta?.match).map((uid) => [uid, publicAll[uid]]));
+const myAttacks = () => readAttacks(publicAll[myUid]?.atk, currentTurnInfo().turn);
+const defendersOf = () => playersInGame().filter((uid) => uid !== myUid).map((uid) => ({ uid, name: members[uid]?.name ?? 'A player' }));
+const lanesNow = () => (meta?.status === 'playing' ? combatLanes(matchBranches(), currentTurnInfo().turn, playersInGame()) : []);
+function powerOfCard(owner, uid) {
+  const card = owner === myUid ? game?.zones.battlefield.find((each) => each.uid === uid) : opponents.get(owner)?.view?.zones?.battlefield?.find((each) => each.uid === uid);
+  return card ? statsOf(card, printedOf(card, lookup))?.power ?? null : null;
+}
+// the Block arrows aimed at an attacking card: their cards are blockers
+function blocksNow() {
+  const attacking = new Set(lanesNow().flatMap((lane) => lane.cards.map((card) => `${lane.owner}:${card}`)));
+  return attacking.size ? allArrows().filter((arrow) => arrow.k === 'b' && attacking.has(arrow.t)).map((arrow) => ({ owner: arrow.owner, f: arrow.f })) : [];
+}
+const combat = mountCombatLanes({ lanes: lanesNow, cardEl: cardElement, playerEl: playerElement, colorOf: (owner) => playerColor(owner) || 'var(--accent)', powerOf: powerOfCard, blocks: blocksNow });
+let attackAiming = []; // the cards waiting for a planeswalker or battle to be clicked
+let combatTidying = false;
+let combatTurnSeen = null;
+function writeAttacks(value, message) {
+  if (!tableCode || !myUid) return Promise.resolve();
+  return saveGame(tableCode, { [`public/${myUid}/atk`]: value }).then(() => { if (message) say(message); })
+    .catch((error) => say(isPermissionDenied(error) ? 'Not sent: the database rules need updating.' : `Not sent (${friendlyMessage(error)}).`, true));
+}
+// The cards attack the target ({ owner, card? }); when each of them already attacks it, they stop (pressing it again takes it back).
+function attackWith(cards, target) {
+  if (!game || !myUid || meta?.status !== 'playing' || !target) return;
+  if (target.owner === myUid) { say('Attack another player or their permanent.', true); return; }
+  if (!playersInGame().includes(target.owner)) { say('That player is out of the game.', true); return; }
+  const onField = cards.filter((uid) => game.zones.battlefield.some((card) => card.uid === uid));
+  if (!onField.length) { say('Pick cards on your battlefield first.'); return; }
+  const turn = currentTurnInfo().turn;
+  const { attacks, stopped } = declareAttack(myAttacks(), onField, target);
+  const what = onField.length === 1 ? (findCard(onField[0])?.card.n ?? 'Your card') : `${onField.length} cards`;
+  writeAttacks(packAttacks(attacks, turn), stopped ? `${what} stopped attacking.` : `${what} ${onField.length === 1 ? 'attacks' : 'attack'} ${arrowWords(targetKey(target))}.`);
+}
+function stopAttacking(cards) {
+  const now = myAttacks();
+  const next = new Map(now);
+  for (const uid of cards) next.delete(uid);
+  if (next.size === now.size) return;
+  writeAttacks(packAttacks(next, currentTurnInfo().turn), cards.length === 1 ? `${findCard(cards[0])?.card.n ?? 'Your card'} stopped attacking.` : 'Those cards stopped attacking.');
+}
+function endCombat() { if (myAttacks().size) writeAttacks(null, 'Combat ended.'); }
+// The cards a key or a menu attacks with: the picked cards of my battlefield, else the card under the pointer, else the selected one.
+function attackersNow() {
+  if (!game) return [];
+  const onField = (uid) => game.zones.battlefield.some((card) => card.uid === uid);
+  const picked = [...multi].filter(onField);
+  if (picked.length) return picked;
+  const under = cardUnderPointer();
+  if (under && onField(under.dataset.uid) && ownerOf(under) === myUid) return [under.dataset.uid];
+  return selected && onField(selected) ? [selected] : [];
+}
+// Which player: one opponent is attacked straight away (by the key); otherwise a menu at the point lists them, with "A planeswalker or battle...".
+function chooseDefender(cards, point, { direct = true } = {}) {
+  const defenders = defendersOf();
+  if (!defenders.length) { say('Nobody to attack.'); return; }
+  if (direct && defenders.length === 1) { attackWith(cards, { owner: defenders[0].uid }); return; }
+  const at = point ?? centerOf(cardElement(myUid, cards[0]));
+  openCardMenu({ title: 'Attack', items: [...defenders.map(({ uid, name }) => ({ id: `attack:${uid}`, label: name })), { id: 'attack:pw', label: 'A planeswalker or battle...' }], x: at.x, y: at.y, onPick: (id) => pickAttack(cards, id, at) });
+}
+function pickAttack(cards, id, at) {
+  if (id === 'attack:pw') { attackAiming = cards; targetArrows.start(cards[0], 'x', at.x, at.y); say('Click a planeswalker or battle. Esc cancels.'); return; }
+  attackWith(cards, { owner: id.slice('attack:'.length) });
+}
+// Drawn again with every stored change; my own entry is tidied: the next turn deletes it, and cards that left my battlefield stop attacking.
+function syncCombat() {
+  combat.sync();
+  if (!game || !myUid || meta?.status !== 'playing' || combatTidying) return;
+  const raw = publicAll[myUid]?.atk;
+  const turn = currentTurnInfo().turn;
+  const turnChanged = combatTurnSeen !== null && turn !== combatTurnSeen;
+  combatTurnSeen = turn;
+  if (!raw) return;
+  let value;
+  if (raw.n !== turn) { if (!turnChanged) return; value = null; } // (an entry of another turn is only deleted when this page sees the turn pass, as the arrows: a page that has just opened may not know the turn yet)
+  else { const now = readAttacks(raw, turn); const kept = stillAttacking(now, new Set(game.zones.battlefield.map((card) => card.uid))); if (kept === now) return; value = packAttacks(kept, turn); }
+  combatTidying = true;
+  writeAttacks(value, '').finally(() => { combatTidying = false; });
 }
 function sendToOwner({ owner, uid, x, y } = {}) {
   const pile = Number.isFinite(x) ? document.elementsFromPoint(x, y).map((element) => element.closest?.('.opp-pile')).find(Boolean) : null;

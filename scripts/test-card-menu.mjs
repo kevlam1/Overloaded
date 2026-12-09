@@ -62,6 +62,12 @@ same('the label is plain words', menuItems({}, 'battlefield', { live: true }).fi
 same('a card with arrows going out from it offers Clear arrows after the two arrow lines (Kevin, 2026-12-06)', menuItems({}, 'battlefield', { live: true, arrows: 2 }).filter((item) => ['aim', 'block', 'clear-card-arrows'].includes(item.id)).map((item) => item.label), ['Choose Target', 'Block Target', 'Clear arrows']);
 same('...and a card with none does not', ids(menuItems({}, 'battlefield', { live: true, arrows: 0 })).includes('clear-card-arrows'), false);
 same('on the battlefield of a live table the order is the old one with Ping card before Move to', ids(menuItems({}, 'battlefield', { live: true })), ['modify', 'tap', 'flip', 'rotate', 'nountap', 'sick', 'counter', 'counter', 'copies', 'ping', 'aim', 'block', 'move']);
+// combat lanes (2026-12-08): Attack, with the players and "A planeswalker or battle...", before the arrow lines; Stop attacking only on a card that attacks
+const attackMenu = menuItems({}, 'battlefield', { live: true, defenders: [{ uid: 'bob', name: 'Bob' }, { uid: 'cat', name: 'Cat' }] });
+same('with defenders, Attack comes just before Choose Target', ids(attackMenu).slice(ids(attackMenu).indexOf('attack'), ids(attackMenu).indexOf('attack') + 2), ['attack', 'aim']);
+same('...and lists each player, then a planeswalker or battle', attackMenu.find((item) => item.id === 'attack').items.map((item) => [item.id, item.label]), [['attack:bob', 'Bob'], ['attack:cat', 'Cat'], ['attack:pw', 'A planeswalker or battle...']]);
+same('Stop attacking only for a card that attacks', [ids(attackMenu).includes('attack-stop'), ids(menuItems({}, 'battlefield', { live: true, defenders: [], attacking: true })).includes('attack-stop')], [false, true]);
+same('no Attack without defenders (the solo table, or no match), nor off the battlefield', [ids(menuItems({}, 'battlefield', { live: true })).includes('attack'), ids(menuItems({}, 'graveyard', { live: true, defenders: [] })).includes('attack')], [false, false]);
 same('the options object may be left out or empty', [ids(menuItems({}, 'graveyard', {})).includes('ping'), ids(menuItems({}, 'graveyard', undefined)).includes('ping')], [false, false]);
 same('menuAction has nothing to run for ping (the page sends it)', menuAction('ping', { uid: 'c1', n: 'X' }), null);
 same('labels are plain words', menuItems({}, 'graveyard').at(-1).items.map((item) => item.label), ['Hand', 'Battlefield', 'Exile', 'Command zone', 'Sideboard', 'Top of library', 'Bottom of library']);

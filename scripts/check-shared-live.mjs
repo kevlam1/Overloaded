@@ -794,6 +794,39 @@ try {
     const lit = await waitFor(async () => ((await alice.eval("document.body.dataset.light ?? ''")) === 'day' && (await bob.eval("document.body.dataset.light ?? ''")) === 'day') || null, 20000, 250).catch(() => false);
     record('in the Shared view Alice makes the Day/Night token: both tables are lit by day, and nothing is asked', Boolean(lit) && alice.dialogs.length === dayFrom[0] && bob.dialogs.length === dayFrom[1], JSON.stringify({ daySaid, alice: await alice.eval("document.body.dataset.light ?? ''"), bob: await bob.eval("document.body.dataset.light ?? ''") }));
     if (process.argv.includes('--screenshot')) { await sleep(1600); await bob.screenshot('scratch-shared-day.png'); }
+    // Combat lanes in the Shared view (Kevin, 2026-12-08: "Do combat lanes, curious how that would look."): Alice points at a card of hers and presses A, which attacks Bob, her only
+    // opponent. After the paste both pages draw the lane to Bob's life pill on the table, and End combat clears it; before it, the database refuses and Alice is told so.
+    const [aliceUid, bobUid] = [await uidOf(alice), await uidOf(bob)];
+    await alice.eval(`document.querySelector('.plane-button[aria-label="See the whole table"]')?.click()`); await sleep(500);
+    const attacker = await alice.eval(`(() => { const c = [...document.querySelectorAll('#battlefield > .card')].find((e) => !/^(The Monarch|Day)/.test(e.getAttribute('aria-label') ?? '')); if (!c) return null; const r = c.getBoundingClientRect(); return { uid: c.dataset.uid, x: r.x + r.width / 2, y: r.y + r.height / 2 }; })()`);
+    const atkOf = async () => (await rest('GET', `tables/${code}/public/${aliceUid}/atk`, aliceAuth.token)).json;
+    const laneOn = (page) => page.eval(`(() => { const g = document.querySelector('.combat-lane[data-owner="${aliceUid}"][data-target="${bobUid}"]'); return Boolean(g && !g.classList.contains('lane-gone') && g.querySelector('.combat-lane-body').getAttribute('d')); })()`);
+    if (attacker) {
+      await alice.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: attacker.x, y: attacker.y, button: 'none', buttons: 0 }); await sleep(150);
+      await alice.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'a', code: 'KeyA', text: 'a', windowsVirtualKeyCode: 65 }); await alice.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'a', code: 'KeyA', windowsVirtualKeyCode: 65 });
+    }
+    let laneSeen = null;
+    const laneOutcome = attacker && await waitFor(async () => {
+      if (/database rules need updating/.test(await alice.eval(`document.getElementById('status').textContent`))) return 'unpublished';
+      laneSeen = { stored: (await atkOf())?.a?.[attacker.uid] ?? null, lanes: [await laneOn(alice), await laneOn(bob)], tag: await bob.eval(`document.querySelector('.attack-tag[data-target="${bobUid}"]:not([hidden])')?.textContent ?? null`), ring: await bob.eval(`Boolean(document.querySelector('#battlefield .plane-layer > .card[data-uid="${attacker.uid}"].attacking'))`) };
+      return laneSeen.stored === bobUid && laneSeen.lanes.every(Boolean) && /^Attacked/.test(laneSeen.tag ?? '') && laneSeen.ring ? 'published' : null;
+    }, 20000, 150).catch(() => null);
+    if (laneOutcome === 'unpublished') {
+      console.log('NOTE  rules batch 5 is not published yet: the next check is the "before the paste" one.');
+      record('(before the paste) in the Shared view Alice points at her card and presses A: the database refuses it, she is told so, and nothing is stored or drawn', (await atkOf()) === null && !(await laneOn(alice)) && !(await laneOn(bob)), JSON.stringify({ attacker, alice: await alice.eval(`document.getElementById('status').textContent`) }));
+      if (process.argv.includes('--screenshot')) { // (the look only: a lane drawn on Alice's page by the page's own module, since a real one needs the paste)
+        await alice.eval(`import('/src/combat-lanes.js').then((m) => m.mountCombatLanes({ lanes: () => [{ owner: '${aliceUid}', target: { owner: '${bobUid}' }, text: '${bobUid}', cards: ['${attacker.uid}'] }], cardEl: (o, u) => document.querySelector('#battlefield > .card[data-uid="' + u + '"]'), playerEl: () => document.querySelector('#battlefield .plane-pill[data-owner="${bobUid}"]'), colorOf: () => getComputedStyle(document.body).getPropertyValue('--accent'), powerOf: () => 2, blocks: () => [] }).sync())`);
+        await sleep(600); await alice.screenshot('scratch-shared-combat-look.png');
+      }
+    } else {
+      if (process.argv.includes('--screenshot')) { await sleep(500); await bob.screenshot('scratch-shared-combat.png'); }
+      record('in the Shared view Alice points at her card and presses A: it attacks Bob, and both pages draw the lane to his life pill with its words and ring her card', laneOutcome === 'published', JSON.stringify({ attacker, laneOutcome, laneSeen }));
+      const spot = await emptyIn(alice, 'Alice');
+      if (spot) { await alice.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: spot.x, y: spot.y, button: 'none', buttons: 0 }); await alice.send('Input.dispatchMouseEvent', { type: 'mousePressed', x: spot.x, y: spot.y, button: 'right', buttons: 2, clickCount: 1 }); await alice.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: spot.x, y: spot.y, button: 'right', buttons: 0, clickCount: 1 }); await sleep(300); }
+      const endItem = await alice.eval(`(() => { const b = [...document.querySelectorAll('.card-menu [role="menuitem"]')].find((x) => x.textContent.trim() === 'End combat'); if (!b) return false; b.click(); return true; })()`);
+      const ended = await waitFor(async () => ((await atkOf()) === null && !(await laneOn(alice)) && !(await laneOn(bob))) || null, 15000, 150).catch(() => false);
+      record('in the Shared view Alice picks End combat from the table: the lane goes on both pages and nothing is stored', Boolean(spot) && endItem && Boolean(ended), JSON.stringify({ spot, endItem, stored: await atkOf() }));
+    }
   }
   const placeWarnings = [alice, bob].flatMap((b) => b.logs).filter((l) => l.includes('Overloaded: ')); // (a move on the table that could not be kept: table.js movePlane)
   if (placeWarnings.length) console.log('Table place warnings:', placeWarnings.slice(0, 5).join(' | '));

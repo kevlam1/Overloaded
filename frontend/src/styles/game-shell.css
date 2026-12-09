@@ -740,6 +740,23 @@ body.target-aiming .target-hover { outline: 2px solid var(--accent); outline-off
   @keyframes target-glow { from { box-shadow: 0 0 0 2px var(--accent), 0 0 6px 0 color-mix(in srgb, var(--accent) 40%, transparent); } to { box-shadow: 0 0 0 2px var(--accent), 0 0 16px 3px color-mix(in srgb, var(--accent) 65%, transparent); } }
 }
 
+/* Combat lanes (2026-12-08, src/combat-lanes.js): a wide, faint ribbon under the target arrows from a player's attackers to what they attack, in their colour; attacking cards
+   tilt forward with a ring of that colour, a blocker has a dashed ring of its own player's colour, and each target shows "Attacked by N power". The tilt eases in only when motion
+   is allowed (body.lanes-still: the Effects switch is off). */
+.combat-lanes { position: fixed; left: 0; top: 0; z-index: 46; overflow: visible; pointer-events: none; }
+.combat-lane { transition: opacity 0.14s ease; }
+.combat-lane.lane-gone { opacity: 0; }
+.combat-lane-body { fill-opacity: 0.2; stroke: currentColor; stroke-opacity: 0.45; stroke-width: 1px; stroke-linejoin: round; }
+.combat-lane-marks { fill-opacity: 0.28; }
+.card.attacking { perspective: 30rem; }
+.card.attacking > .face { rotate: x 16deg; box-shadow: 0 0 0 2px var(--atk-color, var(--accent)), 0 6px 14px 2px color-mix(in srgb, var(--atk-color, var(--accent)) 55%, transparent); }
+.card.blocking { outline: 2px dashed var(--block-color, var(--accent)); outline-offset: 3px; }
+/* (:where keeps this rule weaker than any other on a face, like the attach lift's own transition in style.css, which it would otherwise replace on every card) */
+@media (prefers-reduced-motion: no-preference) { :where(body:not(.lanes-still) .card) > .face { transition: rotate 0.2s ease-out; } }
+.attack-tag { position: fixed; z-index: 48; translate: -50% -100%; padding: 1px 8px; border-radius: 999px; background: color-mix(in srgb, var(--danger) 85%, #000); color: #fff; font-size: 0.72rem; font-weight: 700; line-height: 1.5; white-space: nowrap; pointer-events: none; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45); }
+.attack-tag.below { translate: -50% 0; }
+.attack-tag.on-row { translate: -50% -50%; } /* (on a Players row's top edge, src/combat-lanes.js) */
+
 /* Snap guides (Settings > Snap to other cards, off by default; Kevin, 2026-12-03; log entry 441, src/board-drag.js): a glowing line on the board's own grid, from the cards a
    carried card lines up with to it. 'x' runs down a column line (left edges), 'y' along a block's bottom line (bottom edges). It shimmers only when motion is allowed. */
 .battlefield > .snap-guide { z-index: 3; pointer-events: none; border-radius: 2px; background: linear-gradient(var(--snap-dir, 180deg), transparent, var(--accent) 12%, #ffffff 50%, var(--accent) 88%, transparent); box-shadow: 0 0 8px 1px color-mix(in srgb, var(--accent) 70%, transparent); }

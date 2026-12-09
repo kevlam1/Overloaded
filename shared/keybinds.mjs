@@ -28,6 +28,7 @@ export const ACTIONS = [
   { id: 'rotate', section: 'cards', group: 'table', label: 'Rotate 90°', hint: 'A quarter turn, separate from tapping.', defaults: ['r', null] },
   { id: 'gather', section: 'cards', group: 'table', label: 'Gather picked cards', hint: 'Stacks them on the card under the pointer.', defaults: ['g', null] },
   { id: 'toCommand', section: 'cards', group: 'table', label: 'To the command zone', hint: 'The card under the pointer.', defaults: none },
+  { id: 'attack', section: 'cards', group: 'table', pages: ['table'], label: 'Attack', hint: 'The cards you picked, or the one under the pointer.', defaults: ['a', null] }, // (combat lanes, 2026-12-08)
   { id: 'draw', section: 'turn', group: 'table', label: 'Draw a card', hint: '', defaults: ['d', null] },
   { id: 'nextTurn', section: 'turn', group: 'table', label: 'Next turn', hint: 'Like the Next turn button.', defaults: none },
   { id: 'untapAll', section: 'turn', group: 'table', label: 'Untap all', hint: 'Like the Untap all button.', defaults: none },

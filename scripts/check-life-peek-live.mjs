@@ -262,6 +262,77 @@ try {
   }
   await bob.eval(`document.querySelector('#stack-window .stack-button[title="Remove everything"]')?.click()`);
   await waitFor(async () => (await alice.eval(`document.getElementById('priority-ask').hidden`)) || null, 15000, 150).catch(() => {});
+  // ---- An arrow at a player in Grid view ends at their Players row (2026-12-08): their life box there is out of sight (kept for screen readers), and arrows pointed under the
+  // side rail before. Needs only the arrows, which the published rules already allow. ----
+  const catharSel = `#battlefield > .card[aria-label*="Cathar"], #battlefield > .card[aria-label*="Moonrage"]`;
+  await bob.eval(`(() => { const c = document.querySelector('${catharSel}'); const r = c.getBoundingClientRect(); c.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: r.x + r.width / 2, clientY: r.y + r.height / 2 })); })()`); await sleep(300);
+  const aimItem = await pressItem(bob, 'Choose Target');
+  const aliceRow = await bob.eval(`(() => { const r = document.querySelector('#players-panel .pp-row[data-uid="${aliceUid}"]').getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top, bottom: r.bottom, x: r.x + r.width / 2, y: r.y + r.height / 2 }; })()`);
+  await mouse(bob, 'mouseMoved', aliceRow.x, aliceRow.y); await sleep(150); await mouse(bob, 'mousePressed', aliceRow.x, aliceRow.y); await mouse(bob, 'mouseReleased', aliceRow.x, aliceRow.y);
+  const arrowEnd = await waitFor(async () => (await bob.eval(`(() => { const g = [...document.querySelectorAll('.target-arrow:not(.target-draft)')].find((e) => e.dataset.owner === '${bobUid}'); const d = g?.querySelector('.target-arrow-line')?.getAttribute('d'); if (!d) return null; const n = d.trim().split(/[ ,]+/).map(Number).filter(Number.isFinite); return { x: n.at(-2), y: n.at(-1) }; })()`)), 15000, 150).catch(() => null);
+  const atRow = Boolean(arrowEnd) && arrowEnd.x >= aliceRow.left - 2 && arrowEnd.x <= aliceRow.right + 2 && arrowEnd.y >= aliceRow.top - 2 && arrowEnd.y <= aliceRow.bottom + 2;
+  if (process.argv.includes('--screenshot')) await bob.screenshot('scratch-arrow-row.png');
+  record("Bob aims Choose Target from his Cathar at Alice in Grid view: on his page the arrow ends at her Players row (her life box there is out of sight)", aimItem && atRow, JSON.stringify({ aimItem, arrowEnd, aliceRow }));
+  await sleep(600); // (the click that ends an aim has its leftover events, a right click among them, swallowed for 500 ms: src/target-arrows.js)
+  await tableMenu(bob);
+  const clearItem = await pressItem(bob, 'Clear my arrows');
+  const arrowsGone = await waitFor(async () => ((await bob.eval(`document.querySelectorAll('.target-arrow:not(.target-draft)').length`)) === 0 && (await alice.eval(`document.querySelectorAll('.target-arrow:not(.target-draft)').length`)) === 0) || null, 10000, 150).catch(() => false);
+  record('Bob picks Clear my arrows: the arrow goes from both pages', clearItem && Boolean(arrowsGone), JSON.stringify({ clearItem, arrowsGone }));
+  // ---- Combat lanes (Kevin, 2026-12-08: "Do combat lanes, curious how that would look."), in Grid view: Alice points at her Grizzly Bears and presses A; with one opponent it
+  // attacks Bob. After the paste both pages draw a lane from the Bears to Bob with "Attacked by 2 power", Bob blocks with his Cathar, End combat clears it, and a new attack is
+  // cleared when the turn passes; before it, the database refuses and Alice is told so. ----
+  const atkOf = async () => (await rest('GET', `tables/${code}/public/${aliceUid}/atk`, aliceToken)).json;
+  const laneOn = (page) => page.eval(`(() => { const g = document.querySelector('.combat-lane[data-owner="${aliceUid}"][data-target="${bobUid}"]'); return Boolean(g && !g.classList.contains('lane-gone') && g.querySelector('.combat-lane-body').getAttribute('d')); })()`);
+  const tagOn = (page) => page.eval(`document.querySelector('.attack-tag[data-target="${bobUid}"]:not([hidden])')?.textContent ?? null`);
+  const bearOn = { alice: `#battlefield > .card[data-uid="${bearUid}"]`, bob: theirBear };
+  const attackingOn = (page, selector) => page.eval(`Boolean(document.querySelector('${selector}')?.classList.contains('attacking'))`);
+  const pressA = async () => {
+    const at = await alice.eval(`(() => { const r = document.querySelector('${bearOn.alice}').getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; })()`);
+    await mouse(alice, 'mouseMoved', at.x, at.y); await sleep(150);
+    await alice.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'a', code: 'KeyA', text: 'a', windowsVirtualKeyCode: 65 }); await alice.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'a', code: 'KeyA', windowsVirtualKeyCode: 65 });
+  };
+  await pressA();
+  let attackSeen = null;
+  const attackOutcome = await waitFor(async () => {
+    if (/database rules need updating/.test(await alice.eval(`document.getElementById('status').textContent`))) return 'unpublished';
+    const seen = { stored: (await atkOf())?.a?.[bearUid] ?? null, lanes: [await laneOn(alice), await laneOn(bob)], tags: [await tagOn(alice), await tagOn(bob)], rings: [await attackingOn(alice, bearOn.alice), await attackingOn(bob, bearOn.bob)] };
+    attackSeen = seen;
+    seen.tagOverRow = await alice.eval(`(() => { const t = document.querySelector('.attack-tag[data-target="${bobUid}"]')?.getBoundingClientRect(); const row = document.querySelector('#players-panel .pp-row[data-uid="${bobUid}"]')?.getBoundingClientRect(); return Boolean(t && row && t.left + t.width / 2 > row.left && t.left + t.width / 2 < row.right); })()`); // (in Grid view Bob's life box is out of sight: the lane goes to his Players row)
+    return seen.stored === bobUid && seen.lanes.every(Boolean) && seen.tags.every((t) => t === 'Attacked by 2 power') && seen.rings.every(Boolean) && seen.tagOverRow ? 'published' : null;
+  }, 20000, 150).catch(() => null);
+  if (attackOutcome === 'unpublished') {
+    console.log('NOTE  rules batch 5 is not published yet: the next check is the "before the paste" one.');
+    record('(before the paste) Alice points at her Grizzly Bears and presses A: the database refuses it, she is told the rules need updating, and nothing is stored or drawn', (await atkOf()) === null && !(await laneOn(alice)) && !(await laneOn(bob)), JSON.stringify({ alice: await alice.eval(`document.getElementById('status').textContent`) }));
+    if (process.argv.includes('--screenshot')) { // (the look only: a lane drawn on Alice's page by the page's own module, since a real one needs the paste)
+      await alice.eval(`import('/src/combat-lanes.js').then((m) => m.mountCombatLanes({ lanes: () => [{ owner: '${aliceUid}', target: { owner: '${bobUid}' }, text: '${bobUid}', cards: ['${bearUid}'] }], cardEl: (o, u) => document.querySelector(o === '${aliceUid}' ? '#battlefield > .card[data-uid="' + u + '"]' : '.opponent .battlefield > .card[data-uid="' + u + '"]'), playerEl: () => document.querySelector('#players-panel .pp-row[data-uid="${bobUid}"]'), colorOf: () => getComputedStyle(document.body).getPropertyValue('--accent'), powerOf: () => 2, blocks: () => [] }).sync())`);
+      await sleep(600); await alice.screenshot('scratch-combat-look.png');
+    }
+  } else {
+    if (process.argv.includes('--screenshot')) { await sleep(500); await bob.screenshot('scratch-combat-bob.png'); await alice.screenshot('scratch-combat-alice.png'); }
+    record('Alice points at her Grizzly Bears and presses A: it attacks Bob; both pages draw the lane, ring the Bears and say "Attacked by 2 power"', attackOutcome === 'published', JSON.stringify({ attackOutcome, attackSeen, alice: await alice.eval(`document.getElementById('status').textContent`) }));
+    // Bob blocks: Block Target from his Cathar at Alice's Bears gives his Cathar a dashed ring on both pages
+    const catharUid = await bob.eval(`document.querySelector('${catharSel}')?.dataset.uid ?? null`);
+    await bob.eval(`(() => { const c = document.querySelector('${catharSel}'); const r = c.getBoundingClientRect(); c.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: r.x + r.width / 2, clientY: r.y + r.height / 2 })); })()`); await sleep(300);
+    const blockItem = await pressItem(bob, 'Block Target');
+    const bearAt = await bob.eval(`(() => { const r = document.querySelector('${bearOn.bob}').getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; })()`);
+    await mouse(bob, 'mouseMoved', bearAt.x, bearAt.y); await sleep(150); await mouse(bob, 'mousePressed', bearAt.x, bearAt.y); await mouse(bob, 'mouseReleased', bearAt.x, bearAt.y);
+    const blocked = await waitFor(async () => ((await bob.eval(`Boolean(document.querySelector('#battlefield > .card[data-uid="${catharUid}"].blocking'))`)) && (await alice.eval(`Boolean(document.querySelector('.opponent .battlefield > .card[data-uid="${catharUid}"].blocking'))`))) || null, 15000, 150).catch(() => false);
+    if (process.argv.includes('--screenshot')) await alice.screenshot('scratch-combat-block.png');
+    record("Bob blocks with Block Target from his Cathar at Alice's Bears: his Cathar has the blocker's ring on both pages", blockItem && Boolean(catharUid) && Boolean(blocked), JSON.stringify({ blockItem, catharUid, blocked }));
+    // Alice ends combat from the table's right-click: the lane, ring and words go on both pages, and the entry is deleted
+    await tableMenu(alice);
+    const endItem = await pressItem(alice, 'End combat');
+    const ended = await waitFor(async () => ((await atkOf()) === null && !(await laneOn(alice)) && !(await laneOn(bob)) && (await tagOn(bob)) === null && !(await attackingOn(bob, bearOn.bob)) && !(await bob.eval(`Boolean(document.querySelector('.card.blocking'))`))) || null, 15000, 150).catch(() => false);
+    record('Alice picks End combat: the lane, the rings and the words go on both pages, and nothing is stored', endItem && Boolean(ended), JSON.stringify({ endItem, stored: await atkOf(), lanes: [await laneOn(alice), await laneOn(bob)] }));
+    // An attack is over when the turn passes: Alice attacks again and passes; her page deletes it and both stop drawing it
+    await pressA(); // (Bob's Block arrow stays: it is his)
+    const again = await waitFor(async () => ((await atkOf())?.a?.[bearUid] === bobUid && (await laneOn(bob))) || null, 15000, 150).catch(() => false);
+    const passLabel = async () => (await alice.eval(`(document.querySelector('#pass-turn .act-label') ?? document.getElementById('pass-turn')).textContent`)).trim();
+    if ((await passLabel()) !== 'Next turn') await click(alice, 'pass-turn');
+    await click(alice, 'pass-turn');
+    const cleared = await waitFor(async () => ((await atkOf()) === null && !(await laneOn(alice)) && !(await laneOn(bob))) || null, 20000, 150).catch(() => false);
+    record('Alice attacks again and passes the turn: her page deletes the attack, and neither page draws it', Boolean(again) && Boolean(cleared), JSON.stringify({ again, cleared, stored: await atkOf(), label: await passLabel() }));
+  }
   // ---- Bob asks to see Alice's library; she allows it (the test browser says yes to every confirm box); Bob sees her cards, the top first ----
   await bob.eval("document.querySelector('.opponent .opp-pile').click()");
   const shown = await waitFor(async () => (await bob.eval("document.querySelectorAll('.peek-window .peek-card').length")) || null, 20000, 250).catch(() => 0);

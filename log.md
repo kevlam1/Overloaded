@@ -10356,7 +10356,34 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - The bar sits under the top bar instead of next to the stack's tab, as the plan said, because the stack is in a different place in each view.
 - Bots are asked like anyone else and never answer, so with a bot at the table "Everyone passed" never shows.
 
+## 474. Combat lanes (2026-12-08)
+
+**What I asked for**
+- "Do combat lanes, curious how that would look." The fourth feature of rules batch 5 (entry 469). The work had stopped partway, and I asked Claude to pick it up.
+
+**What changed**
+- To attack, I pick cards (or point at one) and press A. With one opponent they attack that player at once. With more, a small menu asks which player, with "A planeswalker or battle..." last, and then I click their card. A can be changed in Settings, Keybinds.
+- A card's menu on the battlefield has Attack just before Choose Target, and Stop attacking on a card that attacks. With several cards picked, both work for all of them. The table's right-click has End combat while I'm attacking.
+- Every page draws a lane from the attacking cards to what they attack: a wide, faint ribbon in the attacker's color, under the target arrows. Its chevrons flow only when motion is allowed.
+- Attacking cards get a ring in their player's color and tilt a little. A card whose Block Target arrow points at an attacker gets a dashed ring in its own player's color. Each target says "Attacked by 4 power", adding up the attackers' power.
+- An attack counts only in its turn. My page deletes mine when it sees the turn pass, and a card that leaves the battlefield stops attacking. Nothing deals damage by itself. Players still change life themselves.
+- Until I paste rules batch 5, the database refuses an attack and I'm told "Not sent: the database rules need updating."
+- A fix for an older problem: in the Seats, Grid and Sidebar views, an arrow aimed at a player pointed under the side panel instead of at them. Each player's nameplate over their battlefield has been hidden since 2026-11-26 (kept for screen readers, one pixel wide), and the page still took its life box for something it could see. The player's row in the Players list is used there now. This fixes target arrows at a player, the quick chat bubble and the lanes.
+
+**What I checked**
+- The combat unit tests pass, 23 of 23, and the card menu (259), target arrow (21) and keybind (42) tests pass with their new checks.
+- The Grid two-browser check passed 20 of 20, with three new steps. Bob aims Choose Target at Alice, and on his page the arrow ends at her row in the Players list. With the old code put back on purpose, that step failed: the arrow ended at 1134,386, under the stack panel. The file came back with the same hash. Then Clear my arrows takes the arrow off both pages. Then Alice points at her Grizzly Bears and presses A. The rules aren't pasted, so it took the "before the paste" path: she was told, and nothing was stored or drawn.
+- Claude's first Clear my arrows step failed. It right-clicked within half a second of the click that ended the aim, and the page ignores the rest of that click for 500 ms on purpose. In the earlier runs the cleanup had failed silently, because it wasn't checked yet. The step now waits 0.6 s, as a person would, and passed.
+- The Shared view two-browser check passed 66 of 66, with one new step that took the same path. Neither run made a new Firebase account.
+- Claude looked at screenshots of a lane on a real table, in Grid view and in the Shared view. A real lane needs the paste, so for the pictures the lane was drawn by the page's own lane code with the real cards. In the first picture, "Attacked by 2 power" sat above Bob's row and covered "Krenko, Mob Boss" on Alice's row. It now sits on the edge of Bob's row and hides nothing.
+- Not checked yet: everything after the paste. That's both pages drawing a real lane and ringing the attacker, Bob's blocker getting its dashed ring, End combat clearing it, and a new attack deleted when Alice passes the turn. Those steps are written and run once the rules are published.
+
+**Decisions**
+- No Undo for attacks: like the arrows, they're written straight away and aren't a move of the game.
+- The menu's Attack line doesn't show the A key, because a line that opens a submenu shows no key. It's on the to-do list.
+
 ## Where AI misread me, or I had to correct course
+- (2026-12-08, entry 474) Claude's arrows (entry 428), quick chat bubble (entry 472) and first combat lanes all found a player through a function that only checked an element's size, the same mistake entry 463 fixed for life numbers. So in Grid, Seats and Sidebar they pointed at a hidden spot under the side panel. The chat check's screenshot hid it, because that bubble was placed by hand. Claude found it from the first lane screenshot and measured it before fixing it. Its unfinished lanes code also had a style rule that would have replaced the lift animation of every card an Aura or Equipment can go on. Claude caught that by reading the styles before the first run.
 - (2026-12-08, entry 473) Claude's first priority words read "You waiting." on my own page; the screenshot showed it. Its new live step reused a name from later in the file, which a syntax check caught. A run with screenshots failed because the step played Grizzly Bears from Alice's shuffled hand, which didn't hold one that time; it now adds the card with Add a card. Claude also cut one live run's output short with a filter, which could have stopped the script before it deleted its table; no browser was left running, and the next run replaces that table.
 - (2026-12-08, entry 472) Claude's first version of the new live check step had two mistakes that stopped it from running at all: an `await` inside a function that wasn't async, and a name already used earlier in the file. A syntax check caught both before it ran. The editing tool also turned its escaped quote marks into real ones again; they were visible quotes, so nothing broke, but Claude rewrote them from their numbers.
 - (2026-12-08, entry 471) Claude's batch 5 rules in entry 469 had no way to end an effect on another player's card, because what was sent had to hold a change. It found this while building the page, before I pasted, and changed the rule. Its first script for this step also failed on Windows line endings in one file and stopped before changing it, and it ran the full test run once through a filter that hid which suite failed, so the run had to be done twice.
