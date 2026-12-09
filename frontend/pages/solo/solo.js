@@ -83,7 +83,7 @@ import { marksSentence, markClick, printedOf } from '../../../shared/marks.mjs';
 import { chipEntries, counterPanelRows, stepAction } from '../../../shared/player-counters.mjs';
 import { createCounterPanel } from '../../src/counter-panel.js';
 import { createTrackerWindow } from '../../src/trackers.js';
-import { enterDungeon, enterRoom, completeDungeon, leaveDungeon, setRingBearer, dungeonOf, readTracker } from '../../../shared/trackers.mjs';
+import { enterDungeon, enterRoom, completeDungeon, leaveDungeon, setRingBearer, dungeonOf, readTracker, trackersWanted } from '../../../shared/trackers.mjs';
 import { showLife, lifeMenuItems, lifeChanges, lifeWords, forgetLifeShown } from '../../../shared/life-moves.mjs';
 import { NOTEPAD_ID, noteLook, createNotepad, editNotepad, MAX_NOTEPAD_TEXT, gatherCards, mayEnterCommand, NOT_A_COMMANDER, NOT_A_COMMANDER_TOAST, rotateCard, reorderZone, canDelete, deleteCard, setNote, addCard, createToken, createEmblem, changeCounter, setFaceDown, makeGame, draw, moveCard, shuffleLibrary, setTapped, turnOver, untapAll, heldTapped, adjustLife, nextTurn, boardCells, placeCard, placeStack, placeGroup, zoneCounts, reorderHand, effectOnCards } from '../../../shared/zones.mjs';
 import { createToolDocks } from '../../src/tool-dock.js';
@@ -162,6 +162,14 @@ function trackerAct(kind, value) {
   else if (kind === 'tempt') stepCounter('counter:ring', 1);
   else if (kind === 'bearer') { const card = game.zones.battlefield.find((each) => each.uid === value); apply(() => setRingBearer(game, value), card ? `Ring-bearer: ${card.n}.` : 'No Ring-bearer.'); }
   else if (kind === 'initiative' && !(Number(game.pc?.initiative) > 0)) stepCounter('counter:initiative', 1);
+}
+// The Dungeon and Ring button shows once this game can use it (shared/trackers.mjs trackersWanted, log entry 487), then stays for the visit.
+let trackersShown = false;
+function showTrackerButton() {
+  if (trackersShown || !game) return;
+  if (!trackersWanted({ cards: Object.values(game.zones).flat(), info: (card) => lookup?.(card) ?? null, players: [game] })) return;
+  trackersShown = true;
+  $('trackers-button').hidden = false;
 }
 const trackerWindow = createTrackerWindow({
   anchor: $('trackers-button'),
@@ -280,6 +288,7 @@ function render() {
   lifeChips.update(chipEntries(game.pc, null, [], game.tr));
   if (counterPanel.isOpen()) counterPanel.update();
   if (trackerWindow.isOpen()) trackerWindow.update();
+  showTrackerButton();
   place($('battlefield'), game.zones.battlefield, { battlefield: true, cells: boardCells(game), sharp: true });
   place($('hand'), shownHand());
   handView.arrange();

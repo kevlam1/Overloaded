@@ -56,6 +56,7 @@ body.playing:is(.solo, .seats) .save-chip[data-state="error"]::before { backgrou
 /* the menu */
 body.playing:is(.solo, .seats) .game-bar .seats-hud { position: static; z-index: auto; flex: none; display: flex; gap: 6px; }
 body.playing:is(.solo, .seats) .game-bar .seats-hud > button { position: static; inset: auto; translate: none; display: grid; place-items: center; width: 32px; height: 32px; min-height: 0; padding: 0; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface-2); backdrop-filter: none; color: var(--text); box-shadow: none; cursor: pointer; }
+body.playing:is(.solo, .seats) .game-bar .seats-hud > button[hidden] { display: none; } /* (the Dungeon and Ring button waits for a game that uses it, log entry 487) */
 body.playing:is(.solo, .seats) .game-bar .seats-hud > button:hover { background: var(--surface-3); }
 body.playing:is(.solo, .seats) .game-bar .seats-hud > button:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
 

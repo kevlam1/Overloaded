@@ -21,6 +21,19 @@ const DG = /^(lmp|mad|tomb|under|bgw):([1-9][0-9]?)$/;
 export const UID = /^c[1-9][0-9]{0,5}$/;
 export const MAX_COMPLETED = 999;
 
+// When the top bar shows the Dungeon and Ring button (Kevin, 2026-12-09, log entry 487: only in a game that can use it). The card list marks a card `tk: 1` (list format 19) when its
+// rules text mentions a dungeon, venturing, the initiative, the Ring tempting you or a Ring-bearer. The button shows when a card in my deck or on the table is marked (or is a
+// dungeon or The Ring by name, as tokens are), or a player has started: in a dungeon or completed one, the initiative, or tempted by the Ring.
+const TRACKER_TEXT = /dungeon|venture into|the initiative|the Ring tempts you|Ring-bearer/i;
+export const mentionsTrackers = (text) => TRACKER_TEXT.test(String(text ?? ''));
+const TRACKER_NAMES = new Set([...DUNGEONS.map((dungeon) => dungeon.name), 'The Ring']);
+const above0 = (value) => Number.isInteger(value) && value > 0;
+// cards: card objects ({ n, i, ... }); info(card): its card list entry or null; players: [{ tr, pc }].
+export function trackersWanted({ cards = [], info = () => null, players = [] } = {}) {
+  if (players.some((each) => { const now = readTracker(each?.tr); return Boolean(now.dungeon) || now.completed > 0 || above0(each?.pc?.ring) || above0(each?.pc?.initiative); })) return true;
+  return cards.some((card) => Boolean(card) && (TRACKER_NAMES.has(card.n) || info(card)?.tk === 1));
+}
+
 // A dungeon's rooms from its rules text: { rooms: [{ name, text, next: [room indexes] }], mapped } (mapped: the text says where each room leads).
 export function parseRooms(text) {
   const rooms = [];

@@ -1,6 +1,6 @@
 // Tests for shared/trackers.mjs: dungeons (rooms from the rules text, the map's rows, venturing, completing), the Ring-bearer and the Ring's level, and who holds the initiative.
 // The dungeon text below is Lost Mine of Phandelver's, copied from the card list's rules file (Scryfall's Oracle text, 2026-12-09).
-import { DUNGEONS, parseRooms, roomRows, readTracker, isTracker, enterDungeon, enterRoom, completeDungeon, leaveDungeon, setRingBearer, nextRooms, ventureChoices, ringAbilities, ringLevel, holdersOf } from '../shared/trackers.mjs';
+import { DUNGEONS, parseRooms, roomRows, readTracker, isTracker, enterDungeon, enterRoom, completeDungeon, leaveDungeon, setRingBearer, nextRooms, ventureChoices, ringAbilities, ringLevel, holdersOf, mentionsTrackers, trackersWanted } from '../shared/trackers.mjs';
 
 let checks = 0;
 const same = (label, actual, expected) => {
@@ -43,5 +43,12 @@ same('the level is the times tempted, up to 4', [0, 1, 3, 4, 9, -1].map(ringLeve
 // stored data
 same('a stored tr is checked', [isTracker({ dg: 'lmp:3', dgc: 2, rb: 'c1' }), isTracker({ dg: 'nope:3' }), isTracker({ dg: 'lmp:0' }), isTracker({ dgc: 0 }), isTracker({ rb: 'x' }), isTracker({ other: 1 }), isTracker({}), isTracker(null)], [true, false, false, false, false, false, false, false]);
 same('who holds a mark', holdersOf({ a: { initiative: 1 }, b: {}, c: { initiative: 1, ring: 2 }, d: null }, 'initiative'), ['a', 'c']);
+
+// when the Dungeon and Ring button shows (log entry 487)
+same('rules text that uses the window', ['Venture into the dungeon.', 'You take the initiative.', 'The Ring tempts you.', 'Your Ring-bearer is legendary.', 'Draw a card.', 'Sol Ring'].map(mentionsTrackers), [true, true, true, true, false, false]);
+const marked = (card) => (card.n === 'Dungeon Map' ? { tk: 1 } : null);
+same('not for a deck of bears', trackersWanted({ cards: [{ n: 'Grizzly Bears' }], info: marked }), false);
+same('for a marked card, or a dungeon or The Ring by name', [trackersWanted({ cards: [{ n: 'Dungeon Map' }], info: marked }), trackersWanted({ cards: [{ n: 'Undercity' }] }), trackersWanted({ cards: [{ n: 'The Ring' }] })], [true, true, true]);
+same('for a player who has started', [{ tr: { dg: 'lmp:1' } }, { tr: { dgc: 1 } }, { pc: { ring: 1 } }, { pc: { initiative: 1 } }, { pc: { poison: 2 } }].map((player) => trackersWanted({ players: [player] })), [true, true, true, true, false]);
 
 console.log(`All ${checks} tracker checks passed.`);

@@ -68,7 +68,7 @@ import { restHidden, mountHandRestSetting } from '../../src/hand-rest.js';
 import { mountHandSizeSetting, setHandSizeView } from '../../src/hand-size.js';
 import { createCounterPanel } from '../../src/counter-panel.js';
 import { createTrackerWindow } from '../../src/trackers.js';
-import { enterDungeon, enterRoom, completeDungeon, leaveDungeon, setRingBearer, dungeonOf, readTracker } from '../../../shared/trackers.mjs';
+import { enterDungeon, enterRoom, completeDungeon, leaveDungeon, setRingBearer, dungeonOf, readTracker, trackersWanted } from '../../../shared/trackers.mjs';
 import { mountFloatingBar } from '../../src/floating-bar.js';
 import { mountHistoryBar } from '../../src/history-bar.js';
 import { mountStackWindow } from '../../src/stack-window.js';
@@ -476,10 +476,20 @@ function findCard(uid) {
   return null;
 }
 
+// The Dungeon and Ring button shows once this game can use it (shared/trackers.mjs trackersWanted, log entry 487), then stays for the visit.
+let trackersShown = false;
+function showTrackerButton() {
+  if (trackersShown || !game) return;
+  if (!trackersWanted({ cards: [...Object.values(game.zones).flat(), ...[...opponents.values()].flatMap((panel) => (panel.view ? Object.values(panel.view.zones).flat() : []))], info: (card) => lookup?.(card) ?? null, players: [game, ...[...opponents.values()].map((panel) => panel.view).filter(Boolean)] })) return;
+  trackersShown = true;
+  $('trackers-button').hidden = false;
+}
+
 function renderCounters() {
   if (!game) return;
   lifeChips.update(chipEntries(game.pc, game.cd, commanderDamageSeatsFor(members, game.cd, meta?.format), game.tr));
   if (trackerWindow.isOpen()) trackerWindow.update();
+  showTrackerButton();
   if (counterPanel.isOpen()) counterPanel.update(); if (otherCounterPanel.isOpen()) otherCounterPanel.update(); // (another player's counters as they are stored now)
   renderPlayersPanel();
 }
@@ -1327,6 +1337,7 @@ async function renderOpponents() {
     {
       panel.countersBox.hidden = !panel.counterList.update(chipEntries(view.pc, view.cd, commanderDamageSeatsFor(members, view.cd, meta?.format), view.tr));
       if (trackerWindow.isOpen()) trackerWindow.update(); // (what they have shows in its Others part)
+      showTrackerButton(); // (their dungeon, Ring or initiative, or a marked card of theirs)
       showLife(panel.life, view.life);
       panel.life.setAttribute('aria-label', `Life ${view.life}`);
       panel.stats.textContent = dealt ? `Hand ${view.counts.hand} · Library ${view.counts.library}` : 'No game yet';

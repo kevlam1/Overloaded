@@ -18,6 +18,6 @@ export function makeLookup(cards) {
   return (saved) => {
     let card = typeof saved?.i === 'string' ? byId.get(saved.i) : undefined;
     if (!card && typeof saved?.n === 'string') card = byName.get(normalizeName(saved.n));
-    return card ? { t: card.t, m: card.m, k: card.k, ...(typeof card.pt === 'string' ? { pt: card.pt } : {}), ...(Number.isInteger(card.lo) ? { lo: card.lo } : {}), ...(typeof card.ci === 'string' ? { ci: card.ci } : {}), ...(card.b === 1 ? { b: 1 } : {}), ...(card.b === 1 && card.md === 1 ? { md: 1 } : {}), ...(card.b === 1 && typeof card.bpt === 'string' ? { bpt: card.bpt } : {}), ...(Array.isArray(card.mn) ? { mn: card.mn } : {}), ...(card.b === 1 && Array.isArray(card.bmn) ? { bmn: card.bmn } : {}) } : null; // (mn and bmn, the mana a land makes: list format 18)
+    return card ? { t: card.t, m: card.m, k: card.k, ...(typeof card.pt === 'string' ? { pt: card.pt } : {}), ...(Number.isInteger(card.lo) ? { lo: card.lo } : {}), ...(typeof card.ci === 'string' ? { ci: card.ci } : {}), ...(card.b === 1 ? { b: 1 } : {}), ...(card.b === 1 && card.md === 1 ? { md: 1 } : {}), ...(card.b === 1 && typeof card.bpt === 'string' ? { bpt: card.bpt } : {}), ...(Array.isArray(card.mn) ? { mn: card.mn } : {}), ...(card.b === 1 && Array.isArray(card.bmn) ? { bmn: card.bmn } : {}), ...(card.tk === 1 ? { tk: 1 } : {}) } : null; // (mn and bmn, the mana a land makes: list format 18; tk, a card that uses the Dungeon and Ring window: 19)
   };
 }

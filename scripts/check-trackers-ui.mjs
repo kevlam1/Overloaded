@@ -16,12 +16,11 @@ let checks = 0;
 const failures = [];
 const check = (label, pass, detail = '') => { checks++; if (!pass) { failures.push(label); console.log(`FAIL  ${label}${detail ? '  (' + detail + ')' : ''}`); } };
 
-const TEXT = 'DECK:\n30 Forest\n30 Grizzly Bears';
 const cards = JSON.parse(readFileSync('frontend/public/data/cards.json', 'utf8'));
-const parsed = parseDeckText(TEXT);
-const preview = makePreview(parsed, matchDeck(buildCardIndex(cards), parsed.entries));
-const built = buildSavedDeck(preview, { name: 'Bears', text: TEXT });
-if (preview.counts.problem !== 0 || !built.ok) { console.log('The test deck could not be built.'); process.exit(1); }
+if (!cards.some((card) => card.tk === 1)) { console.log('Tracker checks skipped: the card list is older than format 19 (no tk). Run `npm run cards`.'); process.exit(0); }
+const deckOf = (text) => { const parsed = parseDeckText(text); const preview = makePreview(parsed, matchDeck(buildCardIndex(cards), parsed.entries)); const built = buildSavedDeck(preview, { name: 'Bears', text }); if (preview.counts.problem !== 0 || !built.ok) { console.log('The test deck could not be built.'); process.exit(1); } return built.deck; };
+const plain = deckOf('DECK:\n30 Forest\n30 Grizzly Bears'); // (nothing that uses a dungeon or the Ring: no button)
+const delver = deckOf('DECK:\n30 Forest\n29 Grizzly Bears\n1 Dungeon Map'); // (Dungeon Map ventures: the button shows)
 
 let server = null;
 try {
@@ -31,11 +30,19 @@ try {
   const ev = (expression) => browser.eval(expression);
   await browser.fakeImages('https://cards.scryfall.io/*', null);
   await browser.fakeImages('https://backs.scryfall.io/*', null);
-  await browser.goto(PAGE);
-  await ev(`localStorage.clear(); localStorage.setItem('overloaded.deck', ${JSON.stringify(serializeDeck(built.deck))});`);
-  await browser.goto(PAGE);
-  await waitFor(async () => (await ev("!document.getElementById('game').hidden")) || null, 15000, 50);
-  await waitFor(async () => (await ev("document.querySelectorAll('#hand > .card').length")) >= 7 || null, 10000, 50);
+  const load = async (deck) => {
+    await browser.goto(PAGE);
+    await ev(`localStorage.clear(); localStorage.setItem('overloaded.deck', ${JSON.stringify(serializeDeck(deck))});`);
+    await browser.goto(PAGE);
+    await waitFor(async () => (await ev("!document.getElementById('game').hidden")) || null, 15000, 50);
+    await waitFor(async () => (await ev("document.querySelectorAll('#hand > .card').length")) >= 7 || null, 10000, 50);
+  };
+  const buttonShown = () => ev("(() => { const b = document.getElementById('trackers-button'); return Boolean(b) && !b.hidden && b.getBoundingClientRect().width > 0; })()");
+  await load(plain);
+  check('a deck with no dungeon, initiative or Ring card has no Dungeon and Ring button', (await buttonShown()) === false);
+  if (process.argv.includes('--screenshot')) await browser.screenshot('scratch-trackers-none.png');
+  await load(delver);
+  check('a deck with Dungeon Map shows the button', (await buttonShown()) === true);
 
   const click = (selector) => ev(`(() => { const b = document.querySelector(${JSON.stringify(selector)}); if (!b) return false; b.click(); return true; })()`);
   const byText = (selector, words) => ev(`(() => { const b = [...document.querySelectorAll(${JSON.stringify(selector)})].find((b) => b.textContent.trim() === ${JSON.stringify(words)}); if (!b) return false; b.click(); return true; })()`);

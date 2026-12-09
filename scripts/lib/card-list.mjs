@@ -10,6 +10,7 @@ import { createInterface } from 'node:readline';
 import { printingValue, readPrintingValue, SET_CODE } from '../../shared/printings.mjs';
 import { readRow } from '../../shared/card-prints.mjs';
 import { foilSuffixOf } from '../../shared/foil-kinds.mjs';
+import { mentionsTrackers } from '../../shared/trackers.mjs';
 import { entryFromRecord } from '../../shared/card-rules.mjs';
 import { rowFromRecord } from '../../shared/card-rulings.mjs';
 import { TokenCollector } from '../../shared/card-tokens.mjs';
@@ -92,6 +93,8 @@ export function toEntry(record, alternateNames = [], alternateIds = []) {
     const backMana = landManaChoices(faces[1].type_line, faces[1].oracle_text);
     if (backMana.length) entry.bmn = backMana;
   }
+  // tk (list format 19, 2026-12-09, log entry 487): 1 when any face's rules text mentions a dungeon, the initiative or the Ring (shared/trackers.mjs), so the table shows its Dungeon and Ring button
+  if ([record.oracle_text, ...faces.map((face) => face?.oracle_text)].some((text) => mentionsTrackers(text))) entry.tk = 1;
   if (alternateNames.length) {
     entry.f = alternateNames;
     if (alternateIds.length === alternateNames.length && alternateIds.every((id) => typeof id === 'string')) entry.fp = alternateIds;
