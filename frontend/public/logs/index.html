@@ -13,8 +13,8 @@
 <header class="top">
   <div class="wrap">
     <p class="crumb"><a href="/">Overloaded</a> / build log</p>
-    <h1>Build log <span class="version">Version 0.486</span></h1>
-    <p class="lede">486 entries, Oct 25 to Dec 9, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
+    <h1>Build log <span class="version">Version 0.487</span></h1>
+    <p class="lede">487 entries, Oct 25 to Dec 9, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
   </div>
 </header>
 
@@ -27,7 +27,7 @@
 <a class="week-link" href="#week-2" data-target="week-2"><span class="wl-name">Week 2</span><span class="wl-range">Nov 16 to Nov 22</span><span class="wl-count">56</span></a>
 <a class="week-link" href="#week-3" data-target="week-3"><span class="wl-name">Week 3</span><span class="wl-range">Nov 23 to Nov 29</span><span class="wl-count">60</span></a>
 <a class="week-link" href="#week-4" data-target="week-4"><span class="wl-name">Week 4</span><span class="wl-range">Nov 30 to Dec 6</span><span class="wl-count">117</span></a>
-<a class="week-link" href="#week-5" data-target="week-5"><span class="wl-name">Week 5</span><span class="wl-range">Dec 7 to Dec 13</span><span class="wl-count">40</span></a>
+<a class="week-link" href="#week-5" data-target="week-5"><span class="wl-name">Week 5</span><span class="wl-range">Dec 7 to Dec 13</span><span class="wl-count">41</span></a>
 <a class="week-link" href="#reflection" data-target="reflection"><span class="wl-name">Reflection</span><span class="wl-range">misreads and decisions</span></a>
 <a class="week-link" href="#feedback" data-target="feedback"><span class="wl-name">Feedback</span><span class="wl-range">180 things friends asked for</span></a>
 <a class="week-link" href="#todo" data-target="todo"><span class="wl-name">To-do list</span><span class="wl-range">39 open, 105 done</span></a>
@@ -7611,7 +7611,7 @@
 </div>
 </section>
 <section class="week collapsed" id="week-5" aria-labelledby="week-5-title">
-<h2 class="week-head" id="week-5-title"><button type="button" aria-expanded="false" aria-controls="week-5-days"><span class="wname">Week 5</span><span class="range">Dec 7 to Dec 13</span><span class="week-count">40 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
+<h2 class="week-head" id="week-5-title"><button type="button" aria-expanded="false" aria-controls="week-5-days"><span class="wname">Week 5</span><span class="range">Dec 7 to Dec 13</span><span class="week-count">41 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
 <div class="days" id="week-5-days">
 <div class="day">
 <h3 class="day-title">Monday 7 December <span class="day-count">16</span></h3>
@@ -8186,7 +8186,7 @@
 </div>
 </div>
 <div class="day">
-<h3 class="day-title">Wednesday 9 December <span class="day-count">4</span></h3>
+<h3 class="day-title">Wednesday 9 December <span class="day-count">5</span></h3>
 <div class="entries">
 <article class="entry" id="entry-483" data-n="483">
   <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-483-body">
@@ -8248,6 +8248,23 @@
 <ul><li>A stray <code>claude2 remote-control</code> line had ended up in the lobby page beside the format picker. It was never committed, so the lobby page is back to its committed version.</li><li>My <code>brand/favicon.png</code> (32 by 32) is now the tab icon on the deck, lobby, solo, table and <code>/logs/</code> pages. They used to ask for no icon at all.</li></ul>
 <p class="sub"><strong>What I checked</strong></p>
 <ul><li>A dev server served the icon as a PNG (917 bytes), and the lobby and <code>/logs/</code> pages link to it with no stray line. The 128 quick suites passed.</li><li>Not checked: how the icon looks in a real browser tab.</li></ul>
+  </div></div></div>
+</article>
+<article class="entry" id="entry-487" data-n="487">
+  <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-487-body">
+    <span class="num">487</span>
+    <span class="head-text"><span class="title">The Dungeon and Ring button only in games that can use it</span><span class="sum">I asked whether the dungeon and Ring options only appear when someone makes the token for them.</span></span>
+    <span class="caret" aria-hidden="true"></span>
+  </button></h4>
+  <div class="body" id="entry-487-body"><div class="body-in"><div class="body-pad">
+<p class="sub"><strong>What I asked for</strong></p>
+<ul><li>I asked whether the dungeon and Ring options only appear when someone makes the token for them. They didn't: the doorway button was always in the top bar. Claude offered three choices and I picked showing the button only when a deck at the table can use it, or once someone has started.</li></ul>
+<p class="sub"><strong>What changed</strong></p>
+<ul><li>The card list (format 19) marks each card whose rules text mentions a dungeon, venturing, the initiative, the Ring tempting you or a Ring-bearer: 128 cards, 896 bytes more. Scryfall's keywords weren't enough, since only 38 cards have &quot;Venture into the dungeon&quot; and the initiative and the Ring aren't keywords.</li><li>The doorway button starts hidden. It shows when my deck has a marked card, when a marked card, a dungeon or The Ring is on the table, or when any player is in a dungeon, has completed one, has the initiative or has been tempted by the Ring. Once it shows, it stays until I leave the page.</li><li>Formats 18 and 19 go to the live site in the same <code>main</code> push, so players download a changed list only once.</li></ul>
+<p class="sub"><strong>What I checked</strong></p>
+<ul><li>Trackers 25 of 25 and card list 252 of 252, with new checks for the mark and for when the button shows. The window check passed 14 of 14: no button for a deck of bears, the button for the same deck with a Dungeon Map. Claude looked at screenshots of both.</li><li>The whole <code>npm test</code> run passed 160 of 160 suites, including the foil check that failed once in entry 485.</li><li>Not checked: the button between two browsers. Another player's hidden deck can't be seen, so on my screen their cards only count once they reach the table.</li><li>Claude's mistake: its first edit of the window check used a shell heredoc whose backslashes were mangled (the trap my notes warn about). The script stopped before writing anything, and Claude redid it with the editing tool.</li></ul>
+<p class="sub"><strong>Decisions</strong></p>
+<ul><li>The button stays once shown, so it doesn't flicker when a card leaves the table.</li><li>My sideboard counts, so a card I might bring in still shows the button.</li></ul>
   </div></div></div>
 </article>
 </div>

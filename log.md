@@ -10612,6 +10612,26 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - A dev server served the icon as a PNG (917 bytes), and the lobby and `/logs/` pages link to it with no stray line. The 128 quick suites passed.
 - Not checked: how the icon looks in a real browser tab.
 
+## 487. The Dungeon and Ring button only in games that can use it (2026-12-09)
+
+**What I asked for**
+- I asked whether the dungeon and Ring options only appear when someone makes the token for them. They didn't: the doorway button was always in the top bar. Claude offered three choices and I picked showing the button only when a deck at the table can use it, or once someone has started.
+
+**What changed**
+- The card list (format 19) marks each card whose rules text mentions a dungeon, venturing, the initiative, the Ring tempting you or a Ring-bearer: 128 cards, 896 bytes more. Scryfall's keywords weren't enough, since only 38 cards have "Venture into the dungeon" and the initiative and the Ring aren't keywords.
+- The doorway button starts hidden. It shows when my deck has a marked card, when a marked card, a dungeon or The Ring is on the table, or when any player is in a dungeon, has completed one, has the initiative or has been tempted by the Ring. Once it shows, it stays until I leave the page.
+- Formats 18 and 19 go to the live site in the same `main` push, so players download a changed list only once.
+
+**What I checked**
+- Trackers 25 of 25 and card list 252 of 252, with new checks for the mark and for when the button shows. The window check passed 14 of 14: no button for a deck of bears, the button for the same deck with a Dungeon Map. Claude looked at screenshots of both.
+- The whole `npm test` run passed 160 of 160 suites, including the foil check that failed once in entry 485.
+- Not checked: the button between two browsers. Another player's hidden deck can't be seen, so on my screen their cards only count once they reach the table.
+- Claude's mistake: its first edit of the window check used a shell heredoc whose backslashes were mangled (the trap my notes warn about). The script stopped before writing anything, and Claude redid it with the editing tool.
+
+**Decisions**
+- The button stays once shown, so it doesn't flicker when a card leaves the table.
+- My sideboard counts, so a card I might bring in still shows the button.
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-08, entry 476) Claude first put the sleeve and playmat picker where it couldn't be seen without scrolling, and only the screenshot showed it. Three of its shell commands went wrong on quoting: one lost the backslashes in a test, one matched nothing, and one put backticks in a double-quoted string, which my rules say never to do, so the shell silently emptied a line of a check (a syntax check passed it; Claude saw it when the line was printed back). Its first tests of the limits compared the module with itself. Its first version of a live step reused names already in the file, which a syntax check caught.
 - (2026-12-08, entry 475) Claude's entry 469 said `npm run test:live` would show that the console didn't match the rules file until I pasted. It couldn't: `check-live-rules.mjs` had no batch 5 checks. Claude found this after the paste and added 29. Its quick chat (entry 472) sent the screen reader line through the dice banner, so every chat showed twice, and its check never looked for a banner. Its combat words (entry 474) counted blocked attackers. Three of its live check steps failed for the check's own reasons: two read the page before it was ready, and one right-clicked a card's edge thinking it was empty. Entries 471 and 474 changed what a right click on a card offers without running the lobby and deck live check, which still expected the old menus; the full run found it.
