@@ -167,7 +167,8 @@ try {
   if (process.argv.includes('--screenshot')) await browser.screenshot('scratch-stack.png');
   // (Kevin, 2026-12-09, log entry 484: arrows never over the page's controls, "especially my hand") a hand card moved over a shown stretch of an arrow hides it there, and a
   // press there reaches the hand card, not the arrow
-  const under = await ev(`(async () => {
+  // (the search for a shown stretch of arrow is retried: under the full npm test the arrows Undo brought back were sometimes not drawn yet, and it found none, twice on 2026-12-09)
+  const findUnder = () => ev(`(async () => {
     const card = document.querySelector('#hand > .card');
     if (!card) return { card: false };
     const hand = card.getBoundingClientRect(); const side = document.querySelector('.stack-window')?.getBoundingClientRect().left ?? innerWidth;
@@ -182,6 +183,8 @@ try {
     const box = 'M ' + Math.round(r.left) + ' ' + Math.round(r.top) + ' H ' + Math.round(r.right);
     return { at, before, cutHasCard: cut.includes(box), onTop: document.elementFromPoint(at.x, at.y)?.closest('#hand > .card') === card };
   })()`);
+  let under = await findUnder();
+  for (let tries = 0; tries < 20 && under && under.at === null; tries++) { await sleep(100); under = await findUnder(); }
   if (process.argv.includes('--screenshot') && under?.at) await browser.screenshot('scratch-stack-under-hand.png', { clip: { x: Math.max(0, under.at.x - 160), y: Math.max(0, under.at.y - 140), width: 320, height: 280, scale: 2 } });
   await ev(`document.querySelector('#hand > .card').style.translate = ''`);
   check('a hand card over an arrow hides it there, and a press there reaches the card, not the arrow', under?.before === 'stack-arrow-hit' && under.cutHasCard && under.onTop, JSON.stringify(under));
