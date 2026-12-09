@@ -10647,6 +10647,24 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 **Decisions**
 - Of the thirteen, twelve are built and copy stack was dropped (entry 463). Left over from them: venturing into Undercity by itself at upkeep, mana from cards that aren't lands (Sol Ring, Wild Growth, Nyxbloom Ancient), and two small bugs found along the way (a move sent twice, the Attack line's missing key).
 
+## 489. The next plans, picked from Claude's ideas (2026-12-09)
+
+**What I asked for**
+- From Claude's list I picked, for later: the "Can I cast this?" glow ("may need to take into account for stax scenarios too and others"), mana from more than lands ("careful testing possibly in-depth scenario analyzing"), mana sources per color ("percentage for both the deck and how much your lands produce"), folders and search for saved decks, a new look for the test-this-deck button, better draw and shuffle animations, and a tutorial last, only when I bring it up ("my professor did ask if it teaches a new player the basics of the game").
+- For the Command Tower picker: "only the mana symbols", "more animation, bouncier, and more of an arc the more options there are", to capture the essence of the tap animation.
+- I said my piles already filter by type, poking already exists, and we already have a test-this-deck button and draw and shuffle animations.
+
+**What changed**
+- A "Next plans" part in `docs/todo.md` with each item and my words. Nothing was built.
+
+**What I checked**
+- I was right about all four. The pile viewer has had Type and Mana value filters since 2026-11-16. Poking was built in entry 427. "Play solo" is the test-this-deck button, and the draw and the riffle shuffle are in `card-fly.js`. The filter and poking weren't added to the plan.
+
+**Decisions**
+- Mana from more than lands starts with a written list of scenarios that I see before anything is built. It needs a card list change, so it waits a week after format 19.
+- The tutorial waits until I bring it up.
+- Claude's mistake: it suggested poking (and a type filter) without checking the code. It trusted `docs/feedback.md`, where poking, the ring counter and picking several cards still say Open although entries 427, 423 and 430 built them.
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-08, entry 476) Claude first put the sleeve and playmat picker where it couldn't be seen without scrolling, and only the screenshot showed it. Three of its shell commands went wrong on quoting: one lost the backslashes in a test, one matched nothing, and one put backticks in a double-quoted string, which my rules say never to do, so the shell silently emptied a line of a check (a syntax check passed it; Claude saw it when the line was printed back). Its first tests of the limits compared the module with itself. Its first version of a live step reused names already in the file, which a syntax check caught.
 - (2026-12-08, entry 475) Claude's entry 469 said `npm run test:live` would show that the console didn't match the rules file until I pasted. It couldn't: `check-live-rules.mjs` had no batch 5 checks. Claude found this after the paste and added 29. Its quick chat (entry 472) sent the screen reader line through the dice banner, so every chat showed twice, and its check never looked for a banner. Its combat words (entry 474) counted blocked attackers. Three of its live check steps failed for the check's own reasons: two read the page before it was ready, and one right-clicked a card's edge thinking it was empty. Entries 471 and 474 changed what a right click on a card offers without running the lobby and deck live check, which still expected the old menus; the full run found it.
