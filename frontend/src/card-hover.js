@@ -10,6 +10,7 @@ import { makeSafeStore } from './safe-store.js';
 import { makeFoilLayer, setFoilLook } from './foil-layer.js';
 import { keybinds } from './keybinds.js';
 import { manaIcon } from './mana-icon.js';
+import { hourglassIcon } from './hourglass.js';
 import { scrollMoves } from './card-menu.js';
 import { isMacPlatform, platformText } from '../../shared/platform-keys.mjs';
 import { previewKeysNow } from './preview-key.js';
@@ -89,10 +90,12 @@ export function mountCardHover(doc = document, { notesFor = null } = {}) {
   const NOTES_WIDTH = 260;
   function fillNotes(button) {
     const list = (notesFor?.(button) ?? []).filter(Boolean);
-    notes.replaceChildren(...list.map((note) => {
+    notes.replaceChildren(...list.flatMap((note, index) => {
       const row = doc.createElement('div');
-      row.className = `hover-note${note.text ? '' : ' plain'}`;
-      const icon = note.icon ? manaIcon(note.icon, { className: 'hover-note-icon' }) : null;
+      row.className = `hover-note${note.text ? '' : ' plain'}${note.eot ? ' eot' : ''}`;
+      // (until end of turn, Kevin 2026-12-08: its rows under their own heading; a row with no keyword icon gets the hourglass)
+      const heading = note.eot && !list[index - 1]?.eot ? Object.assign(doc.createElement('p'), { className: 'hover-note-group', textContent: 'Until end of turn' }) : null;
+      const icon = note.icon ? manaIcon(note.icon, { className: 'hover-note-icon' }) : note.eot ? hourglassIcon(18, 'hover-note-icon hourglass') : null;
       const words = doc.createElement('div');
       const name = doc.createElement('strong'); name.textContent = note.name;
       words.append(name);
@@ -101,7 +104,7 @@ export function mountCardHover(doc = document, { notesFor = null } = {}) {
       const badge = () => Object.assign(doc.createElement('span'), { className: 'hover-note-icon badge', textContent: String(note.name ?? '?').trim().charAt(0).toUpperCase() || '?' });
       if (icon) icon.dataset.fill = note.icon === 'ability-summoning-sickness' ? 'full' : ''; // (an icon drawn edge to edge looks larger than the others at the same size)
       row.append(icon ?? badge(), words);
-      return row;
+      return heading ? [heading, row] : [row];
     }));
     return list.length > 0;
   }

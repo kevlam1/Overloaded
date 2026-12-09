@@ -14,6 +14,9 @@ import { manaIcon } from './mana-icon.js';
 import { setFoilLook } from './foil-layer.js';
 import { cardLookGroup } from '../../shared/foil-looks.mjs';
 import { changeParts, counterChips, marksSentence, markToast, shortNumber, statsOf } from '../../shared/marks.mjs';
+import { effectWords } from '../../shared/end-of-turn.mjs';
+import { counterIcon, counterLabel } from '../../shared/counter-catalog.mjs';
+import { hourglassIcon } from './hourglass.js';
 
 function make(tag, className, content) {
   const element = document.createElement(tag);
@@ -36,11 +39,13 @@ function updateMarks(button, card, interactive, printed, onBattlefield) {
   // a planeswalker on the battlefield shows its loyalty counters as a box at the bottom-right, like a creature's P/T (2026-12-03 feedback), not as a chip
   const loyal = onBattlefield && !card.faceDown && (Number.isInteger(card.lo) || Boolean(card.ct?.l));
   const chips = counterChips(card).filter((chip) => !(loyal && chip.kind === 'l'));
+  const eoKeywords = (card.eo?.k ?? []).map((key) => ({ key, icon: counterIcon(key), word: counterLabel(key) })); // (until end of turn, shared/end-of-turn.mjs: the keyword counters' icons)
+  const eoPT = Boolean(card.eo && ('p' in card.eo || 't' in card.eo));
   const parts = changeParts(card);
   const stats = statsOf(card, printed);
   const showBox = Boolean(stats) && (Boolean(parts) || onBattlefield); // (other players' creatures too since 2026-12-03 feedback: "I can't see my opponents P/T"; shown like yours, by the Settings choice)
   let box = button.querySelector(':scope > .marks');
-  if (!chips.length && !parts && !showBox && !loyal) { if (box) box.remove(); return; }
+  if (!chips.length && !eoKeywords.length && !parts && !showBox && !loyal) { if (box) box.remove(); return; }
   if (!box) {
     box = make('span', 'marks');
     box.setAttribute('aria-hidden', 'true'); // the card's aria-label says the same in words
@@ -52,7 +57,7 @@ function updateMarks(button, card, interactive, printed, onBattlefield) {
     return element;
   };
   const nodes = [];
-  if (chips.length) {
+  if (chips.length || eoKeywords.length) {
     const column = make('span', 'chips');
     column.append(...chips.map((chip) => {
       const element = piece(`chip chip-${chip.kind}`, chip.text, 'chip', chip.kind);
@@ -65,11 +70,19 @@ function updateMarks(button, card, interactive, printed, onBattlefield) {
       }
       return element;
     }));
+    column.append(...eoKeywords.map(({ key, icon, word }) => { // (no count, and no click: the Modify window changes them)
+      const element = make('span', 'chip chip-eot');
+      const glyph = icon ? manaIcon(icon) : null;
+      if (glyph) element.append(glyph); else element.textContent = word;
+      element.title = `${word} until end of turn`;
+      element.dataset.eot = key;
+      return element;
+    }));
     nodes.push(column);
   }
   if (showBox) {
     const shiftClass = (shift) => (shift > 0 ? ' up' : shift < 0 ? ' down' : '');
-    const ptbox = make('span', parts ? 'ptbox' : 'ptbox idle');
+    const ptbox = make('span', `${parts ? 'ptbox' : 'ptbox idle'}${eoPT ? ' eot' : ''}`); // (eot: part of the change lasts until end of turn, drawn in the accent color)
     ptbox.append(
       piece(`pt power${shiftClass(stats.shift.power)}`, shortNumber(stats.power), 'power'),
       piece('pt both', '/', 'both'),
@@ -77,7 +90,7 @@ function updateMarks(button, card, interactive, printed, onBattlefield) {
     );
     nodes.push(ptbox);
   } else if (parts) {
-    const change = make('span', 'change');
+    const change = make('span', eoPT ? 'change eot' : 'change');
     change.append(piece('power', parts.power, 'power'), piece('both', '/', 'both'), piece('toughness', parts.toughness, 'toughness'));
     nodes.push(change);
   }
@@ -118,8 +131,9 @@ function updateBadges(button, card, clickable, copy = false) {
   const wantLock = card.noUntap === true;
   const wantSick = card.sick === true;
   const wantCopy = copy === true;
+  const wantEot = Boolean(card.eo);
   let box = button.querySelector(':scope > .badges');
-  if (!wantLock && !wantSick && !wantCopy) { if (box) box.remove(); return; }
+  if (!wantLock && !wantSick && !wantCopy && !wantEot) { if (box) box.remove(); return; }
   if (!box) {
     box = make('span', 'badges');
     box.setAttribute('aria-hidden', 'true'); // the card's aria-label says the same in words
@@ -140,6 +154,7 @@ function updateBadges(button, card, clickable, copy = false) {
   if (wantLock) badge('badge-lock', 'nountap', "Doesn't untap: the untap step skips this card.", (element) => element.append(lockIcon())); else existing('badge-lock')?.remove();
   if (wantSick) badge('badge-sick', 'sick', 'Summoning sick: a reminder that it came in this turn, until your next turn starts.', (element) => { element.textContent = 'SICK'; }); else existing('badge-sick')?.remove();
   if (wantCopy) { const mark = badge('badge-copy', 'copy', 'A copy of a card.', (element) => { element.textContent = 'COPY'; }); delete mark.dataset.badge; } else existing('badge-copy')?.remove();
+  if (wantEot) { const mark = badge('badge-eot', 'eot', '', (element) => element.append(hourglassIcon(12))); delete mark.dataset.badge; mark.title = `Until end of turn: ${effectWords(card.eo).join(', ')}.`; } else existing('badge-eot')?.remove(); // (an effect until end of turn: shared/end-of-turn.mjs)
 }
 
 // The floating text after a click on a mark (shared/marks.mjs says what it is). It rises and fades; with prefers-reduced-motion
@@ -300,7 +315,7 @@ export function makeCardNodes({ onSelect = () => {}, isSelected = () => false, r
     if (!readOnly && card.faceDown === true) button.dataset.real = imageUrl(card.p ?? card.i, 'normal', card.turned === true ? 'back' : 'front') ?? ''; else delete button.dataset.real;
     const printed = printedStats(card);
     const marks = marksSentence(card, printed);
-    button.setAttribute('aria-label', `${readOnly && card.faceDown ? 'A face-down card' : card.n}${card.faceDown ? ', face down' : ''}${card.foil ? ', foil' : ''}${card.xd ? ', exiled face down' : ''}${card.turned && (!card.tok || card.b === 1) ? ', turned over' : ''}${card.tapped ? ', tapped' : ''}${card.noUntap ? ", doesn't untap" : ''}${card.sick ? ', summoning sick' : ''}${marks ? `. ${marks}` : ''}`);
+    button.setAttribute('aria-label', `${readOnly && card.faceDown ? 'A face-down card' : card.n}${card.faceDown ? ', face down' : ''}${card.foil ? ', foil' : ''}${card.xd ? ', exiled face down' : ''}${card.turned && (!card.tok || card.b === 1) ? ', turned over' : ''}${card.tapped ? ', tapped' : ''}${card.noUntap ? ", doesn't untap" : ''}${card.sick ? ', summoning sick' : ''}${card.eo ? `, until end of turn: ${effectWords(card.eo).join(', ')}` : ''}${marks ? `. ${marks}` : ''}`);
     updateBadges(button, card, Boolean(onBadge) && !readOnly, isCopy(card));
     updateMarks(button, card, Boolean(onMark) && !readOnly, printed, onBattlefield);
     // a tag on a card in a graveyard or exile (Kevin, 2026-11-29): a strip across the bottom of the card, the whole words in its title; as text, never markup (it is another player's text)

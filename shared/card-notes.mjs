@@ -3,6 +3,7 @@
 import { keywordNotes, keywordNote } from './keyword-glossary.mjs';
 import { COUNTER_WORDS } from './zones.mjs';
 import { PT_COUNTERS, counterLabel } from './counter-catalog.mjs';
+import { effectNotes } from './end-of-turn.mjs';
 
 const COUNTER_ICONS = { l: 'counter-loyalty', c: 'counter-charge', t: 'counter-time' };
 
@@ -12,6 +13,7 @@ export function cardNotes(card) {
   const notes = [];
   if (card.sick === true) notes.push({ name: 'Summoning sick', text: "Can't attack or use its tap abilities until your next turn.", icon: 'ability-summoning-sickness', state: true });
   if (card.nu === true || card.noUntap === true) notes.push({ name: "Doesn't untap", text: 'Stays tapped when you untap all.', icon: 'untap', state: true });
+  notes.push(...effectNotes(card.eo)); // (until end of turn: grouped under its own heading in the preview, Kevin 2026-12-08)
   for (const [kind, count] of Object.entries(card.ct && typeof card.ct === 'object' ? card.ct : {})) {
     if (!Number.isInteger(count) || count <= 0) continue;
     const words = Object.hasOwn(COUNTER_WORDS, kind) ? COUNTER_WORDS[kind] : counterLabel(kind);

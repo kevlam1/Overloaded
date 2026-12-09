@@ -10265,7 +10265,27 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - Effects on another player's card get their own branch instead of the inbox. An inbox entry is keyed by card, so an effect sent to a card that was also being moved would overwrite the move.
 - The keywords in an effect are stored under the names k0 to k5, because Firebase reads keys 0 to 5 back as a list.
 
+## 470. Until end of turn, on your own cards (2026-12-08)
+
+**What I asked for**
+- ""Until end of turn"; yes yes yes, please make this but you must take extra care in making it clear and non-obtrusive. You may already need to resize some things. Consider card preview to show extra info of the specific card if it has extra counters whether it is keywords or simple +1/+1 counters. Reuse icons when applicable." I decided anyone can put one on any card. This entry is the first half, your own cards. Other players' cards come next.
+
+**What changed**
+- The Modify window has an "Until end of turn" switch next to Power and toughness. While it's on, that section gets a dashed gold edge, the same - and + buttons change the card only until the turn ends, and two more lines show: a keyword to give (Give again takes it back) and a short note like "Can't block". Reset becomes End effect. With the switch off, everything works as before.
+- On the card it stays small: a gold hourglass in the top corner under the other marks, the keywords as small chips with the same icons as keyword counters but a dashed edge, and a gold edge on the power and toughness box with a dotted line under the numbers. The card picture isn't changed, and nothing had to be resized.
+- The larger picture (Alt) lists the effect under its own "Until end of turn" heading: the change, each keyword with its icon and what it does, and the note.
+- It ends by itself. On the solo table, Next turn ends it. On the live table it lasts until the table's turn passes, whoever's turn it is, so an effect I use on someone else's turn ends when their turn ends.
+- The history says it, like "gave Grizzly Bears +3/+3, Flying until end of turn".
+- Until I paste rules batch 5, the database refuses a battlefield with an effect on it. The table then saves my game without effects and says once "Until end of turn not saved: the database rules need updating." The effect still shows on my screen, and the other players don't see it.
+
+**What I checked**
+- The unit tests pass, 56 of 56: adding and taking back, the turn ending it, leaving the battlefield ending it, saving and reading it back, a damaged saved effect being dropped while the card stays, saving without effects, and the history line.
+- A new browser check on the solo table passed, 8 of 8, one step per action: the switch, +3/+3, Flying, a note, the larger picture's heading and rows, a lasting +1 beside it, and the next turn ending the effect while the +1 stays. Claude looked at both screenshots and an enlarged crop of the card to see that the badge, the dashed chip and the dotted line really show.
+- The full test run passed 151 of 152. The one failure was the solo table check counting the Modify window's controls, which now include the switch and its two hidden lines. Claude updated the count to check that the switch starts off with those lines hidden, and the solo check then passed on its own, 476 of 476.
+- Not checked yet: the live table with two browsers. Other players can only see an effect after I paste rules batch 5, so the two-browser check comes with the next step.
+
 ## Where AI misread me, or I had to correct course
+- (2026-12-08, entry 470) Two of Claude's new unit checks were wrong: one compared two different slices of a list and would have passed no matter what, and one compared two separate calls, which always gives two different objects, so it failed. Claude removed the first and fixed the second. The way it wrote the test file also turned two escapes into real invisible characters, which the hidden-character check caught.
 - (2026-12-08, entry 469) Claude's first batch 5 rules tests left one condition untested: an effect sent to another player's card with no effect in it. The mutation run found it.
 - (2026-12-08, entry 468) Claude's first day and night test used three function names that don't exist and had a branch that would have passed without checking anything, and its new browser check read a list of page errors the test browser doesn't keep, so "no page errors" could never fail. Both were caught before they ran. Its first script for the solo page also failed on a misread of where the redraw ends; nothing was written to that file until it was fixed. And it put the light layers first on the felt without checking what else reads those layers; the table layout check did, and failed.
 - (2026-12-08, entry 467) Claude wrote both Monarch checks to click the Monarch's tile without checking that the token picker shows it. It only shows the common tokens and the deck's own, so both checks failed with "no Monarch tile" until they typed the name into the search. Claude also declared one name twice in a check, which Node caught at once.

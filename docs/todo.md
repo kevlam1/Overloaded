@@ -18,7 +18,7 @@ This is how I am planning Overloaded. The open work comes first, then what I dro
 - [x] **Game over and a recap.** Built in log entry 466.
 - [x] **The Monarch token.** Built in log entry 467.
 - [x] **Day and night.** Built in log entry 468.
-- [ ] **Rules batch 5, pasted once:** until end of turn, quick chat, priority, combat lanes, sleeves and playmats. The rules and their tests are done (log entry 469, `docs/rules-batch5-plan.md`). **Waiting for me to paste `backend/database.rules.json`** into the Firebase console, then `npm run test:live`. The five features are built one by one after it.
+- [ ] **Rules batch 5, pasted once:** until end of turn, quick chat, priority, combat lanes, sleeves and playmats. The rules and their tests are done (log entry 469, `docs/rules-batch5-plan.md`). **Waiting for me to paste `backend/database.rules.json`** into the Firebase console, then `npm run test:live`. The five features are built one by one: until end of turn on your own cards is done (log entry 470; other players see it only after the paste), on other players' cards is next.
 - [ ] **Mana from tapping** (the card list change on or after Dec 10) **and deck stats additions** (sources per color, opening-hand land odds).
 
 ## The Dec 7 show and tell (2026-12-01)

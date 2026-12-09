@@ -4,8 +4,13 @@
 // click time for the cards to change: { uid, name }, or a list of them when several are picked (List 9, 2026-12-05: Modify changed only one of the picked cards),
 // and `onChange(change, message)` runs change(game) -> game on the page's game.
 // The rules for counters are in shared/zones.mjs; a refused change comes back as the page's own error message.
+// Until end of turn (Kevin, 2026-12-08, shared/end-of-turn.mjs): with `onEffect(cards, change)` the power and toughness section gets an "Until end of turn" switch. While it is on,
+// the same buttons add to the card's effect instead of the lasting change, and a keyword (give or take back) and a short note can be set; Reset ends the effect. change is
+// { p?, t?, k?, x? }, or null to end it. effectsOnly: the window for another player's card, with only this section and the switch fixed on.
 import { COUNTER_KINDS, COUNTER_WORDS, NUMBER_LIMIT, changeCounter, changeModifier, resetModifier } from '../../shared/zones.mjs';
 import { parseAmount } from '../../shared/marks.mjs';
+import { EO_KEYWORDS, MAX_EO_NOTE } from '../../shared/end-of-turn.mjs';
+import { counterLabel } from '../../shared/counter-catalog.mjs';
 import { dragByTitle } from './drag-title.js';
 
 function make(tag, className, content) {
@@ -15,16 +20,16 @@ function make(tag, className, content) {
   return element;
 }
 
-export function mountMarksPanel(container, { target, onChange, say }) {
+export function mountMarksPanel(container, { target, onChange, say, onEffect = null, effectsOnly = false }) {
   const amountInput = make('input');
-  amountInput.id = 'marks-amount';
+  amountInput.id = effectsOnly ? 'marks-amount-theirs' : 'marks-amount';
   amountInput.type = 'text';
   amountInput.inputMode = 'numeric';
   amountInput.autocomplete = 'off';
   amountInput.maxLength = 20;
   amountInput.value = '1';
   const amountLabel = make('label', 'marks-amount', 'Amount ');
-  amountLabel.htmlFor = 'marks-amount';
+  amountLabel.htmlFor = amountInput.id;
   amountLabel.append(amountInput);
 
   const kindSelect = make('select');
@@ -66,12 +71,13 @@ export function mountMarksPanel(container, { target, onChange, say }) {
   const changeButton = (label, parts, sign) => button(label, 'secondary marks-step', () => {
     const got = read();
     if (!got) return;
+    if (eotOn()) { onEffect(got.cards, { ...(parts.includes('power') ? { p: sign * got.amount } : {}), ...(parts.includes('toughness') ? { t: sign * got.amount } : {}) }); return; }
     onChange(eachCard(got.cards, (game, uid) => parts.reduce((next, part) => changeModifier(next, uid, part, sign * got.amount), game)), `${got.words}: ${parts.length === 2 ? 'power and toughness' : parts[0]} ${sign > 0 ? 'up' : 'down'} by ${number(got.amount)}.`);
   }, sign > 0 ? '+' : '−');
 
   // (the redesign, step 5: labeled sections instead of a loose row of buttons)
   const head = make('div', 'marks-head');
-  head.append(make('span', 'marks-title', 'Modify'));
+  head.append(make('span', 'marks-title', effectsOnly ? 'Until end of turn' : 'Modify'));
   const label = (words) => make('p', 'marks-label', words);
 
   const counters = make('div', 'marks-line');
@@ -88,11 +94,55 @@ export function mountMarksPanel(container, { target, onChange, say }) {
   const reset = button('Reset change', 'secondary marks-reset', () => {
     const { cards, words } = cardsNow();
     if (!cards.length) { say('Select a card on the battlefield first.', true); return; }
+    if (eotOn()) { onEffect(cards, null); return; }
     onChange(eachCard(cards, resetModifier), `Reset the power and toughness change of ${words} (counters stay).`);
   }, 'Reset');
 
+  // until end of turn: the switch, then a keyword to give or take back and a note, shown while it is on
+  const eotBox = make('input');
+  eotBox.type = 'checkbox';
+  eotBox.id = effectsOnly ? 'marks-eot-theirs' : 'marks-eot';
+  eotBox.checked = effectsOnly;
+  eotBox.disabled = effectsOnly;
+  const eotSwitch = make('label', 'marks-eot-switch');
+  eotSwitch.htmlFor = eotBox.id;
+  eotSwitch.append(eotBox, ' Until end of turn');
+  const eotOn = () => Boolean(onEffect) && eotBox.checked;
+  const keywordSelect = make('select');
+  keywordSelect.setAttribute('aria-label', 'Keyword until end of turn');
+  for (const key of EO_KEYWORDS) keywordSelect.append(Object.assign(make('option', '', counterLabel(key)), { value: key }));
+  const giveButton = button('Give or take back the keyword until end of turn', 'secondary marks-give', () => {
+    const { cards } = cardsNow();
+    if (!cards.length) { say('Select a card on the battlefield first.', true); return; }
+    onEffect(cards, { k: keywordSelect.value });
+  }, 'Give');
+  const noteInput = make('input');
+  noteInput.type = 'text';
+  noteInput.maxLength = MAX_EO_NOTE;
+  noteInput.placeholder = 'Note, like Can\u2019t block';
+  noteInput.setAttribute('aria-label', 'Note until end of turn');
+  noteInput.autocomplete = 'off';
+  const setNote = () => { const { cards } = cardsNow(); if (!cards.length) { say('Select a card on the battlefield first.', true); return; } onEffect(cards, { x: noteInput.value }); noteInput.value = ''; };
+  noteInput.addEventListener('keydown', (event) => { if (event.key === 'Enter') { event.preventDefault(); setNote(); } });
+  const keywordLine = make('div', 'marks-line marks-eot-line');
+  keywordLine.append(keywordSelect, giveButton);
+  const noteLine = make('div', 'marks-line marks-eot-line');
+  noteLine.append(noteInput, button('Set the note until end of turn', 'secondary', setNote, 'Set'));
+  const ptHead = make('div', 'marks-label-row');
+  ptHead.append(label('Power and toughness'));
+  if (onEffect) ptHead.append(eotSwitch);
   const counterPart = make('div', 'marks-section'); counterPart.append(label('Counters'), counters);
-  const ptPart = make('div', 'marks-section'); ptPart.append(label('Power and toughness'), changes, reset);
-  container.replaceChildren(head, amountLabel, counterPart, ptPart);
+  const ptPart = make('div', 'marks-section'); ptPart.append(ptHead, changes, reset, keywordLine, noteLine);
+  const showEot = () => {
+    const on = eotOn();
+    ptPart.classList.toggle('eot', on);
+    keywordLine.hidden = !on;
+    noteLine.hidden = !on;
+    reset.textContent = on ? 'End effect' : 'Reset';
+    reset.setAttribute('aria-label', on ? 'End the effect until end of turn' : 'Reset change');
+  };
+  eotBox.addEventListener('change', showEot);
+  showEot();
+  container.replaceChildren(...(effectsOnly ? [head, amountLabel, ptPart] : [head, amountLabel, counterPart, ptPart]));
   dragByTitle(container, head); // (its title drags it, like the number box: entry 412; the page then leaves it where it was put)
 }

@@ -6,6 +6,8 @@
 //
 // STORAGE: each player writes only their own branch, so each keeps their last LOG_SLOTS entries at public/{uid}/log/{slot}: { k, t, n, at } (k counts that player's entries from 1, slot = k % LOG_SLOTS,
 // t the text, n the turn, at the database's time). The text says {their} and {has} where the words depend on who reads it (your / their, have / has); mergeHistory fills them in.
+import { effectWords } from './end-of-turn.mjs';
+
 export const LOG_SLOTS = 30;
 export const MAX_TEXT = 120;
 const PUBLIC = new Set(['battlefield', 'graveyard', 'exile', 'command']);
@@ -76,6 +78,7 @@ export function describeMove(before, after, { note = null, seatName = (seat) => 
     if (Boolean(card.faceDown) !== Boolean(old.card.faceDown)) other.push(card.faceDown ? `turned ${shownName(old.card, zone) ?? 'a card'} face down` : `turned ${name} face up`);
     if (Boolean(card.turned) !== Boolean(old.card.turned)) other.push(`turned ${name} over`);
     if (JSON.stringify(card.ct ?? {}) !== JSON.stringify(old.card.ct ?? {}) || (card.mp ?? 0) !== (old.card.mp ?? 0) || (card.mt ?? 0) !== (old.card.mt ?? 0)) other.push(`changed the counters on ${name}`);
+    if (JSON.stringify(card.eo ?? null) !== JSON.stringify(old.card.eo ?? null)) other.push(card.eo ? `gave ${name} ${effectWords(card.eo).join(', ')} until end of turn` : `ended the effect on ${name}`); // (shared/end-of-turn.mjs)
   }
   if (tapped.length) parts.push(`tapped ${tapped.length <= 2 ? tapped.join(' and ') : plural(tapped.length, 'card', 'cards')}`);
   if (untapped.length) parts.push(`untapped ${untapped.length <= 2 ? untapped.join(' and ') : plural(untapped.length, 'card', 'cards')}`);

@@ -126,8 +126,10 @@ import { showLife, lifeMenuItems, lifeChanges, lifeWords } from '../../../shared
 import { makeAsk, readAsks, makeShown, makeRefusal, readShown } from '../../../shared/peek.mjs';
 import { showPeek } from '../../src/peek-window.js';
 import { parseLife } from '../../../shared/life-input.mjs';
-import { changePlayerCounter, NOTEPAD_ID, noteLook, createNotepad, editNotepad, MAX_NOTEPAD_TEXT, gatherCards, mayEnterCommand, NOT_A_COMMANDER, NOT_A_COMMANDER_TOAST, withDeckCommanders, MAX_LIFE, rotateCard, reorderZone, canDelete, deleteCard, setNote, changeCounter, addCard, changeCommanderDamage, setFaceDown, makeGame, draw, moveCard, shuffleLibrary, setTapped, turnOver, untapAll, beginTurn, adjustLife, boardCells, settleBoard, isLandCard, placeCard, placeStack, placeGroup, arrangeBoard, zoneCounts, reorderHand, createToken, createEmblem } from '../../../shared/zones.mjs';
-import { gameWrites, joinGame, readPublic, SERVER_TIME, taxToStore } from '../../../shared/game-sync.mjs';
+import { changePlayerCounter, NOTEPAD_ID, noteLook, createNotepad, editNotepad, MAX_NOTEPAD_TEXT, gatherCards, mayEnterCommand, NOT_A_COMMANDER, NOT_A_COMMANDER_TOAST, withDeckCommanders, MAX_LIFE, rotateCard, reorderZone, canDelete, deleteCard, setNote, changeCounter, addCard, changeCommanderDamage, setFaceDown, makeGame, draw, moveCard, shuffleLibrary, setTapped, turnOver, untapAll, beginTurn, adjustLife, boardCells, settleBoard, isLandCard, placeCard, placeStack, placeGroup, arrangeBoard, zoneCounts, reorderHand, createToken, createEmblem, effectOnCards, endEffects } from '../../../shared/zones.mjs';
+import { gameWrites, joinGame, readPublic, SERVER_TIME, taxToStore, withoutEffects } from '../../../shared/game-sync.mjs';
+import { withLiveEffects } from '../../../shared/end-of-turn.mjs';
+import { isPermissionDenied } from '../../../shared/permission-error.mjs';
 import { placeAll, stepFrom, setBoardSize, anchorAtPoint, BOARD_ROWS, CARD_COLS, CARD_ROWS } from '../../../shared/board-grid.mjs';
 import { openCounterPicker } from '../../src/counter-picker.js';
 import { wholePiles, snapToStack } from '../../../shared/stacks.mjs';
@@ -460,6 +462,7 @@ function render() {
   renderSelected();
   noteMonarch(); // (who holds The Monarch: shared/monarch.mjs)
   noteDayNight(); // (the table's light: shared/day-night.mjs)
+  endOldEffects(); // (until end of turn: shared/end-of-turn.mjs)
 }
 
 function renderViewer() {
@@ -549,17 +552,29 @@ function saveState(message, isError = false) {
 // Sends the pieces of your game that differ from what the database has. Saves go one after another, each one sends the newest
 // game, and a failed save is simply tried again with the next move (the difference is always taken against what is saved).
 let saveFailing = false;
+// Until end of turn (rules batch 5): until those rules are published, a battlefield write that holds an effect is refused, and a refused zone write stops every save. So after one
+// refusal this page leaves effects out of its saves (they still show here; the other players don't see them) and says so once.
+let effectsRefused = false;
+const sent = (each) => (effectsRefused && each ? withoutEffects(each) : each);
 function sync() {
   saving = saving.then(async () => {
     const target = game;
     if (!target || target === lastSaved) return;
     saveState('Saving...');
     try {
-      const writes = gameWrites(myUid, lastSaved, target);
+      const writesFor = () => {
+        const writes = gameWrites(myUid, sent(lastSaved), sent(target));
+        // which match this game belongs to; a new match starts an empty history and no commander tax (Kevin's friends, 2026-11-26: the last match's tax was still there)
+        if (lastSaved === null) { writes[`public/${myUid}/match`] = meta.match; writes[`public/${myUid}/log`] = null; writes[`public/${myUid}/tax`] = null; writes[`public/${myUid}/ar`] = null; } // (ar: last match's arrows, log entry 428)
+        return writes;
+      };
       const first = lastSaved === null;
-      // which match this game belongs to; a new match starts an empty history and no commander tax (Kevin's friends, 2026-11-26: the last match's tax was still there)
-      if (first) { writes[`public/${myUid}/match`] = meta.match; writes[`public/${myUid}/log`] = null; writes[`public/${myUid}/tax`] = null; writes[`public/${myUid}/ar`] = null; } // (ar: last match's arrows, log entry 428)
-      await saveGame(tableCode, writes);
+      try { await saveGame(tableCode, writesFor()); } catch (error) {
+        if (effectsRefused || !isPermissionDenied(error) || withoutEffects(target) === target) throw error;
+        effectsRefused = true;
+        say('Until end of turn not saved: the database rules need updating.', true);
+        await saveGame(tableCode, writesFor());
+      }
       if (first) savedTax = 'null';
       lastSaved = target;
       if (game === target) saveState('Saved.');
@@ -1195,6 +1210,7 @@ async function renderOpponents() {
   const arrivals = []; // [uid, zones before, zones now] of players whose public branch changed
   const theirExits = []; // their cards that went to a graveyard or exile (src/vfx.js cardExit), shown once everything is drawn
   const turnNow = game !== null ? currentTurnInfo() : null; // worked out once for all the panels, not once per player
+  const tableTurnNow = (turnNow ?? currentTurnInfo()).turn;
   for (const [uid, member] of others) {
     const panel = opponentPanel(uid);
     panel.title.textContent = `Seat ${member.seat}: ${member.name}`; // names are other people's text: put in as text, never as markup
@@ -1210,6 +1226,7 @@ async function renderOpponents() {
     const lastSeen = dealt ? seenZones.get(uid) : null; // (death and exile: their cards that left, with their places, read before this redraws their board or the plane)
     if (lastSeen?.match === meta.match) theirExits.push(...exitsOf(uid, lastSeen.zones, dealt.zones));
     const view = dealt ?? readPublic({ life: meta?.format === 'commander' ? 40 : 20 }, known);
+    view.zones.battlefield = withLiveEffects(view.zones.battlefield, tableTurnNow); // (until end of turn: an effect from an earlier turn is not drawn, even before its owner's page takes it off)
     panel.view = view;
     panel.name = member.name;
     panel.section.toggleAttribute('data-blank', dealt === null);
@@ -1255,6 +1272,7 @@ async function renderOpponents() {
   noteMatch(); // (game over and the recap: what every board shows now)
   noteMonarch();
   noteDayNight();
+  endOldEffects();
 }
 
 // ---- the Monarch token (Kevin, 2026-12-08; shared/monarch.mjs) ----
@@ -1281,6 +1299,19 @@ function monarchNow() {
   const homes = Object.fromEntries(seatedMembers().map(([uid, member]) => [uid, homeOf(String(member.seat), seatList())]).filter(([, home]) => home));
   const cell = (token.owner === myUid ? myPlaneCells() : theirPlaneCells(token.owner)).get(token.uid) ?? null;
   return { token, holder: monarchHolder({ ...token, cell }, homes) };
+}
+// Until end of turn (Kevin, 2026-12-08; shared/end-of-turn.mjs): once the table's turn has passed, my cards' effects from the turn before are taken off and saved, with no history
+// line and no Undo step (every other page already leaves them out when it draws).
+function endOldEffects() {
+  if (meta?.status !== 'playing' || !game || endEffects(game, currentTurnInfo().turn) === game) return;
+  queueMicrotask(() => { // (not in the middle of a redraw)
+    if (!game) return;
+    const ended = endEffects(game, currentTurnInfo().turn);
+    if (ended === game) return;
+    game = ended;
+    render();
+    sync();
+  });
 }
 function noteMonarch() {
   if (meta?.status !== 'playing' || !game || !myUid) return;
@@ -2313,6 +2344,12 @@ mountMarksPanel($('marks'), {
     return { uid: found.card.uid, name: found.card.n };
   },
   onChange: (change, message) => { if (game) apply(() => change(game), message); },
+  onEffect: (cards, change) => { // until end of turn: for the table's turn, which every page works out the same way (shared/turn-order.mjs)
+    if (!game) return;
+    let made;
+    try { made = effectOnCards(game, cards, change, currentTurnInfo().turn); } catch (error) { say(error.message, true); return; }
+    apply(() => made.game, made.message);
+  },
   say,
 });
 { const close = make('button', 'secondary modify-close', '×'); close.type = 'button'; close.setAttribute('aria-label', 'Close'); close.title = 'Close'; close.addEventListener('click', () => { closeModify(); document.querySelector('.card.selected')?.focus(); }); ($('marks').querySelector('.marks-head') ?? $('marks')).append(close); }

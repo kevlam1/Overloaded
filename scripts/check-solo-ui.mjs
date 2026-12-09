@@ -566,7 +566,7 @@ try {
   check('a selected card on the battlefield does not show the counter controls until Modify', await $hidden('marks'));
   await clickAction('Modify');
   check('Modify shows the counter controls', !(await $hidden('marks')));
-  check('the controls are an amount box, a kind of counter, nine buttons and a Close button', (await count('#marks input')) === 1 && (await count('#marks select option')) === 6 && (await count('#marks button')) === 10);
+  check('the controls are an amount box, a kind of counter, nine buttons and a Close button, and the Until end of turn switch, off, with its keyword and note lines hidden', (await count('#marks input:not([type=checkbox]):not(.marks-eot-line *)')) === 1 && (await count('#marks select:not(.marks-eot-line *) option')) === 6 && (await count('#marks button:not(.marks-eot-line *)')) === 10 && (await count('#marks-eot:not(:checked)')) === 1 && (await count('#marks .marks-eot-line[hidden]')) === 2);
   check('a new card shows no counters and no change', (await count('#battlefield .card[data-kind="other"] .marks')) === 0);
   await setAmount('1'); await clickMark('Add counters');
   check('adding one +1/+1 counter shows a chip and a +1/+1 change on the card', JSON.stringify(await chipsOnCard()) === '["+1/+1 1"]' && (await changeOnCard()) === '+1/+1', JSON.stringify(await chipsOnCard()));

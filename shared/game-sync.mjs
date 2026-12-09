@@ -15,6 +15,7 @@
 import { validPass } from './turn-order.mjs';
 import { isCounterKey } from './counter-catalog.mjs';
 import { isDayNightToken } from './day-night.mjs';
+import { readEffect, packEffect } from './end-of-turn.mjs';
 import { ZONES, MAX_LIFE, MAX_TURN, COUNTER_KINDS, MAX_COUNTER_KINDS, MAX_COUNT, MAX_MODIFIER, MAX_NOTE, MAX_TOKEN_TEXT, PLAYER_COUNTERS, PLAYER_FLAGS, COMMANDER_SEATS, TOKEN_POWER_TOUGHNESS, TOKEN_COLORS, isFaceDownKind } from './zones.mjs';
 
 export const PUBLIC_ZONES = ['battlefield', 'graveyard', 'exile', 'command'];
@@ -138,6 +139,7 @@ export function unpackCard(raw, lookup = () => null) {
     ...('px' in raw && 'py' in raw ? { px: raw.px, py: raw.py } : {}),
     ...(raw.fo === 1 ? { foil: true, ...(raw.lk ? { look: raw.lk } : {}) } : {}),
     ...(raw.rt ? { rt: raw.rt } : {}),
+    ...(readEffect(raw.eo) ? { eo: readEffect(raw.eo) } : {}), // (until end of turn, rules batch 5: a damaged one is left out, the card is kept)
     tapped: raw.x === 1,
     turnEntered: 'e' in raw ? raw.e : null,
   };
@@ -157,6 +159,11 @@ export function readCards(stored, lookup) {
 
 const whole = (value, low, high) => Number.isInteger(value) && value >= low && value <= high;
 
+// A battlefield card as stored: packCard, and its effect until end of turn (rules batch 5) as slots. Only here: the stack and a ping store cards with packCard, and their rules take no effect.
+const packOnBattlefield = (card) => { const eo = card.eo ? packEffect(card.eo) : null; return eo ? { ...packCard(card), eo } : packCard(card); };
+// Every effect left out (the table page saves without them while the database's rules refuse them, until rules batch 5 is published).
+export const withoutEffects = (game) => (game?.zones?.battlefield?.some((card) => card.eo) ? { ...game, zones: { ...game.zones, battlefield: game.zones.battlefield.map(({ eo, ...card }) => card) } } : game);
+
 // A game into its two branches, as plain values ready to be written (empty zones as empty arrays here; gameWrites turns them
 // into "nothing").
 export function splitGame(game) {
@@ -167,7 +174,7 @@ export function splitGame(game) {
       ...(game.pc ? { pc: { ...game.pc } } : {}), // poison, energy, experience: only counts above 0 are stored
       ...(game.cd ? { cd: { ...game.cd } } : {}), // commander damage by seat
       ...(game.pass ? { pass: { n: game.pass.n, to: game.pass.to, ...(game.pass.from ? { from: { n: game.pass.from.n, to: game.pass.from.to } } : {}), ...(Number.isSafeInteger(game.pass.at) && game.pass.at > 0 ? { at: game.pass.at } : {}) } } : {}), // the turn this player last passed (and the one it replaced): shared/turn-order.mjs
-      ...Object.fromEntries(PUBLIC_ZONES.map((zone) => [zone, game.zones[zone].map(packCard)])),
+      ...Object.fromEntries(PUBLIC_ZONES.map((zone) => [zone, game.zones[zone].map(zone === 'battlefield' ? packOnBattlefield : packCard)])),
     },
     private: Object.fromEntries(PRIVATE_ZONES.map((zone) => [zone, game.zones[zone].map(packCard)])),
   };

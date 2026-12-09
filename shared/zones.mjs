@@ -26,6 +26,7 @@ import { isCounterKey, PT_COUNTERS } from './counter-catalog.mjs';
 import { validCell, cellOf, cellOf as boardCellOf, cellOrder, firstEmptyCell, centerCell, placeAll, arrangeAll, overlaps, nearbyFreeBlock, CARD_COLS, CARD_ROWS, TAP_GAP, BOARD_COLS, MAX_COL, MAX_ROW } from './board-grid.mjs';
 import { stackKey, stackCellFor, snapToStack } from './stacks.mjs';
 import { isDayNightToken, DAY_NIGHT_NAME } from './day-night.mjs';
+import { readEffect, addEffect, withLiveEffects, effectWords } from './end-of-turn.mjs';
 
 const SCRYFALL_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 export const ZONES = ['library', 'hand', 'battlefield', 'graveyard', 'exile', 'command', 'sideboard'];
@@ -61,7 +62,7 @@ export const MAX_ZONE_CARDS = 250;
 export const PLAYER_FLAGS = ['monarch', 'initiative', 'blessing'];
 export const PLAYER_COUNTERS = ['poison', 'energy', 'experience', 'rad', 'ticket', 'speed', 'ring', ...PLAYER_FLAGS];
 export const COMMANDER_SEATS = ['1', '2', '3', '4'];
-const BATTLEFIELD_STATE = ['ct', 'mp', 'mt', 'faceDown', 'fk', 'turned', 'nt', 'sick', 'noUntap', 'px', 'py', 'rt']; // px and py: the cell on the battlefield grid (shared/board-grid.mjs)
+const BATTLEFIELD_STATE = ['ct', 'mp', 'mt', 'eo', 'faceDown', 'fk', 'turned', 'nt', 'sick', 'noUntap', 'px', 'py', 'rt']; // px and py: the cell on the battlefield grid (shared/board-grid.mjs)
 export const MAX_TURN = 100000; // the largest turn number a game or a saved game may have
 export const TOKEN_POWER_TOUGHNESS = /^[0-9*+-]{1,3}\/[0-9*+-]{1,3}$/;
 export const TOKEN_COLORS = /^[WUBRG]{1,5}$/;
@@ -332,7 +333,7 @@ export function adjustLife(game, delta) {
 // own card and untaps with the buttons, because some turns have exceptions (a player may not be allowed to draw or to untap). Returns the game.
 export function beginTurn(game, turn = game.turn + 1) {
   if (!Number.isInteger(turn) || turn < 1 || turn > MAX_TURN) throw new Error('That is not a turn number.');
-  const battlefield = game.zones.battlefield.map((card) => { if (!('sick' in card)) return card; const { sick: _gone, ...rest } = card; return rest; });
+  const battlefield = withLiveEffects(game.zones.battlefield, turn).map((card) => { if (!('sick' in card)) return card; const { sick: _gone, ...rest } = card; return rest; }); // (effects until end of turn from an earlier turn end too)
   return { ...game, turn, zones: { ...game.zones, battlefield } };
 }
 // A whole turn start for a game with no table to pass to (the solo table's "Next turn" button, pressed by the player): the turn begins, the
@@ -402,7 +403,41 @@ export function netChange(card) {
   let power = plusMinus;
   let toughness = plusMinus;
   for (const [key, [dp, dt]] of Object.entries(PT_COUNTERS)) { const n = Number.isInteger(counters[key]) ? counters[key] : 0; power += dp * n; toughness += dt * n; } // (+1/+0 and the like, 2026-12-04)
-  return { power: (card?.mp ?? 0) + power, toughness: (card?.mt ?? 0) + toughness };
+  const eo = card?.eo ?? null; // (an effect until end of turn: a page leaves out one from an earlier turn before it draws, shared/end-of-turn.mjs)
+  return { power: (card?.mp ?? 0) + (eo?.p ?? 0) + power, toughness: (card?.mt ?? 0) + (eo?.t ?? 0) + toughness };
+}
+
+// "Until end of turn" (Kevin, 2026-12-08; shared/end-of-turn.mjs): change = { p?, t?: amounts to add, k?: a keyword key to give or take back, x?: a note } added to the card's effect
+// for `turn` (the table's turn; on the solo table, the game's). An effect from an earlier turn is replaced.
+export function changeEffect(game, uid, change, turn) {
+  const { card, at } = onBattlefield(game, uid, 'an effect until end of turn');
+  const next = addEffect(card.eo ?? null, change, turn);
+  return putBattlefield(game, at, with_(card, 'eo', next, next === null));
+}
+// An effect from another player's page (the fx branch): it replaces the card's, when it is for this turn. A card that left the battlefield takes nothing.
+export function setEffect(game, uid, effect, turn) {
+  const at = game.zones.battlefield.findIndex((card) => card.uid === uid); // (a card that left, or was deleted, takes nothing)
+  if (at < 0) return game;
+  const eo = readEffect(effect);
+  if (eo && eo.n !== turn) return game;
+  const card = game.zones.battlefield[at];
+  return putBattlefield(game, at, with_(card, 'eo', eo, eo === null));
+}
+export function clearEffect(game, uid) {
+  const { card, at } = onBattlefield(game, uid, 'an effect until end of turn');
+  return 'eo' in card ? putBattlefield(game, at, with_(card, 'eo', null, true)) : game;
+}
+// The Modify window's change on the picked cards (cards: [{ uid, name }]; change null ends their effects), with what to say: { game, message }.
+export function effectOnCards(game, cards, change, turn) {
+  const next = cards.reduce((each, card) => (change === null ? clearEffect(each, card.uid) : changeEffect(each, card.uid, change, turn)), game);
+  const words = cards.length === 1 ? cards[0].name : `${cards.length} cards`;
+  const eo = next.zones.battlefield.find((card) => card.uid === cards[0]?.uid)?.eo ?? null;
+  return { game: next, message: change === null || !eo ? `Ended the effect on ${words}.` : `${words}: ${effectWords(eo).join(', ')} until end of turn.` };
+}
+// Every effect from an earlier turn taken off; the same game when there was none (the live table calls it when the table's turn passes).
+export function endEffects(game, turn) {
+  const battlefield = withLiveEffects(game.zones.battlefield, turn);
+  return battlefield === game.zones.battlefield ? game : { ...game, zones: { ...game.zones, battlefield } };
 }
 
 // A short note on a card ('' takes it off). Invisible characters are removed, like in names.
@@ -850,6 +885,7 @@ export function checkGame(game) {
       for (const key of ['mp', 'mt']) {
         if (key in card && !(Number.isInteger(card[key]) && card[key] !== 0 && Math.abs(card[key]) <= MAX_MODIFIER)) problems.push(`card ${card.uid} has a damaged ${key}`);
       }
+      if ('eo' in card && (readEffect(card.eo) === null || !Array.isArray(card.eo.k ?? []))) problems.push(`card ${card.uid} has a damaged effect until end of turn`);
       if ('nt' in card && !(typeof card.nt === 'string' && card.nt.length > 0 && card.nt.length <= MAX_NOTE)) problems.push(`card ${card.uid} has a damaged note`);
       if ('faceDown' in card && card.faceDown !== true) problems.push(`card ${card.uid} has a damaged face-down mark`);
       if ('fk' in card && !(isFaceDownKind(card.fk) && card.faceDown === true)) problems.push(`card ${card.uid} has a damaged face-down kind`);

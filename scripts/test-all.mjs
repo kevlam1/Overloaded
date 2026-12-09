@@ -109,6 +109,7 @@ const suites = [
   { name: 'game over and the recap: who won, what was gathered', cmd: node, args: ['scripts/test-match-recap.mjs'] },
   { name: 'the Monarch token: who holds it, whose mark changes', cmd: node, args: ['scripts/test-monarch.mjs'] },
   { name: 'day and night: the token, the light, which daybound cards to turn', cmd: node, args: ['scripts/test-day-night.mjs'] },
+  { name: 'until end of turn: the effect, ending it, saving it, its words', cmd: node, args: ['scripts/test-end-of-turn.mjs'] },
   { name: 'asking to see a library or hand', cmd: node, args: ['scripts/test-peek.mjs'] },
   { name: 'cascade, reveal until and get basic land', cmd: node, args: ['scripts/test-library-reveal.mjs'] },
   { name: 'the hand: sorts, type order, fan layout, rearranging', cmd: node, args: ['scripts/test-hand.mjs'] },
@@ -162,6 +163,7 @@ if (!quick) {
   suites.push({ name: 'every Commander precon against the card list (needs the card list)', cmd: node, args: ['scripts/check-precons.mjs'] });
   suites.push({ name: 'Create token on the solo table in headless Chrome (needs the card list and tokens file)', cmd: node, args: ['scripts/check-token-ui.mjs'] });
   suites.push({ name: 'day and night on the solo table in headless Chrome (needs the card list and tokens file)', cmd: node, args: ['scripts/check-day-night-ui.mjs'] });
+  suites.push({ name: 'until end of turn on the solo table in headless Chrome (needs the card list)', cmd: node, args: ['scripts/check-end-of-turn-ui.mjs'] });
   suites.push({ name: 'database rules (local emulator)', cmd: process.platform === 'win32' ? 'npm.cmd' : 'npm', args: ['test'], cwd: 'backend', shell: true });
 }
 if (live) {
