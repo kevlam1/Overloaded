@@ -553,3 +553,16 @@ body.dragging-card #viewer { opacity: 0; pointer-events: none; transition: opaci
 .recap-tip-row strong { min-width: 2.2rem; color: var(--text); font-variant-numeric: tabular-nums; }
 .recap-tip-name { overflow: hidden; max-width: 11rem; color: var(--muted); text-overflow: ellipsis; white-space: nowrap; }
 .recap-name { display: inline-block; overflow: hidden; max-width: 11rem; text-overflow: ellipsis; vertical-align: bottom; }
+
+/* Quick chat (src/quick-chat.js, 2026-12-08): the preset window under the top bar's speech button, and a player's bubble beside their row */
+.chat-menu { position: fixed; z-index: 80; width: min(20rem, calc(100vw - 1rem)); padding: 4px 12px 12px; border: 1px solid var(--line-strong); border-radius: 12px; background: var(--surface-1); color: var(--text); box-shadow: var(--win-shadow); }
+.chat-menu .chat-group-title { margin: 10px 0 6px; color: var(--text-2); font-size: var(--text-xs); font-weight: 650; letter-spacing: 0.06em; text-transform: uppercase; }
+.chat-menu .chat-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.chat-menu .chat-preset { min-height: 30px; padding: 0 8px; font-size: var(--text-sm); white-space: nowrap; }
+.chat-bubble { position: fixed; z-index: 61; display: flex; flex-direction: column; gap: 1px; max-width: 13rem; padding: 6px 12px 7px; border: 1px solid var(--chat-color, var(--line-strong)); border-radius: 14px; background: var(--surface-1); color: var(--text); box-shadow: var(--win-shadow); pointer-events: none; animation: chat-in 0.18s ease-out; }
+.chat-bubble .chat-who { color: var(--chat-color, var(--text-2)); font-size: var(--text-xs); font-weight: 650; }
+.chat-bubble .chat-text { font-size: 1rem; font-weight: 650; line-height: 1.25; }
+.chat-bubble.leaving { opacity: 0; transition: opacity 0.24s; }
+.chat-bubble.still { animation: none; transition: none; }
+@keyframes chat-in { from { opacity: 0; translate: 0 4px; } }
+@media (prefers-reduced-motion: reduce) { .chat-bubble { animation: none; transition: none; } }

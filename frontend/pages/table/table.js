@@ -99,6 +99,8 @@ import { mountAutoTaxSetting, autoTaxOn } from '../../src/auto-tax-setting.js';
 import { applyScry, topCards } from '../../../shared/scry.mjs';
 import { openScryWindow } from '../../src/scry-window.js';
 import { openDiceWindow, showRoll, announce } from '../../src/dice.js';
+import { openQuickChat, chatBubble } from '../../src/quick-chat.js';
+import { chatText, chatLine, newSays } from '../../../shared/quick-chat.mjs';
 import { rollText, newRolls } from '../../../shared/dice.mjs';
 import { attachKind, attachCard, attachPlace, attachmentsOf, carryAttachments } from '../../../shared/attach.mjs';
 import { mountAttachUi } from '../../src/attach-ui.js';
@@ -623,6 +625,29 @@ const rollsSeen = new Map();
 function announceRolls() {
   for (const { uid, text } of newRolls(rollsSeen, publicAll, { me: myUid, match: meta?.match ?? null })) announce(`${members[uid]?.name ?? 'A player'} ${text}.`);
 }
+// Quick chat (Kevin, 2026-12-08; rules batch 5, shared/quick-chat.mjs): a preset is public/{me}/say = { i, at: the database's time } and a line of my history, in one write.
+// Every page, mine too, shows a bubble by the sender's life (playerElement) when a new one arrives, so what I see is what the others see.
+let chatSentAt = 0;
+function sendChat(id) {
+  const text = chatText(id);
+  if (!text || !game || !myUid || !tableCode || meta?.status !== 'playing') return;
+  if (Date.now() - chatSentAt < 800) return; // (one at a time)
+  chatSentAt = Date.now();
+  logK = Math.max(logK, lastK(publicAll[myUid]?.match === meta?.match ? publicAll[myUid]?.log : null)) + 1;
+  const entry = makeEntry({ k: logK, text: chatLine(text), turn: game.turn, at: SERVER_TIME });
+  saving = saving.then(() => saveGame(tableCode, { [`public/${myUid}/say`]: { i: id, at: SERVER_TIME }, [`public/${myUid}/log/${logSlotFor(entry.k)}`]: entry }))
+    .catch((error) => say(isPermissionDenied(error) ? 'Not sent: the database rules need updating.' : `Not sent (${friendlyMessage(error)}).`, true));
+}
+const chatsSeen = new Map();
+function showChats() {
+  for (const said of newSays(chatsSeen, publicAll, { match: meta?.match ?? null, now: serverOffset === null ? null : Date.now() + serverOffset })) {
+    const mine = said.uid === myUid;
+    const name = members[said.uid]?.name ?? 'A player';
+    chatBubble(said.uid, playerElement(said.uid), { who: mine ? 'You' : name, text: said.text, color: playerColor(said.uid) });
+    if (!mine) announce(`${name}: ${said.text}`);
+  }
+}
+$('quick-chat').addEventListener('click', () => openQuickChat({ anchor: $('quick-chat'), onPick: sendChat }));
 function renderHistory() {
   const names = Object.fromEntries(Object.entries(members).map(([uid, member]) => [uid, member.name]));
   historyBar.set(mergeHistory(publicAll, { names, me: myUid, match: meta?.match ?? null }));
@@ -2322,7 +2347,7 @@ async function start() {
     renderTurn();
     renderOpponents();
   });
-  watchPublic(tableCode, (value) => { publicAll = value && typeof value === 'object' ? value : {}; publicSeen = true; adoptRemoteChanges(); dealBots(); processPings(); answerAsks(); takeInbox(); takeEffects(); syncArrows(); renderTurn(); renderOpponents(); });
+  watchPublic(tableCode, (value) => { publicAll = value && typeof value === 'object' ? value : {}; publicSeen = true; adoptRemoteChanges(); dealBots(); processPings(); answerAsks(); takeInbox(); takeEffects(); showChats(); syncArrows(); renderTurn(); renderOpponents(); });
   watchStack(tableCode, (value) => { storedStack = value; showStoredStack(); }); // the table's one stack: any player's change shows on every page
   watchAsks(tableCode, myUid, (value) => { asksStored = value; answerAsks(); });
   watchInbox(tableCode, myUid, (value) => { inboxStored = value; takeInbox(); });
@@ -2774,6 +2799,7 @@ document.addEventListener('keydown', (event) => {
   if (action === null || action === 'settings') return;
   if (event.target instanceof Element && event.target.closest('input, select, textarea, [contenteditable]')) return; // typing a number or a search is not a tap
   if (action === 'draw') { if (game) { event.preventDefault(); drawOne(); } return; }
+  if (action === 'chat') { if (game) { event.preventDefault(); openQuickChat({ anchor: $('quick-chat'), onPick: sendChat }); } return; }
   if (action === 'nextTurn') { const button = $('pass-turn'); if (game && button && !button.disabled && !button.hidden) { event.preventDefault(); passTurn(); } return; }
   if (action === 'untapAll') { const button = $('untap-all'); if (game && button && !button.disabled) { event.preventDefault(); button.click(); } return; }
   if (GAME_KEYS.has(action)) { if (game && runGameKey(action)) event.preventDefault(); return; }

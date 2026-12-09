@@ -209,6 +209,30 @@ try {
     record('Bob presses End effect: the effect is gone from her card on both pages', Boolean(ended), JSON.stringify({ eo: await bearEffect(), alice: await alice.eval(`document.getElementById('status').textContent`) }));
   }
   await escapeOn(bob);
+  // ---- Quick chat (Kevin, 2026-12-08), in Grid view: Bob presses T, the preset window opens; he picks GG. After the paste both pages show a bubble by Bob's life and Alice's
+  // history says it; before it, the database refuses and Bob is told so. ----
+  await bob.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 't', code: 'KeyT', text: 't', windowsVirtualKeyCode: 84 }); await bob.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 't', code: 'KeyT', windowsVirtualKeyCode: 84 }); await sleep(300);
+  const chatWindow = await bob.eval(`(() => { const m = document.querySelector('.chat-menu'); return m ? { presets: m.querySelectorAll('button[data-chat]').length, groups: [...m.querySelectorAll('.chat-group-title')].map((g) => g.textContent), expanded: document.getElementById('quick-chat').getAttribute('aria-expanded') } : null; })()`);
+  if (process.argv.includes('--screenshot')) await bob.screenshot('scratch-chat-menu.png');
+  await bob.eval(`document.querySelector('.chat-menu button[data-chat="gg"]').click()`);
+  const bobUid = await uidOf(bob);
+  const bobChatLogged = async () => Object.values((await rest('GET', `tables/${code}/public/${bobUid}/log`, aliceToken)).json ?? {}).some((entry) => entry?.t === `said ${String.fromCharCode(0x201c)}GG${String.fromCharCode(0x201d)}`);
+  const bubbleOf = (page) => page.eval(`(() => { const b = document.querySelector('.chat-bubble[data-uid="${bobUid}"]'); return b ? b.querySelector('.chat-who').textContent + ': ' + b.querySelector('.chat-text').textContent : null; })()`);
+  let chatSeen = null;
+  const chatOutcome = await waitFor(async () => {
+    if (/database rules need updating/.test(await bob.eval(`document.getElementById('status').textContent`))) return 'unpublished';
+    const seen = { alice: await bubbleOf(alice), bob: await bubbleOf(bob), history: await bobChatLogged() };
+    chatSeen = seen;
+    return seen.alice === 'Bob: GG' && seen.bob === 'You: GG' && seen.history ? 'published' : null;
+  }, 20000, 150).catch(() => null);
+  if (chatOutcome === 'unpublished') {
+    console.log('NOTE  rules batch 5 is not published yet: the next check is the "before the paste" one.');
+    if (process.argv.includes('--screenshot')) { await alice.eval(`import('/src/quick-chat.js').then((m) => m.chatBubble('look', document.querySelector('#players-panel .pp-row:not([data-uid="${aliceUid}"])') ?? document.querySelector('.opponent .opp-life-box'), { who: 'Bob', text: 'GG', color: 'teal' }))`); await sleep(400); await alice.screenshot('scratch-chat-bubble.png'); }
+    record("(before the paste) Bob presses T: the quick chat window opens with 20 presets in two groups; he picks GG, the database refuses it, and he is told the rules need updating", chatWindow?.presets === 20 && JSON.stringify(chatWindow.groups) === '["Talk","Game"]' && chatWindow.expanded === 'true' && (await bob.eval(`!document.querySelector('.chat-menu')`)), JSON.stringify({ chatWindow, bob: await bob.eval(`document.getElementById('status').textContent`) }));
+  } else {
+    if (process.argv.includes('--screenshot')) await alice.screenshot('scratch-chat-bubble.png');
+    record("Bob presses T and picks GG: both pages show a bubble by Bob's life (\"You: GG\" on his), and Alice's history says Bob said “GG”", chatOutcome === 'published' && chatWindow?.presets === 20, JSON.stringify({ chatOutcome, chatWindow, chatSeen }));
+  }
   // ---- Bob asks to see Alice's library; she allows it (the test browser says yes to every confirm box); Bob sees her cards, the top first ----
   await bob.eval("document.querySelector('.opponent .opp-pile').click()");
   const shown = await waitFor(async () => (await bob.eval("document.querySelectorAll('.peek-window .peek-card').length")) || null, 20000, 250).catch(() => 0);

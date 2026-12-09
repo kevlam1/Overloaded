@@ -52,6 +52,7 @@ export const ACTIONS = [
   { id: 'settings', section: 'windows', group: 'table', label: 'Open or close Settings', hint: '', defaults: ['tab', null] },
   { id: 'history', section: 'windows', group: 'table', pages: ['solo', 'table'], label: 'Open or close game history', hint: '', defaults: none },
   { id: 'stack', section: 'windows', group: 'table', pages: ['solo', 'table'], label: 'Open or close the stack', hint: '', defaults: none },
+  { id: 'chat', section: 'windows', group: 'table', pages: ['table'], label: 'Quick chat', hint: 'Open or close the quick chat presets.', defaults: ['t', null] },
   { id: 'pictureLeft', section: 'picture', group: 'picture', label: 'Turn the preview left', hint: 'For rooms, battles and other sideways cards.', defaults: ['q', null] },
   { id: 'pictureRight', section: 'picture', group: 'picture', label: 'Turn the preview right', hint: '', defaults: ['e', null] },
 ];

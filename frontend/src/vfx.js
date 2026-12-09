@@ -15,6 +15,7 @@ const store = makeSafeStore();
 let settings = readEffects(store.get(EFFECTS_KEY));
 const reducedMotion = () => globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
 const moving = () => settings.on && !reducedMotion();
+export const effectsMoving = () => moving(); // (for small pieces drawn elsewhere, such as the quick chat bubble: the Effects switch and reduced motion)
 
 let layer = null;
 function effectLayer() {

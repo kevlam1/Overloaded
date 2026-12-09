@@ -10308,7 +10308,32 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - Only another player's battlefield cards get this, not their hand, their piles or their notes.
 - While reading the inbox code, Claude found that a move another player sends twice in one match (the same card to the same pile) is skipped until I refresh. It's in the to-do, not fixed, because the fix needs its own live check.
 
+## 472. Quick chat (2026-12-08)
+
+**What I asked for**
+- "Quick chat is great; consider a few more options too." The plan in entry 463 has 20 presets and no free text.
+
+**What changed**
+- A speech button in the top bar, next to the menu button, and the T key open a small window of 20 presets in two groups. Talk: Hello!, Good luck, Nice!, GG, Ouch, Oops, LOL, Thanks, Well played, Brb. Game: Thinking..., One sec, Wait!, Go ahead, Respond?, No responses, Your turn, My turn?, Attacking you, Not you. T can be changed in Settings, Keybinds.
+- Picking one shows a bubble beside my life for 4 seconds on every player's page, with my name in my color. The history gets a line like "Bob said “GG”".
+- A bubble shows once. A refresh, or a page that opens late, doesn't show an old one.
+- It fades in and out only when Effects is on and motion isn't reduced.
+- Until I paste rules batch 5, the database refuses it, and my page says "Not sent: the database rules need updating."
+
+**What I checked**
+- The new unit tests pass, 24 of 24: the presets, reading what's stored, which bubbles show (once, not old ones, not from an earlier match, nothing lost while the database's clock is unknown) and the history line. Claude broke the module four ways on purpose, and the tests caught all four. All 123 unit suites pass.
+- The two-browser live check passed 15 of 15 against the real database, with a new step: Bob presses T, the window opens with 20 presets in two groups, and he picks GG. The rules aren't pasted yet, so it took the "before the paste" path: the database refused it and Bob was told so.
+- Claude looked at a screenshot of the window, and at a bubble it drew on Alice's page just for the picture, since a real one needs the paste.
+- The full test run passed, 153 of 153.
+- Not checked yet: the real bubble on both pages and the history line. The same live check runs that path after the paste.
+
+**Decisions**
+- The button is in the top bar instead of next to my life, as the plan said, because the life area is hidden in the Shared view. The top bar shows in every view.
+- A grid of buttons instead of a wheel. Twenty presets on a wheel would be hard to read.
+- The bubble and the history line are one write, so either both happen or neither does.
+
 ## Where AI misread me, or I had to correct course
+- (2026-12-08, entry 472) Claude's first version of the new live check step had two mistakes that stopped it from running at all: an `await` inside a function that wasn't async, and a name already used earlier in the file. A syntax check caught both before it ran. The editing tool also turned its escaped quote marks into real ones again; they were visible quotes, so nothing broke, but Claude rewrote them from their numbers.
 - (2026-12-08, entry 471) Claude's batch 5 rules in entry 469 had no way to end an effect on another player's card, because what was sent had to hold a change. It found this while building the page, before I pasted, and changed the rule. Its first script for this step also failed on Windows line endings in one file and stopped before changing it, and it ran the full test run once through a filter that hid which suite failed, so the run had to be done twice.
 - (2026-12-08, entry 470) Two of Claude's new unit checks were wrong: one compared two different slices of a list and would have passed no matter what, and one compared two separate calls, which always gives two different objects, so it failed. Claude removed the first and fixed the second. The way it wrote the test file also turned two escapes into real invisible characters, which the hidden-character check caught.
 - (2026-12-08, entry 469) Claude's first batch 5 rules tests left one condition untested: an effect sent to another player's card with no effect in it. The mutation run found it.
