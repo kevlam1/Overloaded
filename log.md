@@ -10707,6 +10707,23 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - The Initiative counts only while the Undercity token shows its back. Turned back to Undercity, or gone, it leaves everyone's mark as it is, like the Monarch.
 - Claude's mistakes: it first looked for The Ring among emblems, but the tokens file lists it as a token whose type is "Emblem", so it was made as a plain battlefield token; the browser check caught it. To compare with the committed code, it used `git stash` on my working folder after saying it would use a copy; everything came back. And its first emblem check used a selector that was too narrow.
 
+## 492. The mana picker is an arc of symbols (2026-12-09)
+
+**What I asked for**
+- From my next plans (entry 489), for Command Tower's color picker: "only the mana symbols ... more animation, bouncier, and more of an arc the more options there are ... capture some of that essence" of the tap animation.
+
+**What changed**
+- The picker has no box now, just big mana symbols in an arc above the land (below it if the land is near the top). Two choices sit close together, and Command Tower's five fan out wider and further. A land at the edge of the screen pushes the arc back on.
+- The symbols spring out of the card one after another and overshoot a little, with the same curve a card turns with when I tap it. They grow and lift under the pointer. The one I pick hops up and fades while the others drop back into the card. With reduced motion or Effects off, they simply appear.
+- The number keys and Esc work as before.
+
+**What I checked**
+- Land mana 27 of 27 (three new checks for the arc: five fan wider and further than two, left to right with the middle highest, and below the card with no room above) and the tap mana check 9 of 9. Quick suites 128 of 128 and the build.
+- Claude looked at screenshots with the real cards: the symbols halfway out, settled in the arc over a Command Tower at the left edge, and a symbol grown under the pointer.
+
+**Decisions**
+- Claude's mistake: the first arc was 150 degrees wide, so the end symbols sat on the cards beside the land, and the first symbols were too small because a symbol's size is its own width, not the font size. The screenshot showed both, and it fixed them. The tap check also read a picker that was still playing its exit, so it now reads only the one that is open.
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-08, entry 476) Claude first put the sleeve and playmat picker where it couldn't be seen without scrolling, and only the screenshot showed it. Three of its shell commands went wrong on quoting: one lost the backslashes in a test, one matched nothing, and one put backticks in a double-quoted string, which my rules say never to do, so the shell silently emptied a line of a check (a syntax check passed it; Claude saw it when the line was printed back). Its first tests of the limits compared the module with itself. Its first version of a live step reused names already in the file, which a syntax check caught.
 - (2026-12-08, entry 475) Claude's entry 469 said `npm run test:live` would show that the console didn't match the rules file until I pasted. It couldn't: `check-live-rules.mjs` had no batch 5 checks. Claude found this after the paste and added 29. Its quick chat (entry 472) sent the screen reader line through the dice banner, so every chat showed twice, and its check never looked for a banner. Its combat words (entry 474) counted blocked attackers. Three of its live check steps failed for the check's own reasons: two read the page before it was ready, and one right-clicked a card's edge thinking it was empty. Entries 471 and 474 changed what a right click on a card offers without running the lobby and deck live check, which still expected the old menus; the full run found it.
