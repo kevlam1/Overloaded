@@ -1,6 +1,6 @@
 // Tests for shared/combat.mjs: reading and storing attacks, declaring and taking them back, cards that leave, the lanes every page draws, and the power at each target.
 // Run: node scripts/test-combat.mjs
-import { readAttacks, packAttacks, declareAttack, stillAttacking, combatLanes, powerAt, attackWords, MAX_ATTACKERS, attackArrowPath, ATTACK_ARROW, wayIn } from '../shared/combat.mjs';
+import { readAttacks, packAttacks, declareAttack, stillAttacking, combatLanes, powerAt, attackWords, MAX_ATTACKERS, attackArrowPath, ATTACK_ARROW, wayIn, hasVigilance, attackTaps, untapOnStop, tapWords } from '../shared/combat.mjs';
 
 let checks = 0;
 const same = (label, actual, expected) => {
@@ -95,6 +95,22 @@ same('the same works across the left side (180 degrees)', gapOf(wayIn([at(178), 
 same('one arrow alone is turned a little; a card on the middle gets none', [inDeg(wayIn([at(30)], { x: 0, y: 0 })), wayIn([{ x: 0, y: 0 }, at(30)], { x: 0, y: 0 })[0]], [[30 + ATTACK_ARROW.single], null]);
 const pill = { left: -95, top: -20, width: 190, height: 40 };
 const tips = wayIn([at(40), at(46)].map((p) => ({ x: p.x, y: p.y })), { x: 0, y: 0 }).map((angle, n) => attackArrowPath({ left: at([40, 46][n]).x - 60, top: at([40, 46][n]).y - 84, width: 120, height: 168 }, pill, { angle }).tip);
-same('...and their arrows end apart on the target', Math.hypot(tips[0].x - tips[1].x, tips[0].y - tips[1].y) > 10, true);}
+same('...and their arrows end apart on the target', Math.hypot(tips[0].x - tips[1].x, tips[0].y - tips[1].y) > 10, true);
+// a small target (a life pill zoomed out, 46 by 10): the fan widens until the tips are 12 pixels apart, never past 75 degrees between neighbors
+const small = { left: -23, top: -5, width: 46, height: 10 };
+const tipsOn = (angles) => angles.map((angle, n) => attackArrowPath({ left: at([80, 86][n]).x - 20, top: at([80, 86][n]).y - 28, width: 40, height: 56 }, small, { angle }).tip);
+const near = tipsOn(wayIn([at(80), at(86)], { x: 0, y: 0 }));
+const wide = tipsOn(wayIn([at(80), at(86)], { x: 0, y: 0 }, { box: small, apart: 12 }));
+same('a small target: 16 degrees alone leaves the tips close; widened, they are at least 12 pixels apart', [Math.hypot(near[0].x - near[1].x, near[0].y - near[1].y) < 6, Math.hypot(wide[0].x - wide[1].x, wide[0].y - wide[1].y) >= 12], [true, true]);
+same('...and the fan stops widening at 75 degrees between neighbors', gapOf(wayIn([at(80), at(86)], { x: 0, y: 0 }, { box: { width: 1, height: 1 }, apart: 1000 })) <= ATTACK_ARROW.widest, true);}
+
+// Attacking taps the attackers (Kevin, 2026-12-09, log entry 484)
+{const bears = { uid: 'c1', n: 'Grizzly Bears', k: [] };
+const angel = { uid: 'c2', n: 'Serra Angel', k: ['Flying', 'Vigilance'] };
+same('printed vigilance, a vigilance counter, or vigilance until end of turn (this turn only)', [hasVigilance(angel, 3), hasVigilance({ ...bears, ct: { vigilance: 1 } }, 3), hasVigilance({ ...bears, eo: { n: 3, k: ['vigilance'] } }, 3), hasVigilance({ ...bears, eo: { n: 2, k: ['vigilance'] } }, 3)], [true, true, true, false]);
+same('no vigilance: a plain card, or a face-down one (its face is hidden)', [hasVigilance(bears, 3), hasVigilance({ ...angel, faceDown: true }, 3)], [false, false]);
+same('an attack taps the cards without vigilance; one already tapped stays as it is', attackTaps([bears, angel, { uid: 'c3', k: [], tapped: true }], 3), { tap: ['c1'], vigilant: ['c2'], already: ['c3'] });
+same('taking the attack back untaps only the cards the attack tapped', untapOnStop([{ ...bears, tapped: true }, { uid: 'c3', tapped: true }, { uid: 'c4', tapped: false }], new Set(['c1', 'c4'])), ['c1']);
+same('the words: one card, then several', [tapWords({ tap: ['c1'] }, true), tapWords({ vigilant: ['c2'] }, true), tapWords({ already: ['c3'] }, true), tapWords({ tap: ['c1', 'c5'], vigilant: ['c2'] })], [' Tapped.', ' Vigilance: stays untapped.', ' It was already tapped.', ' 2 tapped, 1 with vigilance.']);}
 
 console.log(`All ${checks} combat checks passed.`);

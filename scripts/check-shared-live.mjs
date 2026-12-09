@@ -864,6 +864,12 @@ try {
     } else {
       if (process.argv.includes('--screenshot')) { await sleep(500); await bob.screenshot('scratch-shared-combat.png'); }
       record('in the Shared view Alice points at her card and presses A: it attacks Bob, and both pages draw the lane to his life pill with its words and ring her card', laneOutcome === 'published', JSON.stringify({ attacker, laneOutcome, laneSeen }));
+      // (Kevin, 2026-12-09, log entry 484) attacking taps the attacker, except with vigilance; the words say which
+      const tappedOf = (uid) => alice.eval(`Boolean(document.querySelector('#battlefield > .card[data-uid="${uid}"]')?.classList.contains('tapped'))`);
+      const statusOf = () => alice.eval(`document.getElementById('status').textContent`);
+      const firstSaid = await statusOf(); const firstTapped = await tappedOf(attacker.uid);
+      const firstWay = / Tapped./.test(firstSaid) ? 'tapped' : /already tapped/.test(firstSaid) ? 'already' : /Vigilance/.test(firstSaid) ? 'vigilance' : null;
+      record('...attacking taps her card (or the words say it has vigilance or was already tapped)', firstWay === 'vigilance' ? !firstTapped : Boolean(firstWay) && firstTapped, JSON.stringify({ firstSaid, firstTapped }));
       // (Kevin, 2026-12-08) one arrow for each attacking card, each head pointing at what it attacks, and an arrow follows its card while it is dragged
       const second = await alice.eval(`(() => { const c = [...document.querySelectorAll('#battlefield > .card')].find((e) => e.dataset.uid !== '${attacker.uid}' && !/^(The Monarch|Day)/.test(e.getAttribute('aria-label') ?? '')); if (!c) return null; const r = c.getBoundingClientRect(); return { uid: c.dataset.uid, x: r.x + r.width / 2, y: r.y + r.height / 2 }; })()`);
       if (second) { await alice.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: second.x, y: second.y, button: 'none', buttons: 0 }); await sleep(150); await alice.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'a', code: 'KeyA', text: 'a', windowsVirtualKeyCode: 65 }); await alice.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'a', code: 'KeyA', windowsVirtualKeyCode: 65 }); }
@@ -904,6 +910,16 @@ try {
       const endItem = await alice.eval(`(() => { const b = [...document.querySelectorAll('.card-menu [role="menuitem"]')].find((x) => x.textContent.trim() === 'End combat'); if (!b) return false; b.click(); return true; })()`);
       const ended = await waitFor(async () => ((await atkOf()) === null && !(await laneOn(alice)) && !(await laneOn(bob))) || null, 15000, 150).catch(() => false);
       record('in the Shared view Alice picks End combat from the table: the lane goes on both pages and nothing is stored', Boolean(spot) && endItem && Boolean(ended), JSON.stringify({ spot, endItem, menuSeen, stored: await atkOf() }));
+      // taking an attack back untaps the card the attack tapped (End combat does not: in a real game attackers stay tapped)
+      let takenBack = null;
+      if (firstWay === 'tapped') {
+        const stillTapped = await tappedOf(attacker.uid);
+        const at = await alice.eval(`(() => { const r = document.querySelector('#battlefield > .card[data-uid="${attacker.uid}"]')?.getBoundingClientRect(); return r ? { x: r.x + r.width / 2, y: r.y + r.height / 2 } : null; })()`);
+        const pressA = async () => { await alice.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: at.x, y: at.y, button: 'none', buttons: 0 }); await sleep(150); await alice.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'a', code: 'KeyA', text: 'a', windowsVirtualKeyCode: 65 }); await alice.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'a', code: 'KeyA', windowsVirtualKeyCode: 65 }); };
+        if (at) { await pressA(); await waitFor(async () => ((await atkOf())?.a?.[attacker.uid] ? true : null), 15000, 150).catch(() => null); await pressA(); await waitFor(async () => ((await atkOf()) === null ? true : null), 15000, 150).catch(() => null); await sleep(300); }
+        takenBack = { stillTapped, said: await statusOf(), tapped: await tappedOf(attacker.uid) };
+      }
+      record('...after End combat her card stays tapped; she attacks with it again and takes that back: it untaps', firstWay !== 'tapped' || (takenBack?.stillTapped && /stopped attacking. Untapped./.test(takenBack.said) && takenBack.tapped === false), JSON.stringify({ firstWay, takenBack }));
     }
   }
   const placeWarnings = [alice, bob].flatMap((b) => b.logs).filter((l) => l.includes('Overloaded: ')); // (a move on the table that could not be kept: table.js movePlane)

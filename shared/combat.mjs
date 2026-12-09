@@ -34,6 +34,35 @@ export function declareAttack(attacks, cards, target) {
   return { attacks: next, stopped };
 }
 
+// Attacking taps the attackers (Kevin, 2026-12-09: "auto-tap on Attack yes, make sure you take into account of various situations including vigilance"; log entry 484).
+// A card has vigilance when its keywords say so (the card list gives a two-sided card the keywords of both faces), when it has a vigilance counter, or when it has vigilance until
+// the end of this turn (eo, shared/end-of-turn.mjs). A face-down card has none (its face is hidden). Vigilance another card grants can't be seen: Undo or the setting covers that.
+export function hasVigilance(card, turn) {
+  if (!card || card.faceDown === true) return false;
+  if (Array.isArray(card.k) && card.k.some((word) => String(word).toLowerCase() === 'vigilance')) return true;
+  if (Number.isInteger(card.ct?.vigilance) && card.ct.vigilance > 0) return true;
+  return Boolean(card.eo && card.eo.n === turn && Array.isArray(card.eo.k) && card.eo.k.includes('vigilance'));
+}
+// What an attack does to its cards (game cards): { tap: ids to tap, vigilant: ids that stay untapped, already: ids already tapped (a reminder: casual play never blocks) }.
+export function attackTaps(cards, turn) {
+  const out = { tap: [], vigilant: [], already: [] };
+  for (const card of cards ?? []) {
+    if (!card || !CARD.test(String(card.uid))) continue;
+    if (hasVigilance(card, turn)) out.vigilant.push(card.uid);
+    else if (card.tapped === true) out.already.push(card.uid);
+    else out.tap.push(card.uid);
+  }
+  return out;
+}
+// The cards to untap when an attack is taken back: only those the attack tapped (tappedByAttack, the page's own Set for this turn) and still tapped.
+export const untapOnStop = (cards, tappedByAttack) => (cards ?? []).filter((card) => card && card.tapped === true && tappedByAttack?.has(card.uid)).map((card) => card.uid);
+// The words after an attack for what it did to the cards: '' when nothing is worth saying.
+export function tapWords({ tap = [], vigilant = [], already = [] } = {}, one = false) {
+  if (one) return vigilant.length ? ' Vigilance: stays untapped.' : already.length ? ' It was already tapped.' : tap.length ? ' Tapped.' : '';
+  const parts = [tap.length ? `${tap.length} tapped` : '', vigilant.length ? `${vigilant.length} with vigilance` : '', already.length ? `${already.length} already tapped` : ''].filter(Boolean);
+  return parts.length ? ` ${parts.join(', ')}.` : '';
+}
+
 // Cards that left the battlefield stop attacking (onBattlefield: a Set of my card ids on the battlefield). The same Map when nothing changed.
 export function stillAttacking(attacks, onBattlefield) {
   const gone = [...attacks.keys()].filter((card) => !onBattlefield.has(card));
@@ -86,12 +115,14 @@ export const attackWords = ({ power = 0, open = 0, blocked = 0 } = {}) => (open 
 // the target, so the head always points at the target's middle; several arrows at one target (index of count) fan out round it. Everything is sized from the card's width on
 // screen, so the arrows grow and shrink with the cards (zoomed far out they are thin). Returns the ribbon (shared/ribbon.mjs: { body, marks, origin }) with tip and aim
 // (the point the head points at), or null.
-export const ATTACK_ARROW = { tail: 0, neck: 9, headLength: 36, headWidth: 40, chevronGap: 26, taper: 70, card: 120, fan: 16, single: 10, maxFan: 40, gap: 4 };
+export const ATTACK_ARROW = { tail: 0, neck: 9, headLength: 36, headWidth: 40, chevronGap: 26, taper: 70, card: 120, fan: 16, single: 10, maxFan: 40, gap: 4, widest: 75 };
 const box = (r) => r && [r.left, r.top, r.width, r.height].every(Number.isFinite) && r.width >= 0 && r.height >= 0;
 // The ways in for every arrow at one target (2026-12-09, log entry 483: turning by place in the list let two arrows meet when their cards lay at different angles): each card's
 // own direction from the target's middle, kept in the order the cards lie round it and spread at least ATTACK_ARROW.fan degrees apart, about their middle; one arrow alone is
 // turned ATTACK_ARROW.single degrees. points: the middles of the cards; middle: the target's. Returns one angle (radians) for each point, or null for a point on the middle.
-export function wayIn(points, middle) {
+// box ({ width, height }, the target's) and apart (pixels) widen the fan, 4 degrees at a time up to ATTACK_ARROW.widest, until the tips next to each other on the target's edge
+// are apart pixels from each other (2026-12-09: on a small target, a life pill zoomed out, 16 degrees left the heads 4 pixels apart, one on the other).
+export function wayIn(points, middle, { box = null, apart = 0 } = {}) {
   const natural = points.map((p) => (p && Math.hypot(p.x - middle.x, p.y - middle.y) >= 1 ? Math.atan2(p.y - middle.y, p.x - middle.x) : null));
   const known = natural.map((angle, i) => ({ angle, i })).filter((one) => one.angle !== null);
   const out = natural.map(() => null);
@@ -100,11 +131,20 @@ export function wayIn(points, middle) {
   const wrap = (x) => Math.atan2(Math.sin(x), Math.cos(x));
   const centre = Math.atan2(known.reduce((s, one) => s + Math.sin(one.angle), 0), known.reduce((s, one) => s + Math.cos(one.angle), 0));
   const sorted = known.map((one) => ({ ...one, rel: wrap(one.angle - centre) })).sort((p, q) => p.rel - q.rel || p.i - q.i);
-  const step = (ATTACK_ARROW.fan * Math.PI) / 180;
-  const spread = sorted.map((one) => one.rel);
-  for (let n = 1; n < spread.length; n += 1) spread[n] = Math.max(spread[n], spread[n - 1] + step);
-  const shift = (spread[0] + spread.at(-1)) / 2 - (sorted[0].rel + sorted.at(-1).rel) / 2; // (keeps the fan about the cards' own middle)
-  sorted.forEach((one, n) => { out[one.i] = centre + spread[n] - shift; });
+  const fanned = (degrees) => {
+    const step = (degrees * Math.PI) / 180;
+    const spread = sorted.map((one) => one.rel);
+    for (let n = 1; n < spread.length; n += 1) spread[n] = Math.max(spread[n], spread[n - 1] + step);
+    const shift = (spread[0] + spread.at(-1)) / 2 - (sorted[0].rel + sorted.at(-1).rel) / 2; // (keeps the fan about the cards' own middle)
+    return spread.map((rel) => centre + rel - shift);
+  };
+  const tipAt = (angle) => { const d = { x: Math.cos(angle), y: Math.sin(angle) }; const reach = Math.min(d.x === 0 ? Infinity : (box.width / 2 + ATTACK_ARROW.gap) / Math.abs(d.x), d.y === 0 ? Infinity : (box.height / 2 + ATTACK_ARROW.gap) / Math.abs(d.y)); return { x: d.x * reach, y: d.y * reach }; };
+  const closest = (angles) => Math.min(...angles.slice(1).map((angle, n) => { const p = tipAt(angle); const q = tipAt(angles[n]); return Math.hypot(p.x - q.x, p.y - q.y); }));
+  let degrees = ATTACK_ARROW.fan;
+  let angles = fanned(degrees);
+  const most = Math.min(ATTACK_ARROW.widest, 270 / (sorted.length - 1)); // (many arrows: the whole fan stays within 270 degrees)
+  while (box && apart > 0 && degrees + 4 <= most && closest(angles) < apart) { degrees += 4; angles = fanned(degrees); }
+  sorted.forEach((one, n) => { out[one.i] = angles[n]; });
   return out;
 }
 // angle (radians, from the target's middle) is the way the head comes in from, worked out by wayIn for every arrow at one target; without it, the way toward the card turned

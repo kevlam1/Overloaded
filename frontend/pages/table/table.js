@@ -26,7 +26,8 @@ import { cardBackUrl } from '../../../shared/card-image.mjs';
 import { play, mountSoundSettings } from '../../src/sound.js';
 import { mountTargetArrows } from '../../src/target-arrows.js';
 import { readArrows, addArrow, readTarget, arrowsFrom, targetKey } from '../../../shared/target-arrows.mjs';
-import { readAttacks, packAttacks, declareAttack, stillAttacking, combatLanes } from '../../../shared/combat.mjs';
+import { readAttacks, packAttacks, declareAttack, stillAttacking, combatLanes, attackTaps, untapOnStop, tapWords } from '../../../shared/combat.mjs';
+import { mountAttackTapSetting, attackTapsOn } from '../../src/attack-tap-setting.js';
 import { mountCombatLanes } from '../../src/combat-lanes.js';
 import { mountTurnClock } from '../../src/turn-clock.js';
 import { mountPileStyle } from '../../src/pile-style.js';
@@ -2553,6 +2554,7 @@ mountAttachSetting($('pile-style-settings'));
 mountCdLifeSetting($('pile-style-settings'));
 mountHalfTurnSetting($('pile-style-settings'));
 mountAutoTaxSetting($('pile-style-settings'));
+mountAttackTapSetting($('pile-style-settings'));
 mountSnapSetting($('pile-style-settings')); // (snap to other cards, off by default: log entry 441)
 let viewingOther = null; // { uid, zone }: another player's graveyard or exile is open in the pile window (read-only)
 const viewer = mountPileViewer({ root: $('viewer'), nodeFor: (card) => (viewingOther ? opponents.get(viewingOther.uid)?.nodes.nodeFor(card, false) ?? cardNodes.nodeFor(card, false) : (viewing === 'hand' ? handViewNodes : cardNodes).nodeFor(card, false)), onClose: () => { viewing = null; viewingOther = null; viewTop = null; viewBottom = false; viewReveal = false; if (game) render(); } });
@@ -3439,6 +3441,7 @@ function blocksNow() {
 const combat = mountCombatLanes({ lanes: lanesNow, cardEl: cardElement, playerEl: playerElement, colorOf: (owner) => playerColor(owner) || 'var(--accent)', powerOf: powerOfCard, blocks: blocksNow });
 let attackAiming = []; // the cards waiting for a planeswalker or battle to be clicked
 let combatTidying = false;
+const tappedByAttack = new Set(); // the cards an attack of mine tapped this turn: taking the attack back untaps only these (log entry 484)
 let combatTurnSeen = null;
 function writeAttacks(value, message) {
   if (!tableCode || !myUid) return Promise.resolve();
@@ -3458,13 +3461,27 @@ function attackWith(cards, target) {
   // (a reminder, never a block: casual play, like the SICK badge it reads; 2026-12-08)
   const sick = stopped ? 0 : onField.filter((uid) => findCard(uid)?.card.sick === true).length;
   const sickWords = sick === 0 ? '' : onField.length === 1 ? ' It is summoning sick.' : ` ${sick} are summoning sick.`;
-  writeAttacks(packAttacks(attacks, turn), stopped ? `${what} stopped attacking.` : `${what} ${onField.length === 1 ? 'attacks' : 'attack'} ${arrowWords(targetKey(target))}.${sickWords}`);
+  // attacking taps the attackers, except with vigilance; taking the attack back untaps those it tapped (a setting, on by default; Undo untaps too). Log entry 484.
+  const attackers = onField.map((uid) => findCard(uid)?.card).filter(Boolean);
+  const found = stopped || !attackTapsOn() ? null : attackTaps(attackers, turn);
+  const taps = found && { ...found, already: found.already.filter((uid) => !tappedByAttack.has(uid)) }; // (a card moved to another target was tapped by this attack: no reminder)
+  const untaps = stopped ? untapOnStop(attackers, tappedByAttack) : [];
+  const turning = taps?.tap.length ? taps.tap : untaps;
+  if (turning.length) {
+    const want = !stopped;
+    apply(() => { const next = onPlane((start) => turning.reduce((game_, uid) => setTapped(game_, uid, want), start)); play('tap'); return next; }, '');
+    for (const uid of turning) { if (want) tappedByAttack.add(uid); else tappedByAttack.delete(uid); }
+  }
+  const turnWords = stopped ? (untaps.length ? (onField.length === 1 ? ' Untapped.' : ` ${untaps.length} untapped.`) : '') : taps ? tapWords(taps, onField.length === 1) : '';
+  writeAttacks(packAttacks(attacks, turn), stopped ? `${what} stopped attacking.${turnWords}` : `${what} ${onField.length === 1 ? 'attacks' : 'attack'} ${arrowWords(targetKey(target))}.${turnWords}${sickWords}`);
 }
 function stopAttacking(cards) {
   const now = myAttacks();
   const next = new Map(now);
   for (const uid of cards) next.delete(uid);
   if (next.size === now.size) return;
+  const back = untapOnStop(cards.map((uid) => findCard(uid)?.card).filter(Boolean), tappedByAttack);
+  if (back.length) { apply(() => onPlane((start) => back.reduce((game_, uid) => setTapped(game_, uid, false), start)), ''); for (const uid of back) tappedByAttack.delete(uid); }
   writeAttacks(packAttacks(next, currentTurnInfo().turn), cards.length === 1 ? `${findCard(cards[0])?.card.n ?? 'Your card'} stopped attacking.` : 'Those cards stopped attacking.');
 }
 function endCombat() { if (myAttacks().size) writeAttacks(null, 'Combat ended.'); }
@@ -3498,6 +3515,7 @@ function syncCombat() {
   const turn = currentTurnInfo().turn;
   const turnChanged = combatTurnSeen !== null && turn !== combatTurnSeen;
   combatTurnSeen = turn;
+  if (turnChanged) tappedByAttack.clear();
   if (!raw) return;
   let value;
   if (raw.n !== turn) { if (!turnChanged) return; value = null; } // (an entry of another turn is only deleted when this page sees the turn pass, as the arrows: a page that has just opened may not know the turn yet)

@@ -327,8 +327,8 @@ try {
   } else {
     if (process.argv.includes('--screenshot')) { await sleep(500); await bob.screenshot('scratch-combat-bob.png'); await alice.screenshot('scratch-combat-alice.png'); }
     // (the Bears came in this turn and show SICK: Alice is reminded, and nothing stops the attack, 2026-12-08)
-    const reminded = await waitFor(async () => (await alice.eval(`document.getElementById('status').textContent`)) === 'Grizzly Bears attacks Bob. It is summoning sick.' || null, 10000, 150).catch(() => false);
-    record('Alice points at her Grizzly Bears and presses A: it attacks Bob; both pages draw the lane, ring the Bears and say "Attacked by 2 power"; she is reminded it is summoning sick', attackOutcome === 'published' && Boolean(reminded), JSON.stringify({ attackOutcome, attackSeen, alice: await alice.eval(`document.getElementById('status').textContent`) }));
+    const reminded = await waitFor(async () => (await alice.eval(`document.getElementById('status').textContent`)) === 'Grizzly Bears attacks Bob. Tapped. It is summoning sick.' || null, 10000, 150).catch(() => false);
+    record('Alice points at her Grizzly Bears and presses A: it attacks Bob; both pages draw the lane, ring the Bears and say "Attacked by 2 power"; she is told it tapped, and reminded it is summoning sick', attackOutcome === 'published' && Boolean(reminded), JSON.stringify({ attackOutcome, attackSeen, alice: await alice.eval(`document.getElementById('status').textContent`) }));
     // Bob blocks: Block Target from his Cathar at Alice's Bears gives his Cathar a dashed ring on both pages
     const catharUid = await bob.eval(`document.querySelector('${catharSel}')?.dataset.uid ?? null`);
     await bob.eval(`(() => { const c = document.querySelector('${catharSel}'); const r = c.getBoundingClientRect(); c.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: r.x + r.width / 2, clientY: r.y + r.height / 2 })); })()`); await sleep(300);
