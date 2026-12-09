@@ -130,6 +130,17 @@ try {
   await expect('the member removes the old concession', call(member, 'DELETE', `${T}/members/${member.uid}/conceded`), 'allowed');
   await expect('the member is ready for the old match (1)', call(member, 'PUT', `${T}/members/${member.uid}/ready`, 1), 'refused');
   await expect('the member is ready for the new match (2)', call(member, 'PUT', `${T}/members/${member.uid}/ready`, 2), 'allowed');
+  // Sleeves (rules batch 5, 2026-12-08, docs/rules-batch5-plan.md): a WebP or JPEG picture as text, set only in the lobby. The OLD rules refused every write to look/.
+  const look = `${T}/look/${member.uid}`;
+  const picture = (type, length) => { const head = `data:image/${type};base64,`; return head + 'A'.repeat(length - head.length); };
+  await expect('a member sets a WebP sleeve in the lobby (batch 5)', call(member, 'PUT', `${look}/sl`, picture('webp', 4000)), 'allowed');
+  await expect('a JPEG sleeve of exactly 60,000 characters is allowed (batch 5)', call(member, 'PUT', `${look}/sl`, picture('jpeg', 60000)), 'allowed');
+  await expect('a sleeve of 60,001 characters is refused', call(member, 'PUT', `${look}/sl`, picture('webp', 60001)), 'refused');
+  await expect('a PNG sleeve is refused (WebP or JPEG only)', call(member, 'PUT', `${look}/sl`, picture('png', 4000)), 'refused');
+  await expect('a sleeve that is not base64 is refused', call(member, 'PUT', `${look}/sl`, 'data:image/webp;base64,AA"A'), 'refused');
+  await expect("the host cannot set another player's sleeve", call(host, 'PUT', `${look}/sl`, picture('webp', 4000)), 'refused');
+  await expect('a member reads the pictures of the table (batch 5)', call(host, 'GET', `${T}/look`), 'allowed');
+  await expect('a stranger cannot read the pictures of the table', call(stranger, 'GET', `${T}/look`), 'refused');
 
   // Deck fields (added 2026-10-30): commander, bracket and bracketGuess on your own member entry, and a change to any of them
   // must take your ready mark back. The OLD rules refuse every "allowed" write below (the entry took no other fields), so these
@@ -237,6 +248,30 @@ try {
   await expect('a ping with an extra key is refused', call(member, 'PUT', `${pub}/ping`, { k: 5, card, extra: 1 }), 'refused');
   await expect('a ping written by another player on my branch is refused', call(host, 'PUT', `${pub}/ping`, { k: 5, card }), 'refused');
   await expect('a ping can be deleted', call(member, 'DELETE', `${pub}/ping`), 'allowed');
+  // Rules batch 5 (2026-12-08, docs/rules-batch5-plan.md): until end of turn, quick chat, priority, combat lanes, sleeves and playmats. The OLD rules refused every write
+  // marked allowed here (unknown keys, and no rules at all for fx/ and look/), so these pass only once the new file is published. The table is playing at match 2.
+  await expect('a battlefield card with an effect until end of turn is allowed (batch 5)', call(member, 'PUT', `${pub}/battlefield`, [{ ...card, eo: { n: 2, p: 3, t: 3, k: { k0: 'flying' }, x: "Can't block" } }]), 'allowed');
+  await expect('an effect with no change in it is refused', call(member, 'PUT', `${pub}/battlefield`, [{ ...card, eo: { n: 2 } }]), 'refused');
+  await expect('an effect note of 41 characters is refused', call(member, 'PUT', `${pub}/battlefield`, [{ ...card, eo: { n: 2, x: 'x'.repeat(41) } }]), 'refused');
+  const fxPath = `${T}/fx/${member.uid}/${host.uid}/c1`;
+  await expect("the host sends +2/+0 until end of turn to the member's card (batch 5)", call(host, 'PUT', fxPath, { eo: { n: 2, p: 2 }, m: 2 }), 'allowed');
+  await expect('the host sends only the turn number, which ends the effect (batch 5)', call(host, 'PUT', fxPath, { eo: { n: 2 }, m: 2 }), 'allowed');
+  await expect('a player cannot send an effect to their own card through fx', call(member, 'PUT', `${T}/fx/${member.uid}/${member.uid}/c1`, { eo: { n: 2, p: 2 }, m: 2 }), 'refused');
+  await expect('the sender cannot read what was sent to the member', call(host, 'GET', `${T}/fx/${member.uid}`), 'refused');
+  await expect('the member reads the effects sent to them (batch 5)', call(member, 'GET', `${T}/fx/${member.uid}`), 'allowed');
+  await expect('the member deletes the effect once it is on the card (batch 5)', call(member, 'DELETE', fxPath), 'allowed');
+  await expect('attackers this turn (a player, and a planeswalker) are allowed (batch 5)', call(member, 'PUT', `${pub}/atk`, { n: 2, a: { c1: host.uid, c2: `${host.uid}:c7` } }), 'allowed');
+  await expect('an attacker that is not a card id is refused', call(member, 'PUT', `${pub}/atk`, { n: 2, a: { x1: host.uid } }), 'refused');
+  await expect('attacks with an extra key are refused', call(member, 'PUT', `${pub}/atk`, { n: 2, a: { c1: host.uid }, z: 1 }), 'refused');
+  await expect("the host cannot write the member's attacks", call(host, 'PUT', `${pub}/atk`, { n: 2, a: { c1: host.uid } }), 'refused');
+  await expect('a quick chat preset with the server time is allowed (batch 5)', call(member, 'PUT', `${pub}/say`, { i: 'gg', at: SERVER_TIME }), 'allowed');
+  await expect('a quick chat with a time from the page is refused', call(member, 'PUT', `${pub}/say`, { i: 'gg', at: 1700000000000 }), 'refused');
+  await expect('a quick chat that is free text is refused', call(member, 'PUT', `${pub}/say`, { i: 'Hello there!', at: SERVER_TIME }), 'refused');
+  await expect('a pass on stack item s3 is allowed (batch 5)', call(member, 'PUT', `${pub}/pr`, { s: 's3', r: 'p' }), 'allowed');
+  await expect('a priority answer other than pass or hold is refused', call(member, 'PUT', `${pub}/pr`, { s: 's3', r: 'x' }), 'refused');
+  await expect('a playmat during the match is allowed (batch 5)', call(member, 'PUT', `${look}/mat`, picture('webp', 200000)), 'allowed');
+  await expect('a playmat of 280,001 characters is refused', call(member, 'PUT', `${look}/mat`, picture('webp', 280001)), 'refused');
+  await expect('changing the sleeve during the match is refused (lobby only)', call(member, 'PUT', `${look}/sl`, picture('webp', 3000)), 'refused');
   await expect('the member cannot delete their own last-seen time', call(member, 'DELETE', `${T}/presence/${member.uid}/lastSeen`), 'refused');
 
   // Coming back to your own seat mid-match, and the host freeing a seat nobody sits in (added 2026-10-28). The OLD
