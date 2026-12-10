@@ -10885,6 +10885,24 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - Four counter pills at most, so a normal-size card never runs out of room. The Add counter menu still changes the hidden ones.
 - Claude's mistakes: its first pill size was worked out from the battlefield's card width variable, which is a share of the board's width, so in a height it measured the height and the Ring badge shrank to 2 pixels. It used the battlefield's card size in real units instead. Its first edit to the move code didn't match because that file has Windows line endings, so nothing was written; it redid it with the editing tool.
 
+## 502. Keyword icons in the card preview match the counters (2026-12-09)
+
+**What I asked for**
+- "card previous kw tooltips isnt using the first strike and double strike icons it already has on the site, go through keywords to ensure they are also updated as the counters icons too"
+
+**What changed**
+- In the notes beside the larger card picture, a first strike or double strike counter now shows its icon and says what it gives ("Gives it first strike: ..."). Before, it showed a letter and no explanation. The counter's key is spelled `first-strike` but the glossary's word is "First strike", so the note found neither. It now looks the keyword up by its words, the way the until-end-of-turn notes already did.
+- The notes had their own copy of the counter icon map, with only three entries, which had drifted from the one the chips use. They use the same map now, so a counter's note and its chip always show the same icon.
+- Shadow has an icon in the notes now, the crescent drawn for the site in entry 500.
+
+**What I checked**
+- A sweep of every keyword: of the 51 counters with icons, every note now matches its chip, and every keyword counter has a real icon file as a counter, until end of turn, and printed on a card. Only first strike, double strike and shadow were wrong.
+- The card notes checks 12 (four new; the first strike one fails without the fix, showing `counter-first-strike`), the quick suites 128 (one until-end-of-turn check expected Shadow to have no icon and was updated), the until-end-of-turn page 8, history and select 49.
+- A screenshot of the Alt picture of a bear with first strike and double strike counters: both icons and both lines show.
+
+**Decisions**
+- The +1/+0 style counters still have no icon in the Add counter list. They aren't keywords, so I left them.
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-08, entry 476) Claude first put the sleeve and playmat picker where it couldn't be seen without scrolling, and only the screenshot showed it. Three of its shell commands went wrong on quoting: one lost the backslashes in a test, one matched nothing, and one put backticks in a double-quoted string, which my rules say never to do, so the shell silently emptied a line of a check (a syntax check passed it; Claude saw it when the line was printed back). Its first tests of the limits compared the module with itself. Its first version of a live step reused names already in the file, which a syntax check caught.
 - (2026-12-08, entry 475) Claude's entry 469 said `npm run test:live` would show that the console didn't match the rules file until I pasted. It couldn't: `check-live-rules.mjs` had no batch 5 checks. Claude found this after the paste and added 29. Its quick chat (entry 472) sent the screen reader line through the dice banner, so every chat showed twice, and its check never looked for a banner. Its combat words (entry 474) counted blocked attackers. Three of its live check steps failed for the check's own reasons: two read the page before it was ready, and one right-clicked a card's edge thinking it was empty. Entries 471 and 474 changed what a right click on a card offers without running the lobby and deck live check, which still expected the old menus; the full run found it.

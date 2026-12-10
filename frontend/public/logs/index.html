@@ -13,8 +13,8 @@
 <header class="top">
   <div class="wrap">
     <p class="crumb"><a href="/">Overloaded</a> / build log</p>
-    <h1>Build log <span class="version">Version 0.501</span></h1>
-    <p class="lede">501 entries, Oct 25 to Dec 9, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
+    <h1>Build log <span class="version">Version 0.502</span></h1>
+    <p class="lede">502 entries, Oct 25 to Dec 9, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
   </div>
 </header>
 
@@ -27,7 +27,7 @@
 <a class="week-link" href="#week-2" data-target="week-2"><span class="wl-name">Week 2</span><span class="wl-range">Nov 16 to Nov 22</span><span class="wl-count">56</span></a>
 <a class="week-link" href="#week-3" data-target="week-3"><span class="wl-name">Week 3</span><span class="wl-range">Nov 23 to Nov 29</span><span class="wl-count">60</span></a>
 <a class="week-link" href="#week-4" data-target="week-4"><span class="wl-name">Week 4</span><span class="wl-range">Nov 30 to Dec 6</span><span class="wl-count">117</span></a>
-<a class="week-link" href="#week-5" data-target="week-5"><span class="wl-name">Week 5</span><span class="wl-range">Dec 7 to Dec 13</span><span class="wl-count">55</span></a>
+<a class="week-link" href="#week-5" data-target="week-5"><span class="wl-name">Week 5</span><span class="wl-range">Dec 7 to Dec 13</span><span class="wl-count">56</span></a>
 <a class="week-link" href="#reflection" data-target="reflection"><span class="wl-name">Reflection</span><span class="wl-range">misreads and decisions</span></a>
 <a class="week-link" href="#feedback" data-target="feedback"><span class="wl-name">Feedback</span><span class="wl-range">180 things friends asked for</span></a>
 <a class="week-link" href="#todo" data-target="todo"><span class="wl-name">To-do list</span><span class="wl-range">46 open, 112 done</span></a>
@@ -7611,7 +7611,7 @@
 </div>
 </section>
 <section class="week collapsed" id="week-5" aria-labelledby="week-5-title">
-<h2 class="week-head" id="week-5-title"><button type="button" aria-expanded="false" aria-controls="week-5-days"><span class="wname">Week 5</span><span class="range">Dec 7 to Dec 13</span><span class="week-count">55 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
+<h2 class="week-head" id="week-5-title"><button type="button" aria-expanded="false" aria-controls="week-5-days"><span class="wname">Week 5</span><span class="range">Dec 7 to Dec 13</span><span class="week-count">56 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
 <div class="days" id="week-5-days">
 <div class="day">
 <h3 class="day-title">Monday 7 December <span class="day-count">16</span></h3>
@@ -8186,7 +8186,7 @@
 </div>
 </div>
 <div class="day">
-<h3 class="day-title">Wednesday 9 December <span class="day-count">19</span></h3>
+<h3 class="day-title">Wednesday 9 December <span class="day-count">20</span></h3>
 <div class="entries">
 <article class="entry" id="entry-483" data-n="483">
   <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-483-body">
@@ -8495,6 +8495,23 @@
 <ul><li>Screenshots: the life row with all ten chips before (they ran to x=1636 in a panel ending at x=1366) and after, the bar floating and as a column; a Grizzly Bears with SICK, the Ring and six counter kinds before (six 22-pixel pills stacked over the badges) and after (every pill 15 pixels, three and &quot;+3&quot;), tapped too; and the menu with the Ring line.</li><li>The tracker checks 38 (four new about leaving the battlefield; they fail without the fix, &quot;got c1&quot;), the tracker window 26 (five new: the menu line, one tempt and the badge, the line on the bearer, one Undo, and no badge after it came back), the quick suites 128, the solo table 476, and the full <code>npm test</code> 160 of 160.</li><li>Not checked: the pills on another player's cards at the live table, and Make Ring-bearer with two browsers. The page code is the same as the solo table's.</li></ul>
 <p class="sub"><strong>Decisions</strong></p>
 <ul><li>Four counter pills at most, so a normal-size card never runs out of room. The Add counter menu still changes the hidden ones.</li><li>Claude's mistakes: its first pill size was worked out from the battlefield's card width variable, which is a share of the board's width, so in a height it measured the height and the Ring badge shrank to 2 pixels. It used the battlefield's card size in real units instead. Its first edit to the move code didn't match because that file has Windows line endings, so nothing was written; it redid it with the editing tool.</li></ul>
+  </div></div></div>
+</article>
+<article class="entry" id="entry-502" data-n="502">
+  <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-502-body">
+    <span class="num">502</span>
+    <span class="head-text"><span class="title">Keyword icons in the card preview match the counters</span><span class="sum">&quot;card previous kw tooltips isnt using the first strike and double strike icons it already has on the site, go through keywords to ensure they are also updated as the counters icons too&quot;</span></span>
+    <span class="caret" aria-hidden="true"></span>
+  </button></h4>
+  <div class="body" id="entry-502-body"><div class="body-in"><div class="body-pad">
+<p class="sub"><strong>What I asked for</strong></p>
+<ul><li>&quot;card previous kw tooltips isnt using the first strike and double strike icons it already has on the site, go through keywords to ensure they are also updated as the counters icons too&quot;</li></ul>
+<p class="sub"><strong>What changed</strong></p>
+<ul><li>In the notes beside the larger card picture, a first strike or double strike counter now shows its icon and says what it gives (&quot;Gives it first strike: ...&quot;). Before, it showed a letter and no explanation. The counter's key is spelled <code>first-strike</code> but the glossary's word is &quot;First strike&quot;, so the note found neither. It now looks the keyword up by its words, the way the until-end-of-turn notes already did.</li><li>The notes had their own copy of the counter icon map, with only three entries, which had drifted from the one the chips use. They use the same map now, so a counter's note and its chip always show the same icon.</li><li>Shadow has an icon in the notes now, the crescent drawn for the site in entry 500.</li></ul>
+<p class="sub"><strong>What I checked</strong></p>
+<ul><li>A sweep of every keyword: of the 51 counters with icons, every note now matches its chip, and every keyword counter has a real icon file as a counter, until end of turn, and printed on a card. Only first strike, double strike and shadow were wrong.</li><li>The card notes checks 12 (four new; the first strike one fails without the fix, showing <code>counter-first-strike</code>), the quick suites 128 (one until-end-of-turn check expected Shadow to have no icon and was updated), the until-end-of-turn page 8, history and select 49.</li><li>A screenshot of the Alt picture of a bear with first strike and double strike counters: both icons and both lines show.</li></ul>
+<p class="sub"><strong>Decisions</strong></p>
+<ul><li>The +1/+0 style counters still have no icon in the Add counter list. They aren't keywords, so I left them.</li></ul>
   </div></div></div>
 </article>
 </div>
