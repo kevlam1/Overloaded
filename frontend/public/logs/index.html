@@ -13,8 +13,8 @@
 <header class="top">
   <div class="wrap">
     <p class="crumb"><a href="/">Overloaded</a> / build log</p>
-    <h1>Build log <span class="version">Version 0.508</span></h1>
-    <p class="lede">508 entries, Oct 25 to Dec 9, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
+    <h1>Build log <span class="version">Version 0.509</span></h1>
+    <p class="lede">509 entries, Oct 25 to Dec 9, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
   </div>
 </header>
 
@@ -27,7 +27,7 @@
 <a class="week-link" href="#week-2" data-target="week-2"><span class="wl-name">Week 2</span><span class="wl-range">Nov 16 to Nov 22</span><span class="wl-count">56</span></a>
 <a class="week-link" href="#week-3" data-target="week-3"><span class="wl-name">Week 3</span><span class="wl-range">Nov 23 to Nov 29</span><span class="wl-count">60</span></a>
 <a class="week-link" href="#week-4" data-target="week-4"><span class="wl-name">Week 4</span><span class="wl-range">Nov 30 to Dec 6</span><span class="wl-count">117</span></a>
-<a class="week-link" href="#week-5" data-target="week-5"><span class="wl-name">Week 5</span><span class="wl-range">Dec 7 to Dec 13</span><span class="wl-count">62</span></a>
+<a class="week-link" href="#week-5" data-target="week-5"><span class="wl-name">Week 5</span><span class="wl-range">Dec 7 to Dec 13</span><span class="wl-count">63</span></a>
 <a class="week-link" href="#reflection" data-target="reflection"><span class="wl-name">Reflection</span><span class="wl-range">misreads and decisions</span></a>
 <a class="week-link" href="#feedback" data-target="feedback"><span class="wl-name">Feedback</span><span class="wl-range">180 things friends asked for</span></a>
 <a class="week-link" href="#todo" data-target="todo"><span class="wl-name">To-do list</span><span class="wl-range">39 open, 119 done</span></a>
@@ -7611,7 +7611,7 @@
 </div>
 </section>
 <section class="week collapsed" id="week-5" aria-labelledby="week-5-title">
-<h2 class="week-head" id="week-5-title"><button type="button" aria-expanded="false" aria-controls="week-5-days"><span class="wname">Week 5</span><span class="range">Dec 7 to Dec 13</span><span class="week-count">62 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
+<h2 class="week-head" id="week-5-title"><button type="button" aria-expanded="false" aria-controls="week-5-days"><span class="wname">Week 5</span><span class="range">Dec 7 to Dec 13</span><span class="week-count">63 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
 <div class="days" id="week-5-days">
 <div class="day">
 <h3 class="day-title">Monday 7 December <span class="day-count">16</span></h3>
@@ -8186,7 +8186,7 @@
 </div>
 </div>
 <div class="day">
-<h3 class="day-title">Wednesday 9 December <span class="day-count">26</span></h3>
+<h3 class="day-title">Wednesday 9 December <span class="day-count">27</span></h3>
 <div class="entries">
 <article class="entry" id="entry-483" data-n="483">
   <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-483-body">
@@ -8614,6 +8614,23 @@
 <ul><li><code>test-cast-check.mjs</code>, 28 checks: costs (X, hybrid, Phyrexian, {C}), paying (a dual land used for the color it's needed for, Sol Ring, the mana box), the lines of Thalia, Sphere, a Medallion and Grand Arbiter, conditions not read, and who a line applies to.</li><li>A new browser check, <code>check-cast-glow-ui.mjs</code>, 6 of 6 on the solo table: nothing glows with no lands; one Forest makes Giant Growth glow but not Grizzly Bears; pointing at it keeps its glow; Thorn of Amethyst stops Giant Growth glowing; one G in the mana box makes both glow; the switch turns it off. A screenshot of the glow on a hand card under the pointer, after the stroke came off. The solo table 476, the land and rock mana checks, the quick suites 129.</li><li>Claude's mistake: its first hover step read the style of the real card, which kept the glow while the copy on screen had none, so the check passed while my screen showed no glow. The step now reads the copy that shows. Run once with the fix taken out (the style sheet held in memory and put back, same hash), it fails with no glow on the copy. Its first point under the pointer could also land on a neighbouring card in a full run; it now picks a point that is really on the card.</li><li>The full <code>npm test</code>: 164 of 164 (before the copy fix; afterwards the glow check, the solo table and the quick suites again). An earlier full run had one failure whose name I didn't keep, and a second had the /logs/ check failing on a port Claude was using at the same time and the hover step missing the card.</li><li>Not checked: the table page with another player's Thalia. That needs a live game, so only the solo table was tried.</li></ul>
 <p class="sub"><strong>Decisions</strong></p>
 <ul><li>The glow only counts what the table shows. It's a hint, not a rules check, and the setting's hint says &quot;Ignores most rules.&quot;</li><li>Green instead of the gold used for picked cards, so the two don't get mixed up.</li></ul>
+  </div></div></div>
+</article>
+<article class="entry" id="entry-509" data-n="509">
+  <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-509-body">
+    <span class="num">509</span>
+    <span class="head-text"><span class="title">Art in Add a card</span><span class="sum">&quot;can you add the ability to change art printings in \&quot;Add a card\&quot;?</span></span>
+    <span class="caret" aria-hidden="true"></span>
+  </button></h4>
+  <div class="body" id="entry-509-body"><div class="body-in"><div class="body-pad">
+<p class="sub"><strong>What I asked for</strong></p>
+<ul><li>&quot;can you add the ability to change art printings in \&quot;Add a card\&quot;? i assume you already have all the printings already&quot;</li></ul>
+<p class="sub"><strong>What changed</strong></p>
+<ul><li>Yes, the site already has every printing (the deck page's printings window uses them). Each card in Add a card now has an Art button under it, like the token window. It opens that same printings window on top. Picking a printing shows its art on the card, and pressing the card adds it with that art. The pick stays while the window is open, so several copies can be added with it, and &quot;Use the default&quot; takes it off.</li><li>Escape closes only the printings window, not Add a card under it.</li><li>Behind it, a card added this way keeps the printing the same way deck cards already do, so the card's type, cost and keywords still come from the card list.</li></ul>
+<p class="sub"><strong>What I checked</strong></p>
+<ul><li>Add card unit checks 7 (two new: the picked printing is kept; the default or a bad id is not).</li><li>Three new steps in the token check (29 of 29): Art opens Sol Ring's printings and Escape closes only that window; a picked printing shows on the card; the Sol Ring added has that art on the battlefield. Screenshots of both windows. The solo table 476, the quick suites 129.</li><li>Claude's mistake, twice in this change: a <code>//</code> comment put in the middle of a one-line statement, once in the Add a card window's Escape handler and once in the card-adding code, which commented out the rest of each line. Both were caught by a syntax check before anything ran, and the comments moved to the line ends.</li><li>Not checked: adding a card with picked art at a live table with two players.</li></ul>
+<p class="sub"><strong>Decisions</strong></p>
+<ul><li>The Art button and its look are the token window's, so the two windows work the same way.</li></ul>
   </div></div></div>
 </article>
 </div>

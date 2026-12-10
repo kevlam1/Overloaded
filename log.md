@@ -11024,6 +11024,25 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - The glow only counts what the table shows. It's a hint, not a rules check, and the setting's hint says "Ignores most rules."
 - Green instead of the gold used for picked cards, so the two don't get mixed up.
 
+## 509. Art in Add a card (2026-12-09)
+
+**What I asked for**
+- "can you add the ability to change art printings in \"Add a card\"? i assume you already have all the printings already"
+
+**What changed**
+- Yes, the site already has every printing (the deck page's printings window uses them). Each card in Add a card now has an Art button under it, like the token window. It opens that same printings window on top. Picking a printing shows its art on the card, and pressing the card adds it with that art. The pick stays while the window is open, so several copies can be added with it, and "Use the default" takes it off.
+- Escape closes only the printings window, not Add a card under it.
+- Behind it, a card added this way keeps the printing the same way deck cards already do, so the card's type, cost and keywords still come from the card list.
+
+**What I checked**
+- Add card unit checks 7 (two new: the picked printing is kept; the default or a bad id is not).
+- Three new steps in the token check (29 of 29): Art opens Sol Ring's printings and Escape closes only that window; a picked printing shows on the card; the Sol Ring added has that art on the battlefield. Screenshots of both windows. The solo table 476, the quick suites 129.
+- Claude's mistake, twice in this change: a `//` comment put in the middle of a one-line statement, once in the Add a card window's Escape handler and once in the card-adding code, which commented out the rest of each line. Both were caught by a syntax check before anything ran, and the comments moved to the line ends.
+- Not checked: adding a card with picked art at a live table with two players.
+
+**Decisions**
+- The Art button and its look are the token window's, so the two windows work the same way.
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-08, entry 476) Claude first put the sleeve and playmat picker where it couldn't be seen without scrolling, and only the screenshot showed it. Three of its shell commands went wrong on quoting: one lost the backslashes in a test, one matched nothing, and one put backticks in a double-quoted string, which my rules say never to do, so the shell silently emptied a line of a check (a syntax check passed it; Claude saw it when the line was printed back). Its first tests of the limits compared the module with itself. Its first version of a live step reused names already in the file, which a syntax check caught.
 - (2026-12-08, entry 475) Claude's entry 469 said `npm run test:live` would show that the console didn't match the rules file until I pasted. It couldn't: `check-live-rules.mjs` had no batch 5 checks. Claude found this after the paste and added 29. Its quick chat (entry 472) sent the screen reader line through the dice banner, so every chat showed twice, and its check never looked for a banner. Its combat words (entry 474) counted blocked attackers. Three of its live check steps failed for the check's own reasons: two read the page before it was ready, and one right-clicked a card's edge thinking it was empty. Entries 471 and 474 changed what a right click on a card offers without running the lobby and deck live check, which still expected the old menus; the full run found it.
