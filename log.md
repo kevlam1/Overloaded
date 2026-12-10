@@ -10982,6 +10982,23 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - The disclaimer stays where it is (Settings and the README). I'm not putting it on every page.
 - No credits for the sound files.
 
+## 507. Search my decks (2026-12-09)
+
+**What I asked for**
+- After the bug: "continue dec 9 picks". The next one was "Folders and search for saved decks."
+
+**What changed**
+- The deck page's My decks tab has a "Search my decks" box between the tabs and New deck, like the one the Preconstructed tab already had. Typing narrows the tiles to decks whose name, commander or format has every word I typed, ignoring case and accents. A search with no match says "No decks match."
+- Folders aren't built. Saved decks are capped at 20, so Claude asked me whether folders are still worth it before building them.
+
+**What I checked**
+- Unit checks for the matcher (name, commander, format, every word needed, main deck cards not searched, accents, empty search): deck library 131.
+- A new browser check, `check-deck-search-ui.mjs`, 5 of 5: two saved decks, "rock" leaves only Rock Pile, "goblins" shows "No decks match.", clearing shows both, and the Preconstructed tab hides the box. A screenshot of the search. The deck page 296, the precons 13, the lobby page 68, the quick suites 128.
+- Claude's mistake: a two-line edit missed because the file has Windows line endings, and nothing was written. It redid the edit handling both kinds of line ending and checked that only the intended lines changed.
+
+**Decisions**
+- The search covers the deck name, the commander and the format, not every card in the deck, so "sol ring" doesn't match every Commander deck.
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-08, entry 476) Claude first put the sleeve and playmat picker where it couldn't be seen without scrolling, and only the screenshot showed it. Three of its shell commands went wrong on quoting: one lost the backslashes in a test, one matched nothing, and one put backticks in a double-quoted string, which my rules say never to do, so the shell silently emptied a line of a check (a syntax check passed it; Claude saw it when the line was printed back). Its first tests of the limits compared the module with itself. Its first version of a live step reused names already in the file, which a syntax check caught.
 - (2026-12-08, entry 475) Claude's entry 469 said `npm run test:live` would show that the console didn't match the rules file until I pasted. It couldn't: `check-live-rules.mjs` had no batch 5 checks. Claude found this after the paste and added 29. Its quick chat (entry 472) sent the screen reader line through the dice banner, so every chat showed twice, and its check never looked for a banner. Its combat words (entry 474) counted blocked attackers. Three of its live check steps failed for the check's own reasons: two read the page before it was ready, and one right-clicked a card's edge thinking it was empty. Entries 471 and 474 changed what a right click on a card offers without running the lobby and deck live check, which still expected the old menus; the full run found it.
