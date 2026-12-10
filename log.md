@@ -10822,6 +10822,25 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - It's the first effect that reaches another player. The caster's browser asks, and each player's own browser shows the picker and moves their own cards.
 - Still to work out before building: which wordings to match, what happens when a player has no creature, edicts with no choice, and whether asking another player needs a database rules change. It probably does.
 
+## 499. The Dec 9 picks, and mana sources per color (2026-12-09)
+
+**What I asked for**
+- "ok lets move on. lets have you work on the plans from earlier, what should i call that list?" Claude suggested "the Dec 9 picks": dated like my other lists, and "picks" because I picked them from its ideas. That keeps it apart from my friends' lists and the rules helper plan.
+- Then the first clear item, mana sources per color: "percentage for both the deck and how much your lands produce".
+
+**What changed**
+- The to-do section "Next plans" is now "The Dec 9 picks".
+- The deck page's "Color requirements" panel is now "Colors". Each color has two bars: its share of the mana symbols in the costs, and below it, thinner and lighter, its share of the land sources, with both percentages and the number of lands that make it. A land counts once for each color it can make (Command Tower counts for all five), and a modal card's land back counts. A color the costs need but no land makes still shows, at 0%.
+- The note under the panel says how lands are counted, and how many lands make no mana by themselves, like a fetch land.
+
+**What I checked**
+- Claude first printed the raw card data for a few lands to check what they make (Command Tower all five, Simic Growth Chamber both, Ancient Tomb colorless, Evolving Wilds nothing, a modal land's back).
+- Deck stats 31 of 31 (new: the sources for a mixed deck, fetch lands and creatures don't count, the shares add up). The deck page check 296 of 296, with the test deck's rows now giving land counts too. Claude looked at a screenshot of the panel: white at 8% of the costs with no land making it, which is the kind of gap this is meant to show. Quick suites 128 of 128.
+
+**Decisions**
+- Lands only, not mana rocks or creatures, like the tap mana. "Mana from more than lands" is a separate pick.
+- Claude's mistake: it wrote the panel with a script whose `${...}` text went through the shell, which my rules say never to do. The file came out scrambled. It restored that one file from git (only its own changes were in it) and redid the change with the editing tool. The deck check's screenshot mode also stops at a later step with saved deck pictures. It isn't from this change, and the normal run passes.
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-08, entry 476) Claude first put the sleeve and playmat picker where it couldn't be seen without scrolling, and only the screenshot showed it. Three of its shell commands went wrong on quoting: one lost the backslashes in a test, one matched nothing, and one put backticks in a double-quoted string, which my rules say never to do, so the shell silently emptied a line of a check (a syntax check passed it; Claude saw it when the line was printed back). Its first tests of the limits compared the module with itself. Its first version of a live step reused names already in the file, which a syntax check caught.
 - (2026-12-08, entry 475) Claude's entry 469 said `npm run test:live` would show that the console didn't match the rules file until I pasted. It couldn't: `check-live-rules.mjs` had no batch 5 checks. Claude found this after the paste and added 29. Its quick chat (entry 472) sent the screen reader line through the dice banner, so every chat showed twice, and its check never looked for a banner. Its combat words (entry 474) counted blocked attackers. Three of its live check steps failed for the check's own reasons: two read the page before it was ready, and one right-clicked a card's edge thinking it was empty. Entries 471 and 474 changed what a right click on a card offers without running the lobby and deck live check, which still expected the old menus; the full run found it.
