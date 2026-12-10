@@ -26,6 +26,10 @@ body[data-screen="start"] #page-title { margin: 0.3rem 0 0.7rem; font-size: clam
 .hero-actions .button-link.big { min-height: 3.4rem; padding: 0.6rem 2.1rem; border-radius: 0.8rem; font-size: 1.2rem; box-shadow: 0 0.45rem 1.3rem color-mix(in srgb, var(--accent) 38%, transparent); }
 .hero-actions .button-link.quiet { background: transparent; color: var(--accent); }
 .hero-actions .button-link.quiet:hover { background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.solo-deck { margin: -0.7rem 0 1.3rem; color: var(--muted); font-size: 0.9rem; } /* (log entry 504) the deck Play solo deals */
+.solo-deck::before { content: "Solo deck: "; }
+.solo-deck.none::before { content: none; }
+.solo-deck[hidden] { display: none; }
 .hero-points { display: grid; grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); gap: 0.7rem; margin: 0; padding: 0; list-style: none; }
 .hero-points li { padding: 0.75rem 0.9rem; border: 1px solid var(--line); border-radius: 0.75rem; background: var(--card); color: var(--muted); font-size: 0.88rem; line-height: 1.35; }
 .hero-points strong { display: block; margin-bottom: 0.15rem; color: var(--text); font-size: 0.95rem; }
@@ -993,6 +997,9 @@ main.wide:has(.deck-app[data-screen="deck"]) { max-width: 120rem; }
 .deck-app .deck-header .hint:empty { display: none; }
 .deck-facts { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 1.5rem; flex: 1 1 100%; padding-top: 0.55rem; border-top: 1px solid var(--line); }
 .deck-facts[hidden], .deck-info[hidden] { display: none; }
+/* (Dec 9 pick 4, log entry 504) Play solo at the end of the header row, gold, level with the format and bracket boxes */
+.deck-app .deck-header .deck-play-button { display: inline-flex; align-items: center; gap: 0.45rem; margin: 0 0 0.5rem auto; padding: 0.55rem 1.1rem; font-weight: 700; white-space: nowrap; }
+.deck-app .deck-header .deck-play-button svg { display: block; flex: none; }
 .deck-facts .fact { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.9rem; }
 .deck-facts .fact-label { color: var(--muted); }
 .deck-facts .fact-colors { margin: 0; }
@@ -1105,6 +1112,11 @@ main.wide:has(.deck-app[data-screen="deck"]) { max-width: 120rem; }
 .deck-action { display: grid; place-items: center; width: 1.9rem; height: 1.9rem; min-height: 0; padding: 0; border: 0; border-radius: 50%; background: rgba(0, 0, 0, 0.62); color: #fff; }
 .deck-action:hover { background: rgba(0, 0, 0, 0.85); }
 .deck-action[data-action="delete"]:hover { background: #b3261e; }
+/* (Dec 9 pick 4, log entry 504) Play is the main thing a tile does: larger than Delete, and gold */
+.deck-actions { align-items: center; }
+.deck-action[data-action="play"] { width: 2.4rem; height: 2.4rem; background: var(--accent); color: var(--accent-text, #15151b); }
+.deck-action[data-action="play"]:hover { background: color-mix(in srgb, var(--accent) 82%, #fff); }
+.deck-action[data-action="play"] svg { width: 20px; height: 20px; }
 .deck-action svg { display: block; }
 .deck-face .face-top { padding-right: 4.5rem; }
 /* Autosave: a quiet note beside the name. */

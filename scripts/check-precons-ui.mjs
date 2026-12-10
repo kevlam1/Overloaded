@@ -21,6 +21,8 @@ try {
   await browser.fakeImages('https://cards.scryfall.io/*');
   const savedCount = () => ev(`(JSON.parse(localStorage.getItem('overloaded.decks') ?? '{"decks":[]}').decks ?? []).length`);
 
+  // (Dec 9 pick 4, log entry 504) the home page names the deck Play solo deals, or says to pick one
+  check('with no deck the home page says to pick a deck under Play solo', (await (async () => { await browser.goto(`${ORIGIN}/`); return waitFor(async () => (await ev(`(() => { const l = document.getElementById('solo-deck'); return l && !l.hidden ? l.textContent : ''; })()`)) || null, 10000, 100).catch(() => null); })()) === 'Pick a deck first.');
   await browser.goto(`${ORIGIN}/solo`);
   const link = await waitFor(async () => (await ev(`!document.getElementById('blocked').hidden && document.getElementById('blocked-sample').getAttribute('href')`)) || null, 15000, 100).catch(() => null);
   check('with no deck the solo table offers the precons', link === '/deck?precons', String(link));
@@ -56,6 +58,9 @@ try {
   await waitFor(async () => (await ev(`document.getElementById('deck-app').dataset.screen === 'deck' && !document.getElementById('deck-add-precon').hidden`)) || null, 20000, 200);
   await ev(`document.getElementById('deck-add-precon').click()`); await sleep(300);
   check('Add to Decks saves it once', (await savedCount()) === 1 && (await ev(`document.getElementById('deck-add-precon').hidden`)), `saved ${await savedCount()}`);
+  check('...Play solo is a gold button in the deck header, not a link', await ev(`(() => { const b = document.getElementById('deck-play-solo'); return Boolean(b && b.closest('.deck-header') && !b.classList.contains('link-button')); })()`));
+  const named = await (async () => { await browser.goto(`${ORIGIN}/`); return waitFor(async () => (await ev(`(() => { const l = document.getElementById('solo-deck'); return l && !l.hidden ? l.textContent : ''; })()`)) || null, 10000, 100).catch(() => null); })();
+  check('...and the home page names it, with its card count', named === `${name} · 100 cards`, named);
 
   check('no page errors', (await ev('window.__errors || []')).length === 0, JSON.stringify(await ev('window.__errors || []')));
 } finally {

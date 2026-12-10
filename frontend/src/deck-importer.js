@@ -235,7 +235,9 @@ function build() {
   // A small button back to the list of decks (Kevin, 2026-11-18: on the deck page too, not only in the lobby; the header's Decks link does the same)
   deckNav.append(button('back-to-decks', '\u2039 All decks', 'link-button'));
   deckNav.append(button('edit-list', 'Edit list', 'link-button'));
-  if (solo) deckNav.append(button('deck-play-solo', 'Play solo', 'link-button'), button('deck-add-precon', 'Add to Decks', 'link-button', { hidden: '' })); // (Kevin, 2026-11-13: the deck being looked at can be used for the solo table from here too)
+  // (Dec 9 pick 4, log entry 504) Play solo is a gold button at the end of the header row, beside the format, not a link among the small ones
+  const playSolo = solo ? playSoloButton() : null;
+  if (solo) deckNav.append(button('deck-add-precon', 'Add to Decks', 'link-button', { hidden: '' })); // (Kevin, 2026-11-13: the deck being looked at can be used for the solo table from here too)
   const summary = make('p');
   summary.id = 'summary';
   const toggle = make('div', 'view-toggle');
@@ -275,7 +277,7 @@ function build() {
   const info = make('section', 'deck-info');
   info.id = 'deck-info';
   const header = make('div', 'deck-header');
-  header.append(head, settings, commanderNote, facts);
+  header.append(head, settings, ...(playSolo ? [playSolo] : []), commanderNote, facts);
   deck.append(deckHeading, header, summaryRow, notices, problems, body, info);
 
   root.replaceChildren(status, saved, paste, deck);
@@ -707,6 +709,18 @@ function deckCard(entry) {
 }
 
 // A small round button with a drawn icon (a path in a 16 by 16 box), for a saved deck's card: Play solo and Delete. Width, height and fill are set on the element.
+// The deck page's Play solo: a play triangle and the words (the SVG with its width, height and fill set directly).
+function playSoloButton() {
+  const element = button('deck-play-solo', '', 'deck-play-button');
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  for (const [name, value] of [['viewBox', '0 0 16 16'], ['width', '14'], ['height', '14'], ['fill', 'currentColor'], ['aria-hidden', 'true'], ['focusable', 'false']]) svg.setAttribute(name, value);
+  const shape = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  shape.setAttribute('d', 'M4 2.5v11l9.5-5.5z');
+  shape.setAttribute('fill', 'currentColor');
+  svg.append(shape);
+  element.append(svg, 'Play solo');
+  return element;
+}
 function iconButton(action, label, title, path) {
   const element = button('', '', 'deck-action', { 'aria-label': label, title });
   element.dataset.action = action;

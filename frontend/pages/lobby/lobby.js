@@ -13,7 +13,7 @@ import { PLAYER_COLORS, tableColors, takenColors, colorValue } from '../../../sh
 import { presenceStatus, presenceText, ownConnectionText, hostIsGone } from '../../../shared/presence.mjs';
 import { startKeepAlive } from '../../src/keep-alive.js';
 import { drawDeckTiles } from '../../src/deck-tiles.js';
-import { readSavedDeck } from '../../../shared/deck-preview.mjs';
+import { readSavedDeck, mainDeckCount } from '../../../shared/deck-preview.mjs';
 import { drawPrecons as drawPreconTiles } from '../../src/precon-tiles.js';
 import { imageUrl } from '../../../shared/card-image.mjs';
 import { loadCardList } from '../../src/card-list.js';
@@ -30,7 +30,7 @@ import { cleanPlayerName } from '../../../shared/player-name.mjs';
 import { friendlyMessage } from '../../../shared/friendly-error.mjs';
 import { codeFromPath, linkForCode, tablePathForCode } from '../../../shared/lobby-link.mjs';
 import { readFormat, formatTitle, FORMATS } from '../../../shared/formats.mjs';
-import { LIBRARY_KEY, LEGACY_KEY, readLibrary, decksOfFormat, removeDeck, serializeLibrary } from '../../../shared/deck-library.mjs';
+import { LIBRARY_KEY, LEGACY_KEY, readLibrary, decksOfFormat, removeDeck, serializeLibrary, selectedEntry } from '../../../shared/deck-library.mjs';
 import { deckFieldsOf, deckChoiceLabel, isReady, seatDeckText, seatBracket, seatCommander, seatArtId, bracketLimitOf, overBracketLimit } from '../../../shared/lobby-deck.mjs';
 
 const $ = (id) => document.getElementById(id);
@@ -49,6 +49,17 @@ const LAST_TABLE_KEY = 'overloaded.lastTableInfo'; // { code, seats, format, hos
 const TABLE_DECK_KEY = 'overloaded.tableDeck'; // { code, id }: the saved deck you brought to that table, so a refresh can send it again
 // Storage can be unavailable (some privacy settings make it throw); the page must work without it, see src/safe-store.js.
 const store = makeSafeStore();
+// (Dec 9 pick 4, log entry 504) the home page names the deck Play solo will deal, under the button, or says to pick one
+function showSoloDeck() {
+  const line = document.getElementById('solo-deck');
+  if (!line) return;
+  const deck = selectedEntry(readLibrary(store.get(LIBRARY_KEY), store.get(LEGACY_KEY)).library)?.deck ?? null;
+  const count = deck ? mainDeckCount(deck) : 0;
+  line.textContent = deck ? `${deck.name} · ${count} ${count === 1 ? 'card' : 'cards'}` : 'Pick a deck first.';
+  line.classList.toggle('none', !deck);
+  line.hidden = false;
+}
+showSoloDeck();
 
 let stopWatching = null;
 let stopAsked = null; // the watch of the host asking "Ready?"
