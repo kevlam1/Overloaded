@@ -11080,6 +11080,28 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 **Decisions**
 - Stretching can squash a picture whose shape differs a lot from the battlefield's. I chose that over bands or a cut.
 
+## 512. Drop or paste a sleeve or playmat (2026-12-10)
+
+**What I asked for**
+- "can we allow image addresses now". Then, before answering Claude's question about it: in Opera GX I could paste a picture into the file box with its Easy Files feature, and I asked whether we could do that for everyone, since not everyone uses that browser.
+- Claude suggested paste and drop instead of image addresses: an address would mean opening the site's security policy to other sites, and many sites refuse anyway, while a copied or dropped picture comes from my own computer. I said "cool lets do both, make sure the ui is modern and good".
+
+**What changed**
+- The lobby's Sleeve and Playmat tiles and Your playmat in the table's Settings now take a picture dropped on them, from a folder or straight from another tab, and a picture pasted with Ctrl+V while the pointer is over them or they have focus ("Copy image" on any site, or a screenshot). It is shrunk and stored exactly like a picked file, so nothing is fetched from another site and the security policy is unchanged.
+- While a picture is dragged over the page, every place that takes one gets a dashed gold outline; the one under the pointer turns solid gold with a soft glow, and a paste flashes it. A file let go anywhere else is caught, so the browser never opens it in place of the game.
+- A short hint: "Click, drop or paste a picture". Pasting text or dropping a link says what to do instead.
+- Image addresses stay off.
+
+**What I checked**
+- A new browser check of the lobby tiles: dragging lights the tile, a drop sets the sleeve, a paste over the playmat tile sets the playmat, pasting text says there is no picture. 4 of 4, and all 4 failed on a copy without the lobby's wiring (restored, hash checked).
+- Screenshots of the lobby tiles while dragging and after, and of the playmat row inside the real Settings window while a file is over it.
+- The quick suites 129, the lobby page 68, Settings 26, a build.
+- Not checked: a real drag from a folder or a real Ctrl+V in my own browser, and the playmat row at a live table (only in the solo page's Settings window).
+- Claude's mistake: its first drag highlight was too faint to see, because the rule for the tile under the pointer lost to the page-wide one. The screenshot showed it, and it fixed the order.
+
+**Decisions**
+- No Paste button that reads the clipboard on a click: Firefox and Safari limit it or ask for permission, so Ctrl+V is the way that works everywhere.
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-08, entry 476) Claude first put the sleeve and playmat picker where it couldn't be seen without scrolling, and only the screenshot showed it. Three of its shell commands went wrong on quoting: one lost the backslashes in a test, one matched nothing, and one put backticks in a double-quoted string, which my rules say never to do, so the shell silently emptied a line of a check (a syntax check passed it; Claude saw it when the line was printed back). Its first tests of the limits compared the module with itself. Its first version of a live step reused names already in the file, which a syntax check caught.
 - (2026-12-08, entry 475) Claude's entry 469 said `npm run test:live` would show that the console didn't match the rules file until I pasted. It couldn't: `check-live-rules.mjs` had no batch 5 checks. Claude found this after the paste and added 29. Its quick chat (entry 472) sent the screen reader line through the dice banner, so every chat showed twice, and its check never looked for a banner. Its combat words (entry 474) counted blocked attackers. Three of its live check steps failed for the check's own reasons: two read the page before it was ready, and one right-clicked a card's edge thinking it was empty. Entries 471 and 474 changed what a right click on a card offers without running the lobby and deck live check, which still expected the old menus; the full run found it.

@@ -13,8 +13,8 @@
 <header class="top">
   <div class="wrap">
     <p class="crumb"><a href="/">Overloaded</a> / build log</p>
-    <h1>Build log <span class="version">Version 0.511</span></h1>
-    <p class="lede">511 entries, Oct 25 to Dec 10, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
+    <h1>Build log <span class="version">Version 0.512</span></h1>
+    <p class="lede">512 entries, Oct 25 to Dec 10, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
   </div>
 </header>
 
@@ -27,7 +27,7 @@
 <a class="week-link" href="#week-2" data-target="week-2"><span class="wl-name">Week 2</span><span class="wl-range">Nov 16 to Nov 22</span><span class="wl-count">56</span></a>
 <a class="week-link" href="#week-3" data-target="week-3"><span class="wl-name">Week 3</span><span class="wl-range">Nov 23 to Nov 29</span><span class="wl-count">60</span></a>
 <a class="week-link" href="#week-4" data-target="week-4"><span class="wl-name">Week 4</span><span class="wl-range">Nov 30 to Dec 6</span><span class="wl-count">117</span></a>
-<a class="week-link" href="#week-5" data-target="week-5"><span class="wl-name">Week 5</span><span class="wl-range">Dec 7 to Dec 13</span><span class="wl-count">65</span></a>
+<a class="week-link" href="#week-5" data-target="week-5"><span class="wl-name">Week 5</span><span class="wl-range">Dec 7 to Dec 13</span><span class="wl-count">66</span></a>
 <a class="week-link" href="#reflection" data-target="reflection"><span class="wl-name">Reflection</span><span class="wl-range">misreads and decisions</span></a>
 <a class="week-link" href="#feedback" data-target="feedback"><span class="wl-name">Feedback</span><span class="wl-range">180 things friends asked for</span></a>
 <a class="week-link" href="#todo" data-target="todo"><span class="wl-name">To-do list</span><span class="wl-range">39 open, 119 done</span></a>
@@ -7611,7 +7611,7 @@
 </div>
 </section>
 <section class="week collapsed" id="week-5" aria-labelledby="week-5-title">
-<h2 class="week-head" id="week-5-title"><button type="button" aria-expanded="false" aria-controls="week-5-days"><span class="wname">Week 5</span><span class="range">Dec 7 to Dec 13</span><span class="week-count">65 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
+<h2 class="week-head" id="week-5-title"><button type="button" aria-expanded="false" aria-controls="week-5-days"><span class="wname">Week 5</span><span class="range">Dec 7 to Dec 13</span><span class="week-count">66 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
 <div class="days" id="week-5-days">
 <div class="day">
 <h3 class="day-title">Monday 7 December <span class="day-count">16</span></h3>
@@ -8653,7 +8653,7 @@
 </div>
 </div>
 <div class="day">
-<h3 class="day-title">Thursday 10 December <span class="day-count">1</span></h3>
+<h3 class="day-title">Thursday 10 December <span class="day-count">2</span></h3>
 <div class="entries">
 <article class="entry" id="entry-511" data-n="511">
   <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-511-body">
@@ -8670,6 +8670,23 @@
 <ul><li>A scratch test with a tall striped picture (red top, green middle, blue bottom), run through the real upload code: the saved sleeve has red at the top, green in the middle and blue at the bottom. The same picture as a playmat on the solo table: a screenshot with all three stripes stretched over the battlefield, and every background layer sized 100% 100%.</li><li>The look unit checks 44, the lobby page 68, the solo table 476, the quick suites 129.</li><li>Not checked: a real playmat at a live table with two players.</li><li>Claude's mistake: a backslash in a heredoc again, which broke its scratch test until it fixed the line with the editor. It also found two old screenshots of its own from the token check still in the repo folder and deleted them.</li></ul>
 <p class="sub"><strong>Decisions</strong></p>
 <ul><li>Stretching can squash a picture whose shape differs a lot from the battlefield's. I chose that over bands or a cut.</li></ul>
+  </div></div></div>
+</article>
+<article class="entry" id="entry-512" data-n="512">
+  <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-512-body">
+    <span class="num">512</span>
+    <span class="head-text"><span class="title">Drop or paste a sleeve or playmat</span><span class="sum">&quot;can we allow image addresses now&quot;.</span></span>
+    <span class="caret" aria-hidden="true"></span>
+  </button></h4>
+  <div class="body" id="entry-512-body"><div class="body-in"><div class="body-pad">
+<p class="sub"><strong>What I asked for</strong></p>
+<ul><li>&quot;can we allow image addresses now&quot;. Then, before answering Claude's question about it: in Opera GX I could paste a picture into the file box with its Easy Files feature, and I asked whether we could do that for everyone, since not everyone uses that browser.</li><li>Claude suggested paste and drop instead of image addresses: an address would mean opening the site's security policy to other sites, and many sites refuse anyway, while a copied or dropped picture comes from my own computer. I said &quot;cool lets do both, make sure the ui is modern and good&quot;.</li></ul>
+<p class="sub"><strong>What changed</strong></p>
+<ul><li>The lobby's Sleeve and Playmat tiles and Your playmat in the table's Settings now take a picture dropped on them, from a folder or straight from another tab, and a picture pasted with Ctrl+V while the pointer is over them or they have focus (&quot;Copy image&quot; on any site, or a screenshot). It is shrunk and stored exactly like a picked file, so nothing is fetched from another site and the security policy is unchanged.</li><li>While a picture is dragged over the page, every place that takes one gets a dashed gold outline; the one under the pointer turns solid gold with a soft glow, and a paste flashes it. A file let go anywhere else is caught, so the browser never opens it in place of the game.</li><li>A short hint: &quot;Click, drop or paste a picture&quot;. Pasting text or dropping a link says what to do instead.</li><li>Image addresses stay off.</li></ul>
+<p class="sub"><strong>What I checked</strong></p>
+<ul><li>A new browser check of the lobby tiles: dragging lights the tile, a drop sets the sleeve, a paste over the playmat tile sets the playmat, pasting text says there is no picture. 4 of 4, and all 4 failed on a copy without the lobby's wiring (restored, hash checked).</li><li>Screenshots of the lobby tiles while dragging and after, and of the playmat row inside the real Settings window while a file is over it.</li><li>The quick suites 129, the lobby page 68, Settings 26, a build.</li><li>Not checked: a real drag from a folder or a real Ctrl+V in my own browser, and the playmat row at a live table (only in the solo page's Settings window).</li><li>Claude's mistake: its first drag highlight was too faint to see, because the rule for the tile under the pointer lost to the page-wide one. The screenshot showed it, and it fixed the order.</li></ul>
+<p class="sub"><strong>Decisions</strong></p>
+<ul><li>No Paste button that reads the clipboard on a click: Firefox and Safari limit it or ask for permission, so Ctrl+V is the way that works everywhere.</li></ul>
   </div></div></div>
 </article>
 </div>
