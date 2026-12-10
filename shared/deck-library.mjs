@@ -138,3 +138,14 @@ export function removeDeck(library, id) {
 export function selectDeck(library, id) {
   return library.decks.some((entry) => entry.id === id) ? { ...library, selected: id } : library;
 }
+
+// Search my decks (Dec 9 pick "Folders and search for saved decks", Kevin, 2026-12-09, log entry 507): does a saved deck match what was typed? Every word typed must be found
+// in the deck's name, its commander's name or its format, ignoring case and accents. An empty search matches every deck.
+const plainText = (text) => String(text ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+export function deckMatches(entry, query) {
+  const words = plainText(query).split(/\s+/).filter(Boolean);
+  if (!words.length) return true;
+  const commanders = (entry?.deck?.cards ?? []).filter((card) => card?.section === 'commander').map((card) => card.n);
+  const said = plainText([entry?.deck?.name, ...commanders, FORMAT_TITLES[entry?.format] ?? entry?.format].join(' '));
+  return words.every((word) => said.includes(word));
+}

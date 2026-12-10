@@ -1,7 +1,7 @@
 // Tests for shared/deck-library.mjs: up to 20 saved decks with an id and a format each, which one is selected, replacing a deck
 // by name, and reading everything back strictly from the browser's storage (including the old single deck). Decks are small
 // hand-made saved decks that the real strict reader accepts. No browser, no network. Run: node scripts/test-deck-library.mjs
-import { LIBRARY_KEY, LEGACY_KEY, LIBRARY_VERSION, MAX_DECKS, FORMATS, FORMAT_TITLES, newDeckId, formatOf, emptyLibrary, readLibrary, serializeLibrary, selectedEntry, decksOfFormat, addDeck, uniqueName, replaceDeck, removeDeck, selectDeck } from '../shared/deck-library.mjs';
+import { deckMatches, LIBRARY_KEY, LEGACY_KEY, LIBRARY_VERSION, MAX_DECKS, FORMATS, FORMAT_TITLES, newDeckId, formatOf, emptyLibrary, readLibrary, serializeLibrary, selectedEntry, decksOfFormat, addDeck, uniqueName, replaceDeck, removeDeck, selectDeck } from '../shared/deck-library.mjs';
 import { serializeDeck } from '../shared/deck-preview.mjs';
 
 let checks = 0;
@@ -214,4 +214,15 @@ check('each call gives a new empty library', emptyLibrary() !== emptyLibrary());
   same('the library it was given is not changed', names(lib), ['Alpha', 'Alpha (2)', 'Beta']);
 }
 
+// Search my decks (log entry 507)
+{
+  const entry = { format: 'commander', deck: { name: 'Federation Fleet', cards: [{ i: 'x', n: 'Kirk, Starship Captain', qty: 1, section: 'commander' }, { i: 'y', n: 'Sol Ring', qty: 1, section: 'main' }] } };
+  same('search: by the deck name, any case', deckMatches(entry, 'fleet'), true);
+  same('search: by the commander', deckMatches(entry, 'kirk'), true);
+  same('search: by the format', deckMatches(entry, 'COMMANDER'), true);
+  same('search: every word must be found', [deckMatches(entry, 'fleet kirk'), deckMatches(entry, 'fleet goblin')], [true, false]);
+  same('search: a card in the main deck is not searched', deckMatches(entry, 'sol ring'), false);
+  same('search: accents are ignored', deckMatches({ format: 'standard', deck: { name: 'Lórien', cards: [] } }, 'lorien'), true);
+  same('search: an empty search matches', deckMatches(entry, '  '), true);
+}
 console.log(`All ${checks} deck library checks passed.`);

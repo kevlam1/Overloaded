@@ -18,7 +18,7 @@ import { setPrintingInText, setFinishInText } from '../../shared/deck-text-edit.
 import { makePrintsLoader } from './card-prints.js';
 import { openPrintingPicker } from './printing-picker.js';
 import { drawPrecons } from './precon-tiles.js';
-import { LIBRARY_KEY, LEGACY_KEY, SOLO_PRECON_KEY, emptyLibrary, readLibrary, serializeLibrary, addDeck, replaceDeck, uniqueName, removeDeck, selectDeck } from '../../shared/deck-library.mjs';
+import { LIBRARY_KEY, LEGACY_KEY, SOLO_PRECON_KEY, emptyLibrary, readLibrary, serializeLibrary, addDeck, replaceDeck, uniqueName, removeDeck, selectDeck, deckMatches } from '../../shared/deck-library.mjs';
 import { makeSafeStore } from './safe-store.js';
 import { loadCardList } from './card-list.js';
 import { makePrintingLoader } from './printings.js';
@@ -132,6 +132,12 @@ function build() {
   savedTabs.setAttribute('role', 'tablist');
   savedTabs.setAttribute('aria-label', 'Which decks');
   savedTabs.append(button('saved-tab-mine', 'My decks', '', { role: 'tab', 'aria-selected': 'true' }), button('saved-tab-precons', 'Preconstructed', '', { role: 'tab', 'aria-selected': 'false' }));
+  // (log entry 507) Search my decks: by name, commander or format, on the My decks tab
+  const mySearch = make('input', 'deck-search');
+  mySearch.type = 'search';
+  mySearch.id = 'saved-search';
+  mySearch.placeholder = 'Search my decks';
+  mySearch.setAttribute('aria-label', 'Search my decks');
   const preconSearch = make('input', 'deck-search');
   preconSearch.type = 'search';
   preconSearch.id = 'saved-precon-search';
@@ -159,7 +165,7 @@ function build() {
   savedGrid.append(savedList, addTile);
   // on the deck page the tabs, the precon search and New deck are one row (Kevin, 2026-12-03: "space and organize these buttons more")
   const savedBar = make('div', 'saved-bar');
-  if (solo) savedBar.append(savedTabs, preconSearch, savedHead.querySelector('#new-deck'));
+  if (solo) savedBar.append(savedTabs, mySearch, preconSearch, savedHead.querySelector('#new-deck'));
   saved.append(savedHead, ...(solo ? [savedBar] : []), savedSummary, savedGrid, savedEmpty, ...(solo ? [preconTiles, preconNote] : []));
 
   // screen 2: pasting a list
@@ -619,12 +625,14 @@ let borrowing = false; // a precon opened from the lobby's tab or the deck page'
 // The deck page's tabs: your decks, or the precons (src/precon-tiles.js). A precon you already saved opens as that deck; any other opens without being saved.
 let savedTab = 'mine';
 let preconQuery = '';
+let deckQuery = ''; // Search my decks (log entry 507)
 function drawSavedTab({ retry = false } = {}) {
   if (!$('saved-tabs')) return;
   const precons = savedTab === 'precons';
   $('saved-tab-mine').setAttribute('aria-selected', String(!precons));
   $('saved-tab-precons').setAttribute('aria-selected', String(precons));
   for (const id of ['saved-precons', 'saved-precon-note', 'saved-precon-search']) $(id).hidden = !precons;
+  if ($('saved-search')) $('saved-search').hidden = precons;
   root.querySelector('.saved-grid').hidden = precons;
   if (!precons) { renderSaved(); return; }
   $('saved-summary').hidden = true;
@@ -740,8 +748,10 @@ function renderSaved() {
     : libraryRead.skipped ? `${plural(libraryRead.skipped, 'saved deck', 'saved decks')} could not be read and ${libraryRead.skipped === 1 ? 'was' : 'were'} left out.` : '';
   $('saved-summary').textContent = problem;
   $('saved-summary').hidden = !problem;
-  $('saved-empty').hidden = library.decks.length > 0;
-  $('saved-list').replaceChildren(...library.decks.map((entry) => {
+  const shown = library.decks.filter((entry) => deckMatches(entry, deckQuery));
+  $('saved-empty').textContent = library.decks.length ? 'No decks match.' : 'No decks saved yet.';
+  $('saved-empty').hidden = shown.length > 0;
+  $('saved-list').replaceChildren(...shown.map((entry) => {
     const item = make('li', 'saved-deck');
     item.dataset.deckId = entry.id;
     const actions = make('span', 'deck-actions');
@@ -881,6 +891,7 @@ export function mountDeckImporter({ root: container, sampleId, autoPlay = false,
   $('saved-tab-mine')?.addEventListener('click', () => { savedTab = 'mine'; drawSavedTab(); });
   $('saved-tab-precons')?.addEventListener('click', () => { savedTab = 'precons'; drawSavedTab({ retry: true }); });
   $('paste-precons').addEventListener('click', () => { say(''); savedTab = 'precons'; drawSavedTab({ retry: true }); showScreen('list'); });
+  $('saved-search')?.addEventListener('input', () => { deckQuery = $('saved-search').value; renderSaved(); });
   $('saved-precon-search')?.addEventListener('input', () => { preconQuery = $('saved-precon-search').value; drawSavedTab(); });
   $('deck-add-precon')?.addEventListener('click', () => { if (saveNow()) { say(''); $('deck-add-precon').hidden = true; renderSaved(); } });
   $('deck-play-solo')?.addEventListener('click', () => {
