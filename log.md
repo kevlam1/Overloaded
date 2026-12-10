@@ -11062,6 +11062,24 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 **Decisions**
 - The pencil is a button beside the card button, placed over its corner, because a button can't sit inside another button.
 
+## 511. Playmats and sleeves stretched to fill (2026-12-10)
+
+**What I asked for**
+- "playmats and sleeve images should also fit to the item vertically too". Claude asked how: stretch to fill, the whole picture with bands, or fill but keep the top. I picked "Stretch to fill."
+
+**What changed**
+- A playmat used to fill the battlefield's width and cut off whatever didn't fit, so on a wide battlefield most of a picture's top and bottom was hidden. Now the whole picture is stretched to the battlefield, in every view, including the Shared view's areas and the small previews in Settings and the lobby.
+- A sleeve used to be cut to a card's shape from the middle of the picture when I picked it, so a tall picture lost its top and bottom. Now the whole picture is stretched to the card's shape. Sleeves I picked before stay as they were cut; picking the picture again stretches it.
+
+**What I checked**
+- A scratch test with a tall striped picture (red top, green middle, blue bottom), run through the real upload code: the saved sleeve has red at the top, green in the middle and blue at the bottom. The same picture as a playmat on the solo table: a screenshot with all three stripes stretched over the battlefield, and every background layer sized 100% 100%.
+- The look unit checks 44, the lobby page 68, the solo table 476, the quick suites 129.
+- Not checked: a real playmat at a live table with two players.
+- Claude's mistake: a backslash in a heredoc again, which broke its scratch test until it fixed the line with the editor. It also found two old screenshots of its own from the token check still in the repo folder and deleted them.
+
+**Decisions**
+- Stretching can squash a picture whose shape differs a lot from the battlefield's. I chose that over bands or a cut.
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-08, entry 476) Claude first put the sleeve and playmat picker where it couldn't be seen without scrolling, and only the screenshot showed it. Three of its shell commands went wrong on quoting: one lost the backslashes in a test, one matched nothing, and one put backticks in a double-quoted string, which my rules say never to do, so the shell silently emptied a line of a check (a syntax check passed it; Claude saw it when the line was printed back). Its first tests of the limits compared the module with itself. Its first version of a live step reused names already in the file, which a syntax check caught.
 - (2026-12-08, entry 475) Claude's entry 469 said `npm run test:live` would show that the console didn't match the rules file until I pasted. It couldn't: `check-live-rules.mjs` had no batch 5 checks. Claude found this after the paste and added 29. Its quick chat (entry 472) sent the screen reader line through the dice banner, so every chat showed twice, and its check never looked for a banner. Its combat words (entry 474) counted blocked attackers. Three of its live check steps failed for the check's own reasons: two read the page before it was ready, and one right-clicked a card's edge thinking it was empty. Entries 471 and 474 changed what a right click on a card offers without running the lobby and deck live check, which still expected the old menus; the full run found it.

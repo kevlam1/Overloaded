@@ -13,8 +13,8 @@
 <header class="top">
   <div class="wrap">
     <p class="crumb"><a href="/">Overloaded</a> / build log</p>
-    <h1>Build log <span class="version">Version 0.510</span></h1>
-    <p class="lede">510 entries, Oct 25 to Dec 9, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
+    <h1>Build log <span class="version">Version 0.511</span></h1>
+    <p class="lede">511 entries, Oct 25 to Dec 10, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
   </div>
 </header>
 
@@ -27,7 +27,7 @@
 <a class="week-link" href="#week-2" data-target="week-2"><span class="wl-name">Week 2</span><span class="wl-range">Nov 16 to Nov 22</span><span class="wl-count">56</span></a>
 <a class="week-link" href="#week-3" data-target="week-3"><span class="wl-name">Week 3</span><span class="wl-range">Nov 23 to Nov 29</span><span class="wl-count">60</span></a>
 <a class="week-link" href="#week-4" data-target="week-4"><span class="wl-name">Week 4</span><span class="wl-range">Nov 30 to Dec 6</span><span class="wl-count">117</span></a>
-<a class="week-link" href="#week-5" data-target="week-5"><span class="wl-name">Week 5</span><span class="wl-range">Dec 7 to Dec 13</span><span class="wl-count">64</span></a>
+<a class="week-link" href="#week-5" data-target="week-5"><span class="wl-name">Week 5</span><span class="wl-range">Dec 7 to Dec 13</span><span class="wl-count">65</span></a>
 <a class="week-link" href="#reflection" data-target="reflection"><span class="wl-name">Reflection</span><span class="wl-range">misreads and decisions</span></a>
 <a class="week-link" href="#feedback" data-target="feedback"><span class="wl-name">Feedback</span><span class="wl-range">180 things friends asked for</span></a>
 <a class="week-link" href="#todo" data-target="todo"><span class="wl-name">To-do list</span><span class="wl-range">39 open, 119 done</span></a>
@@ -7611,7 +7611,7 @@
 </div>
 </section>
 <section class="week collapsed" id="week-5" aria-labelledby="week-5-title">
-<h2 class="week-head" id="week-5-title"><button type="button" aria-expanded="false" aria-controls="week-5-days"><span class="wname">Week 5</span><span class="range">Dec 7 to Dec 13</span><span class="week-count">64 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
+<h2 class="week-head" id="week-5-title"><button type="button" aria-expanded="false" aria-controls="week-5-days"><span class="wname">Week 5</span><span class="range">Dec 7 to Dec 13</span><span class="week-count">65 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
 <div class="days" id="week-5-days">
 <div class="day">
 <h3 class="day-title">Monday 7 December <span class="day-count">16</span></h3>
@@ -8648,6 +8648,28 @@
 <ul><li>Add card unit checks 8 (one new: with a spot, the card goes to that cell).</li><li>The token check, 30 of 30, with a new step: the added Sol Ring lands where the menu was opened. Claude ran it once with the spot taken out (the page held in memory and put back, same hash after) and the step failed, so it really checks the spot. The Art steps now press the pencil. A screenshot of the pencil on the card.</li><li>The quick suites 129. The solo table check failed 2 of 476 once, and the failing steps weren't kept; then it passed twice. Nothing here touches the hand, where its known flaky steps are, but which two failed is unknown.</li><li>Not checked: the table page in a browser (only that it parses), including the Shared view placement.</li></ul>
 <p class="sub"><strong>Decisions</strong></p>
 <ul><li>The pencil is a button beside the card button, placed over its corner, because a button can't sit inside another button.</li></ul>
+  </div></div></div>
+</article>
+</div>
+</div>
+<div class="day">
+<h3 class="day-title">Thursday 10 December <span class="day-count">1</span></h3>
+<div class="entries">
+<article class="entry" id="entry-511" data-n="511">
+  <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-511-body">
+    <span class="num">511</span>
+    <span class="head-text"><span class="title">Playmats and sleeves stretched to fill</span><span class="sum">&quot;playmats and sleeve images should also fit to the item vertically too&quot;.</span></span>
+    <span class="caret" aria-hidden="true"></span>
+  </button></h4>
+  <div class="body" id="entry-511-body"><div class="body-in"><div class="body-pad">
+<p class="sub"><strong>What I asked for</strong></p>
+<ul><li>&quot;playmats and sleeve images should also fit to the item vertically too&quot;. Claude asked how: stretch to fill, the whole picture with bands, or fill but keep the top. I picked &quot;Stretch to fill.&quot;</li></ul>
+<p class="sub"><strong>What changed</strong></p>
+<ul><li>A playmat used to fill the battlefield's width and cut off whatever didn't fit, so on a wide battlefield most of a picture's top and bottom was hidden. Now the whole picture is stretched to the battlefield, in every view, including the Shared view's areas and the small previews in Settings and the lobby.</li><li>A sleeve used to be cut to a card's shape from the middle of the picture when I picked it, so a tall picture lost its top and bottom. Now the whole picture is stretched to the card's shape. Sleeves I picked before stay as they were cut; picking the picture again stretches it.</li></ul>
+<p class="sub"><strong>What I checked</strong></p>
+<ul><li>A scratch test with a tall striped picture (red top, green middle, blue bottom), run through the real upload code: the saved sleeve has red at the top, green in the middle and blue at the bottom. The same picture as a playmat on the solo table: a screenshot with all three stripes stretched over the battlefield, and every background layer sized 100% 100%.</li><li>The look unit checks 44, the lobby page 68, the solo table 476, the quick suites 129.</li><li>Not checked: a real playmat at a live table with two players.</li><li>Claude's mistake: a backslash in a heredoc again, which broke its scratch test until it fixed the line with the editor. It also found two old screenshots of its own from the token check still in the repo folder and deleted them.</li></ul>
+<p class="sub"><strong>Decisions</strong></p>
+<ul><li>Stretching can squash a picture whose shape differs a lot from the battlefield's. I chose that over bands or a cut.</li></ul>
   </div></div></div>
 </article>
 </div>
