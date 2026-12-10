@@ -577,7 +577,7 @@ export function editNotepad(game, uid, text, look = null) {
 
 // A card added from the card list onto the battlefield (2026-11-26 feedback, "Add a card"): a REAL card, not a token (it is stored, moved and seen like any card of the deck, and does not vanish
 // when it leaves the battlefield). saved: { i, n } from the card list; lookup(saved) gives its type, cost, keywords and faces as for makeGame. Returns { game, uid }.
-export function addCard(game, saved, lookup = () => null) {
+export function addCard(game, saved, lookup = () => null, { near = null } = {}) { // near: the cell where the menu was opened, like a token (Kevin, 2026-12-09, log entry 510)
   if (typeof saved?.i !== 'string' || !SCRYFALL_ID.test(saved.i)) throw new Error('A card needs its Scryfall id.');
   const n = scrubText(String(saved.n ?? ''));
   if (!n) throw new Error('A card needs its name.');
@@ -586,7 +586,7 @@ export function addCard(game, saved, lookup = () => null) {
   const t = known.t ?? ''; const k = known.k ?? [];
   const uid = `c${game.nextUid}`;
   const card = { uid, i: saved.i, ...(typeof saved.p === 'string' && SCRYFALL_ID.test(saved.p) && saved.p !== saved.i ? { p: saved.p } : {}), n, t, m: known.m ?? '', k, ...(Number.isInteger(known.lo) ? { lo: known.lo } : {}), ...(known.b === 1 ? { b: 1, ...(known.md === 1 ? { md: 1 } : {}) } : {}), ...(entersSick({ t, k }) ? { sick: true } : {}), tapped: false, turnEntered: game.turn }; // (p: the art picked in Add a card, log entry 509)
-  return { game: { ...game, zones: { ...game.zones, battlefield: [...game.zones.battlefield, withCell(game, card, null, { center: true })] }, nextUid: game.nextUid + 1 }, uid };
+  return { game: { ...game, zones: { ...game.zones, battlefield: [...game.zones.battlefield, withCell(game, card, (near ? snapToStack(game.zones.battlefield, card, near) : null), { center: true })] }, nextUid: game.nextUid + 1 }, uid };
 }
 
 // An emblem (Kevin, 2026-11-19): a marker in the command zone that stays for the rest of the game, made from the emblem list (shared/card-tokens.mjs). It is a card-shaped entry with emb: true, a type line that starts with "Emblem" and the

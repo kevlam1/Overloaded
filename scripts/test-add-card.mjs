@@ -25,4 +25,10 @@ check('a card with no real id is refused', refused);
   const odd = addCard(game, { i: id(7), n: 'Goblin Guide', p: 'nope' }, lookup);
   check('the default printing or a bad id gives no p', !('p' in plain.game.zones.battlefield[0]) && !('p' in odd.game.zones.battlefield[0]));
 }
+// (log entry 510) near: the card goes where the menu was opened, like a token
+{
+  const placed = addCard(game, { i: id(7), n: 'Goblin Guide' }, lookup, { near: { col: 12, row: 40 } });
+  const at = placed.game.zones.battlefield.find((c) => c.uid === placed.uid);
+  check('with near, the card is put at that cell', at.px === 12 && at.py === 40, JSON.stringify({ px: at.px, py: at.py }));
+}
 console.log(`All add card checks passed (${checks}).`);

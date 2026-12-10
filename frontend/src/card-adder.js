@@ -1,7 +1,8 @@
 // "Add a card" (2026-11-26 feedback): a window with a search bar over the whole card list (/data/cards.json, the list the site already serves; no Scryfall request), opened from the
 // battlefield's right-click menu. Pressing a card calls onAdd({ i, n }) and the page puts it on your battlefield (shared/zones.mjs addCard). It looks like the token window
 // (the same picker classes) and stays open so several can be added; Escape or Close ends it.
-// Art (Kevin, 2026-12-09, log entry 509: "add the ability to change art printings in Add a card"): each card has an Art button that opens the deck page's printings window
+// Art (Kevin, 2026-12-09, log entry 509: "add the ability to change art printings in Add a card"; since log entry 510 a pencil icon on the card's top corner, Kevin: "instead of a
+// dedicated separate art button, lets have an icon button on top of the card, perhaps an editing icon"): each card has a button that opens the deck page's printings window
 // (src/printing-picker.js, inside this one); the printing picked is shown on the card and added with it (p, the printing whose picture to draw) until the window closes.
 import { loadCardList } from './card-list.js';
 import { imageUrl } from '../../shared/card-image.mjs';
@@ -68,7 +69,7 @@ export function openCardAdder({ root = document.body, onAdd, returnFocus = null 
   overlay.addEventListener('pointerdown', (event) => { if (event.target === overlay) closeIt(); });
 
   function tile(card) {
-    const item = make('li', 'token-item');
+    const item = make('li', 'token-item adder-item');
     const button = make('button', 'picker-tile token-tile');
     button.type = 'button';
     button.dataset.card = card.i;
@@ -85,8 +86,15 @@ export function openCardAdder({ root = document.body, onAdd, returnFocus = null 
       const p = chosen.get(card.i);
       try { message.textContent = onAdd({ i: card.i, n: card.n, ...(p ? { p } : {}) }) || `Added ${card.n}.`; message.dataset.error = ''; } catch (error) { message.textContent = error.message; message.dataset.error = '1'; }
     });
-    const artButton = make('button', 'secondary token-art', 'Art');
+    const artButton = make('button', 'adder-art');
     artButton.type = 'button';
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    for (const [name, value] of [['viewBox', '0 0 16 16'], ['width', '14'], ['height', '14'], ['fill', 'currentColor'], ['aria-hidden', 'true'], ['focusable', 'false']]) svg.setAttribute(name, value);
+    const pencil = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    pencil.setAttribute('d', 'M11.2 1.6a1.2 1.2 0 0 1 1.7 0l1.5 1.5a1.2 1.2 0 0 1 0 1.7L5.6 13.6 1.8 14.6l1-3.8zM10 4.5l1.5 1.5');
+    pencil.setAttribute('fill', 'currentColor');
+    svg.append(pencil);
+    artButton.append(svg);
     artButton.title = `Choose the art of ${card.n}`;
     artButton.setAttribute('aria-label', `Choose the art of ${card.n}`);
     artButton.addEventListener('click', () => {

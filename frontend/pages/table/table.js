@@ -3134,8 +3134,12 @@ document.addEventListener('click', (event) => {
 // "Add a card" (2026-11-26 feedback): any card from the card list onto your battlefield, a real card (src/card-adder.js, shared/zones.mjs addCard).
 function openAdder() {
   if (!game) return;
+  const near = menuCell(false); // (where the battlefield menu was opened, like a token: log entry 510)
+  menuPoint = null;
   openCardAdder({ returnFocus: $('battlefield'), onAdd: (card) => {
-    if (!apply(() => addCard(game, card, lookup ?? (() => null)).game, `Added ${card.n}.`)) throw new Error(`Could not add ${card.n}.`);
+    const before = game;
+    if (!apply(() => addCard(game, card, lookup ?? (() => null), { near: sharedOn ? null : near }).game, `Added ${card.n}.`)) throw new Error(`Could not add ${card.n}.`);
+    placeMade(before, near);
     return `Added ${card.n}.`;
   } });
 }

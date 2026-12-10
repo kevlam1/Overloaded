@@ -167,13 +167,17 @@ try {
   await ev("document.querySelector('.card-adder .token-tile').click()"); await sleep(300);
   const addedCard = await ev("(() => { const c = [...document.querySelectorAll('#battlefield > .card')].find((c) => /^Sol Ring/.test(c.getAttribute('aria-label') ?? '')); return c ? true : false; })()");
   check('Add a card finds Sol Ring by name and puts it on the battlefield', firstFound === 'Sol Ring' && addedCard && (await ev("document.querySelectorAll('#battlefield > .card').length")) === added + 1, JSON.stringify({ firstFound, addedCard }));
+  // (log entry 510, Kevin: "adding a card should be like create token where it appears where the cursor was") the menu was opened at (x - 160, y + 60)
+  const ringBox = await ev("(() => { const c = [...document.querySelectorAll('#battlefield > .card')].find((c) => /^Sol Ring/.test(c.getAttribute('aria-label') ?? '')); const r = c.getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top, bottom: r.bottom, w: r.width }; })()");
+  const menuAt = { x: x - 160, y: y + 60 };
+  check('...where the menu was opened, like a token', menuAt.x >= ringBox.left - ringBox.w && menuAt.x <= ringBox.right + ringBox.w && menuAt.y >= ringBox.top - ringBox.w && menuAt.y <= ringBox.bottom + ringBox.w, JSON.stringify({ menuAt, ringBox }));
   // (log entry 509) Art in Add a card: the printings window opens inside it, Escape closes only that, and a picked printing is shown on the card and added with it
-  await ev("document.querySelector('.card-adder .token-art').click()");
+  await ev("document.querySelector('.card-adder .adder-art').click()");
   const prints = await waitFor(async () => (await ev("document.querySelectorAll('.card-adder .picker-overlay .picker-tile').length")) > 1 || null, 15000, 100).catch(() => null);
   if (process.argv.includes('--screenshot')) await browser.screenshot('scratch-adder-art.png');
   await browser.send('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 }); await browser.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 }); await sleep(200);
   check('Art opens the printings of Sol Ring, and Escape closes only that window', Boolean(prints) && (await ev("document.querySelector('.card-adder .picker-overlay') === null && document.querySelector('.card-adder') !== null")), JSON.stringify({ prints }));
-  await ev("document.querySelector('.card-adder .token-art').click()");
+  await ev("document.querySelector('.card-adder .adder-art').click()");
   await waitFor(async () => (await ev("document.querySelectorAll('.card-adder .picker-overlay .picker-tile').length")) > 1 || null, 15000, 100).catch(() => null);
   const defaultId = await ev("document.querySelector('.card-adder .token-tile').dataset.card");
   const picked = await ev(`(() => { const t = [...document.querySelectorAll('.card-adder .picker-overlay .picker-tile')].find((b) => b.dataset.cardId && b.dataset.cardId !== '${defaultId}'); if (!t) return null; t.click(); return t.dataset.cardId; })()`);
