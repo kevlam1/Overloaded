@@ -10941,6 +10941,30 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 **Decisions**
 - The deck line on the home page sits under the whole row of buttons, not inside the Play solo button, so the three buttons stay the same height.
 
+## 505. Mana from more than lands (2026-12-09)
+
+**What I asked for**
+- The next Dec 9 pick, "Mana from more than lands," which I'd said needed careful scenario analysis. Claude laid out four choices: rocks add mana at once, a mana creature asks with a "No mana" button, a summoning sick creature adds none, a Signet's {1} comes out of the mana box, and a Treasure is sacrificed. I said "sure" and asked: "i assume using the attack function where it taps my elves for example wouldn't show that option in the first place?"
+
+**What changed**
+- Mana rocks (Sol Ring, Signets, Talismans, Arcane Signet, Lotus Petal), mana creatures (Llanowar Elves, Birds of Paradise) and the Treasure and Powerstone tokens now add mana when I tap them, like lands. Claude first counted what the cards say in Scryfall's Oracle file: 767 artifact or creature faces have a "{T}: Add" ability, and 605 of them cost only {T}. Those, plus a generic cost like a Signet's {1} and "sacrifice this," are read. Anything else (life, counters, an amount that depends on the board like Priest of Titania) is still added by hand.
+- A rock adds its mana right away. A Signet takes its {1} from the mana box first, and if the box is empty it says so and adds nothing.
+- A mana creature shows its mana with an × beside it for "No mana," because I might be tapping it for something else. A summoning sick one adds nothing and says so.
+- To answer my question: before this, Attack would have counted as a tap. Now the table page tells the mana watcher which cards an attack is tapping, and they add nothing. Tapping several creatures in one move doesn't ask either.
+- A Treasure asks for a color, adds it, then goes to the graveyard. One Undo brings it back untapped and takes the mana back.
+- The card list went to format 20 (the mana on rocks and creatures). The setting is now called "Tapping adds mana."
+
+**What I checked**
+- New unit checks for each reader (Sol Ring, a Signet, Lotus Petal, Mind Stone, a Talisman, Llanowar Elves, Priest of Titania skipped, a life cost skipped, Treasure and Powerstone, paying a cost): land mana 46, card list 255, card list build 191, lookup 44.
+- A new browser check, `check-rock-mana-ui.mjs`, 11 of 11: Sol Ring adds 2 C; a Signet with an empty box says it needs mana; with mana it pays 1 C for U and B; Undo gives the C back; a sick elf adds none; a ready elf asks G or No mana; No mana adds nothing; a Treasure asks five colors, gets sacrificed, and one Undo undoes both. A screenshot of the elf's picker. The land check still passes 10 of 10, and the quick suites 128. The full `npm test`: 161 of 161.
+- Not checked in a browser: the attack case. Attacking only happens on the multiplayer table, which needs a live game, and the live check's attacker isn't a mana creature. Claude checked it by reading the code only.
+- Claude's mistakes: an old card list check said a creature never has mana; it failed after the change, and Claude updated it to the new design. A heredoc ate the backslash in a test's line break (our rules say not to put backslashes in heredocs), so the test file didn't parse until Claude fixed those two lines with the editor. The new check first used a port the trackers check already uses; Claude moved it to its own. And its first "summoning sick" line replaced "Tapped Llanowar Elves." so the line no longer said the card was tapped; the solo table check caught it, and the line now reads "Tapped Llanowar Elves. Summoning sick: no mana."
+
+**Decisions**
+- This is the second card list change today (format 19 was this morning), and my rule is at most one change a week, because every change makes returning players download the list again. Claude told me before building and I said "sure," but the list only reaches players when `main` deploys, so I'll decide when to push `main` (holding it until Dec 16 keeps the rule).
+- Arcane Signet offers all five colors, the same as Command Tower already does, instead of only my commander's colors.
+- Not handled: mana doublers (Nyxbloom Ancient, Mana Reflection) and auras on lands (Wild Growth). I add those by hand.
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-08, entry 476) Claude first put the sleeve and playmat picker where it couldn't be seen without scrolling, and only the screenshot showed it. Three of its shell commands went wrong on quoting: one lost the backslashes in a test, one matched nothing, and one put backticks in a double-quoted string, which my rules say never to do, so the shell silently emptied a line of a check (a syntax check passed it; Claude saw it when the line was printed back). Its first tests of the limits compared the module with itself. Its first version of a live step reused names already in the file, which a syntax check caught.
 - (2026-12-08, entry 475) Claude's entry 469 said `npm run test:live` would show that the console didn't match the rules file until I pasted. It couldn't: `check-live-rules.mjs` had no batch 5 checks. Claude found this after the paste and added 29. Its quick chat (entry 472) sent the screen reader line through the dice banner, so every chat showed twice, and its check never looked for a banner. Its combat words (entry 474) counted blocked attackers. Three of its live check steps failed for the check's own reasons: two read the page before it was ready, and one right-clicked a card's edge thinking it was empty. Entries 471 and 474 changed what a right click on a card offers without running the lobby and deck live check, which still expected the old menus; the full run found it.
