@@ -10903,6 +10903,26 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 **Decisions**
 - The +1/+0 style counters still have no icon in the Add counter list. They aren't keywords, so I left them.
 
+## 503. Icons for +1/+0 and the rest, and no more "Its text is on the card" (2026-12-09)
+
+**What I asked for**
+- "add icons for those too. what should we do for counters like "Lore counter" where it says "its text is on the card."? should we just scrap useless info like that?"
+
+**What changed**
+- +1/+0, +0/+1, -1/-0 and -0/-1 have icons, drawn for the site: the pennant of the +1/+1 icon split down the middle, power on the left and toughness on the right. The half that changes is solid with a plus or minus, the other half only outlined. They show in the Add counter menu and in the notes beside the larger picture. On the card, their pill keeps its words like +1/+1's, because an icon and a number alone would make "+1/+0 2" look like "+1/+1 2".
+- The notes show +1/+1 and -1/-1 with their menu icons too.
+- "Its text is on the card." is gone from the notes and from View details. A counter or keyword with nothing to explain shows its name (and count) alone.
+- Counters with a rule of their own say what it is: lore ("A Saga gets one as it enters and after your draw step. Sacrifice it after its last chapter."), stun, shield and finality. The words come from the reminder text printed on the cards in our rules files, not from memory. Loyalty has no reminder text on any card, so it has no line.
+
+**What I checked**
+- The reminder text in our rules files: stun (75 cards), finality (23), shield (18), lore (150). The lore one says "after your draw step", not as the main phase begins, which is what Claude would have guessed.
+- Screenshots: the Add counter menu with the four new icons, and the Alt picture of a bear with +1/+0, -0/-1, lore, oil and stun counters.
+- The icon test 395, card notes 14 (two new), the quick suites 128, the solo table 476, history and select 49, until end of turn 8, and the full `npm test` 160 of 160.
+
+**Decisions**
+- Claude recommended and built this without waiting for my answer: keep the name and count of every counter in the notes, drop only the filler sentence. I still need to say whether I agree.
+- Claude's mistake: its edit to View details put a // comment in the middle of a one-line loop, which commented out the rest of the line and broke the file. The page stopped loading. Its screenshot script caught it (an empty hand), and the syntax check pointed at the line.
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-08, entry 476) Claude first put the sleeve and playmat picker where it couldn't be seen without scrolling, and only the screenshot showed it. Three of its shell commands went wrong on quoting: one lost the backslashes in a test, one matched nothing, and one put backticks in a double-quoted string, which my rules say never to do, so the shell silently emptied a line of a check (a syntax check passed it; Claude saw it when the line was printed back). Its first tests of the limits compared the module with itself. Its first version of a live step reused names already in the file, which a syntax check caught.
 - (2026-12-08, entry 475) Claude's entry 469 said `npm run test:live` would show that the console didn't match the rules file until I pasted. It couldn't: `check-live-rules.mjs` had no batch 5 checks. Claude found this after the paste and added 29. Its quick chat (entry 472) sent the screen reader line through the dice banner, so every chat showed twice, and its check never looked for a banner. Its combat words (entry 474) counted blocked attackers. Three of its live check steps failed for the check's own reasons: two read the page before it was ready, and one right-clicked a card's edge thinking it was empty. Entries 471 and 474 changed what a right click on a card offers without running the lobby and deck live check, which still expected the old menus; the full run found it.
