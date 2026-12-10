@@ -10999,6 +10999,31 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 **Decisions**
 - The search covers the deck name, the commander and the format, not every card in the deck, so "sol ring" doesn't match every Commander deck.
 
+## 508. Can I cast this? (2026-12-09)
+
+**What I asked for**
+- Claude suggested skipping folders (saved decks are capped at 20) and building a basic "Can I cast this?" glow that counts what the table shows and reads only the plain "spells cost {N} more/less" lines, and asked which tax cards my group plays. I said "sure."
+
+**What changed**
+- A card in my hand, or my commander in the command zone, that my untapped mana can pay for gets a soft green glow. It counts untapped lands, rocks and mana creatures that aren't summoning sick (a Signet counts what it makes beyond its {1}), plus my mana box and commander tax.
+- It reads cost lines from the cards on every battlefield, in the plain form "[kind] spells [you cast / your opponents cast] cost {N} more/less to cast." Claude ran the reader over every card in Scryfall's Oracle file: it reads 145 cards, including Thalia, Sphere of Resistance, Thorn of Amethyst, Grand Arbiter Augustin IV, the Medallions and Goblin Warchief. A tax on another player's board reaches me only when the line says it does.
+- It can't know: lines with conditions ("the first creature spell each turn"), counts ("for each artifact," affinity), Trinisphere, locks like Rule of Law or Drannith Magistrate, what lands make under Blood Moon, alternative costs (convoke, delve, Force of Will), and whose turn it is. X counts as 0 and Phyrexian mana as paid with life.
+- Settings, Cards: "Show what I can cast," on by default.
+- Folders for saved decks are dropped.
+- After seeing it I said: "glow around cards is decent, maybe remove the stroke because it looks too generic. glow stays when hovered". The thin green line around the card is gone, and the glow is a little wider and softer instead. It stays on a card while the pointer is on it.
+- Then I sent a screenshot: "omnath is green when not hovered but loses its glow when hovered." Under the pointer the hand shows a lifted copy of the card in a layer of its own and makes the real card see-through, and the glow's style only reached cards inside the hand. The copy gets the glow now, and the glow updates on it too.
+
+**What I checked**
+- `test-cast-check.mjs`, 28 checks: costs (X, hybrid, Phyrexian, {C}), paying (a dual land used for the color it's needed for, Sol Ring, the mana box), the lines of Thalia, Sphere, a Medallion and Grand Arbiter, conditions not read, and who a line applies to.
+- A new browser check, `check-cast-glow-ui.mjs`, 6 of 6 on the solo table: nothing glows with no lands; one Forest makes Giant Growth glow but not Grizzly Bears; pointing at it keeps its glow; Thorn of Amethyst stops Giant Growth glowing; one G in the mana box makes both glow; the switch turns it off. A screenshot of the glow on a hand card under the pointer, after the stroke came off. The solo table 476, the land and rock mana checks, the quick suites 129.
+- Claude's mistake: its first hover step read the style of the real card, which kept the glow while the copy on screen had none, so the check passed while my screen showed no glow. The step now reads the copy that shows. Run once with the fix taken out (the style sheet held in memory and put back, same hash), it fails with no glow on the copy. Its first point under the pointer could also land on a neighbouring card in a full run; it now picks a point that is really on the card.
+- The full `npm test`: 164 of 164 (before the copy fix; afterwards the glow check, the solo table and the quick suites again). An earlier full run had one failure whose name I didn't keep, and a second had the /logs/ check failing on a port Claude was using at the same time and the hover step missing the card.
+- Not checked: the table page with another player's Thalia. That needs a live game, so only the solo table was tried.
+
+**Decisions**
+- The glow only counts what the table shows. It's a hint, not a rules check, and the setting's hint says "Ignores most rules."
+- Green instead of the gold used for picked cards, so the two don't get mixed up.
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-08, entry 476) Claude first put the sleeve and playmat picker where it couldn't be seen without scrolling, and only the screenshot showed it. Three of its shell commands went wrong on quoting: one lost the backslashes in a test, one matched nothing, and one put backticks in a double-quoted string, which my rules say never to do, so the shell silently emptied a line of a check (a syntax check passed it; Claude saw it when the line was printed back). Its first tests of the limits compared the module with itself. Its first version of a live step reused names already in the file, which a syntax check caught.
 - (2026-12-08, entry 475) Claude's entry 469 said `npm run test:live` would show that the console didn't match the rules file until I pasted. It couldn't: `check-live-rules.mjs` had no batch 5 checks. Claude found this after the paste and added 29. Its quick chat (entry 472) sent the screen reader line through the dice banner, so every chat showed twice, and its check never looked for a banner. Its combat words (entry 474) counted blocked attackers. Three of its live check steps failed for the check's own reasons: two read the page before it was ready, and one right-clicked a card's edge thinking it was empty. Entries 471 and 474 changed what a right click on a card offers without running the lobby and deck live check, which still expected the old menus; the full run found it.
@@ -11142,3 +11167,4 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - (2026-12-08, entry 463) Copy stack was dropped from the feature list: copying picked cards with Ctrl+C and Ctrl+V already does it. The rest of the list goes in a safe order: no database change first, then one rules batch, then mana from tapping, with whatever is not done by Dec 13 landing after.
 - (2026-12-09, entry 476) I kept the "Others’ sleeves and playmats" switch in Settings, Look, which was Claude's idea. It is on by default, and off it shows the usual back and felt for everyone else on my screen only, so I can hide a picture someone else uploaded.
 - (2026-12-09, entry 506) I dropped the fan content disclaimer on every page (Settings and the README are enough) and the credits for the sound files.
+- (2026-12-09, entry 508) Folders for saved decks were dropped: decks are capped at 20, and search (entry 507) finds one quickly.
