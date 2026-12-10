@@ -11043,6 +11043,25 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 **Decisions**
 - The Art button and its look are the token window's, so the two windows work the same way.
 
+## 510. Add a card where the pointer was, and a pencil for the art (2026-12-09)
+
+**What I asked for**
+- "adding a card should be like create token where it appears where the cursor was. instead of a dedicated separate "art" button, lets have an icon button on top of the card, perhaps an editing icon"
+
+**What changed**
+- A card from Add a card now lands where I right-clicked to open the menu, the same as a token. In the Shared view it goes to that spot on the shared table, like a token does there.
+- The Art button under each card is gone. A round pencil button sits on the card's top right corner instead, and turns gold under the pointer. It opens the same printings window.
+- The token window keeps its Art button for now.
+
+**What I checked**
+- Add card unit checks 8 (one new: with a spot, the card goes to that cell).
+- The token check, 30 of 30, with a new step: the added Sol Ring lands where the menu was opened. Claude ran it once with the spot taken out (the page held in memory and put back, same hash after) and the step failed, so it really checks the spot. The Art steps now press the pencil. A screenshot of the pencil on the card.
+- The quick suites 129. The solo table check failed 2 of 476 once, and the failing steps weren't kept; then it passed twice. Nothing here touches the hand, where its known flaky steps are, but which two failed is unknown.
+- Not checked: the table page in a browser (only that it parses), including the Shared view placement.
+
+**Decisions**
+- The pencil is a button beside the card button, placed over its corner, because a button can't sit inside another button.
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-08, entry 476) Claude first put the sleeve and playmat picker where it couldn't be seen without scrolling, and only the screenshot showed it. Three of its shell commands went wrong on quoting: one lost the backslashes in a test, one matched nothing, and one put backticks in a double-quoted string, which my rules say never to do, so the shell silently emptied a line of a check (a syntax check passed it; Claude saw it when the line was printed back). Its first tests of the limits compared the module with itself. Its first version of a live step reused names already in the file, which a syntax check caught.
 - (2026-12-08, entry 475) Claude's entry 469 said `npm run test:live` would show that the console didn't match the rules file until I pasted. It couldn't: `check-live-rules.mjs` had no batch 5 checks. Claude found this after the paste and added 29. Its quick chat (entry 472) sent the screen reader line through the dice banner, so every chat showed twice, and its check never looked for a banner. Its combat words (entry 474) counted blocked attackers. Three of its live check steps failed for the check's own reasons: two read the page before it was ready, and one right-clicked a card's edge thinking it was empty. Entries 471 and 474 changed what a right click on a card offers without running the lobby and deck live check, which still expected the old menus; the full run found it.

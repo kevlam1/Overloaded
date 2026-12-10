@@ -13,8 +13,8 @@
 <header class="top">
   <div class="wrap">
     <p class="crumb"><a href="/">Overloaded</a> / build log</p>
-    <h1>Build log <span class="version">Version 0.509</span></h1>
-    <p class="lede">509 entries, Oct 25 to Dec 9, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
+    <h1>Build log <span class="version">Version 0.510</span></h1>
+    <p class="lede">510 entries, Oct 25 to Dec 9, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
   </div>
 </header>
 
@@ -27,7 +27,7 @@
 <a class="week-link" href="#week-2" data-target="week-2"><span class="wl-name">Week 2</span><span class="wl-range">Nov 16 to Nov 22</span><span class="wl-count">56</span></a>
 <a class="week-link" href="#week-3" data-target="week-3"><span class="wl-name">Week 3</span><span class="wl-range">Nov 23 to Nov 29</span><span class="wl-count">60</span></a>
 <a class="week-link" href="#week-4" data-target="week-4"><span class="wl-name">Week 4</span><span class="wl-range">Nov 30 to Dec 6</span><span class="wl-count">117</span></a>
-<a class="week-link" href="#week-5" data-target="week-5"><span class="wl-name">Week 5</span><span class="wl-range">Dec 7 to Dec 13</span><span class="wl-count">63</span></a>
+<a class="week-link" href="#week-5" data-target="week-5"><span class="wl-name">Week 5</span><span class="wl-range">Dec 7 to Dec 13</span><span class="wl-count">64</span></a>
 <a class="week-link" href="#reflection" data-target="reflection"><span class="wl-name">Reflection</span><span class="wl-range">misreads and decisions</span></a>
 <a class="week-link" href="#feedback" data-target="feedback"><span class="wl-name">Feedback</span><span class="wl-range">180 things friends asked for</span></a>
 <a class="week-link" href="#todo" data-target="todo"><span class="wl-name">To-do list</span><span class="wl-range">39 open, 119 done</span></a>
@@ -7611,7 +7611,7 @@
 </div>
 </section>
 <section class="week collapsed" id="week-5" aria-labelledby="week-5-title">
-<h2 class="week-head" id="week-5-title"><button type="button" aria-expanded="false" aria-controls="week-5-days"><span class="wname">Week 5</span><span class="range">Dec 7 to Dec 13</span><span class="week-count">63 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
+<h2 class="week-head" id="week-5-title"><button type="button" aria-expanded="false" aria-controls="week-5-days"><span class="wname">Week 5</span><span class="range">Dec 7 to Dec 13</span><span class="week-count">64 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
 <div class="days" id="week-5-days">
 <div class="day">
 <h3 class="day-title">Monday 7 December <span class="day-count">16</span></h3>
@@ -8186,7 +8186,7 @@
 </div>
 </div>
 <div class="day">
-<h3 class="day-title">Wednesday 9 December <span class="day-count">27</span></h3>
+<h3 class="day-title">Wednesday 9 December <span class="day-count">28</span></h3>
 <div class="entries">
 <article class="entry" id="entry-483" data-n="483">
   <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-483-body">
@@ -8631,6 +8631,23 @@
 <ul><li>Add card unit checks 7 (two new: the picked printing is kept; the default or a bad id is not).</li><li>Three new steps in the token check (29 of 29): Art opens Sol Ring's printings and Escape closes only that window; a picked printing shows on the card; the Sol Ring added has that art on the battlefield. Screenshots of both windows. The solo table 476, the quick suites 129.</li><li>Claude's mistake, twice in this change: a <code>//</code> comment put in the middle of a one-line statement, once in the Add a card window's Escape handler and once in the card-adding code, which commented out the rest of each line. Both were caught by a syntax check before anything ran, and the comments moved to the line ends.</li><li>Not checked: adding a card with picked art at a live table with two players.</li></ul>
 <p class="sub"><strong>Decisions</strong></p>
 <ul><li>The Art button and its look are the token window's, so the two windows work the same way.</li></ul>
+  </div></div></div>
+</article>
+<article class="entry" id="entry-510" data-n="510">
+  <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-510-body">
+    <span class="num">510</span>
+    <span class="head-text"><span class="title">Add a card where the pointer was, and a pencil for the art</span><span class="sum">&quot;adding a card should be like create token where it appears where the cursor was.</span></span>
+    <span class="caret" aria-hidden="true"></span>
+  </button></h4>
+  <div class="body" id="entry-510-body"><div class="body-in"><div class="body-pad">
+<p class="sub"><strong>What I asked for</strong></p>
+<ul><li>&quot;adding a card should be like create token where it appears where the cursor was. instead of a dedicated separate &quot;art&quot; button, lets have an icon button on top of the card, perhaps an editing icon&quot;</li></ul>
+<p class="sub"><strong>What changed</strong></p>
+<ul><li>A card from Add a card now lands where I right-clicked to open the menu, the same as a token. In the Shared view it goes to that spot on the shared table, like a token does there.</li><li>The Art button under each card is gone. A round pencil button sits on the card's top right corner instead, and turns gold under the pointer. It opens the same printings window.</li><li>The token window keeps its Art button for now.</li></ul>
+<p class="sub"><strong>What I checked</strong></p>
+<ul><li>Add card unit checks 8 (one new: with a spot, the card goes to that cell).</li><li>The token check, 30 of 30, with a new step: the added Sol Ring lands where the menu was opened. Claude ran it once with the spot taken out (the page held in memory and put back, same hash after) and the step failed, so it really checks the spot. The Art steps now press the pencil. A screenshot of the pencil on the card.</li><li>The quick suites 129. The solo table check failed 2 of 476 once, and the failing steps weren't kept; then it passed twice. Nothing here touches the hand, where its known flaky steps are, but which two failed is unknown.</li><li>Not checked: the table page in a browser (only that it parses), including the Shared view placement.</li></ul>
+<p class="sub"><strong>Decisions</strong></p>
+<ul><li>The pencil is a button beside the card button, placed over its corner, because a button can't sit inside another button.</li></ul>
   </div></div></div>
 </article>
 </div>
