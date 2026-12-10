@@ -10841,6 +10841,28 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - Lands only, not mana rocks or creatures, like the tap mana. "Mana from more than lands" is a separate pick.
 - Claude's mistake: it wrote the panel with a script whose `${...}` text went through the shell, which my rules say never to do. The file came out scrambled. It restored that one file from git (only its own changes were in it) and redid the change with the editing tool. The deck check's screenshot mode also stops at a later step with saved deck pictures. It isn't from this change, and the normal run passes.
 
+## 500. New icons for the Ring and the counters (2026-12-09)
+
+**What I asked for**
+- "can you add finding a new icon for the one ring instead of a circle? its also off centered in some areas. if you can, find better icons if needed for other counters or find new ones for ones that dont have any"
+- I also OK'd Claude's plan for the Play solo rework (#4 of the Dec 9 picks): "thats fine i think." That's the next entry.
+
+**What changed**
+- The Ring uses the game's own symbols from the Mana icons we already use: a tilted ring for the Ring counter chip, and a ring on a chain for the Ring-bearer badge on a card. The badge is now a fixed round box like the lock badge, so the icon sits in the middle. The old badge was a 12-pixel circle with padding and sat off center.
+- Energy uses the real energy symbol, tickets the real ticket, and the dungeon (its chip and the window's title) the detailed doorway. The commander damage sword is redrawn upright and bolder; the old thin one was hard to read when small. Poison keeps the skull I picked on 2026-11-26.
+- Twelve card counters that had no icon got simple shapes drawn for the site: oil (a drop), blood (two drops), level (chevrons), quest (a flag), finality (a gravestone), spore (a mushroom), ice (a snowflake), egg, page, bounty (crosshairs), age (an hourglass), and the shadow keyword (a crescent). They're in a new folder, `frontend/public/icons/site`, with a credits note saying they were drawn here. The chips, menus and the Alt preview find them the same way as the Mana icons.
+- One more file copied from the Mana project, `ability-ring-bearer`, checked first for scripts and outside links and noted in its credits.
+
+**What I checked**
+- Claude listed the Mana project's icons on GitHub (308 files) to see what exists. It has the Ring, energy, ticket and dungeon symbols, but nothing for rad, speed, experience, monarch, the city's blessing, or counters like oil and level. That's why those were drawn.
+- The icon test 387 (new: the site folder's files match their list, no script or link in any, no name in both lists), the counter catalog 37, the quick suites 128, the tracker window 21, the solo table 476.
+- Screenshots: a sheet of the twelve new icons at full and chip size, the Ring-bearer badge on a card, an oil counter chip, the energy, ticket and Ring chips by the life total, and the window's title.
+- The full `npm test`: 158 of 160. The /logs/ page check failed because the page hadn't been rebuilt with this entry yet (36 of 36 after). The solo table failed two hand-menu steps, Shuffle hand and Discard hand, which did a mulligan instead. Alone it passes 476 of 476, twice. The icons don't touch the hand menu, so it looks like another check that only fails under load; it's added to the to-do item with the stack window step.
+
+**Decisions**
+- Claude first switched poison to the Phyrexian symbol, then saw in the code comment that I chose the skull, and put it back. The file it had copied for that was removed again.
+- Found but not fixed: with four or more chips by the life total, the row runs past the right edge of the panel and the minus button covers the word "LIFE". It's how that row is laid out, not the icons. It's on the to-do list.
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-08, entry 476) Claude first put the sleeve and playmat picker where it couldn't be seen without scrolling, and only the screenshot showed it. Three of its shell commands went wrong on quoting: one lost the backslashes in a test, one matched nothing, and one put backticks in a double-quoted string, which my rules say never to do, so the shell silently emptied a line of a check (a syntax check passed it; Claude saw it when the line was printed back). Its first tests of the limits compared the module with itself. Its first version of a live step reused names already in the file, which a syntax check caught.
 - (2026-12-08, entry 475) Claude's entry 469 said `npm run test:live` would show that the console didn't match the rules file until I pasted. It couldn't: `check-live-rules.mjs` had no batch 5 checks. Claude found this after the paste and added 29. Its quick chat (entry 472) sent the screen reader line through the dice banner, so every chat showed twice, and its check never looked for a banner. Its combat words (entry 474) counted blocked attackers. Three of its live check steps failed for the check's own reasons: two read the page before it was ready, and one right-clicked a card's edge thinking it was empty. Entries 471 and 474 changed what a right click on a card offers without running the lobby and deck live check, which still expected the old menus; the full run found it.
