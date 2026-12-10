@@ -1909,14 +1909,16 @@ const asksAnswered = new Set(); // from:k of the requests already put to me on t
 // Moves other players sent me (log entry 426, design B of log entry 392): a card of mine they dropped on one of my piles. My page carries each out at once, with a history line and Undo,
 // and deletes it from the inbox. A move from an earlier match, or for a card that is no longer out on the table, is only deleted.
 let inboxStored = null;
-const inboxTaken = new Set(); // from:card:z already carried out on this page
+const inboxTaken = new Set(); // from:card:z:m already carried out on this page (forgotten once the entry is gone, so the same move sent again is carried out again: log entry 506)
 const INBOX_FROM = ['battlefield', 'graveyard', 'exile', 'command'];
 function takeInbox() {
-  if (!game || !tableCode || meta?.status !== 'playing' || !inboxStored || typeof inboxStored !== 'object') return;
-  for (const [from, moves] of Object.entries(inboxStored)) {
+  if (!game || !tableCode || meta?.status !== 'playing') return;
+  const present = new Set();
+  for (const [from, moves] of Object.entries(inboxStored && typeof inboxStored === 'object' ? inboxStored : {})) {
     if (!moves || typeof moves !== 'object') continue;
     for (const [card, move] of Object.entries(moves)) {
       const key = `${from}:${card}:${move?.z}:${move?.m}`;
+      present.add(key);
       if (inboxTaken.has(key)) continue;
       inboxTaken.add(key);
       const found = findCard(card);
@@ -1928,6 +1930,7 @@ function takeInbox() {
       clearMove(tableCode, from, card).catch(() => {});
     }
   }
+  for (const key of inboxTaken) if (!present.has(key)) inboxTaken.delete(key);
 }
 // Until end of turn on my card from another player (rules batch 5, fx/{me}/{from}/{card} = { eo, m }): the card's whole effect as they worked it out, or only { n } to end it.
 // My page puts it on the card for this turn, says who did it, and deletes the entry. One for a later turn waits (their page may have seen the pass before mine); an older one is only deleted.
