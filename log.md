@@ -10965,6 +10965,23 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - Arcane Signet offers all five colors, the same as Command Tower already does, instead of only my commander's colors.
 - Not handled: mana doublers (Nyxbloom Ancient, Mana Reflection) and auras on lands (Wild Growth). I add those by hand.
 
+## 506. The same move twice, and two things dropped (2026-12-09)
+
+**What I asked for**
+- "remove the super hard strict fan content disclaimer, as long as we have it there enough like settings its fine. ignore sound file credits. look into #2 then continue dec 9 picks". #2 was the bug from entry 471: a move another player sends me can be skipped the second time.
+
+**What changed**
+- The disclaimer rule in `CLAUDE.md` now says the README and Settings are enough, not every page, and the row about re-reading the policy's exact wording is gone. The fan content and sound file items on the to-do list are closed with my words.
+- The bug: when Bob drops my card on my graveyard, my page carries the move out and deletes it from my inbox. It also remembered that move for the rest of the match, so if I took the card back and Bob dropped it there again, my page skipped it. Now my page forgets a move once its inbox entry is gone, the same way it already handled effects sent to my cards.
+
+**What I checked**
+- A new step in the Shared view live check (`--batch4`, against the real project): Bob drops my card on my graveyard, I press Undo, and Bob drops the same card again. 87 of 87 passed. Claude also ran it once with the fix taken out (the file held in memory and put back, same hash after): the new step failed, with my graveyard at 0 after the second drop, so the check really catches the bug. Four later attack checks also failed in that broken run, probably because the board was no longer what they expect; that wasn't looked into.
+- The quick suites 128, and the hygiene check.
+
+**Decisions**
+- The disclaimer stays where it is (Settings and the README). I'm not putting it on every page.
+- No credits for the sound files.
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-08, entry 476) Claude first put the sleeve and playmat picker where it couldn't be seen without scrolling, and only the screenshot showed it. Three of its shell commands went wrong on quoting: one lost the backslashes in a test, one matched nothing, and one put backticks in a double-quoted string, which my rules say never to do, so the shell silently emptied a line of a check (a syntax check passed it; Claude saw it when the line was printed back). Its first tests of the limits compared the module with itself. Its first version of a live step reused names already in the file, which a syntax check caught.
 - (2026-12-08, entry 475) Claude's entry 469 said `npm run test:live` would show that the console didn't match the rules file until I pasted. It couldn't: `check-live-rules.mjs` had no batch 5 checks. Claude found this after the paste and added 29. Its quick chat (entry 472) sent the screen reader line through the dice banner, so every chat showed twice, and its check never looked for a banner. Its combat words (entry 474) counted blocked attackers. Three of its live check steps failed for the check's own reasons: two read the page before it was ready, and one right-clicked a card's edge thinking it was empty. Entries 471 and 474 changed what a right click on a card offers without running the lobby and deck live check, which still expected the old menus; the full run found it.
@@ -11107,3 +11124,4 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - (2026-11-06, entry 99) Starting a turn at a table does not draw or untap for the player: players draw their own card and untap with the buttons, because some turns have exceptions. Only the turn number and summoning sickness are automatic.
 - (2026-12-08, entry 463) Copy stack was dropped from the feature list: copying picked cards with Ctrl+C and Ctrl+V already does it. The rest of the list goes in a safe order: no database change first, then one rules batch, then mana from tapping, with whatever is not done by Dec 13 landing after.
 - (2026-12-09, entry 476) I kept the "Others’ sleeves and playmats" switch in Settings, Look, which was Claude's idea. It is on by default, and off it shows the usual back and felt for everyone else on my screen only, so I can hide a picture someone else uploaded.
+- (2026-12-09, entry 506) I dropped the fan content disclaimer on every page (Settings and the README are enough) and the credits for the sound files.
