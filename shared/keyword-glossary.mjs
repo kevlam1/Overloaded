@@ -157,7 +157,7 @@ export const GLOSSARY = {
   'start your engines!': K('You get a speed of 1 if you have none. Once each turn, when an opponent loses life on your turn, your speed goes up by 1 (4 at most).'),
   'max speed': K('Has the ability below while your speed is 4.'),
   'role token': K('An Aura token on a creature. A creature has at most one Role from each player: a new one replaces the old.'),
-  shadow: K('Can block or be blocked only by creatures with shadow.'),
+  shadow: K('Can block or be blocked only by creatures with shadow.', 'shadow'), // (a crescent drawn for the site, icons/site: log entry 502)
   bushido: K('Whenever it blocks or becomes blocked, it gets +N/+N until end of turn.'),
   exhaust: K('An ability you can use only once.'),
   monstrosity: K('If it is not monstrous, put that many +1/+1 counters on it. It becomes monstrous.'),

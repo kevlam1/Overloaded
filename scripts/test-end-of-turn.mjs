@@ -58,7 +58,7 @@ const kept = cards.slice(1); same('nothing expired: the very same list comes bac
 
 // the card preview's rows
 const rows = effectNotes({ n: 4, p: 3, t: 3, k: ['flying', 'shadow'], x: 'Can’t block' });
-same('the preview: the change, each keyword with its icon, the note', rows.map((row) => [row.name, row.icon]), [['+3/+3', null], ['Flying', 'ability-flying'], ['Shadow', null], ['Can’t block', null]]);
+same('the preview: the change, each keyword with its icon, the note', rows.map((row) => [row.name, row.icon]), [['+3/+3', null], ['Flying', 'ability-flying'], ['Shadow', 'ability-shadow'], ['Can’t block', null]]);
 same('...each marked as until end of turn', rows.every((row) => row.eot === true && typeof row.text === 'string' && row.text.length > 0), true);
 same('...a keyword says what it does', rows[1].text.startsWith('Can be blocked only by creatures with flying'), true);
 same('no effect: no rows', effectNotes(null), []);

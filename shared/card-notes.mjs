@@ -2,10 +2,10 @@
 // on the table (summoning sick, doesn't untap). A face-down card shows nothing: its face is hidden. Plain data, no browser code.
 import { keywordNotes, keywordNote } from './keyword-glossary.mjs';
 import { COUNTER_WORDS } from './zones.mjs';
-import { PT_COUNTERS, counterLabel } from './counter-catalog.mjs';
+import { PT_COUNTERS, counterLabel, COUNTER_ICONS } from './counter-catalog.mjs';
 import { effectNotes } from './end-of-turn.mjs';
 
-const COUNTER_ICONS = { l: 'counter-loyalty', c: 'counter-charge', t: 'counter-time' };
+// (log entry 502: the icons come from shared/counter-catalog.mjs, the same map as the chips on the card; a copy of three here had drifted)
 
 // card: a game card ({ k, ct, sick, nu, faceDown, tok, ... }). Returns [{ name, text, icon }] (text may be null: a keyword we have no words for).
 export function cardNotes(card) {
@@ -17,11 +17,11 @@ export function cardNotes(card) {
   for (const [kind, count] of Object.entries(card.ct && typeof card.ct === 'object' ? card.ct : {})) {
     if (!Number.isInteger(count) || count <= 0) continue;
     const words = Object.hasOwn(COUNTER_WORDS, kind) ? COUNTER_WORDS[kind] : counterLabel(kind);
-    const keyword = keywordNote(kind); // a keyword counter (flying, trample...) gives the card that keyword
+    const keyword = keywordNote(counterLabel(kind)); // (by its words: the key is first-strike, the keyword First strike; log entry 502) a keyword counter (flying, trample...) gives the card that keyword
     const one = PT_COUNTERS[kind]; // (+1/+0 and the like, 2026-12-04)
     const side = (d) => (d > 0 ? `+${count}` : d < 0 ? `-${count}` : d === 0 && one && one.some((v) => v < 0) ? '-0' : '+0');
     const text = one ? `${side(one[0])}/${side(one[1])} in all.` : kind === 'p' ? `+${count}/+${count} in all.` : kind === 'm' ? `-${count}/-${count} in all.` : keyword ? `Gives it ${keyword.name.toLowerCase()}: ${keyword.text.charAt(0).toLowerCase()}${keyword.text.slice(1)}` : null;
-    notes.push({ name: `${words.charAt(0).toUpperCase()}${words.slice(1)} counter${count === 1 ? '' : 's'} ×${count}`, text, icon: keyword?.icon ? `ability-${keyword.icon}` : COUNTER_ICONS[kind] ?? (kind.length > 1 ? `counter-${kind}` : null), counter: true });
+    notes.push({ name: `${words.charAt(0).toUpperCase()}${words.slice(1)} counter${count === 1 ? '' : 's'} ×${count}`, text, icon: COUNTER_ICONS[kind] ?? (keyword?.icon ? `ability-${keyword.icon}` : null) ?? (kind.length > 1 ? `counter-${kind}` : null), counter: true }); // (the chip's icon first, so the note and the chip match)
   }
   for (const note of keywordNotes(card.k)) notes.push({ ...note, icon: note.icon ? `ability-${note.icon}` : null });
   return notes;
