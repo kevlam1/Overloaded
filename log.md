@@ -10863,6 +10863,28 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - Claude first switched poison to the Phyrexian symbol, then saw in the code comment that I chose the skull, and put it back. The file it had copied for that was removed again.
 - Found but not fixed: with four or more chips by the life total, the row runs past the right edge of the panel and the minus button covers the word "LIFE". It's how that row is laid out, not the icons. It's on the to-do list.
 
+## 501. The life row, crowded cards, and Make Ring-bearer (2026-12-09)
+
+**What I asked for**
+- "You should continue to fix the chip problem you found instead of moving on."
+- "We need to take a look into fixing the overcrowding issue on cards on the table where some pills are larger than others of theres cramming."
+- "Are we able to set ring bearers on the field and not just the top bar? Mtg ring bearer rules follow"
+
+**What changed**
+- The life row: with counter chips, the life stays on its own line and the chips wrap under it, so all ten fit in the panel and the minus button no longer covers "LIFE". When the bar stands as a column, the chips go one per line.
+- Cards on the table: every pill is the same height now (the SICK and Ring badges, the counter pills and the power and toughness box), sized from the card's width. The badges sit side by side along the top instead of in a column. The counter pills wrap into short rows above the power and toughness box. Past four kinds a card shows three and a "+N" pill, whose tooltip names the rest; the card's spoken label still lists every counter. The pills are drawn above the tapped arrow so it doesn't cover them.
+- Make Ring-bearer: a creature of mine on the battlefield has it in its menu once the game uses the Ring (when the Dungeon and Ring button shows). Under rule 701.54a you only choose a Ring-bearer as the Ring tempts you, so the line does both: one more on the Ring counter and the badge on that creature, undone by one Undo. On the Ring-bearer the line reads "The Ring tempts you". It works on the solo table and the live table.
+- Also from 701.54a: a Ring-bearer that leaves the battlefield stops being it. Before, a card kept its id across moves, so it got the badge back when it returned. Moving it to another spot on the battlefield keeps it.
+
+**What I checked**
+- Screenshots: the life row with all ten chips before (they ran to x=1636 in a panel ending at x=1366) and after, the bar floating and as a column; a Grizzly Bears with SICK, the Ring and six counter kinds before (six 22-pixel pills stacked over the badges) and after (every pill 15 pixels, three and "+3"), tapped too; and the menu with the Ring line.
+- The tracker checks 38 (four new about leaving the battlefield; they fail without the fix, "got c1"), the tracker window 26 (five new: the menu line, one tempt and the badge, the line on the bearer, one Undo, and no badge after it came back), the quick suites 128, the solo table 476, and the full `npm test` 160 of 160.
+- Not checked: the pills on another player's cards at the live table, and Make Ring-bearer with two browsers. The page code is the same as the solo table's.
+
+**Decisions**
+- Four counter pills at most, so a normal-size card never runs out of room. The Add counter menu still changes the hidden ones.
+- Claude's mistakes: its first pill size was worked out from the battlefield's card width variable, which is a share of the board's width, so in a height it measured the height and the Ring badge shrank to 2 pixels. It used the battlefield's card size in real units instead. Its first edit to the move code didn't match because that file has Windows line endings, so nothing was written; it redid it with the editing tool.
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-08, entry 476) Claude first put the sleeve and playmat picker where it couldn't be seen without scrolling, and only the screenshot showed it. Three of its shell commands went wrong on quoting: one lost the backslashes in a test, one matched nothing, and one put backticks in a double-quoted string, which my rules say never to do, so the shell silently emptied a line of a check (a syntax check passed it; Claude saw it when the line was printed back). Its first tests of the limits compared the module with itself. Its first version of a live step reused names already in the file, which a syntax check caught.
 - (2026-12-08, entry 475) Claude's entry 469 said `npm run test:live` would show that the console didn't match the rules file until I pasted. It couldn't: `check-live-rules.mjs` had no batch 5 checks. Claude found this after the paste and added 29. Its quick chat (entry 472) sent the screen reader line through the dice banner, so every chat showed twice, and its check never looked for a banner. Its combat words (entry 474) counted blocked attackers. Three of its live check steps failed for the check's own reasons: two read the page before it was ready, and one right-clicked a card's edge thinking it was empty. Entries 471 and 474 changed what a right click on a card offers without running the lobby and deck live check, which still expected the old menus; the full run found it.
