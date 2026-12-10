@@ -10793,6 +10793,22 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - The look test 44 of 44, with one new check that the layer reads the setting and is 45% when nothing is set. Claude first put that check after the line that counts failures, so its failure didn't count. The tap mana check 10 of 10, and screenshots of the colored glows and the hover.
 - The full `npm test`: 158 of 160. The deck page failed "no inline styles", which was Claude's: the setting put a style on every page, even when unchanged. It's now set only when the slider isn't at the default, like the accent color, and the deck page passes 296 of 296. The stack window step failed again even with the retry from entry 493. That's on the to-do list now.
 
+## 497. A rules helper after the class, without a server (2026-12-09)
+
+**What I asked for**
+- "in the future i plan on adding a rules engine for things like triggers or paying costs automatically, is that possible? today we have a tiny tiny fraction of that where mana costs are being added automatically via tapping"
+- Claude said a full engine means coding what every card does, and it first said that also needs a referee: a server, or trusting one player's browser. I asked: "instead of a server we can't hard code it?"
+- Claude answered that hard-coding is how every engine works, and the code can run in each player's browser. That gives up three things: a player could change the code in their own browser, a card that changes another player's zones has to go through that player's browser, and every browser must reach the same result. I said: "yes. and i dont mind giving up those things you mentioned, if it means our product and evolve leaps and bounds".
+
+**What changed**
+- No code. `docs/todo.md` has a new section, "After the class: a rules helper in the browser", with my words, the decision, and three steps in order: pay costs from the mana box when I cast, reminders for timed triggers like "At the beginning of your upkeep", then simple enters-the-battlefield effects.
+
+**Decisions**
+- No server. What cards do is read from patterns in their text and written as code in `shared/` with tests, like the land mana reader, and each browser runs it for its own player's cards.
+- Every step only helps: it can be turned off, undone, and a card it can't read does nothing. It doesn't enforce the rules.
+- Not before Dec 13.
+- Not checked: Claude didn't look up the open-source engines' licenses or what a server would cost, since we aren't using either.
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-08, entry 476) Claude first put the sleeve and playmat picker where it couldn't be seen without scrolling, and only the screenshot showed it. Three of its shell commands went wrong on quoting: one lost the backslashes in a test, one matched nothing, and one put backticks in a double-quoted string, which my rules say never to do, so the shell silently emptied a line of a check (a syntax check passed it; Claude saw it when the line was printed back). Its first tests of the limits compared the module with itself. Its first version of a live step reused names already in the file, which a syntax check caught.
 - (2026-12-08, entry 475) Claude's entry 469 said `npm run test:live` would show that the console didn't match the rules file until I pasted. It couldn't: `check-live-rules.mjs` had no batch 5 checks. Claude found this after the paste and added 29. Its quick chat (entry 472) sent the screen reader line through the dice banner, so every chat showed twice, and its check never looked for a banner. Its combat words (entry 474) counted blocked attackers. Three of its live check steps failed for the check's own reasons: two read the page before it was ready, and one right-clicked a card's edge thinking it was empty. Entries 471 and 474 changed what a right click on a card offers without running the lobby and deck live check, which still expected the old menus; the full run found it.
