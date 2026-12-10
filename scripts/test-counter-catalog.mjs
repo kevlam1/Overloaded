@@ -1,6 +1,6 @@
 // Tests for shared/counter-catalog.mjs (the kinds of counter in the "Add counter" menu) and for named counters in shared/zones.mjs, shared/marks.mjs and shared/card-menu.mjs.
 import { FIXED, KEYWORD_COUNTERS, COUNTER_ICONS, counterLabel, isCounterKey, counterIcon, slugOf, counterMenuItems, allCounterItems, COUNTER_CATALOG_SIZE } from '../shared/counter-catalog.mjs';
-import { MANA_ICONS } from '../shared/mana-icons.mjs';
+import { manaIconUrl } from '../shared/mana-icons.mjs';
 import { makeGame, moveCard, changeCounter, checkGame, seededRandom, MAX_COUNTER_KINDS, isCounterKind } from '../shared/zones.mjs';
 import { counterChips, markClick } from '../shared/marks.mjs';
 import { menuItems, menuAction } from '../shared/card-menu.mjs';
@@ -24,7 +24,8 @@ same('every counter is still offered, each once', (() => { const ids = items.map
 same('Custom... is the first line', items[0], { id: 'counteradd:custom', label: 'Custom...', group: 'custom' });
 same('the size is the lines without Custom', [items.length - 1, COUNTER_CATALOG_SIZE], [COUNTER_CATALOG_SIZE, COUNTER_CATALOG_SIZE]);
 check('no kind is twice, every kind is a counter a card may hold, and every label is words', new Set(keys).size === keys.length && keys.slice(1).every((k) => isCounterKey(k)) && items.every((i) => i.label.length > 0));
-check('every icon named is a Mana icon we have a file for', Object.values(COUNTER_ICONS).every((name) => MANA_ICONS.includes(name)) && items.every((i) => !i.icon || MANA_ICONS.includes(i.icon)));
+check('every icon named has a file: a Mana icon, or one drawn for the site (log entry 500)', Object.values(COUNTER_ICONS).every((name) => manaIconUrl(name) !== null) && items.every((i) => !i.icon || manaIconUrl(i.icon) !== null));
+check('oil, level and the shadow keyword have icons now (drawn for the site, log entry 500)', ['oil', 'level', 'shadow'].every((key) => manaIconUrl(COUNTER_ICONS[key])?.startsWith('/icons/site/')));
 same('a line has its icon when the counter has one', [items.find((i) => i.id === 'counteradd:flying').icon, items.find((i) => i.id === 'counteradd:lore').icon, items.find((i) => i.id === 'counteradd:p').icon ?? null], ['ability-flying', 'counter-lore', 'counter-plus']);
 same('labels', [counterLabel('p'), counterLabel('first-strike'), counterLabel('lore'), counterLabel('third-degree-burn'), counterLabel(''), counterLabel(null)], ['+1/+1', 'First strike', 'Lore', 'Third degree burn', '', '']);
 same('counterIcon', [counterIcon('trample'), counterIcon('nothing'), counterIcon('constructor')], ['ability-trample', null, null]);

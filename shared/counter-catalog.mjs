@@ -32,6 +32,9 @@ export const COUNTER_ICONS = {
   paw: 'counter-paw', pin: 'counter-pin', skeleton: 'counter-skeleton', skull: 'counter-skull', vortex: 'counter-vortex', acorn: 'acorn',
   flying: 'ability-flying', 'first-strike': 'ability-firststrike', 'double-strike': 'ability-doublestrike', deathtouch: 'ability-deathtouch', haste: 'ability-haste', hexproof: 'ability-hexproof', indestructible: 'ability-indestructible', lifelink: 'ability-lifelink',
   menace: 'ability-menace', reach: 'ability-reach', trample: 'ability-trample', vigilance: 'ability-vigilance',
+  // (log entry 500: icons drawn for this site, frontend/public/icons/site, for counters the Mana icons have none for)
+  shadow: 'ability-shadow', oil: 'counter-oil', age: 'counter-age', level: 'counter-level', quest: 'counter-quest', finality: 'counter-finality', spore: 'counter-spore',
+  ice: 'counter-ice', blood: 'counter-blood', egg: 'counter-egg', page: 'counter-page', bounty: 'counter-bounty',
 };
 
 // Counters that change power and toughness by one side only (2026-12-04 feedback): [power, toughness] each. Stored as slugs, so the published rules already take them.

@@ -16,9 +16,18 @@ export const MANA_ICONS = [
   'ability-unearth', 'ability-vigilance', 'ability-ward', 'acorn', 'chaos', 'counter-arrow', 'counter-brick', 'counter-charge', 'counter-devotion', 'counter-doom', 'counter-echo', 'counter-flame',
   'counter-flood', 'counter-fungus', 'counter-gold', 'counter-ki', 'counter-lore', 'counter-loyalty', 'counter-mining', 'counter-muster', 'counter-paw', 'counter-pin', 'counter-scream',
   'counter-shield', 'counter-skeleton', 'counter-skull', 'counter-slime', 'counter-stun', 'counter-time', 'counter-verse', 'counter-vortex', 'e', 'planeswalker', 'tap', 'ticket', 'untap',
+  // (2026-12-09, log entry 500: Kevin, "find a new icon for the one ring instead of a circle")
+  'ability-ring-bearer',
 ];
+
+// Icons made for this site (log entry 500: Kevin, "find better icons if needed for other counters or find new ones for ones that dont have any"): plain shapes drawn here, in
+// frontend/public/icons/site, for the counters the Mana project has no icon for. Drawn the same way (a mask coloured by the text colour), so a name works anywhere a Mana name does.
+export const SITE_ICON_DIR = '/icons/site';
+export const SITE_ICONS = ['ability-shadow', 'counter-age', 'counter-blood', 'counter-bounty', 'counter-egg', 'counter-finality', 'counter-ice', 'counter-level', 'counter-oil', 'counter-page', 'counter-quest', 'counter-spore'];
 
 // The address of an icon, or null when the name is not one we have (so a name made from other text can never point at another file).
 export function manaIconUrl(name) {
-  return typeof name === 'string' && MANA_ICONS.includes(name) ? `${MANA_ICON_DIR}/${name}.svg` : null;
+  if (typeof name !== 'string') return null;
+  if (MANA_ICONS.includes(name)) return `${MANA_ICON_DIR}/${name}.svg`;
+  return SITE_ICONS.includes(name) ? `${SITE_ICON_DIR}/${name}.svg` : null;
 }

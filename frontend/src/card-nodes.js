@@ -17,7 +17,6 @@ import { changeParts, counterChips, marksSentence, markToast, shortNumber, stats
 import { effectWords } from '../../shared/end-of-turn.mjs';
 import { counterIcon, counterLabel } from '../../shared/counter-catalog.mjs';
 import { hourglassIcon } from './hourglass.js';
-import { counterIcon as playerIcon } from './counter-icons.js';
 
 function make(tag, className, content) {
   const element = document.createElement(tag);
@@ -157,7 +156,7 @@ function updateBadges(button, card, clickable, copy = false, bearer = false) {
   if (wantSick) badge('badge-sick', 'sick', 'Summoning sick: a reminder that it came in this turn, until your next turn starts.', (element) => { element.textContent = 'SICK'; }); else existing('badge-sick')?.remove();
   if (wantCopy) { const mark = badge('badge-copy', 'copy', 'A copy of a card.', (element) => { element.textContent = 'COPY'; }); delete mark.dataset.badge; } else existing('badge-copy')?.remove();
   if (wantEot) { const mark = badge('badge-eot', 'eot', '', (element) => element.append(hourglassIcon(12))); delete mark.dataset.badge; mark.title = `Until end of turn: ${effectWords(card.eo).join(', ')}.`; } else existing('badge-eot')?.remove(); // (an effect until end of turn: shared/end-of-turn.mjs)
-  if (wantRing) { const mark = badge('badge-ring', 'ring', 'Ring-bearer.', (element) => element.append(playerIcon('ring', 12))); delete mark.dataset.badge; } else existing('badge-ring')?.remove();
+  if (wantRing) { const mark = badge('badge-ring', 'ring', 'Ring-bearer.', (element) => { const icon = manaIcon('ability-ring-bearer'); if (icon) element.append(icon); }); delete mark.dataset.badge; } else existing('badge-ring')?.remove();
 }
 
 // The floating text after a click on a mark (shared/marks.mjs says what it is). It rises and fades; with prefers-reduced-motion
