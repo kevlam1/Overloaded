@@ -10790,7 +10790,7 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 
 **What I checked**
 - The Shared view live check with two browsers, with a new step: Alice moves the slider to 100% and the layer over her playmat goes from 45% to 0. 75 of 75. Claude looked at screenshots of her playmat at full brightness and of the Settings row. The row first didn't show at all: Settings puts each row into a card by a list of ids, and the slider wasn't in it. Then it looked unlike the Volume sliders until it got the same styles.
-- The look test 45 of 45, with one new check that the layer reads the setting and is 45% when nothing is set. Claude first put that check after the line that counts failures, so its failure didn't count. The tap mana check 10 of 10, and screenshots of the colored glows and the hover.
+- The look test 44 of 44, with one new check that the layer reads the setting and is 45% when nothing is set. Claude first put that check after the line that counts failures, so its failure didn't count. The tap mana check 10 of 10, and screenshots of the colored glows and the hover.
 - The full `npm test`: 158 of 160. The deck page failed "no inline styles", which was Claude's: the setting put a style on every page, even when unchanged. It's now set only when the slider isn't at the default, like the accent color, and the deck page passes 296 of 296. The stack window step failed again even with the retry from entry 493. That's on the to-do list now.
 
 ## Where AI misread me, or I had to correct course
