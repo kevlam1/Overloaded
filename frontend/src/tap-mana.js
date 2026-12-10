@@ -63,6 +63,7 @@ export function mountTapMana({ pool, info, cardOf }) {
       button.setAttribute('aria-label', `Add ${manaWords(choice)}`);
       const symbol = document.createElement('span');
       symbol.className = 'tap-mana-symbol';
+      symbol.dataset.glow = choice[0]; // (its own color's glow, log entry 496: the first color of a choice like GU)
       symbol.append(manaNode(symbols(choice)));
       button.append(symbol);
       button.addEventListener('click', () => pick(card, choice, button));

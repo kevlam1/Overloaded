@@ -692,8 +692,15 @@ body:not(.playing) .mana-pool { display: none; } /* (only during a game) */
 .tap-mana-pick { position: fixed; z-index: 45; width: 0; height: 0; }
 .tap-mana-pick.leaving { pointer-events: none; }
 .tap-mana-pick .tap-mana-choice { position: absolute; left: 0; top: 0; display: grid; place-items: center; width: calc(var(--pick-size, 34px) * 1.15); height: calc(var(--pick-size, 34px) * 1.15); padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; transform: translate(calc(-50% + var(--x)), calc(-50% + var(--y))); }
-.tap-mana-pick .tap-mana-symbol { display: grid; place-items: center; border-radius: 50%; filter: drop-shadow(0 3px 6px rgb(0 0 0 / 0.55)) drop-shadow(0 0 10px rgb(255 255 255 / 0.18)); /* (the soft glow, back in log entry 495) */ transition: transform 0.32s cubic-bezier(.34, 1.56, .64, 1); }
-.tap-mana-pick .tap-mana-choice:hover .tap-mana-symbol { transform: scale(1.2) translateY(-2px); } /* (no ring and no glow: Kevin, log entry 494) */
+/* each symbol glows in its own mana color (Kevin, log entry 496: "the colored glow for the mana symbols"), stronger under the pointer; no ring */
+.tap-mana-pick .tap-mana-symbol { --glow: rgb(255 255 255 / 0.5); display: grid; place-items: center; border-radius: 50%; filter: drop-shadow(0 3px 6px rgb(0 0 0 / 0.55)) drop-shadow(0 0 9px var(--glow)); transition: transform 0.32s cubic-bezier(.34, 1.56, .64, 1), filter 0.2s; }
+.tap-mana-pick .tap-mana-symbol[data-glow="W"] { --glow: rgb(255 244 200 / 0.85); }
+.tap-mana-pick .tap-mana-symbol[data-glow="U"] { --glow: rgb(90 170 255 / 0.85); }
+.tap-mana-pick .tap-mana-symbol[data-glow="B"] { --glow: rgb(170 140 200 / 0.8); }
+.tap-mana-pick .tap-mana-symbol[data-glow="R"] { --glow: rgb(255 110 80 / 0.85); }
+.tap-mana-pick .tap-mana-symbol[data-glow="G"] { --glow: rgb(90 210 120 / 0.85); }
+.tap-mana-pick .tap-mana-symbol[data-glow="C"] { --glow: rgb(200 200 200 / 0.7); }
+.tap-mana-pick .tap-mana-choice:hover .tap-mana-symbol { transform: scale(1.2) translateY(-2px); filter: drop-shadow(0 4px 8px rgb(0 0 0 / 0.6)) drop-shadow(0 0 15px var(--glow)); }
 .tap-mana-pick .tap-mana-choice:focus, .tap-mana-pick .tap-mana-choice:focus-visible { outline: none; }
 .tap-mana-pick .tap-mana-choice .cost { display: inline-flex; gap: 0.1rem; line-height: 1; }
 .tap-mana-pick .tap-mana-choice .pip, .tap-mana-pick .tap-mana-choice .pip-img { width: var(--pick-size, 34px); height: var(--pick-size, 34px); } /* (big symbols: a pip's size is its own width, not the font's) */
