@@ -34,6 +34,7 @@ function make(tag, className, content) {
 // - when the printed numbers are not known (a non-creature with counters, a star), the change alone as "+5/+3" in a pill.
 // Each chip and each piece of the box (power, the line between, toughness) carries data-mark so a click on it can be told from a
 // click on the card; the marks answer clicks only when the table gave an onMark (your own cards).
+const CHIPS_SHOWN = 4; // (the most counter pills a card shows; past it, three and a +N pill)
 const MARK_HELP = ' Click a counter or number to add 1, right-click to take 1 off, hold Shift for 10; the line or "/" between the numbers changes both.';
 function updateMarks(button, card, interactive, printed, onBattlefield) {
   // a planeswalker on the battlefield shows its loyalty counters as a box at the bottom-right, like a creature's P/T (2026-12-03 feedback), not as a chip
@@ -78,6 +79,16 @@ function updateMarks(button, card, interactive, printed, onBattlefield) {
       element.dataset.eot = key;
       return element;
     }));
+    // (log entry 501: Kevin, "overcrowding issue on cards on the table where some pills are larger than others of theres cramming") past four kinds the card shows three
+    // and a +N pill; its tooltip names the rest, and the card's words still say every counter. The menu still changes the hidden ones.
+    const pills = [...column.children];
+    if (pills.length > CHIPS_SHOWN) {
+      const rest = pills.slice(CHIPS_SHOWN - 1);
+      for (const pill of rest) pill.remove();
+      const more = make('span', 'chip chip-more', `+${rest.length}`);
+      more.title = rest.map((pill) => pill.title || pill.textContent).join(', ');
+      column.append(more);
+    }
     nodes.push(column);
   }
   if (showBox) {

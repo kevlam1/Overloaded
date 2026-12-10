@@ -304,6 +304,15 @@ const otherCounterPanel = createCounterPanel({
 // sees it); the initiative and the Ring's level are my player counters. Taking the initiative takes it off everyone else, written to their counters as the panel above does.
 const creatureOf = (card) => { if (card.faceDown) return false; const type = lookup?.(card)?.t; return typeof type === 'string' ? type.includes('Creature') : card.tok === true; };
 const numberedNames = (cards) => { const seen = new Map(); return cards.map((card) => { const n = (seen.get(card.n) ?? 0) + 1; seen.set(card.n, n); return { uid: card.uid, name: n > 1 ? `${card.n} (${n})` : card.n }; }); };
+// (log entry 501) Make Ring-bearer from a creature's menu: the Ring tempts you and that creature is your Ring-bearer, in one step (one Undo), as rule 701.54a has it.
+// Offered on my own creatures on the battlefield, once the game uses the Ring (the Dungeon and Ring button shows).
+const ringOption = (found) => (found.zone === 'battlefield' && trackersShown && creatureOf(found.card) ? { bearer: readTracker(game?.tr).bearer === found.card.uid } : null);
+function makeRingBearer(uid) {
+  const card = game?.zones.battlefield.find((each) => each.uid === uid);
+  if (!card) return;
+  const tempt = stepAction('counter:ring', 1, game, { live: true, names: seatNames(), lifeToo: cdHitsLife() });
+  apply(() => setRingBearer(tempt ? tempt.run(game) : game, uid), `The Ring tempts you. Ring-bearer: ${card.n}.`);
+}
 function trackerAct(kind, value) {
   if (!game) return;
   const now = readTracker(game.tr);
@@ -800,7 +809,7 @@ function openMenuFor(uid, where) {
   if (found.zone === 'hand' && multi.size > 1 && multi.has(uid)) { openGroupMenu(where); return; } // (several cards of the hand picked: the menu is for all of them)
   select(uid);
   menuPoint = Number.isFinite(where?.x) && Number.isFinite(where?.y) ? { x: where.x, y: where.y } : null;
-  openCardMenu({ title: found.card.n, items: menuItems(found.card, found.zone, { deletable: canDelete(found.card, deckEnd), live: true, details: true, peek: true, stack: true, counters: NAMED_COUNTERS_LIVE, arrows: found.zone === 'battlefield' ? arrowsFrom(myArrows(), found.card.uid).length : 0, defenders: found.zone === 'battlefield' && meta?.status === 'playing' ? defendersOf() : null, attacking: found.zone === 'battlefield' && myAttacks().has(found.card.uid) }), x: where.x, y: where.y, returnFocus: where.element, onPick: (id, amount) => pickFromMenu(uid, id, amount) });
+  openCardMenu({ title: found.card.n, items: menuItems(found.card, found.zone, { ring: ringOption(found), deletable: canDelete(found.card, deckEnd), live: true, details: true, peek: true, stack: true, counters: NAMED_COUNTERS_LIVE, arrows: found.zone === 'battlefield' ? arrowsFrom(myArrows(), found.card.uid).length : 0, defenders: found.zone === 'battlefield' && meta?.status === 'playing' ? defendersOf() : null, attacking: found.zone === 'battlefield' && myAttacks().has(found.card.uid) }), x: where.x, y: where.y, returnFocus: where.element, onPick: (id, amount) => pickFromMenu(uid, id, amount) });
 }
 
 // The menu of the picked cards of the hand (shared/group-menu.mjs): Play, Discard, Exile, Top and Bottom of library (each asks for the order first) and Move to. The cards go in the order they have in the hand.
@@ -836,6 +845,7 @@ function pickFromMenu(uid, id, amount) {
   if (!game) return;
   const found = findCard(uid);
   if (!found) return;
+  if (id === 'ring-bearer') { makeRingBearer(uid); return; }
   if (id.startsWith('trackers:')) { trackerWindow.open(document.querySelector(`.card[data-uid="${uid}"]`) ?? undefined, { at: id.slice(9) }); return; } // (Open dungeon, Open the Ring: log entry 491)
   if (id === 'notepad-edit') { // (List 9, entry 411) new words for a note on the battlefield
     const element = document.querySelector(`.card[data-uid="${uid}"]`);

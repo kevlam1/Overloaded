@@ -803,3 +803,22 @@ body.target-aiming .target-hover { outline: 2px solid var(--accent); outline-off
   @keyframes snap-guide-in { from { opacity: 0; } to { opacity: 1; } }
   @keyframes snap-guide-glow { from { box-shadow: 0 0 5px 0 color-mix(in srgb, var(--accent) 55%, transparent); } to { box-shadow: 0 0 12px 2px color-mix(in srgb, var(--accent) 85%, transparent); } }
 }
+
+/* ---- (log entry 501: Kevin, "overcrowding issue on cards on the table where some pills are larger than others of theres cramming") ----
+   one height for every pill on a card in play (--pill, from the card's width): the badges at the top in one line, the counter pills in short rows above the power and
+   toughness box, which is the same height; a card shows at most four counter pills (card-nodes.js CHIPS_SHOWN, then a +N pill) */
+body.playing .card { --pill: clamp(0.8rem, calc(var(--card-w, 4.4rem) * 0.21), 1.15rem); } /* (--card-w, not --cw: on the battlefield --cw is a share of the width, which in a height means a share of the height) */
+body.playing .card .badges { right: 0.25rem; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 2px; }
+body.playing .card .badge, body.playing .opponent .card .badge { box-sizing: border-box; height: var(--pill); padding: 0 calc(var(--pill) * 0.3); border-radius: calc(var(--pill) / 2); font-size: calc(var(--pill) * 0.55); line-height: 1; }
+body.playing .card :is(.badge-lock, .badge-eot, .badge-ring), body.playing .opponent .card :is(.badge-lock, .badge-eot, .badge-ring) { width: var(--pill); padding: 0; border-radius: 50%; }
+body.playing .card :is(.badge-lock, .badge-eot) svg { width: calc(var(--pill) * 0.62); height: calc(var(--pill) * 0.62); }
+body.playing .card .badge-ring .mana-icon { width: calc(var(--pill) * 0.68); height: calc(var(--pill) * 0.68); }
+body.playing .card .marks .chips { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 2px; min-width: 0; }
+body.playing .card .marks .chips > .chip { flex: none; } /* (a pill never squeezed under its text) */
+body.playing .card .marks .chip, body.playing .opponent .card .marks .chip, body.playing .card .marks .change { box-sizing: border-box; display: inline-flex; align-items: center; height: var(--pill); padding: 0 calc(var(--pill) * 0.28); border-radius: calc(var(--pill) / 2); font-size: calc(var(--pill) * 0.62); line-height: 1; }
+body.playing .card .marks .chip .mana-icon { width: 1.15em; height: 1.15em; margin-right: 0.15em; vertical-align: 0; }
+body.playing .card .marks .chip .chip-n { margin-left: 0.3em; line-height: 1.2; } /* (apart from the name, or "+1/+1" and "1" read as "+1/+11") */
+body.playing .card .marks .chip-more { color: var(--muted); }
+body.playing .card .marks .ptbox, body.playing .opponent .card .marks .ptbox { box-sizing: border-box; height: var(--pill); align-items: stretch; font-size: calc(var(--pill) * 0.66); line-height: 1; }
+body.playing .card .marks .ptbox .pt, body.playing .opponent .card .marks .ptbox .pt { display: inline-flex; align-items: center; justify-content: center; }
+body.playing .card .marks, body.playing .card .badges { z-index: 2; } /* (above the tapped arrow, .tap-mark: the counters stay readable on a tapped card) */

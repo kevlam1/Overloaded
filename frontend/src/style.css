@@ -2103,6 +2103,11 @@ body.playing:is(.solo, .seats) #life-area .life-counters[aria-expanded="true"] s
 @media (prefers-reduced-motion: reduce) { body.playing:is(.solo, .seats) #life-area .life-counters svg { transition: none; } }
 body.playing:is(.solo, .seats) #life-area .counter-chips:empty { display: none; }
 body.playing:is(.solo, .seats) #life-area .counter-chips { flex-wrap: nowrap; }
+/* (log entry 501: with four or more chips the row ran past the panel and squeezed the minus over the word Life) with chips, the life stays on its line and the chips wrap under it */
+body.playing:is(.solo, .seats) #life-area:has(> .counter-chips:not(:empty)) { flex-wrap: wrap; height: auto; row-gap: 4px; padding-block: 3px 5px; }
+body.playing:is(.solo, .seats) #life-area > :not(.counter-chips) { flex-shrink: 0; }
+body.playing:is(.solo, .seats) #life-area > .counter-chips { flex: 1 1 100%; flex-wrap: wrap; max-width: 15rem; min-width: 0; }
+body.playing:is(.solo, .seats) .actions-panel[data-vertical="true"] #life-area > .counter-chips { flex-direction: column; flex-basis: auto; max-width: none; } /* (the bar as a column: one chip a line, as narrow as its buttons) */
 /* their life: the number, and the chips of their counters and commander damage */
 body.playing.seats .opp-life-box { display: flex; align-items: center; gap: 0.4rem; height: calc(var(--T) - 0.5rem); padding: 0 0.55rem; border: 1px solid var(--line); border-radius: 0.6rem; background: var(--glass, rgba(22, 22, 30, 0.78)); }
 body.playing.seats .opp-life { font-size: 1.2rem; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }

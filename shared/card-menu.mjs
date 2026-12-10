@@ -44,7 +44,7 @@ export const playBackLabel = (card) => `Play ${backNameOf(card) ?? 'its back fac
 // live: this is a table with other players, so a card in a public zone can also be pinged to them (shared/ping.mjs); the solo table has nobody to ping.
 export const STACK_ZONES = ['hand', 'battlefield', 'graveyard', 'exile', 'command']; // a card here can be copied onto the stack window (not the library or the sideboard: their cards are hidden or not in the game)
 export const TAG_ZONES = ['graveyard', 'exile'];
-export function menuItems(card, zone, { live = false, peek = false, details = false, counters = false, stack = false, deletable = false, arrows = 0, defenders = null, attacking = false } = {}) { // arrows: how many of my target arrows come from this card; defenders: [{ uid, name }] the players it can attack (a live table in a match), attacking: it attacks now
+export function menuItems(card, zone, { live = false, peek = false, details = false, counters = false, stack = false, deletable = false, arrows = 0, defenders = null, attacking = false, ring = null } = {}) { // arrows: how many of my target arrows come from this card; defenders: [{ uid, name }] the players it can attack (a live table in a match), attacking: it attacks now
   const shortcut = zone === 'battlefield' || zone === 'command' ? trackerShortcut(card) : null; // (a dungeon, the Undercity token or The Ring opens the Dungeon and Ring window: log entry 491)
   const opener = shortcut ? [{ id: `trackers:${shortcut}`, label: shortcut === 'ring' ? 'Open the Ring' : 'Open dungeon' }] : [];
   if (zone === 'command' && isEmblem(card)) return [...opener, ...(emblemCount(card) > 1 ? [{ id: 'emblem-remove', label: 'Remove one' }, { id: 'emblem-remove-all', label: 'Remove all' }] : [{ id: 'emblem-remove', label: 'Remove emblem' }])]; // (an emblem only goes away: it cannot be moved, copied or counted)
@@ -61,6 +61,9 @@ export function menuItems(card, zone, { live = false, peek = false, details = fa
     items.push({ id: 'counter', label: '+1/+1 counter' });
     items.push({ id: 'counter', label: '+1/+1 counters X...', ask: { ...COUNTER_ASK } });
     if (counters) items.push({ id: 'counters', label: 'Add counter', searchable: true, groups: COUNTER_GROUPS, items: counterMenuItems() }); // (Kevin, 2026-11-15: flying, trample, lore, stun and the rest; the solo table passes counters: the live table's rules know only the fixed kinds)
+    // (log entry 501: Kevin, "Are we able to set ring bearers on the field and not just the top bar? Mtg ring bearer rules follow") rule 701.54a: a Ring-bearer is chosen only as the Ring
+    // tempts you, so the line does both; the page passes ring ({ bearer }) only for its own creatures, and only in a game that uses the Ring
+    if (ring) items.push({ id: 'ring-bearer', label: ring.bearer ? 'The Ring tempts you' : 'Make Ring-bearer', tip: ring.bearer ? 'Tempts you again. It stays your Ring-bearer.' : 'The Ring tempts you. This is your Ring-bearer.' });
     items.push({ id: 'copies', label: 'Create copy', items: [{ id: 'copy', label: 'Token copy' }, { id: 'copy-exact', label: 'Exact copy' }] }); // (Kevin, 2026-12-02: an exact copy keeps counters, tapped and the rest)
   }
   if (zone === 'hand') { // (Kevin, 2026-11-15) the common moves are lines of their own, the rest stay under Move to; a two-sided card can show its other face (only a look: the page keeps it, nothing is stored; the solo table passes peek)

@@ -150,6 +150,15 @@ const counterPanel = createCounterPanel({
 // level are my player counters. The same window as the table page's, with no one else.
 const creatureOf = (card) => { if (card.faceDown) return false; const type = lookup?.(card)?.t; return typeof type === 'string' ? type.includes('Creature') : card.tok === true; };
 const numberedNames = (cards) => { const seen = new Map(); return cards.map((card) => { const n = (seen.get(card.n) ?? 0) + 1; seen.set(card.n, n); return { uid: card.uid, name: n > 1 ? `${card.n} (${n})` : card.n }; }); };
+// (log entry 501) Make Ring-bearer from a creature's menu: the Ring tempts you and that creature is your Ring-bearer, in one step (one Undo), as rule 701.54a has it.
+// Offered on my own creatures on the battlefield, once the game uses the Ring (the Dungeon and Ring button shows).
+const ringOption = (found) => (found.zone === 'battlefield' && trackersShown && creatureOf(found.card) ? { bearer: readTracker(game?.tr).bearer === found.card.uid } : null);
+function makeRingBearer(uid) {
+  const card = game?.zones.battlefield.find((each) => each.uid === uid);
+  if (!card) return;
+  const tempt = stepAction('counter:ring', 1, game);
+  apply(() => setRingBearer(tempt ? tempt.run(game) : game, uid), `The Ring tempts you. Ring-bearer: ${card.n}.`);
+}
 function trackerAct(kind, value) {
   if (!game) return;
   const now = readTracker(game.tr);
@@ -442,7 +451,7 @@ function openMenuFor(uid, where) {
   if (found.zone === 'hand' && multi.size > 1 && multi.has(uid)) { openGroupMenu(where); return; } // (several cards of the hand picked: the menu is for all of them)
   select(uid);
   menuPoint = Number.isFinite(where?.x) && Number.isFinite(where?.y) ? { x: where.x, y: where.y } : null;
-  openCardMenu({ title: found.card.n, items: menuItems(found.card, found.zone, { deletable: canDelete(found.card, deckEnd), peek: true, details: true, counters: true, stack: true }), x: where.x, y: where.y, returnFocus: where.element, onPick: (id, amount) => pickFromMenu(uid, id, amount) });
+  openCardMenu({ title: found.card.n, items: menuItems(found.card, found.zone, { ring: ringOption(found), deletable: canDelete(found.card, deckEnd), peek: true, details: true, counters: true, stack: true }), x: where.x, y: where.y, returnFocus: where.element, onPick: (id, amount) => pickFromMenu(uid, id, amount) });
 }
 
 // The menu of the picked cards of the hand: Play, Discard, Exile, Top and Bottom of library (each asks for the order first) and Move to. The cards go in the order they have in the hand.
@@ -477,6 +486,7 @@ function pickFromGroupMenu(id, uids) {
 function pickFromMenu(uid, id, amount) {
   const found = findCard(uid);
   if (!found) return;
+  if (id === 'ring-bearer') { makeRingBearer(uid); return; }
   if (id.startsWith('trackers:')) { trackerWindow.open(document.querySelector(`.card[data-uid="${uid}"]`) ?? undefined, { at: id.slice(9) }); return; } // (Open dungeon, Open the Ring: log entry 491)
   if (id === 'stack') { stackWindow.add(found.card); return; } // a copy of the card as it is now goes on top of the stack window
   if (id === 'modify') { delete $('marks').dataset.moved; modifyOpen = true; render(); $('marks-amount').focus(); return; } // opens the Modify window next to the card

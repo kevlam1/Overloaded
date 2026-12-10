@@ -27,7 +27,7 @@ import { validCell, cellOf, cellOf as boardCellOf, cellOrder, firstEmptyCell, ce
 import { stackKey, stackCellFor, snapToStack } from './stacks.mjs';
 import { isDayNightToken, DAY_NIGHT_NAME } from './day-night.mjs';
 import { readEffect, addEffect, withLiveEffects, effectWords } from './end-of-turn.mjs';
-import { isTracker, isUndercityToken, UNDERCITY_TOKEN } from './trackers.mjs';
+import { isTracker, isUndercityToken, UNDERCITY_TOKEN, setRingBearer } from './trackers.mjs';
 
 const SCRYFALL_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 export const ZONES = ['library', 'hand', 'battlefield', 'graveyard', 'exile', 'command', 'sideboard'];
@@ -185,7 +185,9 @@ export function moveCard(game, uid, to, { position, cell = null, faceDown = fals
   if (to === 'command' && from !== 'command' && !mayEnterCommand(game, card)) throw new Error(NOT_A_COMMANDER);
   zones[from] = game.zones[from].filter((_, index) => index !== at);
   const leaving = from === 'battlefield' && to !== 'battlefield';
-  if (leaving && card.tok) return { ...game, zones }; // a token that leaves the battlefield stops existing
+  // (log entry 501, rule 701.54a) a Ring-bearer that leaves the battlefield is a new object and no longer the Ring-bearer, even if it comes back
+  const done = (next) => (leaving && next.tr?.rb === uid ? setRingBearer(next, null) : next);
+  if (leaving && card.tok) return done({ ...game, zones }); // a token that leaves the battlefield stops existing
   const moved = { ...card, tapped: to === 'battlefield' ? card.tapped : false, turnEntered: to === 'battlefield' ? (from === 'battlefield' ? card.turnEntered : game.turn) : null };
   if (leaving) for (const key of BATTLEFIELD_STATE) delete moved[key]; // counters, the modifier, the note, face-down, sick and noUntap stay behind
   delete moved.xd;
@@ -201,7 +203,7 @@ export function moveCard(game, uid, to, { position, cell = null, faceDown = fals
     Object.assign(moved, withCell(game, moved, cell ? snapToStack(game.zones.battlefield, moved, cell) : null));
   }
   zones[to] = where === 'top' ? [moved, ...zones[to]] : [...zones[to], moved];
-  return { ...game, zones };
+  return done({ ...game, zones });
 }
 
 // Puts a card of the hand at another place in the hand (the player arranging their own hand). toIndex is where it ends up in the new order (0 is the leftmost), clamped to the hand.

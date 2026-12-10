@@ -1,7 +1,7 @@
 // Tests for shared/trackers.mjs: dungeons (rooms from the rules text, the map's rows, venturing, completing), the Ring-bearer and the Ring's level, and who holds the initiative.
 // The dungeon text below is Lost Mine of Phandelver's, copied from the card list's rules file (Scryfall's Oracle text, 2026-12-09).
 import { DUNGEONS, parseRooms, roomRows, readTracker, isTracker, enterDungeon, enterRoom, completeDungeon, leaveDungeon, setRingBearer, nextRooms, ventureChoices, ringAbilities, ringLevel, holdersOf, mentionsTrackers, trackersWanted, withTrackerTokens, isInitiativeToken, initiativeTokens, trackerShortcut } from '../shared/trackers.mjs';
-import { createToken, turnOver, makeGame, seededRandom } from '../shared/zones.mjs';
+import { createToken, turnOver, makeGame, seededRandom, moveCard } from '../shared/zones.mjs';
 import { packCard, unpackCard } from '../shared/game-sync.mjs';
 
 let checks = 0;
@@ -39,6 +39,17 @@ same('leaving puts me out without completing it, and an empty tr is taken away',
 // the Ring
 same('a Ring-bearer is kept, and can be taken away', [readTracker(setRingBearer(fresh, 'c12').tr).bearer, setRingBearer(setRingBearer(fresh, 'c12'), null)], ['c12', { life: 20 }]);
 throws('a Ring-bearer must be a card', () => setRingBearer(fresh, 'Bob'));
+{ // (log entry 501, rule 701.54a) a Ring-bearer that leaves the battlefield stops being it, and is not it again when it comes back; a move on the battlefield keeps it
+  const bear = createToken(makeGame({ cards: [], commander: [] }, () => null, { random: seededRandom(1) }), { n: 'Bear', tt: 'Creature — Bear', i: '00000000-0000-4000-8000-000000000072' });
+  const uid = bear.game.zones.battlefield[0].uid;
+  const made = makeGame({ cards: [{ i: '00000000-0000-4000-8000-000000000073', n: 'Grizzly Bears', qty: 1, section: 'main' }] }, () => null, { random: seededRandom(2), handSize: 1 });
+  const card = made.zones.hand[0].uid;
+  const held = setRingBearer(moveCard(made, card, 'battlefield'), card);
+  same('a creature card that leaves the battlefield is no longer the Ring-bearer, and coming back does not make it one', [readTracker(moveCard(held, card, 'graveyard').tr).bearer, readTracker(moveCard(moveCard(held, card, 'hand'), card, 'battlefield').tr).bearer], [null, null]);
+  same('a token Ring-bearer that leaves stops being it too', readTracker(moveCard(setRingBearer(bear.game, uid), uid, 'exile').tr).bearer, null);
+  same('moving it to another spot on the battlefield keeps it', readTracker(moveCard(held, card, 'battlefield', { cell: { col: 30, row: 10 } }).tr).bearer, card);
+  same('another card leaving does not touch it', readTracker(moveCard(setRingBearer(moveCard(made, card, 'battlefield'), 'c99'), card, 'graveyard').tr).bearer, 'c99');
+}
 same('the Ring\'s abilities are its lines, four at most', ringAbilities('A.\nB.\n\nC.\nD.\nE.'), ['A.', 'B.', 'C.', 'D.']);
 same('the level is the times tempted, up to 4', [0, 1, 3, 4, 9, -1].map(ringLevel), [0, 1, 3, 4, 4, 0]);
 

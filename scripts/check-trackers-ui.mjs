@@ -97,6 +97,25 @@ try {
   await sleep(80);
   check('Escape closes the window', (await win()) === null);
 
+  // ---- Make Ring-bearer from the creature's own menu (log entry 501; rule 701.54a: chosen as the Ring tempts you)
+  const bearSel = '#battlefield > .card[aria-label^="Grizzly Bears"]';
+  const bearMenu = async () => { await ev(`document.querySelector('${bearSel}').dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 500, clientY: 300 }))`); await sleep(120); return ev("[...document.querySelectorAll('.card-menu [role=menuitem]')].map((x) => x.textContent.trim())"); };
+  const pick = (words) => ev(`(() => { const b = [...document.querySelectorAll('.card-menu [role=menuitem]')].find((x) => x.textContent.trim() === ${JSON.stringify(words)}); if (!b) return false; b.click(); return true; })()`);
+  const ringCount = () => ev(`document.querySelector('#life-chips .counter-chip[data-id="counter:ring"] .chip-count')?.textContent ?? '0'`);
+  const hasBadge = () => ev(`Boolean(document.querySelector('${bearSel} .badge-ring'))`);
+  const before = Number(await ringCount());
+  check('a creature of mine has Make Ring-bearer in its menu', (await bearMenu()).includes('Make Ring-bearer'));
+  await pick('Make Ring-bearer'); await sleep(200);
+  check('...which tempts me once and puts the ring badge on it', (await hasBadge()) && Number(await ringCount()) === before + 1, `${await ringCount()} after ${before}`);
+  check('...and on the Ring-bearer the line reads The Ring tempts you', (await bearMenu()).includes('The Ring tempts you'));
+  await ev(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))`); await sleep(100);
+  await click('#undo'); await sleep(200);
+  check('one Undo takes back both the tempt and the badge', !(await hasBadge()) && Number(await ringCount()) === before);
+  await bearMenu(); await pick('Make Ring-bearer'); await sleep(200);
+  await bearMenu(); await ev("[...document.querySelectorAll('.card-menu .has-sub')].find((b) => b.textContent.trim().startsWith('Move to'))?.click()"); await sleep(150); await pick('Hand'); await sleep(200);
+  await ev(`document.querySelector('#hand > .card[aria-label^="Grizzly Bears"]').dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 600, clientY: 400 }))`); await sleep(120); await pick('Play'); await sleep(250);
+  check('a Ring-bearer that left the battlefield and came back has no badge', (await ev(`Boolean(document.querySelector('${bearSel}'))`)) && !(await hasBadge()));
+
   // ---- the tracker tokens (log entry 491), on a fresh game: the dungeons, The Initiative and The Ring in Create token, and a dungeon card that opens the window
   await load(delver);
   const rightClick = async (px, py) => { await browser.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: px, y: py }); await browser.send('Input.dispatchMouseEvent', { type: 'mousePressed', x: px, y: py, button: 'right', clickCount: 1 }); await browser.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: px, y: py, button: 'right', clickCount: 1 }); await sleep(250); };
