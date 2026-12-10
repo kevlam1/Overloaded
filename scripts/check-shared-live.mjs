@@ -125,6 +125,16 @@ try {
   });
   const looksSeen = await waitFor(async () => { const seen = await planeLooks(); return seen.herHome === 'picked' && seen.herBacks === 'picked' ? seen : null; }, 15000, 250).catch(() => null) ?? await planeLooks();
   record("in the Shared view Bob sees Alice's playmat on her home and her sleeve on her hand; the table round the homes and Bob's own home and pile have none of it; Alice sees both on her own", lookReady && looksSeen.herHome === 'picked' && looksSeen.herBacks === 'picked' && looksSeen.table === 'none' && looksSeen.bobHome === 'none' && looksSeen.bobPile === 'usual back' && looksSeen.ownHome === 'picked' && looksSeen.ownPile === 'picked', JSON.stringify({ lookReady, ...looksSeen }));
+  // (log entry 496) Settings' Playmat opacity on Alice's page: at 100 the table's color over her playmat is fully see-through, so the picture shows at full brightness
+  const tint = () => alice.eval(`(() => { const e = document.querySelector('#battlefield .plane-home.mine'); return e ? getComputedStyle(e).backgroundImage.split('url(')[0].slice(0, 160) : null; })()`);
+  const tintBefore = await tint();
+  const slid = await alice.eval(`(() => { const s = document.getElementById('mat-opacity'); if (!s) return false; s.value = '100'; s.dispatchEvent(new Event('input', { bubbles: true })); return localStorage.getItem('overloaded.matOpacity'); })()`);
+  await sleep(150);
+  const tintAfter = await tint();
+  record("Settings' Playmat opacity at 100% clears the tint over Alice's own playmat (only on her page)", slid === '100' && tintBefore !== tintAfter && ['transparent', ' 0)', '/ 0)'].some((word) => (tintAfter ?? '').includes(word)), JSON.stringify({ slid, tintBefore, tintAfter }));
+  if (process.argv.includes('--screenshot')) await alice.screenshot('scratch-mat-opacity.png');
+  if (process.argv.includes('--screenshot')) { await alice.eval(`document.getElementById('settings-button').click()`); await sleep(300); await alice.eval(`document.getElementById('tab-look')?.click()`); await sleep(200); await alice.eval(`document.getElementById('mat-opacity')?.scrollIntoView({ block: 'center' })`); await sleep(200); await alice.screenshot('scratch-mat-setting.png'); await alice.eval(`document.getElementById('settings-button').click()`); await sleep(200); }
+  await alice.eval(`(() => { const s = document.getElementById('mat-opacity'); s.value = '55'; s.dispatchEvent(new Event('input', { bubbles: true })); })()`);
   // A card Alice turns face down (F, pointing at it) shows her sleeve on Bob's page: its picture is pushed out of view and the sleeve is its background
   const downAt = await alice.eval(`(() => { const r = document.querySelector('#battlefield > .card[data-uid="${aliceCard}"]')?.getBoundingClientRect(); return r ? { x: r.x + r.width / 2, y: r.y + r.height / 2 } : null; })()`);
   const pressF = async () => { if (!downAt) return; await alice.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: downAt.x, y: downAt.y, button: 'none', buttons: 0 }); await sleep(150); await alice.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'f', code: 'KeyF', text: 'f', windowsVirtualKeyCode: 70 }); await alice.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'f', code: 'KeyF', windowsVirtualKeyCode: 70 }); };

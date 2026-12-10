@@ -536,6 +536,9 @@ body.dragging-card #viewer { opacity: 0; pointer-events: none; transition: opaci
 .settings-menu .settings-card .sound-settings label.set-row-slider output { min-width: 3.2rem; white-space: nowrap; text-align: right; }
 #hand-rest-settings label.set-row-slider:has(> input[type="range"]) { grid-template-columns: minmax(0, 1fr) 10rem 9.6rem; } /* (the same columns in both hand rows, so their sliders line up) */
 .settings-menu .settings-card .sound-settings label.set-row-slider:has(> input[type="range"]):not(#hand-rest-settings *) { grid-template-columns: minmax(0, 1fr) 10rem 3.4rem; }
+.settings-menu .settings-card label.mat-opacity-row { display: grid; grid-template-columns: minmax(0, 1fr) 10rem 3.4rem; align-items: center; gap: 12px; } /* (Playmat opacity, log entry 496: the same columns as the Volume rows) */
+.settings-menu .settings-card label.mat-opacity-row > input[type="range"] { width: 100%; min-width: 0; }
+.settings-menu .settings-card label.mat-opacity-row output { min-width: 3.2rem; white-space: nowrap; text-align: right; }
 /* About: one row per first-time help switch, the switch at the right */
 .settings-menu .settings-card .help-settings { display: flex; flex-direction: column; gap: 0.2rem; }
 .settings-menu .settings-card .help-settings label.set-row { min-height: 2.8rem; }

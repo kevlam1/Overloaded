@@ -2595,7 +2595,7 @@ $('take-back').addEventListener('click', () => { if (game) { const action = take
 $('untap-all').addEventListener('click', () => { if (game) { const info = currentTurnInfo(); const step = info.uid === myUid ? phaseNow(info) : null; play('tap'); apply(() => onPlane(untapAll), untapMessage(game)); if (step === 0) setStep(1); } }); // (on your turn, Untap all during Untap moves on to Upkeep)
 // Next step does what its step does (Kevin, 2026-11-28): in Untap it untaps everything and in Draw it draws a card (those buttons move the step on themselves); otherwise it moves on
 $('next-step').addEventListener('click', () => { if (!game) return; const info = currentTurnInfo(); if (info.uid !== myUid) return; const step = phaseNow(info); if (step === 0) $('untap-all').click(); else setStep(nextStep(step)); }); // (Draw » only moves on: it does not draw, Kevin 2026-11-28)
-mountLookSettings($('look-settings'));
+mountLookSettings($('look-settings'), { playmats: true });
 // Sleeves and playmats (Kevin, 2026-12-08: "my own sleeves and playmats that the other players see"; shared/look.mjs, src/look-pictures.js). Everyone's pictures go into
 // one style element (lookStyleText): every card back reads --sleeve, every battlefield --mat, set per player. Settings, Look: my playmat (the sleeve is fixed once the
 // match starts) and a switch to hide other players' pictures.

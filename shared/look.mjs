@@ -92,7 +92,9 @@ export function lookWrites(me, { sl = null, mat = null }, { inLobby }) {
 //   [data-owner] for their cards, piles and home on the Shared view). A player with none gets the values unset on their areas, so mine never shows on theirs.
 // A uid goes inside a selector, so only plain letters, digits, - and _ are used (Firebase's are); a picture passes goodPicture first, so nothing in url("...") can end it.
 const UID = /^[A-Za-z0-9_-]{1,128}$/;
-export const MAT_TINT = 'linear-gradient(color-mix(in srgb, var(--felt, #16181d) 45%, transparent), color-mix(in srgb, var(--felt, #16181d) 45%, transparent))';
+// How much of the table's color lies over a playmat: --mat-dim, from Settings' "Playmat opacity" (src/look-settings.js; Kevin, 2026-12-09, log entry 496: "as of now i can
+// tell my playmat image isnt bright"), 45% when it is not set (opacity 55%, the look before the setting).
+export const MAT_TINT = 'linear-gradient(color-mix(in srgb, var(--felt, #16181d) var(--mat-dim, 45%), transparent), color-mix(in srgb, var(--felt, #16181d) var(--mat-dim, 45%), transparent))';
 const sleeveValues = (look) => (look?.sl && goodPicture('sl', look.sl) ? `--sleeve: url("${look.sl}"); --sleeve-shift: -99999px 0;` : '--sleeve: initial; --sleeve-shift: initial;');
 const matValues = (look) => (look?.mat && goodPicture('mat', look.mat) ? `--mat: url("${look.mat}"); --mat-tint: ${MAT_TINT};` : '--mat: initial; --mat-tint: initial;');
 export function lookStyleText(looks, me, uids) {

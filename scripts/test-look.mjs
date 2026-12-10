@@ -1,6 +1,6 @@
 // Tests for shared/look.mjs: sleeves and playmats, the same limits as the database rules. Run: node scripts/test-look.mjs
 import { readFileSync } from 'node:fs';
-import { SLEEVE_MAX, MAT_MAX, SLEEVE_SIZE, MAT_BOX, QUALITIES, SHRINK_STEPS, goodPicture, readLook, looksOf, drawSize, cutCover, fitPicture, lookWrites, lookStyleText } from '../shared/look.mjs';
+import { SLEEVE_MAX, MAT_MAX, SLEEVE_SIZE, MAT_BOX, QUALITIES, SHRINK_STEPS, goodPicture, readLook, looksOf, drawSize, cutCover, fitPicture, lookWrites, lookStyleText, MAT_TINT } from '../shared/look.mjs';
 
 let checks = 0;
 const failures = [];
@@ -81,6 +81,7 @@ check('a uid that is not plain letters and digits is skipped (it would go inside
 check('a damaged picture is never put in a url()', !styleOf({ a: { sl: 'data:image/webp;base64,AA") ; x: url("y' } })[0].includes('url('));
 const hidden = lookStyleText(looksOf({ a: { sl }, b: { sl: bobSleeve, mat: bobMat } }, members, { me: 'a', hideOthers: true }), 'a', ['a', 'b']).split('\n');
 check("with others' pictures switched off, mine still show and theirs are unset", hidden[0].includes(`url("${sl}")`) && hidden[2].includes('--sleeve: initial') && !hidden[2].includes('url('));
+check("the playmat's tint reads Settings' Playmat opacity (--mat-dim), 45% when unset, as before (log entry 496)", MAT_TINT.split('var(--mat-dim, 45%)').length === 3 && !MAT_TINT.includes(' 45%,'));
 
 if (failures.length) { console.log(`\n${checks - failures.length} of ${checks} look checks passed.`); process.exit(1); }
 console.log(`All ${checks} look checks passed.`);
