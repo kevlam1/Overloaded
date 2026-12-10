@@ -3575,6 +3575,7 @@ function attackWith(cards, target) {
   const turning = taps?.tap.length ? taps.tap : untaps;
   if (turning.length) {
     const want = !stopped;
+    if (want) tapMana?.ignore(turning); // (log entry 505: an attack's taps add no mana)
     apply(() => { const next = onPlane((start) => turning.reduce((game_, uid) => setTapped(game_, uid, want), start)); play('tap'); return next; }, '');
     for (const uid of turning) { if (want) tappedByAttack.add(uid); else tappedByAttack.delete(uid); }
   }
@@ -3675,7 +3676,7 @@ floatingBars.push(mountFloatingBar({ bar: document.querySelector('.actions-panel
 const manaBox = mountManaPool({ // (the mana pool, 2026-12-03 feedback: src/mana-pool.js)
   parent: document.querySelector('main.table'), store, room: columnRoom });
 floatingBars.push(manaBox.bar);
-tapMana = mountTapMana({ pool: manaBox, info: (card) => lookup?.(card) ?? null, cardOf: (uid) => document.querySelector(`#battlefield > .card[data-uid="${uid}"]`) }); // (tapping my land adds its mana: src/tap-mana.js, log entry 485)
+tapMana = mountTapMana({ pool: manaBox, info: (card) => lookup?.(card) ?? null, cardOf: (uid) => document.querySelector(`#battlefield > .card[data-uid="${uid}"]`), say: (words) => say(words), onSacrifice: (uid) => { const card = game?.zones.battlefield.find((each) => each.uid === uid); if (!card) return; const kept = undoState; if (apply(() => moveCard(game, uid, 'graveyard'), `Sacrificed ${card.n ?? 'it'}.`)) undoState = kept; } }); // (log entry 505: rocks, creatures and Treasure too; a Treasure's sacrifice joins its tap's Undo, so one Undo takes back both)
 // the life total is the number itself: click, right-click, Shift for 5, hold to set (src/life-control.js)
 mountLifeControl({ button: $('life'), say, onDelta: (delta) => { if (game) apply(() => adjustLife(game, delta), ''); }, onSet: (value) => { if (game) apply(() => adjustLife(game, value - game.life), `Life is ${value}.`); } });
 // (Kevin's friends, 2026-11-26: a mouse click on your library does not open it at a live table, where looking through it by accident is not fair; its menu's Search,

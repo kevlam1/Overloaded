@@ -773,7 +773,7 @@ try {
   await ev(`window.__plays = []; HTMLMediaElement.prototype.play = function () { window.__plays.push({ src: new URL(this.src).pathname, volume: Math.round(this.volume * 10000) / 10000 }); return Promise.resolve(); };`);
   await clickMenuItem('Tap');
   check('Tap from the right-click menu plays the tap sound', JSON.stringify(await ev(`window.__plays.map((p) => p.src)`)) === JSON.stringify(['/sfx/tap.wav']), JSON.stringify(await ev(`window.__plays`)));
-  check('Tap taps the card, closes the menu, says so and gives the focus back to the card', (await menuState()) === null && (await ev(`document.querySelector('#battlefield .card[data-kind="other"]').classList.contains('tapped')`)) && (await $text('status')) === 'Tapped Llanowar Elves.' && (await activeIsCard()), `${await $text('status')} ${await activeIsCard()}`);
+  check('Tap taps the card, closes the menu, says so and gives the focus back to the card', (await menuState()) === null && (await ev(`document.querySelector('#battlefield .card[data-kind="other"]').classList.contains('tapped')`)) && (await $text('status')).startsWith('Tapped Llanowar Elves.') && (await activeIsCard()), `${await $text('status')} ${await activeIsCard()}`);
   await mouse('#battlefield .card[data-kind="other"]', { button: 'right', dy: 64 });
   menu = await menuState();
   check('a tapped card offers Untap', menu.items[1] === 'Untap', JSON.stringify(menu.items));

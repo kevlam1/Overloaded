@@ -14,7 +14,7 @@ import { mentionsTrackers } from '../../shared/trackers.mjs';
 import { entryFromRecord } from '../../shared/card-rules.mjs';
 import { rowFromRecord } from '../../shared/card-rulings.mjs';
 import { TokenCollector } from '../../shared/card-tokens.mjs';
-import { landManaChoices } from '../../shared/land-mana.mjs';
+import { landManaChoices, manaAbilityOf } from '../../shared/land-mana.mjs';
 
 const byCodeUnits = (a, b) => (a < b ? -1 : a > b ? 1 : 0); // code units, not locale
 
@@ -89,6 +89,10 @@ export function toEntry(record, alternateNames = [], alternateIds = []) {
   const front = record.oracle_text === undefined && faces[0] ? faces[0] : record;
   const frontMana = landManaChoices(front.type_line ?? record.type_line, front.oracle_text);
   if (frontMana.length) entry.mn = frontMana;
+  // (list format 20, 2026-12-09, log entry 505) a mana rock or a mana creature: mn on its front face too, with mk (the generic mana it also costs, a Signet's 1) and ms (1: it is
+  // sacrificed, Lotus Petal)
+  const rock = frontMana.length ? null : manaAbilityOf(front.type_line ?? record.type_line, front.oracle_text);
+  if (rock?.choices.length) { entry.mn = rock.choices; if (rock.cost > 0) entry.mk = rock.cost; if (rock.sac) entry.ms = 1; }
   if (entry.b === 1) {
     const backMana = landManaChoices(faces[1].type_line, faces[1].oracle_text);
     if (backMana.length) entry.bmn = backMana;

@@ -46,7 +46,10 @@ same('keywords are kept as given', toEntry({ id: 'i', name: 'X', type_line: 'T',
 check('the entry holds exactly the five fields', Object.keys(toEntry(record('Y'))).join() === 'n,t,m,k,i');
 // mn and bmn (format 18): the mana a land makes, front and back
 same('a land has mn, the mana it makes (format 18)', toEntry({ id: 'i', name: 'Tropical Island', type_line: 'Land — Forest Island', oracle_text: '({T}: Add {G} or {U}.)' }).mn, ['G', 'U']);
-same('a card that is not a land has no mn', toEntry({ id: 'i', name: 'Llanowar Elves', type_line: 'Creature — Elf Druid', oracle_text: '{T}: Add {G}.' }).mn, undefined);
+same('a mana creature has mn too (format 20)', toEntry({ id: 'i', name: 'Llanowar Elves', type_line: 'Creature — Elf Druid', oracle_text: '{T}: Add {G}.' }).mn, ['G']);
+{ const signet = toEntry({ id: 'i', name: 'Dimir Signet', type_line: 'Artifact', oracle_text: '{1}, {T}: Add {U}{B}.' }); same('a Signet has mn and mk, its {1} (format 20)', [signet.mn, signet.mk, signet.ms], [['UB'], 1, undefined]); }
+same('a Lotus Petal has ms (format 20)', toEntry({ id: 'i', name: 'Lotus Petal', type_line: 'Artifact', oracle_text: '{T}, Sacrifice this artifact: Add one mana of any color.' }).ms, 1);
+same('a card with no mana ability has no mn', toEntry({ id: 'i', name: 'Grizzly Bears', type_line: 'Creature — Bear', oracle_text: '' }).mn, undefined);
 {
   const valakut = toEntry({ id: 'i', name: 'Valakut Awakening // Valakut Stoneforge', type_line: 'Instant // Land', layout: 'modal_dfc', card_faces: [{ name: 'Valakut Awakening', type_line: 'Instant', oracle_text: 'Draw.', image_uris: {} }, { name: 'Valakut Stoneforge', type_line: 'Land', oracle_text: 'This land enters tapped.\n{T}: Add {R}.', image_uris: {} }] });
   same('a modal card with a land back has bmn and no mn', [valakut.mn, valakut.bmn], [undefined, ['R']]);

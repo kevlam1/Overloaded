@@ -704,6 +704,8 @@ body:not(.playing) .mana-pool { display: none; } /* (only during a game) */
 .tap-mana-pick .tap-mana-choice:focus, .tap-mana-pick .tap-mana-choice:focus-visible { outline: none; }
 .tap-mana-pick .tap-mana-choice .cost { display: inline-flex; gap: 0.1rem; line-height: 1; }
 .tap-mana-pick .tap-mana-choice .pip, .tap-mana-pick .tap-mana-choice .pip-img { width: var(--pick-size, 34px); height: var(--pick-size, 34px); } /* (big symbols: a pip's size is its own width, not the font's) */
+/* (log entry 505) No mana, at the end of a mana creature's picker: a plain round mark the size of a symbol */
+.tap-mana-pick .tap-mana-none .tap-mana-symbol { width: var(--pick-size, 34px); height: var(--pick-size, 34px); border: 2px solid rgb(255 255 255 / 0.55); background: rgb(30 30 36 / 0.92); color: #eee; font-size: calc(var(--pick-size, 34px) * 0.62); font-weight: 700; line-height: 1; }
 @media (prefers-reduced-motion: reduce) { .tap-mana-pick .tap-mana-symbol { transition: none; } }
 
 /* ---- the folded right column (List 9, 2026-12-05, log entry 409; src/rail-slim.js): a tab on its left edge folds it to names, life and the control bar's icons, and opens it again ---- */

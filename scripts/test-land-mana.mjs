@@ -1,5 +1,5 @@
 // Tests for shared/land-mana.mjs: the mana a land makes when tapped, read from its rules text (the texts below are copied from Scryfall's Oracle file, 2026-11-05).
-import { landManaChoices, manaChoicesFor, manaCounts, manaWords, isManaChoice, tapChanges, arcPlaces, manaPickSize } from '../shared/land-mana.mjs';
+import { landManaChoices, manaChoicesFor, manaCounts, manaWords, isManaChoice, tapChanges, arcPlaces, manaPickSize, manaAbilityOf, tokenManaOf, manaSourceOf, payGeneric } from '../shared/land-mana.mjs';
 
 let checks = 0;
 const same = (label, actual, expected) => {
@@ -48,4 +48,23 @@ same('no room above: below the card, still left to right', (() => { const low = 
   same('a zoomed-out land gets smaller symbols, nearer the card', [manaPickSize(small) < manaPickSize(full), reach(arcPlaces(5, { x: 500, y: 500 }, small)) < reach(arcPlaces(5, { x: 500, y: 500 }, full))], [true, true]);
   const five = arcPlaces(5, { x: 500, y: 500 }, full); const size = manaPickSize(full);
   same('neighbours sit a symbol apart, no more than 1.2 symbols', five.slice(1).every((at, i) => { const d = Math.hypot(at.x - five[i].x, at.y - five[i].y); return d >= size && d <= size * 1.2; }), true); }
+// Mana rocks, mana creatures and the mana tokens (log entry 505; the texts are copied from Scryfall's Oracle file, 2026-11-05)
+const ANY5 = ['W', 'U', 'B', 'R', 'G'];
+same('Sol Ring: two colorless at once', manaAbilityOf('Artifact', '{T}: Add {C}{C}.'), { choices: ['CC'], cost: 0, sac: false });
+same('a Signet also costs {1}', manaAbilityOf('Artifact', '{1}, {T}: Add {U}{B}.'), { choices: ['UB'], cost: 1, sac: false });
+same('Lotus Petal is sacrificed', manaAbilityOf('Artifact', '{T}, Sacrifice this artifact: Add one mana of any color.'), { choices: ANY5, cost: 0, sac: true });
+same('Mind Stone: the draw ability is not mana', manaAbilityOf('Artifact', '{T}: Add {C}.\n{1}, {T}, Sacrifice this artifact: Draw a card.'), { choices: ['C'], cost: 0, sac: false });
+same('a Talisman: both mana abilities, one picker', manaAbilityOf('Artifact', '{T}: Add {C}.\n{T}: Add {U} or {B}. This artifact deals 1 damage to you.').choices, ['C', 'U', 'B']);
+same('Llanowar Elves', manaAbilityOf('Creature — Elf Druid', '{T}: Add {G}.'), { choices: ['G'], cost: 0, sac: false });
+same('an amount that depends on the game is skipped (Priest of Titania)', manaAbilityOf('Creature — Elf Druid', '{T}: Add {G} for each Elf on the battlefield.'), null);
+same('a cost we cannot pay for you is skipped (life)', manaAbilityOf('Artifact', '{T}, Pay 1 life: Add {B}.'), null);
+same('a land is not a rock (landManaChoices reads it)', manaAbilityOf('Basic Land — Forest', '({T}: Add {G}.)'), null);
+same('Treasure and Powerstone tokens', [tokenManaOf({ tok: true, n: 'Treasure', t: 'Token Artifact — Treasure' }), tokenManaOf({ tok: true, n: 'Powerstone', t: 'Token Artifact — Powerstone' }), tokenManaOf({ n: 'Treasure' })], [{ choices: ANY5, cost: 0, sac: true }, { choices: ['C'], cost: 0, sac: false }, null]);
+same('a mana creature is marked creature', manaSourceOf({ t: 'Creature — Elf Druid', mn: ['G'] }, {}), { choices: ['G'], cost: 0, sac: false, creature: true });
+same('a rock carries its cost and sacrifice', manaSourceOf({ t: 'Artifact', mn: ['UB'], mk: 1 }, {}), { choices: ['UB'], cost: 1, sac: false, creature: false });
+same('Dryad Arbor counts as a land', manaSourceOf({ t: 'Land Creature — Forest Dryad', mn: ['G'] }, {}).creature, false);
+same('a card with no mana', manaSourceOf({ t: 'Creature — Bear' }, {}), null);
+same('paying {2}: colorless first, then the color I have most of', payGeneric({ W: 1, G: 3, C: 1 }, 2), { C: 1, G: 1 });
+same('paying {1} with too little mana: null', payGeneric({}, 1), null);
+same('paying nothing', payGeneric({ G: 1 }, 0), {});
 console.log(`All ${checks} land mana checks passed.`);

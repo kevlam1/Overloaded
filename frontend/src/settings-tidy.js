@@ -15,7 +15,7 @@ export const SETTING_WORDS = {
   'always-pt': { name: 'Always show P/T', hint: 'Power and toughness on creatures, not only on hover.' },
   'snap-cards': { name: 'Snap to other cards', hint: 'A dragged card lines up with the cards around it.' },
   'attack-taps': { name: 'Attacking taps', hint: 'Attackers tap, except with vigilance.' },
-  'land-mana': { name: 'Tapping lands adds mana', hint: 'Into the mana box.' },
+  'land-mana': { name: 'Tapping adds mana', hint: 'Lands, rocks and mana creatures.' },
   'auto-tax': { name: 'Count commander tax', hint: 'Adds to the tax each time your commander leaves the command zone.' },
   'cd-life': { name: 'Commander damage changes life', hint: 'Adding commander damage also takes away life.' },
   'half-turn': { name: 'Half turns (Shared view)', hint: 'Ctrl+Q and Ctrl+E turn the table 180° instead of 90°.' },

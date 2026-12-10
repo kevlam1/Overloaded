@@ -98,7 +98,7 @@ try {
 
   await ev(`(() => { const c = document.getElementById('land-mana'); c.checked = false; c.dispatchEvent(new Event('change')); })()`);
   await menuTo(onField('Forest'), ['Tap']);
-  check('with "Tapping lands adds mana" off, a tap adds nothing', (await pool()).G === 1, JSON.stringify(await pool()));
+  check('with "Tapping adds mana" off, a tap adds nothing', (await pool()).G === 1, JSON.stringify(await pool()));
   await closeAllBrowsers();
 } catch (error) {
   failures.push('the check script itself ran without an error');

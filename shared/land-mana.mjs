@@ -43,6 +43,82 @@ export function landManaChoices(typeLine, text) {
 // Is a choice well formed (as the page reads it from the card list)? One to six mana letters.
 export const isManaChoice = (choice) => typeof choice === 'string' && /^[WUBRGC]{1,6}$/.test(choice);
 
+// ---- mana from more than lands (Dec 9 pick; Kevin, 2026-12-09, log entry 505: "sure" to the plan of entry 504) ----
+// A mana rock or a mana creature: an artifact or creature face (not a land: those are landManaChoices) with a "{T}: Add ..." ability. Read from the Oracle file on 2026-12-09:
+// of 767 such faces, 605 cost only {T}, 31 also a generic amount ("{1}, {T}": a Signet), 20 sacrifice it ("{T}, Sacrifice this artifact": Lotus Petal) and 15 both. Only those
+// costs are read; any other (life, counters, tapping another creature, colored mana) leaves the ability to be added by hand, like an amount that depends on the game.
+// Returns { choices, cost, sac } (cost: the generic mana it also needs, sac: it is sacrificed), or null. When a card has several, the ones that cost only {T} win.
+const SACRIFICE_SELF = /^Sacrifice this (?:artifact|creature)$/;
+export function manaAbilityOf(typeLine, text) {
+  const type = String(typeLine ?? '');
+  if (/\bLand\b/.test(type) || !/\b(?:Artifact|Creature)\b/.test(type)) return null;
+  const found = [];
+  for (const line of unwrap(text).split('\n')) {
+    const ability = /^([^:]*):\s*Add (.*?)\.["”]?(?:\s|$)/.exec(line.trim());
+    if (!ability) continue;
+    const parts = ability[1].split(/,\s*/);
+    if (!parts.includes('{T}')) continue;
+    let cost = 0;
+    let sac = false;
+    let readable = true;
+    for (const part of parts) {
+      const generic = /^\{(\d{1,2})\}$/.exec(part);
+      if (part === '{T}') continue;
+      if (generic) cost += Number(generic[1]);
+      else if (SACRIFICE_SELF.test(part)) sac = true;
+      else readable = false;
+    }
+    const what = ability[2].trim();
+    if (!readable || VARIABLE.test(what)) continue;
+    const pieces = what.split(/,\s*(?:or\s+)?|\s+or\s+/).map(piecesOf);
+    if (pieces.every(Boolean)) found.push({ cost, sac, choices: pieces.flat() });
+  }
+  if (!found.length) return null;
+  const best = found.find((ability) => ability.cost === 0 && !ability.sac) ?? found[0];
+  const choices = [];
+  for (const ability of found) if (ability.cost === best.cost && ability.sac === best.sac) for (const choice of ability.choices) if (!choices.includes(choice)) choices.push(choice);
+  return { choices, cost: best.cost, sac: best.sac };
+}
+
+// The two tokens that tap for mana (a token keeps only its name and type line, not its rules): a Treasure ("{T}, Sacrifice this token: Add one mana of any color") and a
+// Powerstone ("{T}: Add {C}", for artifacts only, which the page does not check).
+export function tokenManaOf(card) {
+  if (card?.tok !== true) return null;
+  const type = `${card.t ?? ''} ${card.n ?? ''}`;
+  if (/\bTreasure\b/.test(type)) return { choices: [...ANY], cost: 0, sac: true };
+  if (/\bPowerstone\b/.test(type)) return { choices: ['C'], cost: 0, sac: false };
+  return null;
+}
+
+// What tapping one of my cards can make, as it shows now: { choices, cost, sac, creature } or null. `entry` is its card list entry: a land's choices are mn and bmn; a rock's
+// or a creature's are mn with mk (the generic cost) and ms (1: sacrificed), front face only. A creature that is also a land (Dryad Arbor) counts as a land.
+export function manaSourceOf(entry, card) {
+  const token = tokenManaOf(card);
+  if (token) return { ...token, creature: false };
+  const back = card?.turned === true;
+  const choices = manaChoicesFor(entry, back);
+  if (!choices.length) return null;
+  const type = String(entry?.t ?? '');
+  const land = back || /\bLand\b/.test(type.split('//')[0]);
+  if (land) return { choices, cost: 0, sac: false, creature: false };
+  const cost = Number.isInteger(entry?.mk) && entry.mk > 0 ? entry.mk : 0;
+  return { choices, cost, sac: entry?.ms === 1, creature: /\bCreature\b/.test(type.split('//')[0]) };
+}
+
+// Which mana pays a generic cost from the mana box `pool` ({ W, U, B, R, G, C }): colorless first, then the color I have most of (W U B R G on a tie). null when the box has too little.
+export function payGeneric(pool, amount) {
+  if (!Number.isInteger(amount) || amount <= 0) return {};
+  const left = Object.fromEntries(MANA_LETTERS.map((letter) => [letter, Number.isInteger(pool?.[letter]) && pool[letter] > 0 ? pool[letter] : 0]));
+  if (Object.values(left).reduce((sum, n) => sum + n, 0) < amount) return null;
+  const paid = {};
+  for (let n = 0; n < amount; n++) {
+    const letter = left.C > 0 ? 'C' : MANA_LETTERS.slice(0, 5).reduce((most, each) => (left[each] > left[most] ? each : most), 'W');
+    left[letter] -= 1;
+    paid[letter] = (paid[letter] ?? 0) + 1;
+  }
+  return paid;
+}
+
 // The choices for the face a card shows: `entry` is its card list entry (mn for the front, bmn for the back), `back` true when it shows its back face.
 export function manaChoicesFor(entry, back = false) {
   const list = back ? entry?.bmn : entry?.mn;
