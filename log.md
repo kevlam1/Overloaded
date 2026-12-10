@@ -10923,6 +10923,24 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - Claude recommended and built this without waiting for my answer: keep the name and count of every counter in the notes, drop only the filler sentence. I still need to say whether I agree.
 - Claude's mistake: its edit to View details put a // comment in the middle of a one-line loop, which commented out the rest of the line and broke the file. The page stopped loading. Its screenshot script caught it (an empty hand), and the syntax check pointed at the line.
 
+## 504. Play solo, redesigned (2026-12-09)
+
+**What I asked for**
+- On the Dec 9 picks: ""Play solo", redesigned ... you can rework how it looks." Claude explained its plan first and I said "thats fine i think." Then: "after commit, continue working on the next plans".
+
+**What changed**
+- The deck page: Play solo was a small link beside All decks and Edit list. It's now a gold button with a play triangle at the right end of the header row, beside the format and bracket. Same id, so everything that presses it still works.
+- The saved deck tiles: the play button is gold and larger than Delete. Both still show when the pointer is on the tile.
+- The home page: a line under Play solo names the deck it will deal ("Solo deck: Federation Fleet · 100 cards"), or says "Pick a deck first."
+
+**What I checked**
+- Screenshots before and after of the deck page, the deck tiles and the home page, with a deck and with none.
+- The precons check 13 (three new: the home page line with no deck, the button in the deck header, and the home page naming the saved precon with its card count), the deck page 296, the lobby page 68, the quick suites 128.
+- The full `npm test`: 159 of 160. The effects check failed its hand-sort step ("hopping":0). Alone it then failed once and passed five times with these changes, and passed three times out of three without them. Nothing here touches the solo hand (the new styles are for the deck page, the deck tiles and the home page line), so it looks like another timing flake. It's on the to-do list with the others.
+
+**Decisions**
+- The deck line on the home page sits under the whole row of buttons, not inside the Play solo button, so the three buttons stay the same height.
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-08, entry 476) Claude first put the sleeve and playmat picker where it couldn't be seen without scrolling, and only the screenshot showed it. Three of its shell commands went wrong on quoting: one lost the backslashes in a test, one matched nothing, and one put backticks in a double-quoted string, which my rules say never to do, so the shell silently emptied a line of a check (a syntax check passed it; Claude saw it when the line was printed back). Its first tests of the limits compared the module with itself. Its first version of a live step reused names already in the file, which a syntax check caught.
 - (2026-12-08, entry 475) Claude's entry 469 said `npm run test:live` would show that the console didn't match the rules file until I pasted. It couldn't: `check-live-rules.mjs` had no batch 5 checks. Claude found this after the paste and added 29. Its quick chat (entry 472) sent the screen reader line through the dice banner, so every chat showed twice, and its check never looked for a banner. Its combat words (entry 474) counted blocked attackers. Three of its live check steps failed for the check's own reasons: two read the page before it was ready, and one right-clicked a card's edge thinking it was empty. Entries 471 and 474 changed what a right click on a card offers without running the lobby and deck live check, which still expected the old menus; the full run found it.
