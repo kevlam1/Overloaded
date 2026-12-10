@@ -10809,6 +10809,19 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - Not before Dec 13.
 - Not checked: Claude didn't look up the open-source engines' licenses or what a server would cost, since we aren't using either.
 
+## 498. Edicts join the rules helper plan (2026-12-09)
+
+**What I asked for**
+- "things like edict spells would be good too right? assuming it resolves you must pick a creature to sacrifice and the way you choose is similar to the houston mulligan where you choose cards and it tracks"
+
+**What changed**
+- No code. Step 4 in the rules helper plan in `docs/todo.md`. When an edict resolves from the stack window, each player it names picks their own creatures to sacrifice, the same way as the Houston pick on the opening screen: press cards to choose, with a count of how many are chosen out of how many are needed.
+- Claude checked that the Houston pick exists (`frontend/src/opening-hand.js`) before pointing to it.
+
+**Decisions**
+- It's the first effect that reaches another player. The caster's browser asks, and each player's own browser shows the picker and moves their own cards.
+- Still to work out before building: which wordings to match, what happens when a player has no creature, edicts with no choice, and whether asking another player needs a database rules change. It probably does.
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-08, entry 476) Claude first put the sleeve and playmat picker where it couldn't be seen without scrolling, and only the screenshot showed it. Three of its shell commands went wrong on quoting: one lost the backslashes in a test, one matched nothing, and one put backticks in a double-quoted string, which my rules say never to do, so the shell silently emptied a line of a check (a syntax check passed it; Claude saw it when the line was printed back). Its first tests of the limits compared the module with itself. Its first version of a live step reused names already in the file, which a syntax check caught.
 - (2026-12-08, entry 475) Claude's entry 469 said `npm run test:live` would show that the console didn't match the rules file until I pasted. It couldn't: `check-live-rules.mjs` had no batch 5 checks. Claude found this after the paste and added 29. Its quick chat (entry 472) sent the screen reader line through the dice banner, so every chat showed twice, and its check never looked for a banner. Its combat words (entry 474) counted blocked attackers. Three of its live check steps failed for the check's own reasons: two read the page before it was ready, and one right-clicked a card's edge thinking it was empty. Entries 471 and 474 changed what a right click on a card offers without running the lobby and deck live check, which still expected the old menus; the full run found it.

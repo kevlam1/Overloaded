@@ -13,8 +13,8 @@
 <header class="top">
   <div class="wrap">
     <p class="crumb"><a href="/">Overloaded</a> / build log</p>
-    <h1>Build log <span class="version">Version 0.497</span></h1>
-    <p class="lede">497 entries, Oct 25 to Dec 9, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
+    <h1>Build log <span class="version">Version 0.498</span></h1>
+    <p class="lede">498 entries, Oct 25 to Dec 9, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
   </div>
 </header>
 
@@ -27,10 +27,10 @@
 <a class="week-link" href="#week-2" data-target="week-2"><span class="wl-name">Week 2</span><span class="wl-range">Nov 16 to Nov 22</span><span class="wl-count">56</span></a>
 <a class="week-link" href="#week-3" data-target="week-3"><span class="wl-name">Week 3</span><span class="wl-range">Nov 23 to Nov 29</span><span class="wl-count">60</span></a>
 <a class="week-link" href="#week-4" data-target="week-4"><span class="wl-name">Week 4</span><span class="wl-range">Nov 30 to Dec 6</span><span class="wl-count">117</span></a>
-<a class="week-link" href="#week-5" data-target="week-5"><span class="wl-name">Week 5</span><span class="wl-range">Dec 7 to Dec 13</span><span class="wl-count">51</span></a>
+<a class="week-link" href="#week-5" data-target="week-5"><span class="wl-name">Week 5</span><span class="wl-range">Dec 7 to Dec 13</span><span class="wl-count">52</span></a>
 <a class="week-link" href="#reflection" data-target="reflection"><span class="wl-name">Reflection</span><span class="wl-range">misreads and decisions</span></a>
 <a class="week-link" href="#feedback" data-target="feedback"><span class="wl-name">Feedback</span><span class="wl-range">180 things friends asked for</span></a>
-<a class="week-link" href="#todo" data-target="todo"><span class="wl-name">To-do list</span><span class="wl-range">47 open, 109 done</span></a>
+<a class="week-link" href="#todo" data-target="todo"><span class="wl-name">To-do list</span><span class="wl-range">48 open, 109 done</span></a>
     </div>
     <div class="tools">
       <label class="search"><span class="visually-hidden">Search the log</span><input id="log-search" type="search" placeholder="Search the log" autocomplete="off"></label>
@@ -7611,7 +7611,7 @@
 </div>
 </section>
 <section class="week collapsed" id="week-5" aria-labelledby="week-5-title">
-<h2 class="week-head" id="week-5-title"><button type="button" aria-expanded="false" aria-controls="week-5-days"><span class="wname">Week 5</span><span class="range">Dec 7 to Dec 13</span><span class="week-count">51 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
+<h2 class="week-head" id="week-5-title"><button type="button" aria-expanded="false" aria-controls="week-5-days"><span class="wname">Week 5</span><span class="range">Dec 7 to Dec 13</span><span class="week-count">52 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
 <div class="days" id="week-5-days">
 <div class="day">
 <h3 class="day-title">Monday 7 December <span class="day-count">16</span></h3>
@@ -8186,7 +8186,7 @@
 </div>
 </div>
 <div class="day">
-<h3 class="day-title">Wednesday 9 December <span class="day-count">15</span></h3>
+<h3 class="day-title">Wednesday 9 December <span class="day-count">16</span></h3>
 <div class="entries">
 <article class="entry" id="entry-483" data-n="483">
   <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-483-body">
@@ -8431,6 +8431,21 @@
 <ul><li>No server. What cards do is read from patterns in their text and written as code in <code>shared/</code> with tests, like the land mana reader, and each browser runs it for its own player's cards.</li><li>Every step only helps: it can be turned off, undone, and a card it can't read does nothing. It doesn't enforce the rules.</li><li>Not before Dec 13.</li><li>Not checked: Claude didn't look up the open-source engines' licenses or what a server would cost, since we aren't using either.</li></ul>
   </div></div></div>
 </article>
+<article class="entry" id="entry-498" data-n="498">
+  <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-498-body">
+    <span class="num">498</span>
+    <span class="head-text"><span class="title">Edicts join the rules helper plan</span><span class="sum">&quot;things like edict spells would be good too right?</span></span>
+    <span class="caret" aria-hidden="true"></span>
+  </button></h4>
+  <div class="body" id="entry-498-body"><div class="body-in"><div class="body-pad">
+<p class="sub"><strong>What I asked for</strong></p>
+<ul><li>&quot;things like edict spells would be good too right? assuming it resolves you must pick a creature to sacrifice and the way you choose is similar to the houston mulligan where you choose cards and it tracks&quot;</li></ul>
+<p class="sub"><strong>What changed</strong></p>
+<ul><li>No code. Step 4 in the rules helper plan in <code>docs/todo.md</code>. When an edict resolves from the stack window, each player it names picks their own creatures to sacrifice, the same way as the Houston pick on the opening screen: press cards to choose, with a count of how many are chosen out of how many are needed.</li><li>Claude checked that the Houston pick exists (<code>frontend/src/opening-hand.js</code>) before pointing to it.</li></ul>
+<p class="sub"><strong>Decisions</strong></p>
+<ul><li>It's the first effect that reaches another player. The caster's browser asks, and each player's own browser shows the picker and moves their own cards.</li><li>Still to work out before building: which wordings to match, what happens when a player has no creature, edicts with no choice, and whether asking another player needs a database rules change. It probably does.</li></ul>
+  </div></div></div>
+</article>
 </div>
 </div>
 </div>
@@ -8599,7 +8614,7 @@
 </div></div></div>
 </section>
 <section class="week collapsed" id="todo" aria-labelledby="todo-title">
-<h2 class="week-head" id="todo-title"><button type="button" aria-expanded="false" aria-controls="todo-days"><span class="wname">To-do list</span><span class="range">47 open, 109 done</span><span class="caret" aria-hidden="true"></span></button></h2>
+<h2 class="week-head" id="todo-title"><button type="button" aria-expanded="false" aria-controls="todo-days"><span class="wname">To-do list</span><span class="range">48 open, 109 done</span><span class="caret" aria-hidden="true"></span></button></h2>
 <div class="days" id="todo-days"><div class="day">
 <div class="todo-intro"><p>This is how I am planning Overloaded. The open work comes first, then what I dropped or parked, then the finished items of the earlier versions of this list, shortened. The detail of each finished item is in <code>log.md</code> (the entry numbers are in <code>CLAUDE.md</code>), and the longer wording of this list is in the git history of this file. My design notes are in <code>docs/design-notes.md</code>.</p></div>
 <div class="entries">
@@ -8633,15 +8648,15 @@
 <ul class="todo-list"><li class="todo todo-open"><span class="visually-hidden">Open: </span><strong>&quot;Can I cast this?&quot; glow.</strong> A hand card I can pay for with my untapped lands and mana box gets a soft edge. Kevin: &quot;may need to take into account for stax scenarios too and others&quot; (taxes and locks that change what a card costs or whether it can be cast: list them before building, and say which ones the glow can't know).</li><li class="todo todo-open"><span class="visually-hidden">Open: </span><strong>Mana from more than lands.</strong> Mana rocks and creatures (Sol Ring, Arcane Signet, Llanowar Elves) add mana when tapped, like lands. Kevin: &quot;this is going to need careful testing possibly in-depth scenario analyzing.&quot; Write the scenarios first (doublers such as Nyxbloom Ancient and Mana Reflection, Wild Growth on a land, summoning sickness, a choice of colors, an untap, Undo) and show them before building. Needs a card list change, so a week after format 19.</li><li class="todo todo-open"><span class="visually-hidden">Open: </span><strong>Mana sources per color.</strong> Kevin: &quot;percentage for both the deck and how much your lands produce&quot;: for each color, its share of the deck's colored symbols beside its share of the mana the lands make (from <code>mn</code>). The older to-do item &quot;Deck stats additions&quot; is this.</li><li class="todo todo-open"><span class="visually-hidden">Open: </span><strong>Folders and search for saved decks.</strong></li><li class="todo todo-open"><span class="visually-hidden">Open: </span><strong>&quot;Play solo&quot;, redesigned.</strong> It exists (the deck page's bar and the play icon on each saved deck); Kevin: &quot;you can rework how it looks.&quot;</li><li class="todo todo-open"><span class="visually-hidden">Open: </span><strong>Better draw and shuffle animations.</strong> They exist (<code>frontend/src/card-fly.js</code>, the riffle chosen 2026-11-12); Kevin: &quot;you may try to improve and make it better.&quot;</li><li class="todo todo-done"><span class="visually-hidden">Done: </span><strong>The Command Tower picker, more animated (done, log entry 492).</strong> Kevin: &quot;I like the mana symbols coming out of command tower, i'd prefer if it were only the mana symbols and i want it to be more animation, bouncier, and more of an arc the more options there are. With how well the animated and bouncy the tap animation is, i want the mana symbols above it to capture some of that essence.&quot; So: only the symbols (no box or buttons around them), a bouncy pop-out like the tap animation, fanned in an arc that widens with the number of choices; reduced motion and Effects off keep a plain version.</li><li class="todo todo-open"><span class="visually-hidden">Open: </span><strong>A guided first game (a tutorial), LAST, only when Kevin brings it up.</strong> Kevin: &quot;my professor did ask if it teaches a new player the basics of the game, we should do this last until i bring it up; this would be its own tab possibly.&quot;</li><li>Not added: a type filter for the library and other piles (it exists: Type and Mana value in the pile viewer, <code>shared/pile-filter.mjs</code>, 2026-11-16), and poking a player (it exists: log entry 427).</li></ul>
   </div></div></div>
 </article>
-<article class="entry" id="todo-4" data-n="3">
+<article class="entry" id="todo-4" data-n="4">
   <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="todo-4-body">
-    <span class="num">3</span>
-    <span class="head-text"><span class="title">After the class: a rules helper in the browser (Kevin, 2026-12-09, log entry 497; a plan, nothing built)</span><span class="sum">3 open, 3 items</span></span>
+    <span class="num">4</span>
+    <span class="head-text"><span class="title">After the class: a rules helper in the browser (Kevin, 2026-12-09, log entry 497; a plan, nothing built)</span><span class="sum">4 open, 3 items</span></span>
     <span class="caret" aria-hidden="true"></span>
   </button></h4>
   <div class="body" id="todo-4-body"><div class="body-in"><div class="body-pad">
 <p>Kevin: &quot;in the future i plan on adding a rules engine for things like triggers or paying costs automatically, is that possible? today we have a tiny tiny fraction of that where mana costs are being added automatically via tapping&quot;, then &quot;instead of a server we can't hard code it?&quot;, and on what that gives up: &quot;i dont mind giving up those things you mentioned, if it means our product and evolve leaps and bounds&quot;.</p>
-<ul class="todo-list"><li><strong>Decided:</strong> no server. What cards do is written as code in plain <code>shared/</code> modules with Node tests, read from patterns in the card text (one pattern covers every card worded the same way, as <code>shared/land-mana.mjs</code> reads every &quot;{T}: Add&quot; line), and each player's browser runs it for their own cards. Kevin accepts what that gives up: a player could change the code in their own browser (friends trust each other, as they do today), a card that changes another player's zones goes through that player's browser (the inbox moves that a drop on someone's pile already uses), and every browser must reach the same result (the same code and tests for all).</li><li><strong>Every step is a helper, not enforcement:</strong> it can be turned off in Settings, undone, and a card it can't read does nothing, as Gaea's Cradle adds no mana today.</li><li class="todo todo-open"><span class="visually-hidden">Open: </span><strong>1. Pay costs from the mana box when I cast.</strong> The card's mana cost comes out of the box; generic and hybrid mana ask which mana to spend when it isn't clear. Goes with the &quot;Can I cast this?&quot; glow above.</li><li class="todo todo-open"><span class="visually-hidden">Open: </span><strong>2. Reminders for timed triggers.</strong> A card on my battlefield whose text says &quot;At the beginning of your upkeep&quot; (or draw step, combat, end step) puts a reminder on the stack window at that step. It reminds; it doesn't resolve.</li><li class="todo todo-open"><span class="visually-hidden">Open: </span><strong>3. Simple enters-the-battlefield effects.</strong> Lands that enter tapped, &quot;draw a card&quot;, and similar short, well-templated lines, one pattern at a time, starting with the cards our group plays.</li><li>Before starting: read the comprehensive rules' parts on costs, triggers and the stack, and print the real card text of the cards a pattern should match (and some it shouldn't) before writing it.</li></ul>
+<ul class="todo-list"><li><strong>Decided:</strong> no server. What cards do is written as code in plain <code>shared/</code> modules with Node tests, read from patterns in the card text (one pattern covers every card worded the same way, as <code>shared/land-mana.mjs</code> reads every &quot;{T}: Add&quot; line), and each player's browser runs it for their own cards. Kevin accepts what that gives up: a player could change the code in their own browser (friends trust each other, as they do today), a card that changes another player's zones goes through that player's browser (the inbox moves that a drop on someone's pile already uses), and every browser must reach the same result (the same code and tests for all).</li><li><strong>Every step is a helper, not enforcement:</strong> it can be turned off in Settings, undone, and a card it can't read does nothing, as Gaea's Cradle adds no mana today.</li><li class="todo todo-open"><span class="visually-hidden">Open: </span><strong>1. Pay costs from the mana box when I cast.</strong> The card's mana cost comes out of the box; generic and hybrid mana ask which mana to spend when it isn't clear. Goes with the &quot;Can I cast this?&quot; glow above.</li><li class="todo todo-open"><span class="visually-hidden">Open: </span><strong>2. Reminders for timed triggers.</strong> A card on my battlefield whose text says &quot;At the beginning of your upkeep&quot; (or draw step, combat, end step) puts a reminder on the stack window at that step. It reminds; it doesn't resolve.</li><li class="todo todo-open"><span class="visually-hidden">Open: </span><strong>3. Simple enters-the-battlefield effects.</strong> Lands that enter tapped, &quot;draw a card&quot;, and similar short, well-templated lines, one pattern at a time, starting with the cards our group plays.</li><li class="todo todo-open"><span class="visually-hidden">Open: </span><strong>4. Edicts: a player picks what to sacrifice.</strong> Kevin: &quot;things like edict spells would be good too right? assuming it resolves you must pick a creature to sacrifice and the way you choose is similar to the houston mulligan where you choose cards and it tracks&quot;. When an edict resolves from the stack window, each player it names gets a picker of their own creatures, chosen like the Houston pick on the opening screen (<code>frontend/src/opening-hand.js</code>): press cards to choose, a count shows how many are chosen out of how many are needed, and a button sacrifices them to the graveyard. The first effect that reaches another player: the caster's browser asks, and each player's own browser shows the picker and moves their own cards. To work out first: the wording to match (&quot;each opponent sacrifices a creature&quot;, &quot;target player sacrifices&quot;, &quot;two creatures&quot;, &quot;creature or planeswalker&quot;, &quot;nontoken&quot;), what happens with no creature (nothing, said in the game history), edicts with no choice (&quot;the creature with the greatest power&quot;), and whether asking another player needs a database rules change (likely: a new kind of message, so Kevin pastes the rules again).</li><li>Before starting: read the comprehensive rules' parts on costs, triggers and the stack, and print the real card text of the cards a pattern should match (and some it shouldn't) before writing it.</li></ul>
   </div></div></div>
 </article>
 <article class="entry" id="todo-5" data-n="5">
