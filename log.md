@@ -10777,6 +10777,22 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 **Decisions**
 - Claude's mistake: in entry 494 it sized the symbols from the land only when the picker opened, and checked with a board that was already zoomed. That isn't what I meant: I zoom while the picker is open.
 
+## 496. Playmat opacity, and colored glows on the mana picker (2026-12-09)
+
+**What I asked for**
+- "Add ability to be able to adjust opacity of playmat in settings. as of now i can tell my playmat image isnt bright"
+- "you still havent added back the colored glow for the mana symbols when i tap a land". Claude read it as each symbol glowing in its own color and asked whether I meant the gold glow the focused symbol used to have. I said: "no need for the gold glow, else yes".
+
+**What changed**
+- Settings, Look & sound, has a "Playmat opacity" slider under Your playmat, on the table page only. It sets how much of a playmat shows through the table's color: 100% is the picture at full brightness. The default, 55%, is how playmats looked before. It changes every playmat on my screen, mine and other players', only in this browser, and nothing is sent.
+- The dimming was a fixed 45% layer of the table's color over every playmat. That layer now reads the slider.
+- On the mana picker each symbol glows in its own color (white, blue, a gray purple for black, red, green, gray for colorless), stronger under the pointer. No gold glow and no ring.
+
+**What I checked**
+- The Shared view live check with two browsers, with a new step: Alice moves the slider to 100% and the layer over her playmat goes from 45% to 0. 75 of 75. Claude looked at screenshots of her playmat at full brightness and of the Settings row. The row first didn't show at all: Settings puts each row into a card by a list of ids, and the slider wasn't in it. Then it looked unlike the Volume sliders until it got the same styles.
+- The look test 45 of 45, with one new check that the layer reads the setting and is 45% when nothing is set. Claude first put that check after the line that counts failures, so its failure didn't count. The tap mana check 10 of 10, and screenshots of the colored glows and the hover.
+- The full `npm test`: 158 of 160. The deck page failed "no inline styles", which was Claude's: the setting put a style on every page, even when unchanged. It's now set only when the slider isn't at the default, like the accent color, and the deck page passes 296 of 296. The stack window step failed again even with the retry from entry 493. That's on the to-do list now.
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-08, entry 476) Claude first put the sleeve and playmat picker where it couldn't be seen without scrolling, and only the screenshot showed it. Three of its shell commands went wrong on quoting: one lost the backslashes in a test, one matched nothing, and one put backticks in a double-quoted string, which my rules say never to do, so the shell silently emptied a line of a check (a syntax check passed it; Claude saw it when the line was printed back). Its first tests of the limits compared the module with itself. Its first version of a live step reused names already in the file, which a syntax check caught.
 - (2026-12-08, entry 475) Claude's entry 469 said `npm run test:live` would show that the console didn't match the rules file until I pasted. It couldn't: `check-live-rules.mjs` had no batch 5 checks. Claude found this after the paste and added 29. Its quick chat (entry 472) sent the screen reader line through the dice banner, so every chat showed twice, and its check never looked for a banner. Its combat words (entry 474) counted blocked attackers. Three of its live check steps failed for the check's own reasons: two read the page before it was ready, and one right-clicked a card's edge thinking it was empty. Entries 471 and 474 changed what a right click on a card offers without running the lobby and deck live check, which still expected the old menus; the full run found it.
