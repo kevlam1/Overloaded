@@ -11027,7 +11027,7 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 ## 509. Art in Add a card (2026-12-09)
 
 **What I asked for**
-- "can you add the ability to change art printings in \"Add a card\"? i assume you already have all the printings already"
+- "can you add the ability to change art printings in "Add a card"? i assume you already have all the printings already"
 
 **What changed**
 - Yes, the site already has every printing (the deck page's printings window uses them). Each card in Add a card now has an Art button under it, like the token window. It opens that same printings window on top. Picking a printing shows its art on the card, and pressing the card adds it with that art. The pick stays while the window is open, so several copies can be added with it, and "Use the default" takes it off.
