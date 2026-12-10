@@ -44,7 +44,7 @@ export function looksOf(branch, members, { me = null, hideOthers = false } = {})
   return looks;
 }
 
-// The size to draw a picture of width by height at: a sleeve is always SLEEVE_SIZE (the picture is cut to fill it, cutCover); a playmat fits inside MAT_BOX,
+// The size to draw a picture of width by height at: a sleeve is always SLEEVE_SIZE (the whole picture stretched to it since log entry 511); a playmat fits inside MAT_BOX,
 // never made larger than it is. Whole pixels, at least 1.
 export function drawSize(key, width, height) {
   if (key === 'sl') return { ...SLEEVE_SIZE };
@@ -54,6 +54,7 @@ export function drawSize(key, width, height) {
 }
 
 // The part of a width by height picture that fills a box of the given shape without stretching (the middle of it, as CSS object-fit: cover does): { x, y, width, height }.
+// (Not used by the page since log entry 511, when sleeves became stretched to fill; kept with its tests in case a cut comes back.)
 export function cutCover(width, height, box) {
   const w = Math.max(1, Number(width) || 1), h = Math.max(1, Number(height) || 1);
   const want = box.width / box.height;

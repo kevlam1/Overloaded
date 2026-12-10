@@ -507,7 +507,7 @@ body.dragging-card #viewer { opacity: 0; pointer-events: none; transition: opaci
 .settings-menu .settings-card label.set-row:has(> input[type="checkbox"]) { justify-content: space-between; }
 /* my playmat in Settings, Look (2026-12-08, src/look-pictures.js mountMatSetting): a small picture of it, Change (Add when there is none) and Remove */
 .mat-row .mat-controls { display: flex; flex: none; align-items: center; gap: 0.5rem; }
-.mat-row .mat-preview { width: 4.2rem; height: 2.4rem; border: 1px dashed var(--line-strong, var(--line)); border-radius: 5px; background: var(--surface-2) center / cover no-repeat; }
+.mat-row .mat-preview { width: 4.2rem; height: 2.4rem; border: 1px dashed var(--line-strong, var(--line)); border-radius: 5px; background: var(--surface-2) center / 100% 100% no-repeat; } /* (stretched like the playmat itself, log entry 511) */
 .mat-row .mat-preview.set { border-style: solid; }
 .mat-row .mat-controls button { min-height: 2rem; padding: 0 0.75rem; }
 .settings-menu .set-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }

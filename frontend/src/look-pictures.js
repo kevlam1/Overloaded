@@ -2,7 +2,7 @@
 // A picked file is never stored as it is: it is drawn on a canvas and saved as a WebP picture (JPEG where the browser can't make WebP), shrunk until it fits the
 // database's limit. So whatever was picked (a huge photo, an SVG, a GIF), what is stored and shown to others is a plain, small picture.
 // The last sleeve and playmat I picked are kept in this browser only (MY_LOOK_KEY), so the next table starts with them.
-import { drawSize, cutCover, fitPicture, readLook, goodPicture } from '../../shared/look.mjs';
+import { drawSize, fitPicture, readLook, goodPicture } from '../../shared/look.mjs';
 import { makeSafeStore } from './safe-store.js';
 
 export const MY_LOOK_KEY = 'overloaded.look';
@@ -24,9 +24,9 @@ export async function pictureFromFile(file, key) {
       canvas.width = size.width; canvas.height = size.height;
       context.fillStyle = BEHIND; context.fillRect(0, 0, size.width, size.height);
       context.imageSmoothingQuality = 'high';
-      // a sleeve is cut to the card's shape from the middle of the picture; a playmat keeps all of it (its size already has the picture's shape)
-      const cut = key === 'sl' ? cutCover(bitmap.width, bitmap.height, size) : { x: 0, y: 0, width: bitmap.width, height: bitmap.height };
-      context.drawImage(bitmap, cut.x, cut.y, cut.width, cut.height, 0, 0, size.width, size.height);
+      // the whole picture, every time: a sleeve's is stretched to the card's shape (Kevin, 2026-12-10, log entry 511: "Stretch to fill"; it was cut from the middle before,
+      // which lost the top and bottom of a tall picture), and a playmat's size already has the picture's shape
+      context.drawImage(bitmap, 0, 0, bitmap.width, bitmap.height, 0, 0, size.width, size.height);
       const webp = canvas.toDataURL('image/webp', quality);
       return webp.startsWith('data:image/webp') ? webp : canvas.toDataURL('image/jpeg', quality);
     };

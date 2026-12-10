@@ -136,7 +136,7 @@ body:not([data-screen="start"]) .friends { margin-top: 0; }
 .look-tile { display: flex; align-items: center; gap: 0.35rem; }
 .look-choose { display: flex; align-items: center; gap: 0.55rem; min-height: 0; padding: 0; border: 0; background: none; color: var(--muted); font-size: var(--text-sm, 0.875rem); font-weight: 600; }
 .look-choose:hover:not(:disabled), .look-choose:focus-visible { color: var(--text); background: none; }
-.look-preview { display: grid; place-items: center; height: 2.25rem; border: 1px dashed var(--line-strong, var(--line)); border-radius: 5px; background: var(--surface-2) center / cover no-repeat; }
+.look-preview { display: grid; place-items: center; height: 2.25rem; border: 1px dashed var(--line-strong, var(--line)); border-radius: 5px; background: var(--surface-2) center / 100% 100% no-repeat; } /* (stretched like the sleeve and playmat themselves, log entry 511) */
 .look-tile.sleeve .look-preview { width: 1.61rem; } /* (a card: 5 by 7) */
 .look-tile.mat .look-preview { width: 4rem; }
 .look-choose:not(.set) .look-preview::after { content: '+'; color: var(--muted); font-size: 1.05rem; font-weight: 400; }

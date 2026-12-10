@@ -183,7 +183,7 @@ body.playing:is(.solo, .seats) :is(#my-board, .opp-field) > .battlefield {
   --cw: calc(100% / var(--cols, 112)); --ch: calc(100% / var(--rows, 50));
   background-color: color-mix(in srgb, var(--seat-color, var(--gold)) 4%, var(--felt));
   background-image: radial-gradient(circle, var(--mark) 0.9px, transparent 1.4px), radial-gradient(120% 90% at 50% 0%, rgba(255, 255, 255, 0.03), transparent 70%), var(--light-day), var(--light-night), var(--mat-tint, none), var(--mat, none);
-  background-size: var(--cw) var(--ch), 100% 100%, 100% 100%, 100% 100%, 100% 100%, cover;
+  background-size: var(--cw) var(--ch), 100% 100%, 100% 100%, 100% 100%, 100% 100%, 100% 100%;
   background-position: 0 0, 0 0, 0 0, 0 0, 0 0, center;
   background-repeat: repeat, repeat, repeat, repeat, no-repeat, no-repeat;
   box-shadow: inset 0 -1px 0 var(--line);
@@ -191,11 +191,11 @@ body.playing:is(.solo, .seats) :is(#my-board, .opp-field) > .battlefield {
 body.playing[data-board-pattern="crosses"]:is(.solo, .seats) :is(#my-board, .opp-field) > .battlefield { background-image: var(--cross), radial-gradient(120% 90% at 50% 0%, rgba(255, 255, 255, 0.03), transparent 70%), var(--light-day), var(--light-night), var(--mat-tint, none), var(--mat, none); }
 body.playing[data-board-pattern="grid"]:is(.solo, .seats) :is(#my-board, .opp-field) > .battlefield {
   background-image: linear-gradient(to right, var(--grid-mark) 1px, transparent 1px), linear-gradient(to bottom, var(--grid-mark) 1px, transparent 1px), radial-gradient(120% 90% at 50% 0%, rgba(255, 255, 255, 0.03), transparent 70%), var(--light-day), var(--light-night), var(--mat-tint, none), var(--mat, none);
-  background-size: var(--cw) var(--ch), var(--cw) var(--ch), 100% 100%, 100% 100%, 100% 100%, 100% 100%, cover;
+  background-size: var(--cw) var(--ch), var(--cw) var(--ch), 100% 100%, 100% 100%, 100% 100%, 100% 100%, 100% 100%;
   background-position: 0 0, 0 0, 0 0, 0 0, 0 0, 0 0, center;
   background-repeat: repeat, repeat, repeat, repeat, repeat, no-repeat, no-repeat;
 }
-body.playing[data-board-pattern="none"]:is(.solo, .seats) :is(#my-board, .opp-field) > .battlefield { background-image: radial-gradient(120% 90% at 50% 0%, rgba(255, 255, 255, 0.03), transparent 70%), var(--light-day), var(--light-night), var(--mat-tint, none), var(--mat, none); background-size: 100% 100%, 100% 100%, 100% 100%, 100% 100%, cover; background-position: 0 0, 0 0, 0 0, 0 0, center; background-repeat: no-repeat; } /* (None: the felt alone, with its soft light at the top) */
+body.playing[data-board-pattern="none"]:is(.solo, .seats) :is(#my-board, .opp-field) > .battlefield { background-image: radial-gradient(120% 90% at 50% 0%, rgba(255, 255, 255, 0.03), transparent 70%), var(--light-day), var(--light-night), var(--mat-tint, none), var(--mat, none); background-size: 100% 100%, 100% 100%, 100% 100%, 100% 100%, 100% 100%; background-position: 0 0, 0 0, 0 0, 0 0, center; background-repeat: no-repeat; } /* (None: the felt alone, with its soft light at the top) */
 /* Day and night (Kevin, 2026-12-08; shared/day-night.mjs): the Day/Night token's face lights every battlefield with two layers of the felt, so they are under every card and never
    over a card's picture: a faint warm wash by day, a blue tint with a darker edge at night. body[data-light] is set by vfx.js tableLight; --day and --night run from 0 to 1 and fade
    over 1.4 s (at once on a refresh and with Effects off: body.light-instant). Each pattern rule above puts the two layers last (the bottom ones, over the felt's color): the cell marks stay on top, and the layout check reads the first size as the marks. */
@@ -233,7 +233,7 @@ body.playing.seats .plane-layer.battlefield { position: static; min-height: 0; w
 .plane-layer > .card { pointer-events: auto; cursor: grab; }
 .plane-layer > .card.plane-lifted { opacity: 0.3; }
 .plane-home { position: relative; border: 1.5px dashed color-mix(in srgb, var(--seat-color) 50%, transparent); border-radius: 12px; background: color-mix(in srgb, var(--seat-color) 5%, transparent); }
-.plane-home { background-image: var(--mat-tint, none), var(--mat, none); background-size: 100% 100%, cover; background-position: center; background-repeat: no-repeat; } /* (a playmat: table.js lookStyle) */
+.plane-home { background-image: var(--mat-tint, none), var(--mat, none); background-size: 100% 100%, 100% 100%; background-position: center; background-repeat: no-repeat; } /* (a playmat: table.js lookStyle; stretched to fill, Kevin 2026-12-10, log entry 511: "Stretch to fill") */
 .plane-home.mine { border-style: solid; border-color: color-mix(in srgb, var(--seat-color) 70%, transparent); }
 .plane-plate { position: absolute; left: 12px; top: 12px; display: flex; align-items: center; gap: 10px; padding: 6px 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface-glass); color: var(--text); font-size: 18px; white-space: nowrap; }
 .plane-plate .plate-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--seat-color); }
