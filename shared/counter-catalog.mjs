@@ -63,7 +63,9 @@ export function slugOf(text) {
 // The lines of the "Add counter" menu (Kevin, 2026-11-29: the most used at the top, then the rest A to Z, with a line between): Custom... first, then MOST_USED, then every other
 // counter by its name. { id: 'counteradd:<key>', label, group: 'most' | 'rest' }.
 // +1/+1 and -1/-1 have an icon in the menu only: on a card their chip keeps its words, which read faster (2026-11-29)
-const MENU_ONLY_ICONS = { p: 'counter-plus', m: 'counter-minus' };
+const MENU_ONLY_ICONS = { p: 'counter-plus', m: 'counter-minus', p10: 'counter-p10', p01: 'counter-p01', m10: 'counter-m10', m01: 'counter-m01' }; // (the last four drawn for the site: log entry 503)
+// The icon of a counter in the menu and in the notes beside the larger picture (its chip's icon, or the menu-only one).
+export const counterMenuIcon = (key) => counterIcon(key) ?? (Object.hasOwn(MENU_ONLY_ICONS, key) ? MENU_ONLY_ICONS[key] : null);
 export const MOST_USED = ['p', 'm', 'l', 'p10', 'p01', 'm10', 'm01', 'shield', 'stun', 'c', 'lore', 'oil', 't', 'flying', 'first-strike', 'double-strike', 'deathtouch', 'haste', 'hexproof', 'indestructible', 'lifelink', 'menace', 'reach', 'trample', 'vigilance']; // (haste, hexproof, menace and reach since 2026-12-03, Kevin)
 // The headings of the groups in the menu (Custom... has none: it stays first, above them).
 export const COUNTER_GROUPS = { most: 'Most used', rest: 'All counters' };
@@ -73,7 +75,7 @@ export function counterMenuItems() {
 }
 // Every line: Custom... first, then MOST_USED, then every other counter by its name (the "More..." window).
 export function allCounterItems() {
-  const menuIcon = (key) => counterIcon(key) ?? MENU_ONLY_ICONS[key] ?? null;
+  const menuIcon = counterMenuIcon;
   const line = (key, group) => ({ id: `counteradd:${key}`, label: counterLabel(key), group, ...(menuIcon(key) ? { icon: menuIcon(key) } : {}) });
   const items = [{ id: 'counteradd:custom', label: 'Custom...', group: 'custom' }]; // (Custom... first: in a list this long the last line is far away)
   for (const key of MOST_USED) items.push(line(key, 'most'));

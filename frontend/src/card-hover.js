@@ -99,7 +99,7 @@ export function mountCardHover(doc = document, { notesFor = null } = {}) {
       const words = doc.createElement('div');
       const name = doc.createElement('strong'); name.textContent = note.name;
       words.append(name);
-      { const text = doc.createElement('p'); text.textContent = note.text ?? 'Its text is on the card.'; words.append(text); } // (a named ability of one card has no general note, 2026-12-03)
+      if (note.text) { const text = doc.createElement('p'); text.textContent = note.text; words.append(text); } // (no line when there is nothing to say: "Its text is on the card." was dropped, log entry 503)
       // a keyword the Mana project has no icon for (Scry, Partner, Equip...) shows a round badge with its first letter, so every line has its mark (Kevin, 2026-11-29)
       const badge = () => Object.assign(doc.createElement('span'), { className: 'hover-note-icon badge', textContent: String(note.name ?? '?').trim().charAt(0).toUpperCase() || '?' });
       if (icon) icon.dataset.fill = note.icon === 'ability-summoning-sickness' ? 'full' : ''; // (an icon drawn edge to edge looks larger than the others at the same size)

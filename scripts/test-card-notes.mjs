@@ -21,4 +21,7 @@ same('first strike and double strike counters show their icons and say what they
 same('every counter with an icon on its chip has the same icon in its note', Object.keys(COUNTER_ICONS).filter((kind) => cardNotes({ ct: { [kind]: 1 } })[0]?.icon !== COUNTER_ICONS[kind]), []);
 same('every keyword counter has an icon with a file, as a counter, until end of turn, and printed on a card', KEYWORD_COUNTERS.filter((kind) => ![cardNotes({ ct: { [kind]: 1 } })[0], cardNotes({ eo: { k: [kind] } })[0], cardNotes({ k: [kind.replace(/-/g, ' ')] })[0]].every((note) => manaIconUrl(note?.icon) !== null)), []);
 
+// (log entry 503: icons for +1/+0 and the rest; a line only for counters with a rule of their own)
+same('+1/+0, +0/+1, -1/-0 and -0/-1 have icons of their own in the notes, and +1/+1 has its menu icon', ['p10', 'p01', 'm10', 'm01', 'p'].map((kind) => cardNotes({ ct: { [kind]: 1 } })[0].icon), ['counter-p10', 'counter-p01', 'counter-m10', 'counter-m01', 'counter-plus']);
+same('lore, stun, shield and finality say what they do; oil, with no rule of its own, has no line', ['lore', 'stun', 'shield', 'finality', 'oil'].map((kind) => cardNotes({ ct: { [kind]: 1 } })[0].text !== null), [true, true, true, true, false]);
 console.log(`All ${checks} card note checks passed.`);

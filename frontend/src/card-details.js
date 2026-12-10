@@ -175,7 +175,7 @@ export function openCardDetails({ card, info = null, loader, rulingsLoader = nul
     list.append(row('Color identity', words(info?.ci ?? '')));
     if (info?.k?.length) { // (2026-12-03 feedback: each keyword with what it means, as the Alt picture has them)
       const words = make('dd', 'details-keywords');
-      for (const note of keywordNotes(info.k)) { const line = make('p'); line.append(make('b', '', note.name)); line.append(note.text ? ': ' + note.text : ' (its text is on the card)'); words.append(line); }
+      for (const note of keywordNotes(info.k)) { const line = make('p'); line.append(make('b', '', note.name)); if (note.text) line.append(': ' + note.text); words.append(line); } // (no filler when there is nothing to say: log entry 503)
       const r = make('div', 'details-row'); r.append(make('dt', '', 'Keywords'), words); list.append(r);
     }
     if (!entry && info?.pt) list.append(row('Power and toughness', info.pt));

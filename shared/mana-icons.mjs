@@ -23,7 +23,8 @@ export const MANA_ICONS = [
 // Icons made for this site (log entry 500: Kevin, "find better icons if needed for other counters or find new ones for ones that dont have any"): plain shapes drawn here, in
 // frontend/public/icons/site, for the counters the Mana project has no icon for. Drawn the same way (a mask coloured by the text colour), so a name works anywhere a Mana name does.
 export const SITE_ICON_DIR = '/icons/site';
-export const SITE_ICONS = ['ability-shadow', 'counter-age', 'counter-blood', 'counter-bounty', 'counter-egg', 'counter-finality', 'counter-ice', 'counter-level', 'counter-oil', 'counter-page', 'counter-quest', 'counter-spore'];
+export const SITE_ICONS = ['ability-shadow', 'counter-age', 'counter-blood', 'counter-bounty', 'counter-egg', 'counter-finality', 'counter-ice', 'counter-level', 'counter-oil', 'counter-page', 'counter-quest', 'counter-spore',
+  'counter-p10', 'counter-p01', 'counter-m10', 'counter-m01']; // (log entry 503: +1/+0, +0/+1, -1/-0, -0/-1: the pennant of +1/+1 split, power on the left)
 
 // The address of an icon, or null when the name is not one we have (so a name made from other text can never point at another file).
 export function manaIconUrl(name) {
