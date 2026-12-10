@@ -54,5 +54,16 @@ const modal = { n: 'Valakut Awakening // Valakut Stoneforge', t: 'Instant // Lan
 same('a modal card with a land back is a modal land; a land, or a card that transforms to or from a land, is not', [isModalLand(modal), isModalLand({ n: 'Forest', t: 'Basic Land', m: '' }), isModalLand({ n: 'Westvale Abbey', t: 'Land // Legendary Creature', m: '', b: 1 }), isModalLand({ n: 'Search for Azcanta // Azcanta, the Sunken Ruin', t: 'Legendary Enchantment // Legendary Land', m: '{1}{U}', b: 1 })], [true, false, false, false]);
 const commanderDeck = deckStats([line('Krenko', `Legendary Creature ${DASH} Goblin`, '{2}{R}{R}', 1, 'commander'), line('Mountain', 'Basic Land', '', 36), { ...line('Valakut Awakening // Valakut Stoneforge', 'Instant // Land', '{2}{R}', 2), card: { ...modal, i: 'id-v' } }, line('Shock', 'Instant', '{R}', 61)]);
 same('the library leaves out the commander; modal lands count with the lands for the odds', [commanderDeck.library, commanderDeck.modalLands, commanderDeck.landOdds[0] === handOdds(99, 38)[0], commanderDeck.landOddsPlain[0] === handOdds(99, 36)[0]], [99, 2, true, true]);
+// mana sources per color (log entry 499): a land counts once for each color it can make, a modal land's back counts, a land the list can't read makes none
+const withMana = (name, t, mn, qty = 1, extra = {}) => ({ ...line(name, t, '', qty), card: { i: 'id-' + name, n: name, t, m: extra.m ?? '', ...(mn ? { mn } : {}), ...extra } });
+const sourced = deckStats([
+  withMana('Forest', 'Basic Land', ['G'], 10), withMana('Island', 'Basic Land', ['U'], 6), withMana('Command Tower', 'Land', ['W', 'U', 'B', 'R', 'G']),
+  withMana('Simic Growth Chamber', 'Land', ['GU']), withMana('Ancient Tomb', 'Land', ['CC']), withMana('Evolving Wilds', 'Land', null, 2),
+  withMana('Emeria\'s Call // Emeria, Shattered Skyclave', 'Sorcery // Land', null, 1, { m: '{4}{W}{W}{W}', md: 1, bmn: ['W'] }),
+  line('Llanowar Elves', 'Creature', '{G}', 4),
+]);
+same('green: 10 Forests, Command Tower and the bounce land; blue: 6 Islands, the Tower and the bounce land; white: the Tower and the modal land\'s back; colorless: Ancient Tomb', [sourced.sources.G, sourced.sources.U, sourced.sources.W, sourced.sources.B, sourced.sources.C], [12, 8, 2, 1, 1]);
+same('the two Evolving Wilds make nothing the list can read; a creature is never a source', [sourced.unreadLands, sourced.sourceTotal], [2, 25]);
+close('the shares add up to 1 (green: 12 of 25)', sourced.sourceShares.G, 12 / 25);
 
 console.log(`All ${checks} deck stats checks passed.`);

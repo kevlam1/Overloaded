@@ -43,12 +43,21 @@ export function handOdds(size, lands, hand = OPENING_HAND) {
 // A modal card with a land on its back (a list entry with md: 1 and "// Land" in its type line), whose front is not a land: it can be played as a land.
 export const isModalLand = (card) => card?.md === 1 && typeof card.t === 'string' && /land/i.test(card.t.split(' // ')[1] ?? '') && categoryOf(card.t) !== 'land';
 
+// The colors a land can make, from its card list entry (mn, and bmn for a modal card's land back; shared/land-mana.mjs): a set of mana letters. A land the list can't read
+// (a fetch land such as Evolving Wilds, Gaea's Cradle) makes none. (Kevin, 2026-12-09, log entry 499: "percentage for both the deck and how much your lands produce")
+export function landColors(card) {
+  const letters = new Set();
+  for (const choice of [...(Array.isArray(card?.mn) ? card.mn : []), ...(Array.isArray(card?.bmn) ? card.bmn : [])]) for (const letter of String(choice)) if ('WUBRGC'.includes(letter)) letters.add(letter);
+  return letters;
+}
+
 export function deckStats(lines) {
   const cards = (Array.isArray(lines) ? lines : []).filter((line) => line && line.status === 'matched' && line.card && !NOT_COUNTED.includes(line.section));
   const curve = Array.from({ length: CURVE_TOP + 1 }, (_, value) => ({ value, permanents: 0, spells: 0 }));
   const types = Object.fromEntries(CATEGORY_ORDER.map((key) => [key, 0]));
   const pips = { W: 0, U: 0, B: 0, R: 0, G: 0, C: 0 };
-  let total = 0, lands = 0, valueSum = 0, modalLands = 0, commanders = 0;
+  const sources = { W: 0, U: 0, B: 0, R: 0, G: 0, C: 0 }; // lands that can make each color (a land counts once for every color it can make)
+  let total = 0, lands = 0, valueSum = 0, modalLands = 0, commanders = 0, unreadLands = 0;
   const spellValues = [], allValues = [];
   for (const line of cards) {
     const qty = line.qty;
@@ -56,6 +65,7 @@ export function deckStats(lines) {
     total += qty;
     if (line.section === 'commander') commanders += qty; // (they start in the command zone, not the library)
     if (isModalLand(line.card)) modalLands += qty;
+    if (type === 'land' || isModalLand(line.card)) { const made = landColors(line.card); for (const letter of made) sources[letter] += qty; if (made.size === 0) unreadLands += qty; }
     types[type] += qty;
     const value = type === 'land' ? 0 : manaValue(line.card.m);
     allValues.push([value, qty]);
@@ -69,6 +79,7 @@ export function deckStats(lines) {
   const spells = total - lands;
   const library = total - commanders;
   const pipTotal = Object.values(pips).reduce((sum, n) => sum + n, 0);
+  const sourceTotal = Object.values(sources).reduce((sum, n) => sum + n, 0);
   return {
     total, lands, spells,
     averageWithLands: average(valueSum, total), averageWithoutLands: average(valueSum, spells),
@@ -77,6 +88,7 @@ export function deckStats(lines) {
     curve, curveMax: Math.max(0, ...curve.map((column) => column.permanents + column.spells)),
     types,
     library, modalLands, landOdds: handOdds(library, lands + modalLands), landOddsPlain: handOdds(library, lands),
+    sources, sourceTotal, unreadLands, sourceShares: Object.fromEntries(Object.keys(sources).map((key) => [key, sourceTotal > 0 ? sources[key] / sourceTotal : 0])),
     pips, pipTotal, shares: Object.fromEntries(Object.keys(pips).map((key) => [key, pipTotal > 0 ? pips[key] / pipTotal : 0])),
   };
 }

@@ -1058,6 +1058,15 @@ main.wide:has(.deck-app[data-screen="deck"]) { max-width: 120rem; }
 .curve-legend .spells::before { background: color-mix(in srgb, var(--accent) 40%, var(--card)); }
 .color-rows, .type-rows { display: grid; gap: 0.5rem; }
 .color-row { display: grid; grid-template-columns: 1.6rem minmax(0, 1fr) 6.5rem; align-items: center; gap: 0.6rem; }
+/* costs over lands (log entry 499): the costs bar full color, the lands bar thinner and lighter, the same order in the legend and the numbers */
+.color-bars { display: grid; gap: 3px; }
+.color-bar-lands { height: 0.4rem; }
+.color-bar-lands .color-fill { opacity: 0.55; }
+.color-value { display: grid; line-height: 1.15; }
+.color-value .value-lands { opacity: 0.75; font-size: 0.75rem; }
+.color-legend { display: flex; gap: 0.9rem; margin: 0 0 0.5rem; color: var(--muted); font-size: 0.75rem; }
+.color-legend span::before { content: ''; display: inline-block; width: 0.9rem; height: 0.5rem; margin-right: 0.35rem; border-radius: 0.2rem; background: var(--muted); vertical-align: middle; }
+.color-legend .legend-lands::before { height: 0.32rem; opacity: 0.55; }
 .color-row .color-icon { margin: 0; }
 .color-bar, .type-bar { display: block; height: 0.6rem; border-radius: 0.3rem; background: color-mix(in srgb, var(--muted) 25%, var(--card)); overflow: hidden; }
 .color-fill, .type-fill { display: block; height: 100%; border-radius: 0.3rem; }
