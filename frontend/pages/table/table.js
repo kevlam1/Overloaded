@@ -2626,6 +2626,7 @@ const matRow = mountMatSetting($('look-settings'), {
     sendMat(made.url, 'Playmat set.');
   },
   onRemove: () => sendMat(null, 'Playmat removed.'),
+  onMiss: (words) => say(words, true),
 });
 mountOthersLookSwitch($('look-settings'), () => applyLooks());
 function applyLooks() {

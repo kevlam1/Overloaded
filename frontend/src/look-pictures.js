@@ -69,7 +69,7 @@ export function mountOthersLookSwitch(host, onChange) {
 }
 // A row already dressed like Settings' rows (src/settings-tidy.js dresses only switches, lists and sliders). A click on the row opens the file box (the label's first
 // control), like a click on a switch's row. Returns { show(url) } to show my playmat or none.
-export function mountMatSetting(host, { onFile, onRemove }) {
+export function mountMatSetting(host, { onFile, onRemove, onMiss = () => {} }) {
   if (!host) return { show() {} };
   const label = make('label', 'set-row mat-row');
   label.dataset.tidy = 'done';
@@ -79,7 +79,7 @@ export function mountMatSetting(host, { onFile, onRemove }) {
   file.accept = 'image/png,image/jpeg,image/webp,image/gif,image/avif';
   file.hidden = true;
   const text = make('span', 'set-text');
-  text.append(make('span', 'set-name', 'Your playmat'), make('span', 'set-hint', 'Under your battlefield. Everyone sees it.'));
+  text.append(make('span', 'set-name', 'Your playmat'), make('span', 'set-hint', 'Click, drop or paste a picture. Everyone sees it.'));
   const preview = make('span', 'mat-preview');
   preview.setAttribute('aria-hidden', 'true');
   const change = make('button', 'secondary mat-change', 'Change');
@@ -95,6 +95,7 @@ export function mountMatSetting(host, { onFile, onRemove }) {
   remove.addEventListener('click', (event) => { event.preventDefault(); onRemove(); });
   file.addEventListener('change', () => { const picked = file.files?.[0]; if (picked) onFile(picked); });
   host.append(label);
+  acceptPicture(label, { onFile, onMiss }); // (drop or paste a picture on the row: log entry 512)
   return {
     show(url) {
       preview.style.backgroundImage = cssPicture(url);
@@ -103,4 +104,67 @@ export function mountMatSetting(host, { onFile, onRemove }) {
       change.textContent = url ? 'Change' : 'Add';
     },
   };
+}
+
+// ---- Drop and paste (Kevin, 2026-12-10, log entry 512: "lets do both, make sure the ui is modern and good"; instead of image addresses, which would need the site's
+// security policy opened to other sites) ----
+// A picture dropped on a target, or pasted (Ctrl+V or Command+V) while the pointer is on it or it has the focus, goes to onFile like a picked file; the page shrinks and stores
+// it as always, so nothing is fetched from another site. While a file is dragged over the page, every target shows that it takes a drop (body.picture-dragging); the one
+// under the pointer lights up (.drop-over). A file let go anywhere else is caught, so the browser never opens it in place of the game. onMiss(words): what to say when
+// there was no picture (a link dragged from another page, a paste of text).
+const pictureTargets = new Set();
+const imageIn = (list) => {
+  for (const item of list ?? []) {
+    const file = typeof item.getAsFile === 'function' ? (item.kind === 'file' && /^image\//.test(item.type) ? item.getAsFile() : null) : (/^image\//.test(item.type ?? '') ? item : null);
+    if (file) return file;
+  }
+  return null;
+};
+const carriesFile = (event) => [...(event.dataTransfer?.types ?? [])].includes('Files');
+const carriesLink = (event) => [...(event.dataTransfer?.types ?? [])].includes('text/uri-list');
+const live = (entry) => entry.target.isConnected && !entry.target.closest('[hidden]') && entry.enabled();
+let pageListening = false;
+function listenOnPage() {
+  if (pageListening) return;
+  pageListening = true;
+  let depth = 0;
+  const done = () => { depth = 0; document.body.classList.remove('picture-dragging'); };
+  document.addEventListener('dragenter', (event) => { if (!carriesFile(event) || ![...pictureTargets].some(live)) return; depth += 1; document.body.classList.add('picture-dragging'); });
+  document.addEventListener('dragleave', (event) => { if (!carriesFile(event)) return; depth -= 1; if (depth <= 0) done(); });
+  document.addEventListener('dragover', (event) => { if (carriesFile(event) && [...pictureTargets].some(live)) event.preventDefault(); }); // (so a drop off a target is caught below, not opened by the browser)
+  document.addEventListener('drop', (event) => { if (carriesFile(event) && [...pictureTargets].some(live)) event.preventDefault(); done(); });
+  document.addEventListener('dragend', done);
+  window.addEventListener('blur', done);
+  document.addEventListener('paste', (event) => {
+    const active = document.activeElement;
+    const typing = active instanceof HTMLElement && (active.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(active.tagName)) && active.type !== 'file';
+    const entry = [...pictureTargets].filter(live).find((each) => each.target.contains(active) || (!typing && each.target.matches(':hover')));
+    if (!entry) return;
+    const file = imageIn(event.clipboardData?.items) ?? imageIn(event.clipboardData?.files);
+    if (!file) { if (!typing) entry.onMiss('No picture to paste. Copy an image first.'); return; }
+    event.preventDefault();
+    entry.target.classList.add('pasted');
+    setTimeout(() => entry.target.classList.remove('pasted'), 600);
+    entry.onFile(file);
+  });
+}
+// target: the element that takes the picture. enabled(): false while it can't change (a sleeve once the match has started). Returns nothing.
+export function acceptPicture(target, { onFile, onMiss = () => {}, enabled = () => true }) {
+  if (!target) return;
+  const entry = { target, onFile, onMiss, enabled };
+  pictureTargets.add(entry);
+  listenOnPage();
+  let depth = 0;
+  const leave = () => { depth = 0; target.classList.remove('drop-over'); };
+  target.addEventListener('dragenter', (event) => { if (!(carriesFile(event) || carriesLink(event)) || !live(entry)) return; event.preventDefault(); depth += 1; target.classList.add('drop-over'); });
+  target.addEventListener('dragover', (event) => { if (!(carriesFile(event) || carriesLink(event)) || !live(entry)) return; event.preventDefault(); event.dataTransfer.dropEffect = 'copy'; });
+  target.addEventListener('dragleave', () => { depth -= 1; if (depth <= 0) leave(); });
+  target.addEventListener('drop', (event) => {
+    if (!live(entry)) return;
+    event.preventDefault();
+    leave();
+    const file = imageIn(event.dataTransfer?.files) ?? imageIn(event.dataTransfer?.items);
+    if (file) onFile(file);
+    else onMiss(carriesLink(event) ? 'That’s a link. Copy the image and paste it here.' : 'Drop a picture file.');
+  });
 }

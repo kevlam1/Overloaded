@@ -509,6 +509,13 @@ body.dragging-card #viewer { opacity: 0; pointer-events: none; transition: opaci
 .mat-row .mat-controls { display: flex; flex: none; align-items: center; gap: 0.5rem; }
 .mat-row .mat-preview { width: 4.2rem; height: 2.4rem; border: 1px dashed var(--line-strong, var(--line)); border-radius: 5px; background: var(--surface-2) center / 100% 100% no-repeat; } /* (stretched like the playmat itself, log entry 511) */
 .mat-row .mat-preview.set { border-style: solid; }
+/* drop and paste on the playmat row (log entry 512), like the lobby's tiles */
+.mat-row { border: 1px dashed transparent; border-radius: 10px; transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease; }
+body.picture-dragging .mat-row { border-color: color-mix(in srgb, var(--accent) 75%, transparent); background: color-mix(in srgb, var(--accent) 8%, transparent); }
+body .mat-row.drop-over { border-style: solid; border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }
+body .mat-row.drop-over .mat-preview { border-color: var(--accent); }
+.mat-row.pasted { box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 35%, transparent); }
+@media (prefers-reduced-motion: reduce) { .mat-row, .look-tile { transition: none; } }
 .mat-row .mat-controls button { min-height: 2rem; padding: 0 0.75rem; }
 .settings-menu .set-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .settings-menu .set-name { color: var(--text); font-size: 0.95rem; font-weight: 600; }

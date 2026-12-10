@@ -8,7 +8,7 @@ import { askConfirm } from '../../src/confirm-box.js';
 import { readFirst } from '../../../shared/first-player.mjs';
 import { readMulligan } from '../../../shared/mulligan-kinds.mjs';
 import { botClient, createTable, joinTable, rejoinTable, findMyTable, watchMembers, heartbeat, watchActivity, watchMeta, setFirst, moveSeat, placePlayer, removePlayer, askReady, watchAsked, wasRemoved, watchServerOffset, startPresence, watchPresence, watchConnection, takeOverHost, setDeck, setName, setColor, setLook, setFormat, setView, setMulligan, setBracketLimit, closeIfExpired, setReady, clearReady, startMatch, leaveTable, freeEmptySeats } from '../../src/db.js';
-import { pictureFromFile, myLook, keepMyLook, cssPicture } from '../../src/look-pictures.js';
+import { pictureFromFile, myLook, keepMyLook, cssPicture, acceptPicture } from '../../src/look-pictures.js';
 import { PLAYER_COLORS, tableColors, takenColors, colorValue } from '../../../shared/player-colors.mjs';
 import { presenceStatus, presenceText, ownConnectionText, hostIsGone } from '../../../shared/presence.mjs';
 import { startKeepAlive } from '../../src/keep-alive.js';
@@ -450,16 +450,16 @@ for (const [key, id] of Object.entries(LOOK_IDS)) {
   $(`pick-${id}`)?.addEventListener('click', () => { lookKey = key; $('look-file').value = ''; $('look-file').click(); });
   $(`clear-${id}`)?.addEventListener('click', () => run(async () => { await changeLook(key, null); say(key === 'sl' ? 'Sleeve removed.' : 'Playmat removed.'); $(`pick-${id}`).focus(); }));
 }
-$('look-file')?.addEventListener('change', () => run(async () => {
-  const file = $('look-file').files?.[0];
-  if (!file) return;
-  const key = lookKey;
+// A picture for the sleeve or the playmat: picked, dropped on its tile or pasted over it (log entry 512)
+const useLookFile = (key, file) => run(async () => {
   say(key === 'sl' ? 'Making your sleeve...' : 'Making your playmat...');
   const made = await pictureFromFile(file, key);
   if (made.error) { say(made.error, true); return; }
   await changeLook(key, made.url);
   say(key === 'sl' ? 'Sleeve set.' : 'Playmat set.');
-}));
+});
+$('look-file')?.addEventListener('change', () => { const file = $('look-file').files?.[0]; if (file) useLookFile(lookKey, file); });
+for (const [key, id] of Object.entries(LOOK_IDS)) acceptPicture($(`pick-${id}`)?.closest('.look-tile'), { onFile: (file) => useLookFile(key, file), onMiss: (words) => say(words, true) });
 
 function renderPlayers() {
   const list = $('players');

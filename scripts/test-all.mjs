@@ -167,6 +167,7 @@ if (!quick) {
   suites.push({ name: 'mana from rocks, creatures and Treasure in headless Chrome (needs the card list)', cmd: node, args: ['scripts/check-rock-mana-ui.mjs'] });
   suites.push({ name: 'Search my decks in headless Chrome (needs the card list)', cmd: node, args: ['scripts/check-deck-search-ui.mjs'] });
   suites.push({ name: 'Can I cast this? glow in headless Chrome (needs the card list)', cmd: node, args: ['scripts/check-cast-glow-ui.mjs'] });
+  suites.push({ name: 'dropping and pasting a sleeve or playmat in headless Chrome', cmd: node, args: ['scripts/check-look-drop-ui.mjs'] });
   suites.push({ name: 'the Dungeon and Ring window in headless Chrome (needs the card list)', cmd: node, args: ['scripts/check-trackers-ui.mjs'] });
   suites.push({ name: 'game over and the recap window in headless Chrome', cmd: node, args: ['scripts/check-recap-ui.mjs'] });
   suites.push({ name: 'the Settings menu and keybinds in headless Chrome (needs the card list)', cmd: node, args: ['scripts/check-settings-ui.mjs'] });
