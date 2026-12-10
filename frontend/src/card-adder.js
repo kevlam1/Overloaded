@@ -1,14 +1,19 @@
 // "Add a card" (2026-11-26 feedback): a window with a search bar over the whole card list (/data/cards.json, the list the site already serves; no Scryfall request), opened from the
 // battlefield's right-click menu. Pressing a card calls onAdd({ i, n }) and the page puts it on your battlefield (shared/zones.mjs addCard). It looks like the token window
 // (the same picker classes) and stays open so several can be added; Escape or Close ends it.
+// Art (Kevin, 2026-12-09, log entry 509: "add the ability to change art printings in Add a card"): each card has an Art button that opens the deck page's printings window
+// (src/printing-picker.js, inside this one); the printing picked is shown on the card and added with it (p, the printing whose picture to draw) until the window closes.
 import { loadCardList } from './card-list.js';
 import { imageUrl } from '../../shared/card-image.mjs';
 import { normalizeName } from '../../shared/card-match.mjs';
+import { openPrintingPicker } from './printing-picker.js';
+import { makePrintsLoader } from './card-prints.js';
 
 const make = (tag, className, text) => { const element = document.createElement(tag); if (className) element.className = className; if (text !== undefined) element.textContent = text; return element; };
 const LIMIT = 60;
 let listLoad = null; // (loaded once per page: the list is large)
 let names = null; // [normalized name, card] in list order
+const printsLoader = makePrintsLoader(); // (a card's printings, fetched when its Art window opens)
 
 // The cards whose name starts with the words first, then those whose name has them anywhere, at most LIMIT.
 export function findCards(entries, words) {
@@ -56,13 +61,14 @@ export function openCardAdder({ root = document.body, onAdd, returnFocus = null 
     document.removeEventListener('keydown', onKey, true);
     if (returnFocus && returnFocus.isConnected) returnFocus.focus({ preventScroll: true });
   }
-  function onKey(event) { if (event.key === 'Escape') { event.stopImmediatePropagation(); event.preventDefault(); closeIt(); } }
+  const chosen = new Map(); // card id -> the printing id picked for it while this window is open
+  function onKey(event) { if (event.key === 'Escape' && !dialog.querySelector('.picker-overlay')) { event.stopImmediatePropagation(); event.preventDefault(); closeIt(); } } // (the Art window inside handles its own Escape)
   document.addEventListener('keydown', onKey, true);
   close.addEventListener('click', closeIt);
   overlay.addEventListener('pointerdown', (event) => { if (event.target === overlay) closeIt(); });
 
   function tile(card) {
-    const item = make('li');
+    const item = make('li', 'token-item');
     const button = make('button', 'picker-tile token-tile');
     button.type = 'button';
     button.dataset.card = card.i;
@@ -70,15 +76,27 @@ export function openCardAdder({ root = document.body, onAdd, returnFocus = null 
     button.setAttribute('aria-label', `Add ${card.n}`);
     const art = make('span', 'tile-art');
     art.setAttribute('aria-hidden', 'true');
-    const url = imageUrl(card.i, 'small');
+    const url = imageUrl(chosen.get(card.i) ?? card.i, 'small');
     if (url) { const image = new Image(); image.alt = ''; image.loading = 'lazy'; image.decoding = 'async'; image.draggable = false; image.src = url; image.addEventListener('error', () => { art.replaceChildren(make('span', 'tile-name', card.n)); art.classList.add('noimage'); }); art.append(image); }
     const caption = make('span', 'tile-caption');
     caption.append(make('strong', '', card.n), make('span', '', card.t ?? ''));
     button.append(art, caption);
     button.addEventListener('click', () => {
-      try { message.textContent = onAdd({ i: card.i, n: card.n }) || `Added ${card.n}.`; message.dataset.error = ''; } catch (error) { message.textContent = error.message; message.dataset.error = '1'; }
+      const p = chosen.get(card.i);
+      try { message.textContent = onAdd({ i: card.i, n: card.n, ...(p ? { p } : {}) }) || `Added ${card.n}.`; message.dataset.error = ''; } catch (error) { message.textContent = error.message; message.dataset.error = '1'; }
     });
-    item.append(button);
+    const artButton = make('button', 'secondary token-art', 'Art');
+    artButton.type = 'button';
+    artButton.title = `Choose the art of ${card.n}`;
+    artButton.setAttribute('aria-label', `Choose the art of ${card.n}`);
+    artButton.addEventListener('click', () => {
+      openPrintingPicker({ root: dialog, name: card.n, defaultId: card.i, currentId: chosen.get(card.i) ?? null, loader: printsLoader, returnFocus: artButton, onPick: (row) => {
+        if (row?.id && row.id !== card.i) chosen.set(card.i, row.id); else chosen.delete(card.i);
+        item.replaceWith(tile(card));
+        grid.querySelector(`.token-tile[data-card="${card.i}"]`)?.focus({ preventScroll: true });
+      } });
+    });
+    item.append(button, artButton);
     return item;
   }
   function show() {

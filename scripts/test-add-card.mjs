@@ -16,4 +16,13 @@ check('the game is still whole, and the old game is unchanged', checkGame(next).
 check('it stays when it leaves the battlefield (a token would vanish)', moveCard(next, uid, 'graveyard').zones.graveyard.some((c) => c.uid === uid));
 let refused = false; try { addCard(game, { i: 'nope', n: 'X' }, lookup); } catch { refused = true; }
 check('a card with no real id is refused', refused);
+// (log entry 509) the art picked in Add a card: p, the printing whose picture to draw; the card list still finds the card by its own id
+{
+  const { game: arted, uid: artUid } = addCard(game, { i: id(7), n: 'Goblin Guide', p: id(8) }, lookup);
+  const withArt = arted.zones.battlefield.find((c) => c.uid === artUid);
+  check('a card added with a picked printing keeps it as p, with its type from the card list', withArt.p === id(8) && withArt.i === id(7) && withArt.t === 'Creature - Goblin' && checkGame(arted).length === 0, JSON.stringify(withArt));
+  const plain = addCard(game, { i: id(7), n: 'Goblin Guide', p: id(7) }, lookup);
+  const odd = addCard(game, { i: id(7), n: 'Goblin Guide', p: 'nope' }, lookup);
+  check('the default printing or a bad id gives no p', !('p' in plain.game.zones.battlefield[0]) && !('p' in odd.game.zones.battlefield[0]));
+}
 console.log(`All add card checks passed (${checks}).`);

@@ -167,8 +167,24 @@ try {
   await ev("document.querySelector('.card-adder .token-tile').click()"); await sleep(300);
   const addedCard = await ev("(() => { const c = [...document.querySelectorAll('#battlefield > .card')].find((c) => /^Sol Ring/.test(c.getAttribute('aria-label') ?? '')); return c ? true : false; })()");
   check('Add a card finds Sol Ring by name and puts it on the battlefield', firstFound === 'Sol Ring' && addedCard && (await ev("document.querySelectorAll('#battlefield > .card').length")) === added + 1, JSON.stringify({ firstFound, addedCard }));
+  // (log entry 509) Art in Add a card: the printings window opens inside it, Escape closes only that, and a picked printing is shown on the card and added with it
+  await ev("document.querySelector('.card-adder .token-art').click()");
+  const prints = await waitFor(async () => (await ev("document.querySelectorAll('.card-adder .picker-overlay .picker-tile').length")) > 1 || null, 15000, 100).catch(() => null);
+  if (process.argv.includes('--screenshot')) await browser.screenshot('scratch-adder-art.png');
+  await browser.send('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 }); await browser.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 }); await sleep(200);
+  check('Art opens the printings of Sol Ring, and Escape closes only that window', Boolean(prints) && (await ev("document.querySelector('.card-adder .picker-overlay') === null && document.querySelector('.card-adder') !== null")), JSON.stringify({ prints }));
+  await ev("document.querySelector('.card-adder .token-art').click()");
+  await waitFor(async () => (await ev("document.querySelectorAll('.card-adder .picker-overlay .picker-tile').length")) > 1 || null, 15000, 100).catch(() => null);
+  const defaultId = await ev("document.querySelector('.card-adder .token-tile').dataset.card");
+  const picked = await ev(`(() => { const t = [...document.querySelectorAll('.card-adder .picker-overlay .picker-tile')].find((b) => b.dataset.cardId && b.dataset.cardId !== '${defaultId}'); if (!t) return null; t.click(); return t.dataset.cardId; })()`);
+  await sleep(200);
+  const tileArt = await ev("document.querySelector('.card-adder .token-tile img')?.getAttribute('src') ?? ''");
+  check('picking a printing shows its art on the card in Add a card', Boolean(picked) && tileArt.includes(picked), JSON.stringify({ picked, tileArt }));
+  await ev("document.querySelector('.card-adder .token-tile').click()"); await sleep(300);
+  const withArt = await ev(`[...document.querySelectorAll('#battlefield > .card')].filter((c) => /^Sol Ring/.test(c.getAttribute('aria-label') ?? '')).some((c) => (c.querySelector('img')?.getAttribute('src') ?? '').includes('${picked}'))`);
+  check('...and the Sol Ring it adds has that art on the battlefield', withArt === true);
   check('no page errors', (await ev('window.__errors || []')).length === 0);
-  if (process.argv.includes('--screenshot')) { /* (the window is closed here; screenshots are taken in the open window below) */ }
+  if (process.argv.includes('--screenshot')) await browser.screenshot('scratch-adder-added.png');
   await closeAllBrowsers();
 } finally {
   await closeAllBrowsers().catch(() => {});

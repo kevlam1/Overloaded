@@ -585,7 +585,7 @@ export function addCard(game, saved, lookup = () => null) {
   const known = lookup(saved) ?? {};
   const t = known.t ?? ''; const k = known.k ?? [];
   const uid = `c${game.nextUid}`;
-  const card = { uid, i: saved.i, n, t, m: known.m ?? '', k, ...(Number.isInteger(known.lo) ? { lo: known.lo } : {}), ...(known.b === 1 ? { b: 1, ...(known.md === 1 ? { md: 1 } : {}) } : {}), ...(entersSick({ t, k }) ? { sick: true } : {}), tapped: false, turnEntered: game.turn };
+  const card = { uid, i: saved.i, ...(typeof saved.p === 'string' && SCRYFALL_ID.test(saved.p) && saved.p !== saved.i ? { p: saved.p } : {}), n, t, m: known.m ?? '', k, ...(Number.isInteger(known.lo) ? { lo: known.lo } : {}), ...(known.b === 1 ? { b: 1, ...(known.md === 1 ? { md: 1 } : {}) } : {}), ...(entersSick({ t, k }) ? { sick: true } : {}), tapped: false, turnEntered: game.turn }; // (p: the art picked in Add a card, log entry 509)
   return { game: { ...game, zones: { ...game.zones, battlefield: [...game.zones.battlefield, withCell(game, card, null, { center: true })] }, nextUid: game.nextUid + 1 }, uid };
 }
 
