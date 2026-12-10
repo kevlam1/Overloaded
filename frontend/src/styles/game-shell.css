@@ -824,3 +824,7 @@ body.playing .card .marks .chip-more { color: var(--muted); }
 body.playing .card .marks .ptbox, body.playing .opponent .card .marks .ptbox { box-sizing: border-box; height: var(--pill); align-items: stretch; font-size: calc(var(--pill) * 0.66); line-height: 1; }
 body.playing .card .marks .ptbox .pt, body.playing .opponent .card .marks .ptbox .pt { display: inline-flex; align-items: center; justify-content: center; }
 body.playing .card .marks, body.playing .card .badges { z-index: 2; } /* (above the tapped arrow, .tap-mark: the counters stay readable on a tapped card) */
+
+/* "Can I cast this?" (log entry 508, src/cast-glow.js): a soft green glow on a card in my hand, or my commander, that my untapped mana can pay for. On the face, because the
+   hand clears the card's own shadow. Still: nothing moves, so reduced motion needs nothing. */
+body.playing #hand > .card.castable .face, body.playing .hand-lift-layer > .card.castable .face, body.playing #command-zone .card.castable .face { /* (the lifted copy under the pointer too: src/hand-view.js) */ box-shadow: 0 0 10px 2px rgb(120 215 140 / 0.65), 0 0 24px 6px rgb(120 215 140 / 0.3); } /* (no stroke, Kevin: "remove the stroke because it looks too generic"; it stays on hover) */

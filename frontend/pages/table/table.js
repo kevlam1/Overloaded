@@ -37,6 +37,7 @@ import { mountCdLifeSetting, cdHitsLife } from '../../src/cd-life-setting.js';
 import { mountHalfTurnSetting } from '../../src/half-turn-setting.js';
 import { mountManaPool } from '../../src/mana-pool.js';
 import { mountTapMana, mountLandManaSetting } from '../../src/tap-mana.js';
+import { mountCastGlow, mountCastGlowSetting } from '../../src/cast-glow.js';
 import { mountPileViewer } from '../../src/pile-viewer.js';
 import { mountSettingsMenu } from '../../src/settings-menu.js';
 import { keybinds } from '../../src/keybinds.js';
@@ -536,6 +537,7 @@ function render() {
   noteInitiative(); // (and The Initiative token, the same way: log entry 491)
   noteDayNight(); // (the table's light: shared/day-night.mjs)
   endOldEffects(); // (until end of turn: shared/end-of-turn.mjs)
+  castGlow?.update();
 }
 
 function renderViewer() {
@@ -733,6 +735,7 @@ let droppedOnPile = false; // the next apply() is a card let go over a pile: its
 // Runs a move on the game; the old game is never changed, so a refused move leaves everything as it was.
 // Returns whether the move was made (a refused move leaves the game as it was). note: what the history should know that the game does not say ('shuffle').
 let tapMana = null; // (src/tap-mana.js, mounted with the mana box)
+let castGlow = null; // (src/cast-glow.js: the hand cards my untapped mana can pay for, log entry 508)
 function apply(run, message = '', { note = null } = {}) {
   let made = true;
   const before = game;
@@ -1389,6 +1392,7 @@ async function renderOpponents() {
   noteInitiative();
   noteDayNight();
   endOldEffects();
+  castGlow?.update(); // (a cost line on their board changes what I can cast: log entry 508)
 }
 
 // ---- the Monarch token (Kevin, 2026-12-08; shared/monarch.mjs) ----
@@ -2654,6 +2658,7 @@ mountHalfTurnSetting($('pile-style-settings'));
 mountAutoTaxSetting($('pile-style-settings'));
 mountAttackTapSetting($('pile-style-settings'));
 mountLandManaSetting($('pile-style-settings'));
+mountCastGlowSetting($('pile-style-settings'), () => castGlow?.update());
 mountSnapSetting($('pile-style-settings')); // (snap to other cards, off by default: log entry 441)
 let viewingOther = null; // { uid, zone }: another player's graveyard or exile is open in the pile window (read-only)
 const viewer = mountPileViewer({ root: $('viewer'), nodeFor: (card) => (viewingOther ? opponents.get(viewingOther.uid)?.nodes.nodeFor(card, false) ?? cardNodes.nodeFor(card, false) : (viewing === 'hand' ? handViewNodes : cardNodes).nodeFor(card, false)), onClose: () => { viewing = null; viewingOther = null; viewTop = null; viewBottom = false; viewReveal = false; if (game) render(); } });
@@ -3680,6 +3685,7 @@ const manaBox = mountManaPool({ // (the mana pool, 2026-12-03 feedback: src/mana
   parent: document.querySelector('main.table'), store, room: columnRoom });
 floatingBars.push(manaBox.bar);
 tapMana = mountTapMana({ pool: manaBox, info: (card) => lookup?.(card) ?? null, cardOf: (uid) => document.querySelector(`#battlefield > .card[data-uid="${uid}"]`), say: (words) => say(words), onSacrifice: (uid) => { const card = game?.zones.battlefield.find((each) => each.uid === uid); if (!card) return; const kept = undoState; if (apply(() => moveCard(game, uid, 'graveyard'), `Sacrificed ${card.n ?? 'it'}.`)) undoState = kept; } }); // (log entry 505: rocks, creatures and Treasure too; a Treasure's sacrifice joins its tap's Undo, so one Undo takes back both)
+castGlow = mountCastGlow({ read: () => ({ game, fields: battlefieldsNow(), me: myUid }), info: (card) => lookup?.(card) ?? null, rules: rulesLoader, pool: manaBox }); // (log entry 508)
 // the life total is the number itself: click, right-click, Shift for 5, hold to set (src/life-control.js)
 mountLifeControl({ button: $('life'), say, onDelta: (delta) => { if (game) apply(() => adjustLife(game, delta), ''); }, onSet: (value) => { if (game) apply(() => adjustLife(game, value - game.life), `Life is ${value}.`); } });
 // (Kevin's friends, 2026-11-26: a mouse click on your library does not open it at a live table, where looking through it by accident is not fair; its menu's Search,

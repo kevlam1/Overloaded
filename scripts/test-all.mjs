@@ -43,6 +43,7 @@ const suites = [
   { name: 'the version number from log.md', cmd: node, args: ['scripts/test-version.mjs'] },
   { name: 'sound settings', cmd: node, args: ['scripts/test-sound-settings.mjs'] },
   { name: 'the mana a land makes when tapped', cmd: node, args: ['scripts/test-land-mana.mjs'] },
+  { name: 'Can I cast this? (costs, cost lines, paying)', cmd: node, args: ['scripts/test-cast-check.mjs'] },
   { name: 'dungeons, the initiative and the Ring', cmd: node, args: ['scripts/test-trackers.mjs'] },
   { name: 'effects', cmd: node, args: ['scripts/test-effects.mjs'] },
   { name: 'top commanders for the home page card', cmd: node, args: ['scripts/test-top-commanders.mjs'] },
@@ -165,6 +166,7 @@ if (!quick) {
   suites.push({ name: 'mana from tapping a land in headless Chrome (needs the card list)', cmd: node, args: ['scripts/check-tap-mana-ui.mjs'] });
   suites.push({ name: 'mana from rocks, creatures and Treasure in headless Chrome (needs the card list)', cmd: node, args: ['scripts/check-rock-mana-ui.mjs'] });
   suites.push({ name: 'Search my decks in headless Chrome (needs the card list)', cmd: node, args: ['scripts/check-deck-search-ui.mjs'] });
+  suites.push({ name: 'Can I cast this? glow in headless Chrome (needs the card list)', cmd: node, args: ['scripts/check-cast-glow-ui.mjs'] });
   suites.push({ name: 'the Dungeon and Ring window in headless Chrome (needs the card list)', cmd: node, args: ['scripts/check-trackers-ui.mjs'] });
   suites.push({ name: 'game over and the recap window in headless Chrome', cmd: node, args: ['scripts/check-recap-ui.mjs'] });
   suites.push({ name: 'the Settings menu and keybinds in headless Chrome (needs the card list)', cmd: node, args: ['scripts/check-settings-ui.mjs'] });

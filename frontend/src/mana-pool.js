@@ -61,6 +61,7 @@ export function mountManaPool({ parent, store, room = null }) {
   box.append(grip, body);
   parent.append(box);
 
+  const listeners = []; // (log entry 508: the cast glow draws again when the box changes)
   function draw() {
     let total = 0;
     for (const color of POOL_COLORS) {
@@ -72,6 +73,7 @@ export function mountManaPool({ parent, store, room = null }) {
     }
     empty.disabled = total === 0;
     sum.textContent = String(total);
+    for (const listener of listeners) listener();
   }
   const folded = () => store?.get('overloaded.manaFolded') ?? '1'; // (folded at first: open, it covers cards at the left of the battlefield)
   const fold = (on) => { body.hidden = on; box.classList.toggle('folded', on); grip.setAttribute('aria-expanded', String(!on)); };
@@ -106,5 +108,5 @@ export function mountManaPool({ parent, store, room = null }) {
     if (changed.length) { draw(); if (sign > 0) glow(changed); }
     return changed.length > 0;
   };
-  return { pool: () => ({ ...pool }), bar, add: (amounts) => shift(amounts, 1), take: (amounts) => shift(amounts, -1), element: box };
+  return { listen: (listener) => listeners.push(listener), pool: () => ({ ...pool }), bar, add: (amounts) => shift(amounts, 1), take: (amounts) => shift(amounts, -1), element: box };
 }

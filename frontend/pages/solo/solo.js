@@ -17,6 +17,7 @@ import { mountPtSetting } from '../../src/pt-setting.js';
 import { mountAttachSetting, attachSide } from '../../src/attach-setting.js';
 import { mountManaPool } from '../../src/mana-pool.js';
 import { mountTapMana, mountLandManaSetting } from '../../src/tap-mana.js';
+import { mountCastGlow, mountCastGlowSetting } from '../../src/cast-glow.js';
 import { restHidden, mountHandRestSetting } from '../../src/hand-rest.js';
 import { mountHandSizeSetting } from '../../src/hand-size.js';
 import { mountPileViewer } from '../../src/pile-viewer.js';
@@ -319,6 +320,7 @@ function render() {
   renderSelected();
   noteDayNight(); // (the table's light: shared/day-night.mjs)
   noteInitiative(); // (The Initiative token on my board gives me the initiative: log entry 491)
+  castGlow?.update();
 }
 
 function renderViewer() {
@@ -381,6 +383,7 @@ let droppedOnPile = false; // the next apply() is a card let go over a pile: its
 // Runs a move on the game; the old game is never changed, so a refused move leaves everything as it was.
 // Returns whether the move was made (a refused move leaves the game as it was).
 let tapMana = null; // (src/tap-mana.js, mounted with the mana box)
+let castGlow = null; // (src/cast-glow.js: the hand cards my untapped mana can pay for, log entry 508)
 function apply(run, message = '') {
   let made = true;
   const before = game;
@@ -793,6 +796,7 @@ mountSoundSettings($('sound-settings'));
 // ---- piles drawn diagonally or horizontally (shared/pile-style.mjs), a double click taps a card, a click on empty space deselects ----
 mountPileStyle($('pile-style-settings'));
 mountLandManaSetting($('pile-style-settings'));
+mountCastGlowSetting($('pile-style-settings'), () => castGlow?.update());
 mountPtSetting($('pile-style-settings'));
 mountAttachSetting($('pile-style-settings'));
 mountAutoTaxSetting($('pile-style-settings'));
@@ -1021,6 +1025,7 @@ const manaBox = mountManaPool({ // (the mana pool, 2026-12-03 feedback: src/mana
   parent: document.querySelector('main.table'), store, room: railRoom });
 floatingBars.push(manaBox.bar);
 tapMana = mountTapMana({ pool: manaBox, info: (card) => lookup?.(card) ?? null, cardOf: (uid) => document.querySelector(`#battlefield > .card[data-uid="${uid}"]`), say: (words) => say(words), onSacrifice: (uid) => { const card = game?.zones.battlefield.find((each) => each.uid === uid); if (!card) return; const kept = undoState; if (apply(() => moveCard(game, uid, 'graveyard'), `Sacrificed ${card.n ?? 'it'}.`)) undoState = kept; } }); // (log entry 505: rocks, creatures and Treasure too; a Treasure's sacrifice joins its tap's Undo, so one Undo takes back both)
+castGlow = mountCastGlow({ read: () => ({ game, fields: { me: game?.zones.battlefield ?? [] }, me: 'me' }), info: (card) => lookup?.(card) ?? null, rules: rulesLoader, pool: manaBox }); // (log entry 508)
 $('pile-sideboard').addEventListener('click', () => settings.close()); // the viewer opens over the table; the Settings panel would only be in the way
 
 // A right click on empty battlefield offers to make a token (Kevin, 2026-11-19): the window of tokens is src/token-picker.js, the list of them /data/tokens.json (shared/card-tokens.mjs).
