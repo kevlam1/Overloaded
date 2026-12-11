@@ -13,8 +13,8 @@
 <header class="top">
   <div class="wrap">
     <p class="crumb"><a href="/">Overloaded</a> / build log</p>
-    <h1>Build log <span class="version">Version 0.518</span></h1>
-    <p class="lede">518 entries, Oct 25 to Dec 10, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
+    <h1>Build log <span class="version">Version 0.519</span></h1>
+    <p class="lede">519 entries, Oct 25 to Dec 10, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
   </div>
 </header>
 
@@ -27,7 +27,7 @@
 <a class="week-link" href="#week-2" data-target="week-2"><span class="wl-name">Week 2</span><span class="wl-range">Nov 16 to Nov 22</span><span class="wl-count">56</span></a>
 <a class="week-link" href="#week-3" data-target="week-3"><span class="wl-name">Week 3</span><span class="wl-range">Nov 23 to Nov 29</span><span class="wl-count">60</span></a>
 <a class="week-link" href="#week-4" data-target="week-4"><span class="wl-name">Week 4</span><span class="wl-range">Nov 30 to Dec 6</span><span class="wl-count">117</span></a>
-<a class="week-link" href="#week-5" data-target="week-5"><span class="wl-name">Week 5</span><span class="wl-range">Dec 7 to Dec 13</span><span class="wl-count">72</span></a>
+<a class="week-link" href="#week-5" data-target="week-5"><span class="wl-name">Week 5</span><span class="wl-range">Dec 7 to Dec 13</span><span class="wl-count">73</span></a>
 <a class="week-link" href="#reflection" data-target="reflection"><span class="wl-name">Reflection</span><span class="wl-range">misreads and decisions</span></a>
 <a class="week-link" href="#feedback" data-target="feedback"><span class="wl-name">Feedback</span><span class="wl-range">180 things friends asked for</span></a>
 <a class="week-link" href="#todo" data-target="todo"><span class="wl-name">To-do list</span><span class="wl-range">39 open, 120 done</span></a>
@@ -7611,7 +7611,7 @@
 </div>
 </section>
 <section class="week collapsed" id="week-5" aria-labelledby="week-5-title">
-<h2 class="week-head" id="week-5-title"><button type="button" aria-expanded="false" aria-controls="week-5-days"><span class="wname">Week 5</span><span class="range">Dec 7 to Dec 13</span><span class="week-count">72 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
+<h2 class="week-head" id="week-5-title"><button type="button" aria-expanded="false" aria-controls="week-5-days"><span class="wname">Week 5</span><span class="range">Dec 7 to Dec 13</span><span class="week-count">73 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
 <div class="days" id="week-5-days">
 <div class="day">
 <h3 class="day-title">Monday 7 December <span class="day-count">16</span></h3>
@@ -8653,7 +8653,7 @@
 </div>
 </div>
 <div class="day">
-<h3 class="day-title">Thursday 10 December <span class="day-count">8</span></h3>
+<h3 class="day-title">Thursday 10 December <span class="day-count">9</span></h3>
 <div class="entries">
 <article class="entry" id="entry-511" data-n="511">
   <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-511-body">
@@ -8789,6 +8789,23 @@
 <ul><li>The recording again: shuffle at 707 ms, then from 1517 ms a draw sound within 6 ms of each card leaving the library, every 190 ms; Houston, three draws with its three cards.</li><li>A new step in the opening hand check: a London mulligan plays the shuffle, then 7 draws, the first at least 0.7 s after it. 16 of 16; on the code before the change it fails (only the shuffle played). Its London step now waits for the 7 cards instead of 400 ms.</li><li>The quick suites 129, Settings 26, the solo table 476 in 2 of 3 runs: two steps about hand mana costs failed once, which this change can't reach (the solo check turns the opening screen off). Added to the to-do list.</li><li>Not checked: the table page in a live game (same code, and the same one-line change there); sounds by ear.</li><li>Claude's mistake: a scratch script of its exited early and left its temp browser folder behind; no browser was left running, and it deleted the folder.</li></ul>
 <p class="sub"><strong>Decisions</strong></p>
 <ul><li>The deal on the mulligan screen starts 0.8 s later, so the shuffle is heard on its own.</li></ul>
+  </div></div></div>
+</article>
+<article class="entry" id="entry-519" data-n="519">
+  <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-519-body">
+    <span class="num">519</span>
+    <span class="head-text"><span class="title">Four mulligan fixes: the riffle stays on the table, no hidden mulligan, the riffle on the mulligan screen, a faster deal</span><span class="sum">With two screenshots: &quot;another issue with mulligan during the game, the animation of the shuffle follows the camera, not the board.</span></span>
+    <span class="caret" aria-hidden="true"></span>
+  </button></h4>
+  <div class="body" id="entry-519-body"><div class="body-in"><div class="body-pad">
+<p class="sub"><strong>What I asked for</strong></p>
+<ul><li>With two screenshots: &quot;another issue with mulligan during the game, the animation of the shuffle follows the camera, not the board. this has been a common issue where ui animations follow the screen and dont stay on the table..&quot;</li><li>&quot;i am able to click view battlefield and mulligan the library which i shouldn't be able to do and causes a card to disappear from the mulligan screen.&quot;</li><li>&quot;deck shuffling animation is now gone from the mulligan screen for some reason, never asked for that so something must have went wrong.&quot;</li><li>&quot;cards coming out of deck from mulligan should be faster in mulligan screen&quot;</li></ul>
+<p class="sub"><strong>What changed</strong></p>
+<ul><li>The shuffle riffle was drawn fixed to the screen where the library was when it started, so a camera move or zoom left it behind. It is now drawn inside the library's pile and moves and zooms with the table. A mulligan during the game also re-reads where the library is on every frame while the hand flies into it.</li><li>While the mulligan screen is up (also while looking at the battlefield), the library menu no longer offers Mulligan, and any mulligan that doesn't come from the screen's own button is refused (&quot;Use the mulligan screen.&quot;).</li><li>The mulligan screen never had a riffle (the history shows it only ran for a mulligan during the game); what changed was entry 518's wait of 0.8 s for the shuffle sound, which left a pause with nothing moving. That pause now shows the riffle at the library, inside the mulligan screen, under its buttons.</li><li>The new cards come out every 120 ms instead of 190 ms, the same as the game's deal; each still plays its draw sound.</li></ul>
+<p class="sub"><strong>What I checked</strong></p>
+<ul><li>A scratch run on the solo table: looking at the battlefield, the library menu has no Mulligan and M changes nothing; on the screen the riffle shows at the library 0.7 s in, the shuffle sound plays, then 7 draw sounds 121 ms apart; a shuffle during the game is drawn inside the library and, when the area around it moves by 300 by 150 pixels, moves exactly with it. Screenshots of both; the first version of the riffle covered the Mulligan button, so it now sits inside the screen under its buttons.</li><li>A new step in the opening hand check: the library menu has no Mulligan while looking at the battlefield, 17 of 17; on a copy without the fix it fails.</li><li>The quick suites 129, the solo table 476, Settings 26.</li><li>Not checked: the Seats view at a live table and a real camera pan (the test moved the library's area instead).</li><li>Claude's mistakes: it first thought the M key went through the page and wrote code to route it, then found the mulligan screen already handles M itself and took that out; two of its scratch test's own steps were wrong (Escape also leaves the battlefield view; a card dealt again keeps its id), and its first scratch run crashed, leaving a temp browser folder it deleted (no browser was left running).</li></ul>
+<p class="sub"><strong>Decisions</strong></p>
+<ul><li>Other short animations still start from where things were on screen: a card flying into a pile (a quarter second) and a drawn card leaving the library. Left as they are for now.</li></ul>
   </div></div></div>
 </article>
 </div>

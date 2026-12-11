@@ -11212,6 +11212,30 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 **Decisions**
 - The deal on the mulligan screen starts 0.8 s later, so the shuffle is heard on its own.
 
+## 519. Four mulligan fixes: the riffle stays on the table, no hidden mulligan, the riffle on the mulligan screen, a faster deal (2026-12-10)
+
+**What I asked for**
+- With two screenshots: "another issue with mulligan during the game, the animation of the shuffle follows the camera, not the board. this has been a common issue where ui animations follow the screen and dont stay on the table.."
+- "i am able to click view battlefield and mulligan the library which i shouldn't be able to do and causes a card to disappear from the mulligan screen."
+- "deck shuffling animation is now gone from the mulligan screen for some reason, never asked for that so something must have went wrong."
+- "cards coming out of deck from mulligan should be faster in mulligan screen"
+
+**What changed**
+- The shuffle riffle was drawn fixed to the screen where the library was when it started, so a camera move or zoom left it behind. It is now drawn inside the library's pile and moves and zooms with the table. A mulligan during the game also re-reads where the library is on every frame while the hand flies into it.
+- While the mulligan screen is up (also while looking at the battlefield), the library menu no longer offers Mulligan, and any mulligan that doesn't come from the screen's own button is refused ("Use the mulligan screen.").
+- The mulligan screen never had a riffle (the history shows it only ran for a mulligan during the game); what changed was entry 518's wait of 0.8 s for the shuffle sound, which left a pause with nothing moving. That pause now shows the riffle at the library, inside the mulligan screen, under its buttons.
+- The new cards come out every 120 ms instead of 190 ms, the same as the game's deal; each still plays its draw sound.
+
+**What I checked**
+- A scratch run on the solo table: looking at the battlefield, the library menu has no Mulligan and M changes nothing; on the screen the riffle shows at the library 0.7 s in, the shuffle sound plays, then 7 draw sounds 121 ms apart; a shuffle during the game is drawn inside the library and, when the area around it moves by 300 by 150 pixels, moves exactly with it. Screenshots of both; the first version of the riffle covered the Mulligan button, so it now sits inside the screen under its buttons.
+- A new step in the opening hand check: the library menu has no Mulligan while looking at the battlefield, 17 of 17; on a copy without the fix it fails.
+- The quick suites 129, the solo table 476, Settings 26.
+- Not checked: the Seats view at a live table and a real camera pan (the test moved the library's area instead).
+- Claude's mistakes: it first thought the M key went through the page and wrote code to route it, then found the mulligan screen already handles M itself and took that out; two of its scratch test's own steps were wrong (Escape also leaves the battlefield view; a card dealt again keeps its id), and its first scratch run crashed, leaving a temp browser folder it deleted (no browser was left running).
+
+**Decisions**
+- Other short animations still start from where things were on screen: a card flying into a pile (a quarter second) and a drawn card leaving the library. Left as they are for now.
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-08, entry 476) Claude first put the sleeve and playmat picker where it couldn't be seen without scrolling, and only the screenshot showed it. Three of its shell commands went wrong on quoting: one lost the backslashes in a test, one matched nothing, and one put backticks in a double-quoted string, which my rules say never to do, so the shell silently emptied a line of a check (a syntax check passed it; Claude saw it when the line was printed back). Its first tests of the limits compared the module with itself. Its first version of a live step reused names already in the file, which a syntax check caught.
 - (2026-12-08, entry 475) Claude's entry 469 said `npm run test:live` would show that the console didn't match the rules file until I pasted. It couldn't: `check-live-rules.mjs` had no batch 5 checks. Claude found this after the paste and added 29. Its quick chat (entry 472) sent the screen reader line through the dice banner, so every chat showed twice, and its check never looked for a banner. Its combat words (entry 474) counted blocked attackers. Three of its live check steps failed for the check's own reasons: two read the page before it was ready, and one right-clicked a card's edge thinking it was empty. Entries 471 and 474 changed what a right click on a card offers without running the lobby and deck live check, which still expected the old menus; the full run found it.
