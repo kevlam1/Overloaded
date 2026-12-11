@@ -82,9 +82,21 @@ try {
   await ev(`document.querySelector('#mana-pool .mana-step[data-color="G"]').click()`);
   check('one G in the mana box: Grizzly Bears and Giant Growth both glow', Boolean(await settle(async () => (await glows('Grizzly Bears')) === true && (await glows('Giant Growth')) === true)));
 
+  // "Count mana from" (log entry 529): a Forest out, one G in the mana box, and both cost {1}{G} now
+  const from = (value) => ev(`(() => { const s = document.getElementById('cast-glow-from'); s.value = '${value}'; s.dispatchEvent(new Event('change')); })()`);
+  await from('pool');
+  check('"Mana pool only": the one G alone pays for neither', Boolean(await settle(async () => (await glows('Grizzly Bears')) === false && (await glows('Giant Growth')) === false)));
+  await ev(`document.querySelector('#mana-pool .mana-step[data-color="G"]').click()`);
+  check('...two G in the mana box pay for both', Boolean(await settle(async () => (await glows('Grizzly Bears')) === true && (await glows('Giant Growth')) === true)));
+  await from('board');
+  check('"Board only": the Forest alone pays for neither, whatever the mana box holds', Boolean(await settle(async () => (await glows('Grizzly Bears')) === false && (await glows('Giant Growth')) === false)));
+  await from('both');
+  check('"Board and mana pool": both glow again', Boolean(await settle(async () => (await glows('Grizzly Bears')) === true && (await glows('Giant Growth')) === true)));
+
   await ev(`(() => { const c = document.getElementById('cast-glow'); c.checked = false; c.dispatchEvent(new Event('change')); })()`);
   await sleep(100);
   check('with "Show what I can cast" off, nothing glows', (await ev(`document.querySelectorAll('.castable').length`)) === 0);
+  check('...and "Count mana from" is greyed out', await ev("document.getElementById('cast-glow-from').disabled"));
   await closeAllBrowsers();
 } catch (error) {
   failures.push('the check script itself ran without an error');

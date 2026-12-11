@@ -16,7 +16,8 @@ export const SETTING_WORDS = {
   'snap-cards': { name: 'Snap to other cards', hint: 'A dragged card lines up with the cards around it.' },
   'attack-taps': { name: 'Attacking taps', hint: 'Attackers tap, except with vigilance.' },
   'land-mana': { name: 'Tapping adds mana', hint: 'Lands, rocks and mana creatures.' },
-  'cast-glow': { name: 'Show what I can cast', hint: 'From untapped mana. Ignores most rules.' },
+  'cast-glow': { name: 'Show what I can cast', hint: 'Cards you can pay for glow. Ignores most rules.' },
+  'cast-glow-from': { name: 'Count mana from', hint: 'Untapped mana on your board, your mana pool, or both.' }, // (log entry 529)
   'auto-tax': { name: 'Count commander tax', hint: 'Adds to the tax each time your commander leaves the command zone.' },
   'cd-life': { name: 'Commander damage changes life', hint: 'Adding commander damage also takes away life.' },
   'half-turn': { name: 'Half turns (Shared view)', hint: 'Ctrl+Q and Ctrl+E turn the table 180° instead of 90°.' },
@@ -40,6 +41,7 @@ export const SEGMENT_WORDS = {
   'pile-style': { diagonal: 'Diagonal', horizontal: 'Left', vertical: 'Up', 'vertical-bottom': 'Down' },
   'pile-style-tapped': { diagonal: 'Diagonal', horizontal: 'Left', 'horizontal-top': 'Right', vertical: 'Up' },
   'alt-mode-pick': { hold: 'Hold', toggle: 'Toggle' },
+  'cast-glow-from': { both: 'Both', pool: 'Mana pool', board: 'Board' },
 };
 const SEGMENT_MAX = 4;
 const SEGMENT_LONGEST = 12; // (letters: a choice longer than this keeps the dropdown, unless SEGMENT_WORDS shortens it)

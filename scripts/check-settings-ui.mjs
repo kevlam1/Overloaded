@@ -47,6 +47,9 @@ try {
 
   await start();
   await ev("document.getElementById('settings-button').click()");
+  // (log entry 529: "Show what I can cast" was built in entry 508 but never listed in a section, so it stayed in the hidden holding area and never showed)
+  const leftBehind = await ev("[...document.querySelectorAll('.set-sources label')].map((l) => l.querySelector('input, select')?.id ?? l.textContent.trim())");
+  check('every setting row is in a section: none is left in the hidden holding area', leftBehind.length === 0, JSON.stringify(leftBehind));
   check('Settings opens as a panel with five tabs: Table, Hand, Look & sound, Keybinds and About, Table first (the rework, 2026-12-07)', (await ev("[...document.querySelectorAll('#settings-menu [role=tab]')].map((t) => t.textContent + ':' + t.getAttribute('aria-selected')).join()")) === 'Table:true,Hand:false,Look & sound:false,Keybinds:false,About:false');
   // (2026-12-07 rework) every setting is a row with a name; a switch is still the checkbox, and a segmented button sets the dropdown behind it
   const rows = await ev("[...document.querySelectorAll('#page-table .set-list > label.set-row')].map((l) => l.querySelector('.set-name')?.textContent ?? '')");

@@ -1,12 +1,16 @@
 // "Can I cast this?" (Dec 9 pick; Kevin, 2026-12-09, log entry 508: "sure" to a basic version): a card in my hand, or my commander in the command zone, that my untapped mana
 // sources and my mana box can pay for gets a soft edge (CSS .castable). What it counts and what it can't know: shared/cast-check.mjs. The cost lines ("Noncreature spells cost
 // {1} more to cast") come from the rules files of the cards on every battlefield (src/card-rules.js, one small file per group of cards, each fetched once).
-// Settings, Cards: "Show what I can cast" (on by default, kept in this browser under overloaded.castGlow). Only for me: nothing is saved or sent.
+// Settings, Cards: "Show what I can cast" (on by default, kept in this browser under overloaded.castGlow) and "Count mana from" (overloaded.castGlowFrom). Only for me: nothing is saved or sent.
 import { parseCost, costLinesOf, costChange, canPay, costColors } from '../../shared/cast-check.mjs';
 import { manaSourceOf } from '../../shared/land-mana.mjs';
 
 const KEY = 'overloaded.castGlow';
 export function castGlowOn() { try { return localStorage.getItem(KEY) !== 'off'; } catch { return true; } }
+// Which mana the glow counts (Kevin, 2026-12-10, log entry 529): my untapped mana sources and my mana pool (both, the default), only the mana pool, or only the board.
+const FROM_KEY = 'overloaded.castGlowFrom';
+export const GLOW_FROM = [['both', 'Board and mana pool'], ['pool', 'Mana pool only'], ['board', 'Board only']];
+export function castGlowFrom() { try { const value = localStorage.getItem(FROM_KEY); return GLOW_FROM.some(([id]) => id === value) ? value : 'both'; } catch { return 'both'; } }
 
 // host: the Settings group; onChange: draw again.
 export function mountCastGlowSetting(host, onChange = () => {}) {
@@ -15,7 +19,17 @@ export function mountCastGlowSetting(host, onChange = () => {}) {
   const box = Object.assign(document.createElement('input'), { type: 'checkbox', id: 'cast-glow', checked: castGlowOn() });
   box.addEventListener('change', () => { try { localStorage.setItem(KEY, box.checked ? 'on' : 'off'); } catch { /* (blocked storage: the default stays) */ } onChange(); });
   label.append(box, ' Show what I can cast');
-  host.append(label);
+  // the mana it counts, greyed out while the glow is off
+  const fromLabel = document.createElement('label');
+  const pick = document.createElement('select');
+  pick.id = 'cast-glow-from';
+  for (const [id, text] of GLOW_FROM) { const option = document.createElement('option'); option.value = id; option.textContent = text; pick.append(option); }
+  pick.value = castGlowFrom();
+  pick.disabled = !box.checked;
+  pick.addEventListener('change', () => { try { localStorage.setItem(FROM_KEY, pick.value); } catch { /* (blocked storage: the default stays) */ } onChange(); });
+  box.addEventListener('change', () => { pick.disabled = !box.checked; });
+  fromLabel.append('Count mana from ', pick);
+  host.append(label, fromLabel);
 }
 
 // What my untapped cards can make, one list of choices each. A source that also costs generic mana (a Signet's {1}) counts only what it makes beyond that cost.
@@ -60,8 +74,9 @@ export function mountCastGlow({ read, info, rules, pool }) {
         for (const line of linesOf(card.n) ?? []) active.push({ line, mine: uid === now.me });
       }
     }
-    const sources = sourcesOf(game.zones.battlefield, info);
-    const box = pool?.pool?.() ?? {};
+    const from = castGlowFrom(); // (log entry 529: board, mana pool, or both)
+    const sources = from === 'pool' ? [] : sourcesOf(game.zones.battlefield, info);
+    const box = from === 'board' ? {} : pool?.pool?.() ?? {};
     const tax = game.tax ?? {};
     for (const element of glows) {
       const uid = element.dataset.uid;
