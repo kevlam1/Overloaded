@@ -1,0 +1,61 @@
+// What a click on a card in the tutorial can do (docs/tutorial-plan.md, log entry 532): a list of { label, action } for the page's card menu.
+// Plain JavaScript with no browser code, so the page and the tests share it. It lists every action the card could take; the runner's gate
+// (allowed) still decides, so a locked lesson refuses the ones that aren't its next step and says why.
+import { locate, battlefield } from './runner.mjs';
+import { isCreature, isLand, statsOf, damageRoute, lethalFor } from './combat.mjs';
+
+// Your attackers whose damage you divide yourself now (510.1c, 702.19b): blocked by two or more, or by one with trample. For the page's
+// assignment panel: [{ uid, n, power, trample, blockers: [{ uid, n, lethal }], done }].
+export function assignNeeds(state) {
+  if (!state.combat || !['blockers', 'first-damage'].includes(state.step)) return [];
+  const all = battlefield(state);
+  const out = [];
+  for (const [uid, defender] of Object.entries(state.combat.attacks)) {
+    const found = locate(state, uid);
+    if (!found || found.who !== 'you' || defender === 'you' || found.zone !== 'battlefield') continue;
+    const blockers = Object.entries(state.combat.blocks).filter(([, on]) => on === uid).map(([blocker]) => locate(state, blocker)).filter((b) => b?.zone === 'battlefield').map((b) => b.card);
+    const route = damageRoute(found.card, blockers.length > 0 || state.combat.blocked.includes(uid), blockers, all);
+    if (route.kind !== 'choose') continue;
+    out.push({ uid, n: found.card.n, power: statsOf(found.card, all).power, trample: route.trample, blockers: blockers.map((b) => ({ uid: b.uid, n: b.n, lethal: lethalFor(b, found.card, all) })), done: Boolean(state.combat.assign[uid]) });
+  }
+  return out;
+}
+
+const manaWords = (symbols) => [...symbols].map((symbol) => `{${symbol}}`).join('');
+
+function targetsOf(state, card) {
+  const want = card.spell?.target;
+  if (!want) return [null];
+  if (want === 'player') return ['opp', 'you'];
+  if (want === 'spell') return state.stack.filter((item) => item.card.uid !== card.uid).map((item) => item.card.uid);
+  const creatures = [...state.you.battlefield, ...state.opp.battlefield].filter(isCreature).map((c) => c.uid);
+  return want === 'any' ? [...creatures, 'opp', 'you'] : creatures;
+}
+const targetName = (state, uid) => (uid === 'opp' ? 'Opponent' : uid === 'you' ? 'You' : locate(state, uid)?.card.n ?? uid);
+
+export function choicesFor(state, uid) {
+  const found = locate(state, uid);
+  if (!found || found.who !== 'you') return [];
+  const { card, zone } = found;
+  const out = [];
+  if (zone === 'hand' && isLand(card)) out.push({ label: 'Play', action: { kind: 'play', ref: uid } });
+  if ((zone === 'hand' || zone === 'command') && !isLand(card)) {
+    for (const target of targetsOf(state, card)) {
+      out.push({ label: target ? `Cast at ${targetName(state, target)}` : 'Cast', action: target ? { kind: 'cast', ref: uid, target } : { kind: 'cast', ref: uid } });
+    }
+  }
+  if (zone === 'battlefield') {
+    if (card.tapped) out.push({ label: 'Untap', action: { kind: 'untap', ref: uid } });
+    else if (Array.isArray(card.mn) && card.mn.length > 1) for (const mana of card.mn) out.push({ label: `Tap for ${manaWords(mana)}`, action: { kind: 'tap', ref: uid, mana } });
+    else out.push({ label: Array.isArray(card.mn) ? `Tap for ${manaWords(card.mn[0])}` : 'Tap', action: { kind: 'tap', ref: uid } });
+    if (isCreature(card)) {
+      if (state.step === 'attackers' && state.active === 'you') out.push({ label: 'Attack', action: { kind: 'attack', ref: uid } });
+      if (state.step === 'blockers' && state.active !== 'you') {
+        for (const attacker of Object.keys(state.combat?.attacks ?? {})) out.push({ label: `Block ${targetName(state, attacker)}`, action: { kind: 'block', ref: uid, on: attacker } });
+      }
+    }
+    if (card.grant) for (const body of state.you.battlefield.filter(isCreature)) out.push({ label: `Equip ${body.n}`, action: { kind: 'equip', ref: uid, on: body.uid } });
+    out.push({ label: 'Sacrifice', action: { kind: 'sacrifice', ref: uid } });
+  }
+  return out;
+}

@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Overloaded: tutorial</title>
+    <link rel="icon" type="image/png" href="/brand/favicon.png">
+    <!-- Root-based paths, not ./ ones: this page is also served at /tutorial/LESSON, where a relative path would point into /tutorial/. -->
+    <link rel="stylesheet" href="/src/style.css">
+    <link rel="stylesheet" href="/src/styles/components.css">
+    <link rel="stylesheet" href="/src/styles/overlays.css">
+    <link rel="stylesheet" href="/src/styles/tutorial.css">
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="site-header-inner">
+        <a class="brand has-logo" href="/" aria-label="Overloaded, home"><img class="brand-logo" src="/brand/logo.png" width="432" height="96" alt=""><span class="brand-name">Overloaded</span><span class="brand-beta">BETA</span></a>
+        <nav class="site-nav" aria-label="Main">
+          <a class="site-link" href="/">Home</a>
+          <a class="site-link" href="/deck">Decks</a>
+          <a class="site-link" href="/solo">Solo table</a>
+          <a class="site-link" href="/tutorial" aria-current="page">Tutorial</a>
+          <a class="site-link" href="/logs/">Build log</a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="tut-main">
+      <section id="picker" aria-labelledby="picker-title">
+        <h1 id="picker-title">Tutorial</h1>
+        <p class="lede">Short drills, from your first land to the tricky rules. Open any one, any time.</p>
+        <p id="picker-count" class="tut-count"></p>
+        <div id="categories" class="tut-categories"></div>
+      </section>
+
+      <section id="lesson" aria-labelledby="lesson-title" hidden>
+        <div class="tut-lesson-head">
+          <a id="back" class="tut-back" href="/tutorial">All lessons</a>
+          <div>
+            <h1 id="lesson-title"></h1>
+            <p id="lesson-teaches" class="lede"></p>
+          </div>
+        </div>
+        <div class="tut-layout">
+          <div class="tut-board" id="board">
+            <div class="tut-side tut-opp">
+              <div class="tut-player"><span class="tut-who">Opponent</span><span id="opp-life" class="tut-life"></span><span id="opp-piles" class="tut-piles"></span></div>
+              <div id="opp-battlefield" class="tut-zone tut-battlefield" aria-label="Opponent's battlefield"></div>
+            </div>
+            <div class="tut-middle">
+              <ol id="steps" class="tut-steps" aria-label="Turn steps"></ol>
+              <div id="stack" class="tut-stack" aria-label="The stack" hidden><span class="tut-zone-name">Stack</span><div id="stack-cards" class="tut-zone"></div></div>
+            </div>
+            <div class="tut-side tut-you">
+              <div id="you-battlefield" class="tut-zone tut-battlefield" aria-label="Your battlefield"></div>
+              <div class="tut-player"><span class="tut-who">You</span><span id="you-life" class="tut-life"></span><span id="you-pool" class="tut-pool"></span><span id="you-piles" class="tut-piles"></span></div>
+              <div class="tut-hand-row">
+                <div id="you-command-wrap" class="tut-command" hidden><span class="tut-zone-name">Command</span><div id="you-command" class="tut-zone"></div></div>
+                <div id="you-hand" class="tut-zone tut-hand" aria-label="Your hand"></div>
+              </div>
+              <div class="tut-buttons">
+                <button id="do-draw" type="button" class="secondary">Draw</button>
+                <button id="do-pass" type="button" class="secondary">Resolve</button>
+                <button id="do-next" type="button">Next step</button>
+              </div>
+            </div>
+          </div>
+
+          <aside class="tut-coach" aria-label="Coach">
+            <p id="coach-progress" class="tut-progress"></p>
+            <p id="coach-say" class="tut-say" role="status" aria-live="polite"></p>
+            <p id="coach-refused" class="tut-refused" role="alert"></p>
+            <div id="quiz" class="tut-quiz" hidden>
+              <p id="quiz-question" class="tut-question"></p>
+              <div id="quiz-choices" class="tut-choices"></div>
+            </div>
+            <div id="assign" class="tut-assign" hidden></div>
+            <div id="result" class="tut-result" hidden>
+              <p id="result-title" class="tut-result-title"></p>
+              <p id="result-explain"></p>
+            </div>
+            <div class="tut-coach-buttons">
+              <button id="hint" type="button" class="secondary">Hint</button>
+              <button id="reset" type="button" class="secondary">Reset</button>
+              <a id="next-lesson" class="button-link" href="/tutorial" hidden>Next lesson</a>
+            </div>
+            <p id="hint-text" class="tut-hint" hidden></p>
+            <details class="tut-rules">
+              <summary>The rules</summary>
+              <ul id="rules"></ul>
+            </details>
+            <details class="tut-log">
+              <summary>What happened</summary>
+              <ol id="log"></ol>
+            </details>
+          </aside>
+        </div>
+      </section>
+    </main>
+    <script type="module" src="/pages/tutorial/tutorial.js"></script>
+  </body>
+</html>

@@ -47,7 +47,7 @@ export default defineConfig(({ command, mode }) => {
       outDir: '../dist',
       emptyOutDir: true,
       rollupOptions: {
-        input: { lobby: page('./frontend/pages/lobby/index.html'), deck: page('./frontend/pages/deck/index.html'), solo: page('./frontend/pages/solo/index.html'), table: page('./frontend/pages/table/index.html') },
+        input: { lobby: page('./frontend/pages/lobby/index.html'), deck: page('./frontend/pages/deck/index.html'), solo: page('./frontend/pages/solo/index.html'), table: page('./frontend/pages/table/index.html'), tutorial: page('./frontend/pages/tutorial/index.html') },
         // React (old-style CommonJS) in a chunk of its own: without this the bundler put its module helper inside the lobby page's chunk, and the deck page,
         // which needs the same helper, then ran the lobby page's code and crashed (an empty Decks page on the development preview, 2026-11-26).
         output: { codeSplitting: { groups: [{ name: 'react', test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/ }] } },
@@ -58,14 +58,16 @@ export default defineConfig(({ command, mode }) => {
       name: 'overloaded-version',
       transformIndexHtml: { order: 'pre', handler: (html) => html.replace(/\{\{VERSION\}\}/g, () => version) },
     }, {
-      // On Vercel /, /deck, /solo, /logs, /table/CODE and /lobby/CODE are rewritten to their pages (vercel.json); the dev server needs the same rules.
+      // On Vercel /, /deck, /solo, /logs, /table/CODE, /lobby/CODE, /tutorial and /tutorial/LESSON are rewritten to their pages (vercel.json); the dev server needs the same rules.
       name: 'overloaded-dev-rewrites',
       configureServer(server) {
         server.middlewares.use((request, _response, next) => {
           const url = request.url ?? '';
           const withCode = /^\/(table|lobby)\/[^/?#]+\/?(\?|#|$)/.exec(url);
           const plain = /^\/(deck|solo)?\/?(\?|#|$)/.exec(url);
+          const tutorial = /^\/tutorial(\/[^/?#]+)?\/?(\?|#|$)/.test(url); // (log entry 532: the page reads the lesson from its own address)
           if (/^\/logs\/?(\?|#|$)/.test(url)) request.url = '/logs/index.html';
+          else if (tutorial) request.url = `/pages/tutorial/index.html${url.slice(url.search(/[?#]/) === -1 ? url.length : url.search(/[?#]/))}`;
           else if (withCode) request.url = `/pages/${withCode[1]}/index.html`;
           else if (plain) request.url = `/pages/${plain[1] ?? 'lobby'}/index.html${url.slice(url.search(/[?#]/) === -1 ? url.length : url.search(/[?#]/))}`;
           next();

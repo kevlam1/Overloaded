@@ -6,7 +6,9 @@
     { "source": "/deck", "destination": "/pages/deck/index.html" },
     { "source": "/solo", "destination": "/pages/solo/index.html" },
     { "source": "/logs", "destination": "/logs/index.html" },
-    { "source": "/table/:code", "destination": "/pages/table/index.html" }
+    { "source": "/table/:code", "destination": "/pages/table/index.html" },
+    { "source": "/tutorial", "destination": "/pages/tutorial/index.html" },
+    { "source": "/tutorial/:lesson", "destination": "/pages/tutorial/index.html" }
   ],
   "headers": [
     {

@@ -143,11 +143,13 @@ const suites = [
   { name: 'tutorial: the combat model, rule by rule', cmd: node, args: ['scripts/test-tutorial-combat.mjs'] },
   { name: 'tutorial: every lesson plays through, locked steps refuse other moves', cmd: node, args: ['scripts/test-tutorial-lessons.mjs'] },
   { name: 'tutorial: lesson cards match the card list', cmd: node, args: ['scripts/test-tutorial-cards.mjs'] },
+  { name: 'tutorial: lesson addresses and the /tutorial rewrites', cmd: node, args: ['scripts/test-tutorial-routes.mjs'] },
 ];
 if (!quick) {
   suites.push({ name: 'the /logs/ page in headless Chrome', cmd: node, args: ['scripts/check-logs-page.mjs'] });
   suites.push({ name: 'lobby page in headless Chrome', cmd: node, args: ['scripts/check-lobby-ui.mjs'] });
   suites.push({ name: 'the pinged card: spotlight and glow in headless Chrome', cmd: node, args: ['scripts/check-spotlight-ui.mjs'] });
+  suites.push({ name: 'tutorial page in headless Chrome: picker, guided lesson, damage assignment', cmd: node, args: ['scripts/check-tutorial-ui.mjs'] });
   suites.push({ name: 'the table fits one screen: 5 window sizes, 0 to 3 other players (headless Chrome)', cmd: node, args: ['scripts/check-table-layout.mjs'] });
   suites.push({ name: 'deck page in headless Chrome (needs the card list)', cmd: node, args: ['scripts/check-deck-ui.mjs'] });
   suites.push({ name: 'solo table in headless Chrome (needs the card list)', cmd: node, args: ['scripts/check-solo-ui.mjs'] });

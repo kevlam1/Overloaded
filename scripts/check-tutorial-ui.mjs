@@ -1,0 +1,94 @@
+// The tutorial page (/tutorial and /tutorial/<lesson-id>; docs/tutorial-plan.md, log entry 532) in real headless Chrome: the picker shows its
+// groups, a deep link opens its lesson, a click on a card that isn't the next step is refused and changes nothing, the highlighted steps
+// finish a guided lesson, the done mark survives a reload, and dividing Dreadmaw's damage 1 and 5 leaves the opponent at 15.
+// The lessons carry their own cards, so the card list is not needed. Run from the repo root: node scripts/check-tutorial-ui.mjs [--shots DIR]
+// (--shots saves screenshots of the picker, a locked step, the assignment panel and Done into DIR; never into the repo).
+import { join } from 'node:path';
+import { createServer } from 'vite';
+import { openBrowser, closeAllBrowsers, waitFor, sleep } from './lib/browser.mjs';
+
+const PORT = 5218;
+const BASE = `http://127.0.0.1:${PORT}`;
+const shotsAt = process.argv.indexOf('--shots');
+const SHOTS = shotsAt > 0 ? process.argv[shotsAt + 1] : null;
+let checks = 0;
+const failures = [];
+const check = (label, pass, detail = '') => { checks++; console.log(`${pass ? 'ok  ' : 'FAIL'}  ${label}${detail && !pass ? '  (' + detail + ')' : ''}`); if (!pass) failures.push(label); };
+const art = () => ({ type: 'image/svg+xml', text: '<svg xmlns="http://www.w3.org/2000/svg" width="146" height="204"><rect width="146" height="204" fill="#3a6"/></svg>' });
+
+let server = null;
+try {
+  server = await createServer({ configFile: 'vite.config.js', logLevel: 'error', server: { port: PORT, strictPort: true, host: '127.0.0.1' } });
+  await server.listen();
+  const browser = await openBrowser('tutorial-ui', { width: 1280, height: 900 });
+  const ev = (expression) => browser.eval(expression);
+  const shot = async (name) => { if (SHOTS) await browser.screenshot(join(SHOTS, `tutorial-${name}.png`)); };
+  await browser.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+  await browser.fakeImages('https://cards.scryfall.io/*', art);
+  const shown = (id) => ev(`!document.getElementById('${id}').hidden`);
+  const lessonOpen = (id) => waitFor(async () => (await ev(`window.__tutorial?.lesson === '${id}' && !document.getElementById('lesson').hidden`)) || null, 15000, 50);
+
+  // the picker
+  await browser.goto(`${BASE}/tutorial`);
+  await waitFor(async () => (await ev("document.querySelectorAll('.tut-category').length")) || null, 15000, 50);
+  check('the picker shows the lesson groups', (await ev("document.querySelectorAll('.tut-category').length")) >= 3);
+  check('each lesson is a real link to /tutorial/<id>', await ev("[...document.querySelectorAll('.tut-lesson-link')].every((a) => /^\\/tutorial\\/[a-z0-9-]+$/.test(a.getAttribute('href')))"));
+  await shot('picker');
+
+  // a deep link opens its lesson
+  await browser.goto(`${BASE}/tutorial/table-draw-tap`);
+  await lessonOpen('table-draw-tap');
+  check('a deep link opens its lesson', (await ev("document.getElementById('lesson-title').textContent")).length > 0 && !(await shown('picker')));
+  check('the first step is highlighted', await ev("document.getElementById('do-draw').classList.contains('tut-target')"));
+
+  // a wrong click is refused and changes nothing
+  const before = await ev('JSON.stringify(window.__tutorial.state)');
+  await ev("document.querySelector('#you-battlefield .card').click()");
+  await sleep(200);
+  check('a card that is not the next step is refused', (await ev("document.getElementById('coach-refused').textContent")).length > 0);
+  check('the refused click changes nothing', (await ev('JSON.stringify(window.__tutorial.state)')) === before);
+  await shot('locked-step');
+
+  // the highlighted steps finish the lesson
+  for (let i = 0; i < 10 && !(await ev('window.__tutorial.state.done')); i++) {
+    await ev("document.querySelector('.tut-target')?.click()");
+    await sleep(150);
+  }
+  check('clicking the highlights finishes the guided lesson', await ev('window.__tutorial.state.done === true'));
+  check('it shows Done', (await shown('result')) && (await ev("document.getElementById('result-title').textContent")) === 'Lesson done');
+  await shot('done');
+
+  // the done mark survives a reload
+  await browser.goto(`${BASE}/tutorial`);
+  await waitFor(async () => (await ev("document.querySelectorAll('.tut-lesson-link').length")) || null, 15000, 50);
+  check('the done mark survives a reload', await ev("document.querySelector('.tut-lesson-link[data-lesson=\"table-draw-tap\"]').classList.contains('done')"));
+
+  // deathtouch and trample: assign 1 to the Giant and 5 to the player
+  await browser.goto(`${BASE}/tutorial/trick-deathtouch-trample`);
+  await lessonOpen('trick-deathtouch-trample');
+  check('the assignment panel shows', await shown('assign'));
+  check('it says lethal is 1 for the Giant', await ev("[...document.querySelectorAll('.tut-lethal')].some((x) => x.textContent === 'Lethal: 1')"));
+  const put = (key, n) => ev(`(() => { const input = document.querySelector('#assign input[data-key="${key}"]'); input.value = '${n}'; input.dispatchEvent(new Event('input')); })()`);
+  await put('giant', 1);
+  await put('player', 5);
+  await shot('assign');
+  await ev("document.getElementById('assign-go').click()");
+  await sleep(150);
+  await ev("document.getElementById('do-next').click()");
+  await sleep(200);
+  check('the opponent ends at 15', (await ev("document.getElementById('opp-life').textContent")) === '15 life', await ev("document.getElementById('opp-life').textContent"));
+  check('the drill is done', await ev('window.__tutorial.state.done === true'));
+
+  // "All lessons" returns to the picker, at /tutorial
+  await ev("document.getElementById('back').click()");
+  await sleep(300);
+  check('All lessons returns to the picker', (await shown('picker')) && (await ev('location.pathname')) === '/tutorial');
+} catch (error) {
+  console.log(`FAIL  the check crashed: ${error.stack ?? error}`);
+  failures.push('crash');
+} finally {
+  await closeAllBrowsers();
+  await server?.close();
+}
+if (failures.length) { console.log(`${failures.length} of ${checks} tutorial page checks FAILED.`); process.exit(1); }
+console.log(`All ${checks} tutorial page checks passed.`);
