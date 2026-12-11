@@ -1,7 +1,7 @@
 // The Gather animation (Kevin, 2026-12-10, log entry 520: "creating a grouping animation when i use the grouping feature (G)"). G puts the picked cards of your
 // battlefield on one spot at once (shared/zones.mjs gatherCards); this makes them slide there: before the move, where each card is on screen is remembered
-// (placesOf); after the table is drawn again, each card starts from its old place and glides into the stack, the bottom card first, one after another, with a
-// soft settle (glideFrom). Only the card's own transform is animated: its place on the board is its grid cell, a pile offset is its translate (--tx/--ty) and a
+// (placesOf); after the table is drawn again, each card starts from its old place and glides into the stack, all of them at once (Kevin, 2026-12-10, log entry 521:
+// "all cards flow to one point instead of one at a time"; entry 520 sent them one after another), with a soft settle (glideFrom). Only the card's own transform is animated: its place on the board is its grid cell, a pile offset is its translate (--tx/--ty) and a
 // tap turns its .face, so none of those is touched. The moves are divided by the camera's zoom, so they are right at any zoom. Under prefers-reduced-motion
 // nothing moves. Plain DOM, no dependencies.
 
@@ -9,7 +9,7 @@ const reduced = () => globalThis.matchMedia?.('(prefers-reduced-motion: reduce)'
 const cardOf = (uid) => document.querySelector(`#battlefield > .card[data-uid="${CSS.escape(uid)}"]`); // (only your own cards: every player's are numbered from c1)
 
 export const GLIDE_MS = 340; // each card's slide
-export const GLIDE_STAGGER_MS = 45; // between one card starting and the next
+export const GLIDE_STAGGER_MS = 0; // between one card starting and the next (45 in log entry 520; 0 since 521: they all go together)
 
 // uids: the cards about to move. Returns Map uid -> { left, top } on screen.
 export function placesOf(uids) {
