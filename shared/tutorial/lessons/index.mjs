@@ -1,14 +1,23 @@
-// Every tutorial lesson, in its category's order (docs/tutorial-plan.md). Each category file exports CARDS (the cards its lessons use) and
-// LESSONS; this file merges them and gives each lesson the merged card table. Only the lead edits this file.
+// Every tutorial lesson, in its category's order (docs/tutorial-plan.md). Each lesson file exports CARDS (the cards its lessons use) and
+// LESSONS; this file merges them and gives each lesson the merged card table. Only the lead edits this file. A category with no lessons
+// yet is hidden on the page.
 import * as basics from './basics.mjs';
+import * as stack from './stack.mjs';
 import * as advanced from './advanced.mjs';
+import * as commander from './commander.mjs';
 
 export const CATEGORIES = [
-  { id: 'basics', title: 'Basics', blurb: 'Lands, mana, casting.' },
+  { id: 'table', title: 'Using the table', blurb: 'Draw, tap, steps.' },
+  { id: 'basics', title: 'Basics', blurb: 'Lands, mana, combat.' },
+  { id: 'combat', title: 'Combat', blurb: 'Blocks and damage.' },
+  { id: 'stack', title: 'Stack and timing', blurb: 'Responses, last in first out.' },
+  { id: 'keywords', title: 'Keywords', blurb: 'One drill each.' },
   { id: 'advanced', title: 'Advanced', blurb: 'Tricky interactions.' },
+  { id: 'commander', title: 'Commander', blurb: 'Command zone, tax, damage.' },
+  { id: 'extras', title: 'Extras', blurb: 'Counters, tokens, more.' },
 ];
 
-const FILES = [basics, advanced];
+const FILES = [basics, stack, advanced, commander];
 
 function mergeCards(files) {
   const out = {};
@@ -19,5 +28,7 @@ function mergeCards(files) {
   return out;
 }
 export const CARDS = mergeCards(FILES);
-export const LESSONS = FILES.flatMap((file) => file.LESSONS).map((lesson) => ({ ...lesson, cards: CARDS }));
+const order = (lesson) => CATEGORIES.findIndex((category) => category.id === lesson.category);
+export const LESSONS = FILES.flatMap((file) => file.LESSONS).map((lesson) => ({ ...lesson, cards: CARDS })).sort((a, b) => order(a) - order(b));
 export const lessonById = (id) => LESSONS.find((lesson) => lesson.id === id) ?? null;
+export const lessonsIn = (category) => LESSONS.filter((lesson) => lesson.category === category);

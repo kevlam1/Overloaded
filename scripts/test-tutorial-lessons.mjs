@@ -59,7 +59,6 @@ for (const lesson of LESSONS) {
   }
   ok(`${name}: the solution finishes the lesson`, state.done && !state.lost, JSON.stringify({ done: state.done, lost: state.lost, step: state.step, life: [state.you.life, state.opp.life] }));
 }
-ok('every category has a lesson', categoryIds.every((id) => LESSONS.some((lesson) => lesson.category === id)));
 ok('every card in the table has an id, a type and keywords', Object.values(CARDS).every((card) => typeof card.i === 'string' && typeof card.t === 'string' && Array.isArray(card.k)));
 
 console.log(`All ${checks} tutorial lesson checks passed (${LESSONS.length} lessons).`);
