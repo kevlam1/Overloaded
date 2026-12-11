@@ -11,6 +11,7 @@ const clamp01 = (value) => Math.min(1, Math.max(0, value));
 const easeInOut = (p) => (p < 0.5 ? 2 * p * p : 1 - ((-2 * p + 2) ** 2) / 2);
 const easeOut = (p) => 1 - (1 - p) ** 3;
 const smooth = (p) => p * p * (3 - 2 * p);
+const backOut = (p, k = 1.4) => 1 + (k + 1) * (p - 1) ** 3 + k * (p - 1) ** 2; // (goes a little past 1 and comes back: a soft landing, log entry 513)
 
 // Runs step(p) for every animation frame over `ms`, p from 0 to 1 (eased), and ends with exactly 1.
 function tween(ms, step, ease = easeInOut) {
@@ -35,7 +36,7 @@ function makeCopy(node, backUrl) {
   const h = node.offsetHeight || rect.height;
   const holder = document.createElement('div');
   holder.className = 'fly-copy';
-  holder.style.cssText = `position: fixed; left: 0; top: 0; width: ${w}px; height: ${h}px; margin: 0; pointer-events: none; z-index: 60; transform-origin: 50% 50%;`;
+  holder.style.cssText = `position: fixed; left: 0; top: 0; width: ${w}px; height: ${h}px; margin: 0; pointer-events: none; z-index: 60; transform-origin: 50% 50%; border-radius: 4.8% / 3.4%;`;
   const inner = node.cloneNode(true);
   inner.removeAttribute('id');
   inner.style.cssText = `position: absolute; left: 0; top: 0; width: 100%; height: 100%; margin: 0; padding: 0; transform: none; translate: none; scale: none; rotate: none; opacity: 1; visibility: visible; pointer-events: none; backface-visibility: hidden;`;
@@ -48,10 +49,12 @@ function makeCopy(node, backUrl) {
   const scale = Math.hypot(matrix.a, matrix.b) || 1;
   const copy = {
     holder, w, h, centre: centreOf(rect), angle, scale,
-    set({ x, y, a = 0, s = 1, flip = 0 }) {
+    // up (0 to 1): how high the card is in the air, drawn as a shadow that grows and softens with it (log entry 513); left out, no shadow is drawn
+    set({ x, y, a = 0, s = 1, flip = 0, up = null }) {
       const lift = 1 + 0.12 * Math.sin(Math.PI * flip); // biggest halfway through the turn
       const turn = flip * 180;
       holder.style.transform = `translate(${x - w / 2}px, ${y - h / 2}px) rotate(${a}deg) scale(${s * lift})`;
+      if (up !== null) holder.style.boxShadow = `0 ${(2 + up * 16).toFixed(1)}px ${(4 + up * 26).toFixed(1)}px rgba(0, 0, 0, ${(0.35 + up * 0.2).toFixed(2)})`;
       inner.style.transform = `perspective(${Math.round(w * 10)}px) rotateY(${turn}deg)`;
       back.style.transform = `perspective(${Math.round(w * 10)}px) rotateY(${turn + 180}deg)`;
     },
@@ -94,20 +97,27 @@ export async function shuffleAnimation(pile, backUrl) {
     cards.push(node);
   }
   const total = SHUFFLE_ANIMATION_MS;
+  // Every frame has the same list of steps, so the browser blends them smoothly (log entry 513): the halves bend in 3D as they split, as if under the thumbs, lifted cards cast a
+  // bigger shadow, and at the end the deck is lifted and tapped down square.
+  const persp = Math.round(rect.width * 6);
+  const at = (x, y, r, bend = 0, s = 1) => `perspective(${persp}px) translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) rotate(${r.toFixed(2)}deg) rotateY(${bend.toFixed(1)}deg) scale(${s})`;
+  const low = '0 1px 3px rgba(0, 0, 0, 0.6)';
+  const high = '0 8px 14px rgba(0, 0, 0, 0.45)';
   const animations = cards.map((node, i) => {
     const side = i % 2 === 0 ? -1 : 1; // even cards are the left half, odd the right one
-    const apart = { transform: `translate(${side * rect.width * 0.46}px, ${-(i >> 1) * 0.5}px) rotate(${side * 4}deg)` };
+    const apart = { transform: at(side * rect.width * 0.46, -(i >> 1) * 0.5 - 4, side * 4, -side * 18, 1.03), boxShadow: high };
     const drop = 140 + i * 36; // the cards fall in turn: left, right, left, right ...
-    const settle = { transform: `translate(${(jitter(i) - 0.5) * 2.5}px, ${-i * 0.5}px) rotate(${(jitter(i + 20) - 0.5) * 1.6}deg)` };
+    const settle = { transform: at((jitter(i) - 0.5) * 2.5, -i * 0.5, (jitter(i + 20) - 0.5) * 1.6), boxShadow: low };
     const keys = [
-      { transform: 'translate(0px, 0px) rotate(0deg)', offset: 0 },
-      { ...apart, offset: 0.15, easing: 'ease-out' },
+      { transform: at(0, 0, 0), boxShadow: low, offset: 0 },
+      { ...apart, offset: 0.15, easing: 'cubic-bezier(0.2, 0.9, 0.3, 1.2)' },
       { ...apart, offset: drop / total },
-      { transform: `translate(${side * rect.width * 0.16}px, ${-rect.height * 0.16}px) rotate(${side * 2}deg)`, offset: (drop + 50) / total, easing: 'ease-in' },
+      { transform: at(side * rect.width * 0.16, -rect.height * 0.16, side * 2, -side * 8, 1.02), boxShadow: high, offset: (drop + 50) / total, easing: 'ease-in' },
       { ...settle, offset: (drop + 105) / total },
-      { ...settle, offset: 0.86 },
-      { transform: `translate(0px, ${-i * 0.5 - 3}px) rotate(0deg)`, offset: 0.93, easing: 'ease-out' },
-      { transform: 'translate(0px, 0px) rotate(0deg)', offset: 1 },
+      { ...settle, offset: 0.84 },
+      { transform: at(0, -i * 0.5 - 5, 0, 0, 1.02), boxShadow: high, offset: 0.91, easing: 'ease-in' },
+      { transform: at(0, 1, 0, 0, 0.985), boxShadow: low, offset: 0.955, easing: 'ease-out' },
+      { transform: at(0, 0, 0), boxShadow: low, offset: 1 },
     ];
     return node.animate(keys, { duration: total, fill: 'both' }).finished.catch(() => {});
   });
@@ -157,14 +167,18 @@ function flightTick(now) {
     return { rect: f.node.getBoundingClientRect(), m: new DOMMatrixReadOnly(transform === 'none' ? undefined : transform) };
   });
   all.forEach((f, i) => { // (... then all the writes)
-    const p = easeOut(clamp01((now - f.begin) / f.duration));
+    const t = clamp01((now - f.begin) / f.duration);
+    const p = easeOut(t);
     if (read[i]) {
       const { rect, m } = read[i];
       const to = centreOf(rect);
       const a = (Math.atan2(m.b, m.a) * 180) / Math.PI;
       const s = Math.hypot(m.a, m.b) || 1;
       // 'p' is already eased; the card turns over in the middle of the way: back (1) until a quarter, face (0) from three quarters
-      f.copy.set({ x: f.from.x + (to.x - f.from.x) * p, y: f.from.y + (to.y - f.from.y) * p - Math.sin(Math.PI * p) * f.target.height * 0.35, a: a * p, s: f.start + (s - f.start) * p, flip: 1 - smooth(clamp01((p - 0.25) / 0.5)) });
+      // (log entry 513: it leans a little toward where it flies, its shadow grows with its height, and its size goes a hair past the end and settles: a soft landing)
+      const arc = Math.sin(Math.PI * p);
+      const lean = Math.sign(to.x - f.from.x) * 7 * arc;
+      f.copy.set({ x: f.from.x + (to.x - f.from.x) * p, y: f.from.y + (to.y - f.from.y) * p - arc * f.target.height * 0.35, a: a * p + lean, s: f.start + (s - f.start) * backOut(t), flip: 1 - smooth(clamp01((p - 0.25) / 0.5)), up: arc });
     }
     if (p >= 1) { flights.delete(f); f.done(); }
   });
