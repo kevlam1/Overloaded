@@ -11499,6 +11499,30 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - Not changed: the engine removes damage before the discard at cleanup (the rules do the discard first); no lesson shows the difference.
 - Claude's mistakes: the first version of the page looked like a form, not like the table, and was shipped that way; its tests passed while one lesson couldn't be finished by clicking; and in the redo it first showed the stack upside down, caught before it was committed.
 
+## 534. The tutorial on the Shared view's table, and eleven keyword lessons (2026-12-11)
+
+**What I asked for**
+- "for the ui for the tutorial its getting better but lets try to use the shared table ui (except your camera cant move and such. you may also continue what you want to add"
+- Claude asked whether to build the real table's markup or only copy its look, and I picked the real markup. I also said yes to one run of the live Shared view check so it had screenshots to match.
+
+**What changed**
+- A lesson is now the multiplayer table's Shared view: the same top bar with the turn and phase strip, my home and the opponent's on one table with the opponent's turned to face them, a pile column beside each, life pills between us, my hand fanned along the bottom, a Mana box at the bottom left, and the rail on the right with Players, the coach, the stack and my buttons. It uses the table page's own elements and styles, so it looks like a real game. The table and solo pages didn't change.
+- The camera stays put: it fits the cards a lesson uses, so they come out bigger than the whole table would, and there is no pan or zoom.
+- Eleven keyword lessons come before the advanced ones: flying and reach, trample, deathtouch, lifelink, first strike, double strike, vigilance, haste, menace, indestructible and hexproof (an agent wrote them; Claude read every line of text against the rules). The tutorial has 42 lessons now.
+
+**What I checked**
+- The lesson tests (1228 checks over 42 lessons) and card tests (266) pass, and all 87 rule quotes match the 2026-11-06 rules text word for word.
+- The page check (18) passes; it needed two selectors changed for the new elements. The quick suites (133) and the build pass.
+- A scratch run clicked through all 27 guided lessons at 1280x720, 1366x768 and 1920x1080: every one finishes, and every highlighted card or button was on screen and not covered.
+- Claude looked at screenshots with real card pictures at 1366 and 1920 wide: a guided step, trample's damage panel, first strike, the stack, a quiz, the command zone, menace and vigilance on the opponent's turn.
+- Not checked: phone width (on hold), and I haven't clicked through it myself yet.
+
+**Decisions**
+- This replaces entry 533's choice of a layout of its own: the tutorial now uses the Shared view's markup, but keeps its own rules engine.
+- The opponent's cards are upside down, as in a real two-player Shared view.
+- The card the tutorial shows for Giant Growth is a crossover printing; left as the card list gives it for now.
+- Claude's mistakes: its first card placement shifted a card one cell sideways when it tapped, and its first camera fit the two whole homes, which left the cards tiny; both were caught in screenshots and fixed before the commit.
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-08, entry 476) Claude first put the sleeve and playmat picker where it couldn't be seen without scrolling, and only the screenshot showed it. Three of its shell commands went wrong on quoting: one lost the backslashes in a test, one matched nothing, and one put backticks in a double-quoted string, which my rules say never to do, so the shell silently emptied a line of a check (a syntax check passed it; Claude saw it when the line was printed back). Its first tests of the limits compared the module with itself. Its first version of a live step reused names already in the file, which a syntax check caught.
 - (2026-12-08, entry 475) Claude's entry 469 said `npm run test:live` would show that the console didn't match the rules file until I pasted. It couldn't: `check-live-rules.mjs` had no batch 5 checks. Claude found this after the paste and added 29. Its quick chat (entry 472) sent the screen reader line through the dice banner, so every chat showed twice, and its check never looked for a banner. Its combat words (entry 474) counted blocked attackers. Three of its live check steps failed for the check's own reasons: two read the page before it was ready, and one right-clicked a card's edge thinking it was empty. Entries 471 and 474 changed what a right click on a card offers without running the lobby and deck live check, which still expected the old menus; the full run found it.
