@@ -41,9 +41,16 @@ try {
   check('a deep link opens its lesson', (await ev("document.getElementById('lesson-title').textContent")).length > 0 && !(await shown('picker')));
   check('the first step is highlighted', await ev("document.getElementById('do-draw').classList.contains('tut-target')"));
 
+  // the library pile draws too
+  await ev("document.getElementById('you-library').click()");
+  await sleep(200);
+  check('a click on the library draws a card', await ev("window.__tutorial.state.you.hand.length === 1 && document.querySelectorAll('#hand > .card').length === 1"));
+  await browser.goto(`${BASE}/tutorial/table-draw-tap`);
+  await lessonOpen('table-draw-tap');
+
   // a wrong click is refused and changes nothing
   const before = await ev('JSON.stringify(window.__tutorial.state)');
-  await ev("document.querySelector('#you-battlefield .card').click()");
+  await ev("document.querySelector('#board .card').click()");
   await sleep(200);
   check('a card that is not the next step is refused', (await ev("document.getElementById('coach-refused').textContent")).length > 0);
   check('the refused click changes nothing', (await ev('JSON.stringify(window.__tutorial.state)')) === before);
@@ -76,13 +83,20 @@ try {
   await sleep(150);
   await ev("document.getElementById('do-next').click()");
   await sleep(200);
-  check('the opponent ends at 15', (await ev("document.getElementById('opp-life').textContent")) === '15 life', await ev("document.getElementById('opp-life').textContent"));
+  check('the opponent ends at 15', (await ev("document.getElementById('opp-life').textContent")) === '15', await ev("document.getElementById('opp-life').textContent"));
   check('the drill is done', await ev('window.__tutorial.state.done === true'));
 
   // a guided lesson hides the assignment panel until assigning is its step (Dreadmaw's trample would otherwise show it at "Tap a Mountain")
   await browser.goto(`${BASE}/tutorial/trick-blocked-stays-blocked`);
   await lessonOpen('trick-blocked-stays-blocked');
   check('a guided lesson hides the assignment panel until it is the step', !(await shown('assign')));
+
+  // a guided lesson that casts from the fanned hand finishes by clicking the highlights
+  await browser.goto(`${BASE}/tutorial/basics-cast-creature`);
+  await lessonOpen('basics-cast-creature');
+  check('the hand card is in the fan', await ev("document.querySelectorAll('#hand > .card').length === 1"));
+  for (let i = 0; i < 8 && !(await ev('window.__tutorial.state.done')); i++) { await ev("document.querySelector('.tut-target:not(#do-draw)')?.click()"); await sleep(200); }
+  check('casting from the hand by clicking finishes the lesson', await ev('window.__tutorial.state.done === true'));
 
   // "All lessons" returns to the picker, at /tutorial
   await ev("document.getElementById('back').click()");
