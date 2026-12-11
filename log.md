@@ -11452,6 +11452,29 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - My second Claude account isn't used: two sessions editing one repo at once would collide.
 - Claude's mistakes: in its first rule lookups it guessed some rule numbers from memory before reading them, and several were wrong (exploit is 702.110, menace 702.111), so every number was then looked up in the text. Its first version of the plan file ended with two stray lines of tool markup, which it removed.
 
+## 532. The tutorial page and its first 31 lessons (2026-12-11)
+
+**What I asked for**
+- The session building the tutorial stopped in the middle (I ran out of usage on that account), so I asked Claude to "perfectly pick up and continue".
+
+**What changed**
+- The `/tutorial` page: a picker with every lesson by category, and a lesson table with the opponent's side, the turn steps, the stack, my battlefield, hand and command zone, and a coach panel (the step, why a move was refused, quiz answers, a damage assignment panel, Hint, Reset, Next lesson, the rules quoted and what happened). Every lesson has its own address, `/tutorial/<lesson-id>`, and done lessons get a check mark that is kept in the browser.
+- 31 lessons: 2 on using the table, 12 basics, 5 on the stack, 9 advanced (deathtouch and trample, first strike against deathtouch, dividing damage between blockers, a blocked attacker staying blocked, trample over indestructible, hexproof against shroud, an edict, answers to indestructible, lifelink at 3 life) and 3 on Commander. That covers all 25 lessons planned for Sunday.
+- A Tutorial link in the menus on the home and deck pages, and in Settings on the solo and live tables.
+- Two fixes after looking at screenshots: in a guided lesson the damage assignment panel showed before it was the step (it offered a move the lesson would refuse), and a long "Blocks Colossal Dreadmaw" label ran under the next card's label.
+- Notes on the page are in `docs/features-tutorial.md`.
+
+**What I checked**
+- A new browser check, `check-tutorial-ui.mjs` (15 checks): the picker, a lesson opened from its address, a wrong click refused without changing anything, a guided lesson finished by clicking the highlights, the done mark after a reload, dividing the Dreadmaw's damage 1 and 5 to leave the opponent at 15, and the panel staying hidden in a guided lesson. With the panel fix taken out, exactly that check failed.
+- Every lesson plays through in a Node test (887 checks), and all 70 rule quotes were compared word for word with the Comprehensive Rules effective 2026-11-06 by a script.
+- Claude looked at screenshots of the picker, a guided step, the assignment panel, a finished lesson and one of the new advanced lessons, at desktop width only.
+- The full `npm test`: 169 of 171 suites passed the first time. The deck page check lists the header links exactly, so it now includes Tutorial (296 of 296 after). The cast glow check failed once during the full run and passed 11 of 11 run alone; nothing in this entry touches it, so it looks timing-sensitive under load.
+- Not checked: phone width (on hold), and nobody has read the lessons through for the rules yet (the plan's rules review).
+
+**Decisions**
+- One lesson quote was too long for the coach panel, so it starts with "…" and keeps the rule's exact words.
+- Claude's mistakes: when the other session stopped, the agent writing the advanced lessons lost its work, and the page had never been opened in a browser; one lesson test was failing. A new agent wrote the advanced lessons again and Claude checked its work itself. The assignment panel and label problems were only found from screenshots, not from the tests.
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-08, entry 476) Claude first put the sleeve and playmat picker where it couldn't be seen without scrolling, and only the screenshot showed it. Three of its shell commands went wrong on quoting: one lost the backslashes in a test, one matched nothing, and one put backticks in a double-quoted string, which my rules say never to do, so the shell silently emptied a line of a check (a syntax check passed it; Claude saw it when the line was printed back). Its first tests of the limits compared the module with itself. Its first version of a live step reused names already in the file, which a syntax check caught.
 - (2026-12-08, entry 475) Claude's entry 469 said `npm run test:live` would show that the console didn't match the rules file until I pasted. It couldn't: `check-live-rules.mjs` had no batch 5 checks. Claude found this after the paste and added 29. Its quick chat (entry 472) sent the screen reader line through the dice banner, so every chat showed twice, and its check never looked for a banner. Its combat words (entry 474) counted blocked attackers. Three of its live check steps failed for the check's own reasons: two read the page before it was ready, and one right-clicked a card's edge thinking it was empty. Entries 471 and 474 changed what a right click on a card offers without running the lobby and deck live check, which still expected the old menus; the full run found it.
