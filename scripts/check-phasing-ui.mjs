@@ -58,7 +58,8 @@ try {
   await rightClick('#battlefield > .card'); await sleep(300);
   check('its menu offers Phase out', await ev("[...document.querySelectorAll('.card-menu [role=menuitem]')].some((x) => x.textContent.trim() === 'Phase out')"));
   await menuPick('Phase out'); await sleep(300);
-  check('Phase out fades it', (await phased()) && (await ev("getComputedStyle(document.querySelector('#battlefield > .card .face')).opacity")) < 0.5);
+  const look = await ev("(() => { const s = getComputedStyle(document.querySelector('#battlefield > .card .face')); return { opacity: Number(s.opacity), filter: s.filter }; })()");
+  check('Phase out turns it into a see-through glowing ghost (log entry 523)', (await phased()) && look.opacity <= 0.6 && /drop-shadow/.test(look.filter), JSON.stringify(look));
   check('...and says so', /phased out.$/.test(await status()), await status());
   if (process.argv.includes('--screenshot')) await browser.screenshot('scratch-phasing.png');
   await ev("document.getElementById('untap-all').click()"); await sleep(300);
