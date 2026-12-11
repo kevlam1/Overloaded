@@ -11427,6 +11427,31 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - Not checked: the full `npm test`, and whether the other flaky steps of entries 496, 500 and 504 still fail now and then.
 - Claude's mistakes: its first library step clicked the library, which hasn't opened it since 2026-11-15, so it moved nothing; that forced run still passed because the hand already had a card with a cost, and only printing what it moved showed it. Then the moved card stayed selected and showed its cost, so the check failed until Escape was added. One edit didn't apply (it anchored on a line in the wrong order) and was redone.
 
+## 531. The tutorial, planned (2026-12-11)
+
+**What I asked for**
+- "i was thinking of making it KIND OF like fighting games where they have you go through different scenarios or teach you different "combos" and game states as simple as punching to blocking."
+- "lets do this, i want you to go wild on the planning stage, i want every single kind of interaction/drills you think is important. this would be on a separate page route called tutorial where users may return to a specific drill whenever they want. this would go over specific niche interactions too that players on reddit/online get confused often (i.e deathtouch trample)." Grouped from basic to advanced and extras, with subagents if needed.
+- "the next part would be the actual enclosed games ... its tutorials lock users to specific actions and that the user needs to do a specific order of movements that helps the player understand X thing."
+- I said I have about 43% of my weekly limit left and don't mind using all of it.
+
+**What changed**
+- The plan is in `docs/tutorial-plan.md`: a `/tutorial` page with a picker and deep links (`/tutorial/<drill-id>`), three kinds of lesson (locked: only the next step is allowed and it is highlighted; drill: do it and the result is checked; quiz: pick an answer, then see why), and 110 drills in eight groups (using the table, basics, combat, stack and timing, keywords, advanced interactions, Commander, extras). 25 are marked for Sunday.
+- The tutorial gets its own small table instead of reusing the solo table: the solo page can't be started from a fixed board, has no opponent and no combat, and about a dozen of its actions skip the one place a lock could go. Every tutorial action is data passed through one gate, so a locked lesson can refuse everything but the next step, and every lesson can be played through in a Node test.
+- A small combat model just for the tutorial (deathtouch, trample, first and double strike, lifelink, indestructible, menace, flying and reach, blocked creatures staying blocked), kept apart from the live table's code.
+- In the to-do list, the tutorial moved from "last, only when I bring it up" to in progress.
+
+**What I checked**
+- Claude ran three read-only searches of the code (how the solo table runs actions, every move the site supports, how a new page and its tests are added) and two design agents (the engine, the drill catalog), then checked their claims itself: the card list folder is not in git, `changeCounter` already cancels +1/+1 against -1/-1 counters, and the drill cards exist in our card list.
+- Every rule number in the plan was read from the Comprehensive Rules effective 2026-11-06 (downloaded from Wizards' rules page and searched, not saved). One finding for a drill: an attacker blocked by two creatures now divides its damage however its controller likes; the old damage order is gone.
+- Nothing is built yet.
+
+**Decisions**
+- Separate lesson table now; a hook into the real solo table after the class, to teach its own controls with the same lessons.
+- Lessons keep a small table of the cards they use, because the card list isn't in git; a test compares it with the real list when the list is there.
+- My second Claude account isn't used: two sessions editing one repo at once would collide.
+- Claude's mistakes: in its first rule lookups it guessed some rule numbers from memory before reading them, and several were wrong (exploit is 702.110, menace 702.111), so every number was then looked up in the text. Its first version of the plan file ended with two stray lines of tool markup, which it removed.
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-08, entry 476) Claude first put the sleeve and playmat picker where it couldn't be seen without scrolling, and only the screenshot showed it. Three of its shell commands went wrong on quoting: one lost the backslashes in a test, one matched nothing, and one put backticks in a double-quoted string, which my rules say never to do, so the shell silently emptied a line of a check (a syntax check passed it; Claude saw it when the line was printed back). Its first tests of the limits compared the module with itself. Its first version of a live step reused names already in the file, which a syntax check caught.
 - (2026-12-08, entry 475) Claude's entry 469 said `npm run test:live` would show that the console didn't match the rules file until I pasted. It couldn't: `check-live-rules.mjs` had no batch 5 checks. Claude found this after the paste and added 29. Its quick chat (entry 472) sent the screen reader line through the dice banner, so every chat showed twice, and its check never looked for a banner. Its combat words (entry 474) counted blocked attackers. Three of its live check steps failed for the check's own reasons: two read the page before it was ready, and one right-clicked a card's edge thinking it was empty. Entries 471 and 474 changed what a right click on a card offers without running the lobby and deck live check, which still expected the old menus; the full run found it.
