@@ -132,6 +132,7 @@ const CARD_CASES = [
   ['bk: 1', { bk: 1 }, true], ['bk: 0', { bk: 0 }, false], ['bk: true', { bk: true }, false],
   ['sk: 1', { sk: 1 }, true], ['sk: 0', { sk: 0 }, false], ['sk: true', { sk: true }, false],
   ['nu: 1', { nu: 1 }, true], ['nu: 0', { nu: 0 }, false], ['nu: true', { nu: true }, false],
+  ['ph: 1 (phased out, log entry 522)', { ph: 1 }, true], ['ph: 0', { ph: 0 }, false], ['ph: true', { ph: true }, false],
   ['nt: 40 characters', { nt: long(40) }, true], ['nt: 41 characters', { nt: long(41) }, false], ['nt: empty', { nt: '' }, false], ['nt: a number', { nt: 5 }, false],
   ['px: 0 and py: 4000', { px: 0, py: 4000 }, true], ['px: 4001', { px: 4001 }, false], ['px: -1', { px: -1 }, false], ['py: 4001', { py: 4001 }, false], ['py: 1.5', { py: 1.5 }, false],
   ['an unknown field', { zz: 1 }, false], ['a field that looks like a token field but is not one (a typo)', { tokn: 1 }, false],
