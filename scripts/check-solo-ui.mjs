@@ -307,7 +307,14 @@ try {
     const field = await rectOfEl('#battlefield');
     // the cost of a card in the hand shows only on the card the pointer is on
     {
-      for (let n = 0; n < 12 && !(await ev("Boolean(document.querySelector('#hand > .card .hand-cost'))")); n++) { await press('draw'); await sleep(80); } // (the hand is random: draw until there is a card with a cost)
+      if (!(await ev("Boolean(document.querySelector('#hand > .card .hand-cost'))"))) { // (the hand is random and the deck is 48 lands of 60: drawing for one failed 1 run in 3, log entry 518, so a card with a cost is taken from the library)
+        await openLibraryViewer();
+        const pick = await ev("[...document.querySelectorAll('#viewer-list .card')].findIndex((c) => /^(Sol Ring|Lightning Bolt|Llanowar Elves)/.test(c.getAttribute('aria-label') ?? ''))");
+        if (pick >= 0) { await clickCard('#viewer-list .card', pick); await clickAction('To hand'); }
+        await press('viewer-close'); await sleep(300);
+        for (const type of ['keyDown', 'keyUp']) await browser.send('Input.dispatchKeyEvent', { type, key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 }); // (the card moved is selected, and a selected hand card shows its cost)
+        await sleep(200);
+      }
       const costIndex = await ev("[...document.querySelectorAll('#hand > .card')].findIndex((c) => c.querySelector('.hand-cost'))");
       const restingCost = await ev("(() => { const c = document.querySelector('#hand > .card .hand-cost'); return c ? getComputedStyle(c).visibility : 'none found'; })()");
       await move({ x: 5, y: 5 }); await sleep(300);

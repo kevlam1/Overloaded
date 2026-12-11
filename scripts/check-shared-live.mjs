@@ -942,6 +942,46 @@ try {
       record('...after End combat her card stays tapped; she attacks with it again and takes that back: it untaps', firstWay !== 'tapped' || (takenBack?.stillTapped && /stopped attacking. Untapped./.test(takenBack.said) && takenBack.tapped === false), JSON.stringify({ firstWay, takenBack }));
     }
   }
+  { // (rules batches 7 and 6, the two-browser checks left open in log entries 488 and 525) phasing, then the dungeon chip, the Others line and the Ring-bearer badge
+    const escape = async (page) => { await page.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 }); await page.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 }); await sleep(200); };
+    await escape(alice); await escape(bob);
+    await alice.eval(`document.querySelector('.plane-button[aria-label="Go to your area"]')?.click()`); await sleep(500);
+    await bob.eval(`document.querySelector('.plane-button[aria-label="See the whole table"]')?.click()`); await sleep(500);
+    const pressLine = async (label) => { const p = await alice.eval(`(() => { const b = [...document.querySelectorAll('.card-menu [role="menuitem"]')].filter((x) => !x.closest('[hidden]')).find((x) => x.textContent.replace(String.fromCharCode(0x25b8), '').trim().startsWith(${JSON.stringify(label)})); if (!b) return null; const r = b.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; })()`); if (!p) return false; await mouse(alice, 'mouseMoved', p.x, p.y); await mouse(alice, 'mousePressed', p.x, p.y, 1); await mouse(alice, 'mouseReleased', p.x, p.y); await sleep(300); return true; };
+    const phaseCard = await alice.eval(`(() => { const c = [...document.querySelectorAll('#battlefield > .card')].find((each) => !each.classList.contains('notepad')); if (!c) return null; const r = c.getBoundingClientRect(); c.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: r.x + r.width * 0.6, clientY: r.y + r.height * 0.2 })); return c.dataset.uid; })()`); await sleep(300);
+    const outPressed = Boolean(phaseCard) && await pressLine('Card state') && await pressLine('Phase out');
+    const bobPhased = (want) => bob.eval(`document.querySelector('#battlefield .plane-layer:not(.mine) > .card[data-uid="${phaseCard}"]')?.classList.contains('phased') === ${want}`);
+    const outSeen = outPressed && await waitFor(async () => (await bobPhased(true)) || null, 15000, 250).catch(() => false);
+    record("Alice phases out her card from Card state, and Bob sees it phased out", Boolean(outSeen), JSON.stringify({ phaseCard, outPressed, mine: await alice.eval(`document.querySelector('#battlefield > .card[data-uid="${phaseCard}"]')?.className ?? null`), status: await alice.eval("document.getElementById('status').textContent") }));
+    if (process.argv.includes('--screenshot')) await bob.screenshot('scratch-shared-phased.png');
+    await alice.eval(`(() => { const c = document.querySelector('#battlefield > .card[data-uid="${phaseCard}"]'); if (!c) return; const r = c.getBoundingClientRect(); c.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: r.x + r.width * 0.6, clientY: r.y + r.height * 0.2 })); })()`); await sleep(300);
+    const inPressed = await pressLine('Card state') && await pressLine('Phase in');
+    const inSeen = inPressed && await waitFor(async () => (await bobPhased(false)) || null, 15000, 250).catch(() => false);
+    record('...she phases it in, and on his page it is back to normal', Boolean(inSeen), JSON.stringify({ inPressed }));
+    await escape(alice);
+
+    // the Ring tempts Alice once (her counters panel), so her Dungeon and Ring button shows; she enters Lost Mine and makes a creature her Ring-bearer
+    await alice.eval(`document.getElementById('life-counters')?.click()`); await sleep(300);
+    const tempted = await alice.eval(`(() => { const row = [...document.querySelectorAll('.counter-panel .cp-row')].find((r) => r.querySelector('.cp-label')?.textContent.startsWith('The Ring tempts you')); if (!row) return false; row.querySelector('.cp-count').click(); return true; })()`); await sleep(300);
+    await escape(alice);
+    const shown = (page) => page.eval("(() => { const b = document.getElementById('trackers-button'); return Boolean(b) && !b.hidden && b.getBoundingClientRect().width > 0; })()");
+    const buttonUp = await waitFor(async () => (await shown(alice)) || null, 10000, 200).catch(() => false);
+    await alice.eval(`document.getElementById('trackers-button')?.click()`); await sleep(400);
+    const entered = await alice.eval(`(() => { const b = [...document.querySelectorAll('.tk-dungeon')].find((x) => x.textContent.trim() === 'Lost Mine of Phandelver'); if (!b) return false; b.click(); return true; })()`); await sleep(500);
+    const bearer = await alice.eval(`(() => { const s = document.querySelector('.tracker-window select[data-key="bearer"]'); const o = s ? [...s.options].find((x) => x.value) : null; if (!o) return null; s.value = o.value; s.dispatchEvent(new Event('change')); return { uid: o.value, name: o.textContent }; })()`); await sleep(500);
+    await escape(alice);
+    const aliceUid = await bob.eval(`document.querySelector('#battlefield .plane-pill[data-name="Alice"]')?.dataset.owner ?? null`);
+    const chipSeen = await waitFor(async () => (await bob.eval(`Boolean(document.querySelector('#battlefield .plane-pill[data-name="Alice"] .counter-chip[data-kind="dungeon"]'))`)) || null, 15000, 250).catch(() => false);
+    record("Alice enters Lost Mine of Phandelver: Bob sees a dungeon chip on her life pill", Boolean(chipSeen), JSON.stringify({ tempted, buttonUp, entered, aliceUid, chips: await bob.eval(`[...document.querySelectorAll('#battlefield .plane-pill[data-name="Alice"] .counter-chip')].map((c) => c.dataset.kind)`), status: await alice.eval("document.getElementById('status').textContent") }));
+    const badgeSeen = Boolean(bearer) && await waitFor(async () => (await bob.eval(`Boolean(document.querySelector('#battlefield .plane-layer:not(.mine) > .card[data-uid="${bearer?.uid}"] .badge-ring'))`)) || null, 15000, 250).catch(() => false);
+    record("...she makes a creature her Ring-bearer: Bob sees the ring badge on that card", Boolean(badgeSeen), JSON.stringify({ bearer }));
+    const bobButton = await waitFor(async () => (await shown(bob)) || null, 10000, 200).catch(() => false);
+    await bob.eval(`document.getElementById('trackers-button')?.click()`); await sleep(400);
+    const others = await bob.eval(`[...document.querySelectorAll('.tracker-window .tk-others li')].map((li) => li.textContent)`);
+    if (process.argv.includes('--screenshot')) await bob.screenshot('scratch-shared-trackers.png');
+    record("...and Bob's Dungeon and Ring window has an Others line for her: the dungeon, the Ring and the bearer", Boolean(bobButton) && others.some((line) => line.startsWith('Alice: in Lost Mine of Phandelver') && line.includes('Ring 1') && line.includes(`bearer ${bearer?.name}`)), JSON.stringify({ bobButton, others }));
+    await escape(bob);
+  }
   const placeWarnings = [alice, bob].flatMap((b) => b.logs).filter((l) => l.includes('Overloaded: ')); // (a move on the table that could not be kept: table.js movePlane)
   if (placeWarnings.length) console.log('Table place warnings:', placeWarnings.slice(0, 5).join(' | '));
   record('no page errors', ![alice, bob].some((b) => b.logs.some((l) => /^exception:/.test(l))), [alice, bob].flatMap((b) => b.logs).filter((l) => /^exception:/.test(l)).join(' | ').slice(0, 300));
