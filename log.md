@@ -11310,6 +11310,22 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 **Decisions**
 - Only opacity and filter move, so a tapped phased card stays turned.
 
+## 524. Phasing toned down: the card stays readable (2026-12-10)
+
+**What I asked for**
+- "tune down the glowing, remove the weird filter on top of the cards, the image and text are too destroyed"
+
+**What changed**
+- The color change and the blur are gone: a phased-out card keeps its own picture and colors and is only see-through, with one faint blue halo instead of two strong glows. The breath is gentler (between 55% and 40% instead of 60% and 30%), and its badges and power fade less (70%).
+
+**What I checked**
+- Close-up screenshots with a test picture that has a name, a type line and rules text, at both ends of the breath: the text reads and the colors are the picture's own.
+- The phasing check, 6 of 6.
+- Not checked: real card art.
+
+**Decisions**
+- Entry 523's ghost filter was too much; the see-through look and the breath are what stay.
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-08, entry 476) Claude first put the sleeve and playmat picker where it couldn't be seen without scrolling, and only the screenshot showed it. Three of its shell commands went wrong on quoting: one lost the backslashes in a test, one matched nothing, and one put backticks in a double-quoted string, which my rules say never to do, so the shell silently emptied a line of a check (a syntax check passed it; Claude saw it when the line was printed back). Its first tests of the limits compared the module with itself. Its first version of a live step reused names already in the file, which a syntax check caught.
 - (2026-12-08, entry 475) Claude's entry 469 said `npm run test:live` would show that the console didn't match the rules file until I pasted. It couldn't: `check-live-rules.mjs` had no batch 5 checks. Claude found this after the paste and added 29. Its quick chat (entry 472) sent the screen reader line through the dice banner, so every chat showed twice, and its check never looked for a banner. Its combat words (entry 474) counted blocked attackers. Three of its live check steps failed for the check's own reasons: two read the page before it was ready, and one right-clicked a card's edge thinking it was empty. Entries 471 and 474 changed what a right click on a card offers without running the lobby and deck live check, which still expected the old menus; the full run found it.

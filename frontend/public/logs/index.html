@@ -13,8 +13,8 @@
 <header class="top">
   <div class="wrap">
     <p class="crumb"><a href="/">Overloaded</a> / build log</p>
-    <h1>Build log <span class="version">Version 0.523</span></h1>
-    <p class="lede">523 entries, Oct 25 to Dec 10, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
+    <h1>Build log <span class="version">Version 0.524</span></h1>
+    <p class="lede">524 entries, Oct 25 to Dec 10, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
   </div>
 </header>
 
@@ -27,7 +27,7 @@
 <a class="week-link" href="#week-2" data-target="week-2"><span class="wl-name">Week 2</span><span class="wl-range">Nov 16 to Nov 22</span><span class="wl-count">56</span></a>
 <a class="week-link" href="#week-3" data-target="week-3"><span class="wl-name">Week 3</span><span class="wl-range">Nov 23 to Nov 29</span><span class="wl-count">60</span></a>
 <a class="week-link" href="#week-4" data-target="week-4"><span class="wl-name">Week 4</span><span class="wl-range">Nov 30 to Dec 6</span><span class="wl-count">117</span></a>
-<a class="week-link" href="#week-5" data-target="week-5"><span class="wl-name">Week 5</span><span class="wl-range">Dec 7 to Dec 13</span><span class="wl-count">77</span></a>
+<a class="week-link" href="#week-5" data-target="week-5"><span class="wl-name">Week 5</span><span class="wl-range">Dec 7 to Dec 13</span><span class="wl-count">78</span></a>
 <a class="week-link" href="#reflection" data-target="reflection"><span class="wl-name">Reflection</span><span class="wl-range">misreads and decisions</span></a>
 <a class="week-link" href="#feedback" data-target="feedback"><span class="wl-name">Feedback</span><span class="wl-range">180 things friends asked for</span></a>
 <a class="week-link" href="#todo" data-target="todo"><span class="wl-name">To-do list</span><span class="wl-range">40 open, 120 done</span></a>
@@ -7611,7 +7611,7 @@
 </div>
 </section>
 <section class="week collapsed" id="week-5" aria-labelledby="week-5-title">
-<h2 class="week-head" id="week-5-title"><button type="button" aria-expanded="false" aria-controls="week-5-days"><span class="wname">Week 5</span><span class="range">Dec 7 to Dec 13</span><span class="week-count">77 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
+<h2 class="week-head" id="week-5-title"><button type="button" aria-expanded="false" aria-controls="week-5-days"><span class="wname">Week 5</span><span class="range">Dec 7 to Dec 13</span><span class="week-count">78 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
 <div class="days" id="week-5-days">
 <div class="day">
 <h3 class="day-title">Monday 7 December <span class="day-count">16</span></h3>
@@ -8653,7 +8653,7 @@
 </div>
 </div>
 <div class="day">
-<h3 class="day-title">Thursday 10 December <span class="day-count">13</span></h3>
+<h3 class="day-title">Thursday 10 December <span class="day-count">14</span></h3>
 <div class="entries">
 <article class="entry" id="entry-511" data-n="511">
   <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-511-body">
@@ -8874,6 +8874,23 @@
 <ul><li>Close-up screenshots of a phased-out card with a detailed test picture, held at the bright and faint ends of the breath: the table shows through it and the glow is around it. The computed style shows the filter applied.</li><li>The phasing check (6, its fade step now expects the see-through glow), the solo table 476.</li><li>Claude's mistakes: its first try only looked dimmer, not ghostly, and in one screenshot the second test card had landed on top of the ghost; it hid that card for the close-ups.</li></ul>
 <p class="sub"><strong>Decisions</strong></p>
 <ul><li>Only opacity and filter move, so a tapped phased card stays turned.</li></ul>
+  </div></div></div>
+</article>
+<article class="entry" id="entry-524" data-n="524">
+  <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-524-body">
+    <span class="num">524</span>
+    <span class="head-text"><span class="title">Phasing toned down: the card stays readable</span><span class="sum">&quot;tune down the glowing, remove the weird filter on top of the cards, the image and text are too destroyed&quot;</span></span>
+    <span class="caret" aria-hidden="true"></span>
+  </button></h4>
+  <div class="body" id="entry-524-body"><div class="body-in"><div class="body-pad">
+<p class="sub"><strong>What I asked for</strong></p>
+<ul><li>&quot;tune down the glowing, remove the weird filter on top of the cards, the image and text are too destroyed&quot;</li></ul>
+<p class="sub"><strong>What changed</strong></p>
+<ul><li>The color change and the blur are gone: a phased-out card keeps its own picture and colors and is only see-through, with one faint blue halo instead of two strong glows. The breath is gentler (between 55% and 40% instead of 60% and 30%), and its badges and power fade less (70%).</li></ul>
+<p class="sub"><strong>What I checked</strong></p>
+<ul><li>Close-up screenshots with a test picture that has a name, a type line and rules text, at both ends of the breath: the text reads and the colors are the picture's own.</li><li>The phasing check, 6 of 6.</li><li>Not checked: real card art.</li></ul>
+<p class="sub"><strong>Decisions</strong></p>
+<ul><li>Entry 523's ghost filter was too much; the see-through look and the breath are what stay.</li></ul>
   </div></div></div>
 </article>
 </div>
