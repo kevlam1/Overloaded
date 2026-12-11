@@ -11271,6 +11271,29 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 **Decisions**
 - I pushed main with that one flaky test step, since it didn't reach the part that tests the game.
 
+## 522. Phasing: Phase out and Phase in on a card's menu (2026-12-10)
+
+**What I asked for**
+- "also add phasing as an option". Claude asked whether I meant Magic's phasing or a style for the Gather animation; I picked Magic's phasing: a card state like tapped, "Phase out" on a card's menu, the card stays on the battlefield shown faded until I phase it back in, or it phases in at my untap step.
+
+**What changed**
+- A card on the battlefield has Phase out on its menu (after the summoning sick line); a phased-out card shows see-through and its menu says Phase in. Its details list "Phased out".
+- Untap all (my untap step) phases in all my phased-out cards first, as the rules do, and then untaps them with the rest. Nothing else about phasing is automatic (cards with phasing, or what is attached to a phased-out card, are up to me).
+- At a live table the other players see it: the card is sent with a new field `ph`, which needs a database rules change (`ph` may only be 1, added in the nine places that allow `nu`). I have to paste `backend/database.rules.json` into the Firebase console before this goes to main; until then phasing a card at a live table would be refused by the database.
+- A phased-out card no longer joins a pile with cards that aren't phased out.
+
+**What I checked**
+- New unit checks: the menu line and its label, Phase out and Phase in, the untap step phasing in and untapping, the card sent as `ph: 1` and read back (and `ph: 2` refused). The quick suites, 129.
+- The rule tests in the local emulator, all passing, with new rows: `ph: 1` accepted, `ph: 0` and `ph: true` refused. On a copy of the rules without `ph` the accepted row fails.
+- A new page check, `check-phasing-ui.mjs` (6 checks, in the full run): Phase out fades the card and says so, Untap all phases it in. A screenshot of the faded card.
+- The solo table 476 and the gather check 10, after updating the solo check's list of menu lines and its arrow-key steps for the new line.
+- The full run, 166 of 166 suites.
+- Not checked: a live table with two players (the rules aren't pasted yet), and the live lobby check, whose list of menu lines I updated but didn't run.
+- Claude's mistakes: it first put Phase out between the two marks, which moved lines that tests find by position, then moved it after them; it added a dashed outline it couldn't see in the screenshot, so it took it out and kept only the fade.
+
+**Decisions**
+- main waits for me to paste the new rules and for `npm run test:live` to show they match.
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-08, entry 476) Claude first put the sleeve and playmat picker where it couldn't be seen without scrolling, and only the screenshot showed it. Three of its shell commands went wrong on quoting: one lost the backslashes in a test, one matched nothing, and one put backticks in a double-quoted string, which my rules say never to do, so the shell silently emptied a line of a check (a syntax check passed it; Claude saw it when the line was printed back). Its first tests of the limits compared the module with itself. Its first version of a live step reused names already in the file, which a syntax check caught.
 - (2026-12-08, entry 475) Claude's entry 469 said `npm run test:live` would show that the console didn't match the rules file until I pasted. It couldn't: `check-live-rules.mjs` had no batch 5 checks. Claude found this after the paste and added 29. Its quick chat (entry 472) sent the screen reader line through the dice banner, so every chat showed twice, and its check never looked for a banner. Its combat words (entry 474) counted blocked attackers. Three of its live check steps failed for the check's own reasons: two read the page before it was ready, and one right-clicked a card's edge thinking it was empty. Entries 471 and 474 changed what a right click on a card offers without running the lobby and deck live check, which still expected the old menus; the full run found it.
