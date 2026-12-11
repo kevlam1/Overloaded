@@ -1,7 +1,8 @@
 // Checks shared/card-menu.mjs: which choices a card's right-click menu offers in each zone, and what each choice does to a real game.
 // Run from the repo root:  node scripts/test-card-menu.mjs
+import { phaseLabel } from '../shared/card-menu.mjs';
 import { menuItems, menuAction, turnLabel, turnMessage, playBackLabel, PLAY_BACK_ZONES, noUntapLabel, sickLabel, untapMessage, ZONE_NAMES, MOVE_TARGETS, COUNTER_ASK, STACK_ZONES } from '../shared/card-menu.mjs';
-import { commanderUids, makeGame, moveCard, createToken, changeCounter, seededRandom, ZONES, checkGame, createEmblem, isLandCard, battlefieldRows, setTapped, setNoUntap } from '../shared/zones.mjs';
+import { commanderUids, makeGame, moveCard, createToken, changeCounter, seededRandom, ZONES, checkGame, createEmblem, isLandCard, battlefieldRows, setTapped, setNoUntap, untapAll } from '../shared/zones.mjs';
 
 let checks = 0;
 const fail = (label, detail) => { console.log(`FAILED CHECK: ${label}: ${detail}`); process.exit(1); };
@@ -43,9 +44,9 @@ for (const zone of ['hand', 'battlefield', 'graveyard', 'exile', 'command', 'sid
 same('View details comes before Move to on the battlefield and is the last line in the hand', [ids(menuItems({ n: 'A' }, 'battlefield', { details: true })).slice(-2), ids(menuItems({ n: 'A' }, 'hand', { details: true })).at(-1)], [['details', 'move'], 'details']);
 same('choosing it is the page job: menuAction has nothing to run', menuAction('details', { n: 'A' }), null);
 const HAND = ['move:battlefield', 'playdown', 'flip', 'move:graveyard', 'move:exile', 'move:command', 'move:library-top', 'move:library-bottom']; // (the lines of a card in the hand: no Move to and no sideboard, Kevin 2026-11-15)
-same('on the battlefield: Modify, Tap, Flip, Rotate 90, the two marks (does not untap, summoning sick), the counter, Create copy, Move to', ids(menuItems({ tapped: false }, 'battlefield')), ['modify', 'tap', 'flip', 'rotate', 'nountap', 'sick', 'counter', 'counter', 'copies', 'move']);
+same('on the battlefield: Modify, Tap, Flip, Rotate 90, the two marks (does not untap, summoning sick), Phase out, the counter, Create copy, Move to', ids(menuItems({ tapped: false }, 'battlefield')), ['modify', 'tap', 'flip', 'rotate', 'nountap', 'sick', 'phase', 'counter', 'counter', 'copies', 'move']);
 same('an untapped card offers Tap, a tapped one Untap', [menuItems({ tapped: false }, 'battlefield')[1].label, menuItems({ tapped: true }, 'battlefield')[1].label], ['Tap', 'Untap']);
-same('the counter has a plain line (one) and a line that asks for a number (X...), and each call gets its own copy of the ask', (() => { const items = menuItems({}, 'battlefield'); const one = items[6]; const many = items[7]; many.ask.max = 1; return [one.label, one.ask ?? null, many.label, menuItems({}, 'battlefield')[7].ask]; })(), ['+1/+1 counter', null, '+1/+1 counters X...', COUNTER_ASK]);
+same('the counter has a plain line (one) and a line that asks for a number (X...), and each call gets its own copy of the ask', (() => { const items = menuItems({}, 'battlefield'); const one = items[7]; const many = items[8]; many.ask.max = 1; return [one.label, one.ask ?? null, many.label, menuItems({}, 'battlefield')[8].ask]; })(), ['+1/+1 counter', null, '+1/+1 counters X...', COUNTER_ASK]);
 for (const zone of ['command', 'sideboard', 'library']) same(`in ${zone} only Move to is offered`, ids(menuItems({}, zone)), ['move']);
 for (const zone of ['graveyard', 'exile']) same(`in ${zone}: Add tag, then Move to (Kevin, 2026-11-29)`, ids(menuItems({}, zone)), ['tag', 'move']);
 same('a tagged card offers Edit tag and Remove tag', menuItems({ nt: 'x' }, 'exile').filter((i) => i.id === 'tag' || i.id === 'untag').map((i) => i.label), ['Edit tag...', 'Remove tag']);
@@ -53,7 +54,7 @@ same('in the hand: Play, Play face down, Flip face down, Discard, Exile, Move to
 same('moves from the battlefield: every zone but the battlefield, then the two library places', ids(menuItems({}, 'battlefield').at(-1).items), ['move:hand', 'move:graveyard', 'move:exile', 'move:command', 'move:sideboard', 'move:library-top', 'move:library-bottom']);
 same('moves from the graveyard: not to the graveyard', ids(menuItems({}, 'graveyard').at(-1).items), ['move:hand', 'move:battlefield', 'move:exile', 'move:command', 'move:sideboard', 'move:library-top', 'move:library-bottom']);
 same('from the library you can still put it on the top or bottom of it', ids(menuItems({}, 'library')[0].items).slice(-2), ['move:library-top', 'move:library-bottom']);
-same('a card that is not there still gets a menu', ids(menuItems(null, 'battlefield')), ['modify', 'tap', 'flip', 'rotate', 'nountap', 'sick', 'counter', 'counter', 'copies', 'move']);
+same('a card that is not there still gets a menu', ids(menuItems(null, 'battlefield')), ['modify', 'tap', 'flip', 'rotate', 'nountap', 'sick', 'phase', 'counter', 'counter', 'copies', 'move']);
 // Ping card (shared/ping.mjs): only on a live table (other players to ping), only for a card in a public zone, and the page sends it (menuAction has nothing to run)
 for (const zone of ['battlefield', 'graveyard', 'exile', 'command', 'hand', 'library', 'sideboard']) same('the solo menu never offers Ping card (' + zone + ')', ids(menuItems({}, zone)).includes('ping'), false);
 for (const zone of ['battlefield', 'graveyard', 'exile', 'command']) same('a live table offers Ping card for a card in the ' + zone + ', just before Move to (on the battlefield the two arrow lines come between, log entry 428)', (() => { const list = ids(menuItems({}, zone, { live: true })).filter((id) => id !== 'aim' && id !== 'block'); return [list.includes('ping'), list.at(-2), list.at(-1)]; })(), [true, 'ping', 'move']);
@@ -61,7 +62,7 @@ for (const zone of ['hand', 'library', 'sideboard']) same('a live table does not
 same('the label is plain words', menuItems({}, 'battlefield', { live: true }).find((item) => item.id === 'ping').label, 'Ping card');
 same('a card with arrows going out from it offers Clear arrows after the two arrow lines (Kevin, 2026-12-06)', menuItems({}, 'battlefield', { live: true, arrows: 2 }).filter((item) => ['aim', 'block', 'clear-card-arrows'].includes(item.id)).map((item) => item.label), ['Choose Target', 'Block Target', 'Clear arrows']);
 same('...and a card with none does not', ids(menuItems({}, 'battlefield', { live: true, arrows: 0 })).includes('clear-card-arrows'), false);
-same('on the battlefield of a live table the order is the old one with Ping card before Move to', ids(menuItems({}, 'battlefield', { live: true })), ['modify', 'tap', 'flip', 'rotate', 'nountap', 'sick', 'counter', 'counter', 'copies', 'ping', 'aim', 'block', 'move']);
+same('on the battlefield of a live table the order is the old one with Ping card before Move to', ids(menuItems({}, 'battlefield', { live: true })), ['modify', 'tap', 'flip', 'rotate', 'nountap', 'sick', 'phase', 'counter', 'counter', 'copies', 'ping', 'aim', 'block', 'move']);
 // combat lanes (2026-12-08): Attack, with the players and "A planeswalker or battle...", before the arrow lines; Stop attacking only on a card that attacks
 const attackMenu = menuItems({}, 'battlefield', { live: true, defenders: [{ uid: 'bob', name: 'Bob' }, { uid: 'cat', name: 'Cat' }] });
 same('with defenders, Attack comes just before Choose Target', ids(attackMenu).slice(ids(attackMenu).indexOf('attack'), ids(attackMenu).indexOf('attack') + 2), ['attack', 'aim']);
@@ -129,11 +130,11 @@ same('no card, no action', [menuAction('tap', null), menuAction('tap', undefined
   const delverUid = game.zones.hand.find((card) => card.b === 1)?.uid ?? game.zones.library.find((card) => card.b === 1).uid;
   game = deepFreeze(moveCard(game, delverUid, 'battlefield'));
   const delver = cardOf(game, delverUid);
-  same('a card with a back face offers Turn over, after Tap and before the counter', ids(menuItems(delver, 'battlefield')), ['modify', 'tap', 'flip', 'turn', 'rotate', 'nountap', 'sick', 'counter', 'counter', 'copies', 'move']);
+  same('a card with a back face offers Turn over, after Tap and before the counter', ids(menuItems(delver, 'battlefield')), ['modify', 'tap', 'flip', 'turn', 'rotate', 'nountap', 'sick', 'phase', 'counter', 'counter', 'copies', 'move']);
   same('its label says what it will do', [menuItems(delver, 'battlefield')[3].label, menuItems({ ...delver, turned: true }, 'battlefield')[3].label], ['Flip double-faced card', 'Flip double-faced card']);
   same('the label function says the same', [turnLabel(delver), turnLabel({ ...delver, turned: true })], ['Flip double-faced card', 'Flip double-faced card']);
   for (const zone of ['hand', 'graveyard', 'exile', 'command', 'sideboard', 'library']) same(`in ${zone} it is not offered, even for a card with a back`, ids(menuItems(delver, zone)), zone === 'hand' ? HAND : zone === 'graveyard' || zone === 'exile' ? ['tag', 'move'] : ['move']);
-  for (const bad of [0, true, '1', 2, null]) same(`b that is ${JSON.stringify(bad)} offers no Turn over`, ids(menuItems({ ...delver, b: bad }, 'battlefield')), ['modify', 'tap', 'flip', 'rotate', 'nountap', 'sick', 'counter', 'counter', 'copies', 'move']);
+  for (const bad of [0, true, '1', 2, null]) same(`b that is ${JSON.stringify(bad)} offers no Turn over`, ids(menuItems({ ...delver, b: bad }, 'battlefield')), ['modify', 'tap', 'flip', 'rotate', 'nountap', 'sick', 'phase', 'counter', 'counter', 'copies', 'move']);
   same('a card with no back, and no card, offer none', [ids(menuItems(onBattlefield().card, 'battlefield')).includes('turn'), ids(menuItems(null, 'battlefield')).includes('turn')], [false, false]);
   const turn = menuAction('turn', delver);
   same('Turn over says what it did', turn.message, `Turned ${delver.n} over.`);
@@ -290,6 +291,14 @@ same('no card, no action', [menuAction('tap', null), menuAction('tap', undefined
   const twoHeld = setNoUntap(oneHeld, byName(oneHeld, 'Elf').uid, true);
   same('two cards held back say so, in the plural', untapMessage(twoHeld), 'Untapped everything except 2 cards that do not untap.');
   same('the first words can be changed (the new turn uses its own)', untapMessage(oneHeld, 'everything untapped'), 'everything untapped except 1 card that does not untap.');
+  // phasing (log entry 522)
+  same('Phase out, then Phase in', [phaseLabel(ring), phaseLabel({ ...ring, phased: true })], ['Phase out', 'Phase in']);
+  const phasedOut = menuAction('phase', byName(game, 'Ring')).run(game);
+  check('Phase out marks the card and the game stays whole', byName(phasedOut, 'Ring').phased === true && checkGame(phasedOut).length === 0);
+  check('Phase in takes the mark off', !('phased' in byName(menuAction('phase', byName(phasedOut, 'Ring')).run(phasedOut), 'Ring')));
+  const phasedTapped = setTapped(phasedOut, byName(phasedOut, 'Ring').uid, true);
+  const afterUntap = untapAll(phasedTapped);
+  check('the untap step phases it in and untaps it', !('phased' in byName(afterUntap, 'Ring')) && !byName(afterUntap, 'Ring').tapped);
   same('a marked card that is not tapped is not held back', untapMessage(setNoUntap(game, byName(game, 'Ring').uid, true)), 'Untapped everything.');
 
   // Play the back face: the mark follows the face that ends up showing.

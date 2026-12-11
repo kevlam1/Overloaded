@@ -20,6 +20,7 @@ export function cardNotes(card) {
   if (!card || typeof card !== 'object' || card.faceDown === true) return [];
   const notes = [];
   if (card.sick === true) notes.push({ name: 'Summoning sick', text: "Can't attack or use its tap abilities until your next turn.", icon: 'ability-summoning-sickness', state: true });
+  if (card.ph === 1 || card.phased === true) notes.push({ name: 'Phased out', text: "Treated as though it doesn't exist. Phases in at your untap step.", icon: 'untap', state: true }); // (log entry 522)
   if (card.nu === true || card.noUntap === true) notes.push({ name: "Doesn't untap", text: 'Stays tapped when you untap all.', icon: 'untap', state: true });
   notes.push(...effectNotes(card.eo)); // (until end of turn: grouped under its own heading in the preview, Kevin 2026-12-08)
   for (const [kind, count] of Object.entries(card.ct && typeof card.ct === 'object' ? card.ct : {})) {

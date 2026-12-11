@@ -767,7 +767,7 @@ try {
   check('there is no menu before a right click', (await menuState()) === null);
   await mouse('#battlefield .card[data-kind="other"]', { button: 'right', dy: 64 });
   let menu = await menuState();
-  check('a right click on a creature opens its menu: its name, then Modify, Tap, the counter and the counters X..., Create copy and Move to (with the two marks after Tap: Elves came in sick)', menu && menu.title === 'Llanowar Elves' && menu.role === 'menu' && JSON.stringify(menu.items) === JSON.stringify(['Modify...', 'Tap', 'Flip', 'Rotate 90°', "Doesn't untap", 'Not summoning sick', '+1/+1 counter', '+1/+1 counters X...', 'Add counter', 'Create copy', 'Add to the stack', 'View details', 'Move to']), JSON.stringify(menu));
+  check('a right click on a creature opens its menu: its name, then Modify, Tap, the counter and the counters X..., Create copy and Move to (with the two marks after Tap: Elves came in sick)', menu && menu.title === 'Llanowar Elves' && menu.role === 'menu' && JSON.stringify(menu.items) === JSON.stringify(['Modify...', 'Tap', 'Flip', 'Rotate 90°', "Doesn't untap", 'Not summoning sick', 'Phase out', '+1/+1 counter', '+1/+1 counters X...', 'Add counter', 'Create copy', 'Add to the stack', 'View details', 'Move to']), JSON.stringify(menu));
   check('the menu is inside the window and the first item has the focus', menu.inside && menu.focused === 'Modify...', JSON.stringify(menu));
   check('the right click also selected the card', (await $text('selected-line')).startsWith('Llanowar Elves'), await $text('selected-line'));
   await ev(`window.__plays = []; HTMLMediaElement.prototype.play = function () { window.__plays.push({ src: new URL(this.src).pathname, volume: Math.round(this.volume * 10000) / 10000 }); return Promise.resolve(); };`);
@@ -819,7 +819,7 @@ try {
   await mouse(cardSelector, { button: 'right', dy: 64 });
   check('the card on the battlefield again offers Tap', (await menuState()).items.includes('Tap'));
   {
-    for (let n = 0; n < 6; n++) await key('ArrowDown', 'ArrowDown', 40); // Tap, Flip, Rotate 90, the two marks, then the counter
+    for (let n = 0; n < 7; n++) await key('ArrowDown', 'ArrowDown', 40); // Tap, Flip, Rotate 90, the two marks, Phase out (log entry 522), then the counter
     await key('ArrowDown', 'ArrowDown', 40);
     check('Down moves from the counter line to the line that asks for a number', (await menuState()).focused === '+1/+1 counters X...', JSON.stringify(await menuState()));
     await key('Enter', 'Enter', 13, '\r'); await sleep(150);

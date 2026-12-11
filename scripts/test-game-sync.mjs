@@ -44,6 +44,7 @@ for (const [label, raw] of [
   ['a printing that is a number', { ...good, p: 5 }], ['no name', { u: 'c5', i: id(1) }], ['an empty name', { ...good, n: '' }], ['a name of 201 characters', { ...good, n: 'x'.repeat(201) }], ['a name that is a number', { ...good, n: 5 }],
   ['x that is not 1', { ...good, x: 2 }], ['x that is true', { ...good, x: true }], ['e that is negative', { ...good, e: -1 }], ['e that is fractional', { ...good, e: 1.5 }], ['e that is text', { ...good, e: '3' }], ['e that is huge', { ...good, e: 1e9 }],
 ]) check(`a stored card with ${label} is not a card`, unpackCard(raw, lookup) === null, JSON.stringify(unpackCard(raw, lookup)));
+same('a phased-out card is sent as ph: 1 and comes back phased out (log entry 522)', [packCard({ uid: 'c1', i: id(1), n: 'Forest', phased: true }).ph, unpackCard({ u: 'c1', i: id(1), n: 'Forest', ph: 1 }, lookup).phased, unpackCard({ u: 'c1', i: id(1), n: 'Forest', ph: 2 }, lookup)], [1, true, null]);
 check('a name of 200 characters is fine', unpackCard({ ...good, n: 'x'.repeat(200) }, lookup) !== null);
 same('extra fields on a stored card are dropped', Object.keys(unpackCard({ ...good, evil: '<b>', t: 'Land' }, lookup)).sort(), ['i', 'k', 'm', 'n', 't', 'tapped', 'turnEntered', 'uid']);
 same('the type line comes from the list, never from the stored card', unpackCard({ ...good, t: 'Creature' }, lookup).t, 'Basic Land - Forest');

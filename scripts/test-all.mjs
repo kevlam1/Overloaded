@@ -156,6 +156,7 @@ if (!quick) {
   suites.push({ name: 'the command zone: only commanders, one to a slot (needs the card list)', cmd: node, args: ['scripts/check-command-zone-ui.mjs'] });
   suites.push({ name: 'Ctrl+C, Ctrl+V and copies of picked cards (needs the card list)', cmd: node, args: ['scripts/check-copy-paste-ui.mjs'] });
   suites.push({ name: 'G puts the picked cards side by side (needs the card list)', cmd: node, args: ['scripts/check-gather-ui.mjs'] });
+  suites.push({ name: 'phasing a card out and in (needs the card list)', cmd: node, args: ['scripts/check-phasing-ui.mjs'] });
   suites.push({ name: 'Create note on the battlefield (needs the card list)', cmd: node, args: ['scripts/check-notepad-ui.mjs'] });
   suites.push({ name: 'Dragging Modify and the text box by their titles (needs the card list)', cmd: node, args: ['scripts/check-popup-drag-ui.mjs'] });
   suites.push({ name: 'Ctrl and a click picks cards (needs the card list)', cmd: node, args: ['scripts/check-ctrl-pick-ui.mjs'] });

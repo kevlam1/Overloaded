@@ -63,7 +63,7 @@ export const MAX_ZONE_CARDS = 250;
 export const PLAYER_FLAGS = ['monarch', 'initiative', 'blessing'];
 export const PLAYER_COUNTERS = ['poison', 'energy', 'experience', 'rad', 'ticket', 'speed', 'ring', ...PLAYER_FLAGS];
 export const COMMANDER_SEATS = ['1', '2', '3', '4'];
-const BATTLEFIELD_STATE = ['ct', 'mp', 'mt', 'eo', 'faceDown', 'fk', 'turned', 'nt', 'sick', 'noUntap', 'px', 'py', 'rt']; // px and py: the cell on the battlefield grid (shared/board-grid.mjs)
+const BATTLEFIELD_STATE = ['ct', 'mp', 'mt', 'eo', 'faceDown', 'fk', 'turned', 'nt', 'sick', 'noUntap', 'phased', 'px', 'py', 'rt']; // px and py: the cell on the battlefield grid (shared/board-grid.mjs)
 export const MAX_TURN = 100000; // the largest turn number a game or a saved game may have
 export const TOKEN_POWER_TOUGHNESS = /^[0-9*+-]{1,3}\/[0-9*+-]{1,3}$/;
 export const TOKEN_COLORS = /^[WUBRG]{1,5}$/;
@@ -308,8 +308,10 @@ export function setTapped(game, uid, tapped) {
 }
 
 // Untaps the battlefield, except the cards marked "doesn't untap" (setNoUntap): the card data cannot tell which cards say so, so the
-// player marks them. A marked card is still untapped by hand with setTapped.
+// player marks them. A marked card is still untapped by hand with setTapped. First, as in the untap step (rule 502.1), every card of
+// yours that is phased out phases in (setPhased; Kevin, 2026-12-10, log entry 522), and then untaps with the rest.
 export function untapAll(game) {
+  if (game.zones.battlefield.some((card) => card.phased)) game = { ...game, zones: { ...game.zones, battlefield: game.zones.battlefield.map((card) => { if (!card.phased) return card; const { phased: _in, ...rest } = card; return rest; }) } };
   const untapped = game.zones.battlefield.filter((card) => card.tapped && !card.noUntap).map((card) => card.uid);
   if (!untapped.length) return game;
   // One card at a time, so each card finds the pile of UNTAPPED copies of its name (the others are still tapped, a different stack) and rejoins it if one is next to it.
@@ -487,6 +489,12 @@ export function setSick(game, uid, on) {
 export function markSickByFace(game, uid) {
   const { card, at } = onBattlefield(game, uid, 'a summoning sickness mark');
   return putBattlefield(game, at, with_(card, 'sick', true, !entersSick(card)));
+}
+// Phasing (Kevin, 2026-12-10, log entry 522: "add phasing as an option"): a phased-out card stays on the battlefield, shown faded, and is
+// treated as though it doesn't exist until it phases in, by hand or in your untap step (untapAll). Nothing else is automatic.
+export function setPhased(game, uid, on) {
+  const { card, at } = onBattlefield(game, uid, 'phasing');
+  return putBattlefield(game, at, with_(card, 'phased', true, !on));
 }
 // A card the untap step skips (the player says so: Mana Vault, a creature under Claustrophobia).
 export function setNoUntap(game, uid, on) {
@@ -897,6 +905,7 @@ export function checkGame(game) {
       if ('lo' in card && !(Number.isInteger(card.lo) && card.lo >= 0 && card.lo <= 99)) problems.push(`card ${card.uid} has a damaged printed loyalty`);
       if ('sick' in card && card.sick !== true) problems.push(`card ${card.uid} has a damaged summoning sickness mark`);
       if ('noUntap' in card && card.noUntap !== true) problems.push(`card ${card.uid} has a damaged "doesn't untap" mark`);
+      if ('phased' in card && card.phased !== true) problems.push(`card ${card.uid} has a damaged phased-out mark`);
       if ('md' in card && !(card.md === 1 && card.b === 1)) problems.push(`card ${card.uid} has a damaged modal mark`);
       // turned: a card with a back face, or a token that copies a turned-over card (its picture is that back face, fixed)
       if ('turned' in card && !(card.turned === true && (card.b === 1 || card.tok === true))) problems.push(`card ${card.uid} is turned over but has no back face`);

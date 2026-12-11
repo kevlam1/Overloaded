@@ -315,6 +315,7 @@ export function makeCardNodes({ onSelect = () => {}, isSelected = () => false, r
     const selected = !readOnly && isSelected(card.uid);
     const wasTapped = button.classList.contains('tapped');
     button.classList.toggle('tapped', card.tapped);
+    button.classList.toggle('phased', card.phased === true); // (phased out: faded, style.css; log entry 522)
     // a tap or an untap turns the card with a small overshoot instead of snapping (2026-12-02; the curve is the one the reference game's cards settle with). Only on a card
     // already drawn, so a page that loads with tapped cards does not spin them; none under reduced motion.
     if (button.dataset.drawn && wasTapped !== Boolean(card.tapped) && !(typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches)) {
@@ -340,7 +341,7 @@ export function makeCardNodes({ onSelect = () => {}, isSelected = () => false, r
     if (!readOnly && card.faceDown === true) button.dataset.real = imageUrl(card.p ?? card.i, 'normal', card.turned === true ? 'back' : 'front') ?? ''; else delete button.dataset.real;
     const printed = printedStats(card);
     const marks = marksSentence(card, printed);
-    button.setAttribute('aria-label', `${readOnly && card.faceDown ? 'A face-down card' : card.n}${card.faceDown ? ', face down' : ''}${card.foil ? ', foil' : ''}${card.xd ? ', exiled face down' : ''}${card.turned && (!card.tok || card.b === 1) ? ', turned over' : ''}${card.tapped ? ', tapped' : ''}${card.noUntap ? ", doesn't untap" : ''}${card.sick ? ', summoning sick' : ''}${card.eo ? `, until end of turn: ${effectWords(card.eo).join(', ')}` : ''}${marks ? `. ${marks}` : ''}`);
+    button.setAttribute('aria-label', `${readOnly && card.faceDown ? 'A face-down card' : card.n}${card.faceDown ? ', face down' : ''}${card.foil ? ', foil' : ''}${card.phased ? ', phased out' : ''}${card.xd ? ', exiled face down' : ''}${card.turned && (!card.tok || card.b === 1) ? ', turned over' : ''}${card.tapped ? ', tapped' : ''}${card.noUntap ? ", doesn't untap" : ''}${card.sick ? ', summoning sick' : ''}${card.eo ? `, until end of turn: ${effectWords(card.eo).join(', ')}` : ''}${marks ? `. ${marks}` : ''}`);
     updateBadges(button, card, Boolean(onBadge) && !readOnly, isCopy(card), isBearer(card));
     updateMarks(button, card, Boolean(onMark) && !readOnly, printed, onBattlefield);
     // a tag on a card in a graveyard or exile (Kevin, 2026-11-29): a strip across the bottom of the card, the whole words in its title; as text, never markup (it is another player's text)

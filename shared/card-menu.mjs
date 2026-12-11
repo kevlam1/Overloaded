@@ -1,7 +1,7 @@
 // What the right-click menu of a card offers and what each choice does. Plain data in, plain data out, no browser code, so Node
 // tests can load it (scripts/test-card-menu.mjs). The menu itself is drawn by frontend/src/card-menu.js; the pages run the
 // action with their own apply() so a refused move leaves the game as it was.
-import { isNotepad, FACE_DOWN_KINDS, isFaceDownKind, removeEmblem, isEmblem, emblemCount, moveCard, setTapped, setFaceDown, changeCounter, turnOver, rotateCard, copyAsToken, exactCopy, deleteCard, faceName, setNoUntap, setSick, markSickByFace, heldTapped, setNote, NUMBER_LIMIT } from './zones.mjs';
+import { isNotepad, FACE_DOWN_KINDS, isFaceDownKind, removeEmblem, isEmblem, emblemCount, moveCard, setTapped, setFaceDown, changeCounter, turnOver, rotateCard, copyAsToken, exactCopy, deleteCard, faceName, setNoUntap, setPhased, setSick, markSickByFace, heldTapped, setNote, NUMBER_LIMIT } from './zones.mjs';
 import { canPing } from './ping.mjs';
 import { isDayNightToken } from './day-night.mjs';
 import { trackerShortcut } from './trackers.mjs';
@@ -22,6 +22,8 @@ export const turnMessage = (card) => (isDayNightToken(card) ? (card.turned ? 'It
 // "Doesn't untap" (the untap step skips the card) and "Summoning sick" (a reminder): two toggles the player sets by hand, because the card data
 // cannot tell which cards say so or which have haste from somewhere else. The same words are used by the menu and by the buttons.
 export const noUntapLabel = (card) => (card?.noUntap ? 'Untaps normally' : "Doesn't untap");
+export const phaseLabel = (card) => (card?.phased ? 'Phase in' : 'Phase out'); // (log entry 522)
+export const phaseMessage = (card) => (card.phased ? `${card.n} phased in.` : `${card.n} phased out.`);
 export const noUntapMessage = (card) => (card.noUntap ? `${card.n} untaps normally again.` : `${card.n} will not untap in the untap step.`);
 export const sickLabel = (card) => (card?.sick ? 'Not summoning sick' : 'Summoning sick');
 export const sickMessage = (card) => (card.sick ? `${card.n} is no longer marked summoning sick.` : `${card.n} is marked summoning sick.`);
@@ -58,6 +60,7 @@ export function menuItems(card, zone, { live = false, peek = false, details = fa
     items.push({ id: 'rotate', label: 'Rotate 90°' }); // (2026-11-26 feedback) a quarter turn clockwise, apart from tapping
     items.push({ id: 'nountap', label: noUntapLabel(card) });
     items.push({ id: 'sick', label: sickLabel(card) });
+    items.push({ id: 'phase', label: phaseLabel(card) });
     items.push({ id: 'counter', label: '+1/+1 counter' });
     items.push({ id: 'counter', label: '+1/+1 counters X...', ask: { ...COUNTER_ASK } });
     if (counters) items.push({ id: 'counters', label: 'Add counter', searchable: true, groups: COUNTER_GROUPS, items: counterMenuItems() }); // (Kevin, 2026-11-15: flying, trample, lore, stun and the rest; the solo table passes counters: the live table's rules know only the fixed kinds)
@@ -132,6 +135,7 @@ export function menuAction(id, card, amount = 1, { printed = null, deckEnd = nul
     };
   }
   if (id === 'nountap') return { run: (game) => setNoUntap(game, card.uid, !card.noUntap), message: noUntapMessage(card) };
+  if (id === 'phase') return { run: (game) => setPhased(game, card.uid, !card.phased), message: phaseMessage(card) };
   if (id === 'sick') return { run: (game) => setSick(game, card.uid, !card.sick), message: sickMessage(card) };
   if (id === 'tap') return { run: (game) => setTapped(game, card.uid, !card.tapped), message: `${card.tapped ? 'Untapped' : 'Tapped'} ${name}.` };
   if (id === 'flip') return { run: (game) => setFaceDown(game, card.uid, !card.faceDown), message: flipMessage(card) };

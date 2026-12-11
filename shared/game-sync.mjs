@@ -49,6 +49,7 @@ export function packCard(card) {
     ...(card.turned ? { bk: 1 } : {}), // the other face of a two-sided card shows; whether the card HAS one (b) comes from each page's card list
     ...(card.sick ? { sk: 1 } : {}), // summoning sick (a reminder)
     ...(card.noUntap ? { nu: 1 } : {}), // the untap step skips it
+    ...(card.phased ? { ph: 1 } : {}), // phased out (shared/zones.mjs setPhased)
     ...(card.nt ? { nt: card.nt } : {}),
     ...(Number.isInteger(card.px) && Number.isInteger(card.py) ? { px: card.px, py: card.py } : {}), // the cell on the battlefield grid (shared/board-grid.mjs)
     // (2026-11-26 feedback, rules batch 2) foil and its kind, so other players see it and a reload keeps it; a rotation of 90, 180 or 270 degrees, apart from tapping
@@ -102,6 +103,7 @@ export function unpackCard(raw, lookup = () => null) {
   if ('bk' in raw && raw.bk !== 1) return null;
   if ('sk' in raw && raw.sk !== 1) return null;
   if ('nu' in raw && raw.nu !== 1) return null;
+  if ('ph' in raw && raw.ph !== 1) return null;
   if ('nt' in raw && !(typeof raw.nt === 'string' && raw.nt.length > 0 && raw.nt.length <= MAX_NOTE)) return null;
   if ('fo' in raw && raw.fo !== 1) return null;
   if ('lk' in raw && !(typeof raw.lk === 'string' && LOOK.test(raw.lk))) return null;
@@ -136,6 +138,7 @@ export function unpackCard(raw, lookup = () => null) {
     ...(raw.f === 1 ? { faceDown: true, ...(raw.fk ? { fk: raw.fk } : {}) } : {}),
     ...(raw.sk === 1 ? { sick: true } : {}),
     ...(raw.nu === 1 ? { noUntap: true } : {}),
+    ...(raw.ph === 1 ? { phased: true } : {}),
     ...(raw.nt ? { nt: raw.nt } : {}),
     ...('px' in raw && 'py' in raw ? { px: raw.px, py: raw.py } : {}),
     ...(raw.fo === 1 ? { foil: true, ...(raw.lk ? { look: raw.lk } : {}) } : {}),
