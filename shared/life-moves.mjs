@@ -16,20 +16,18 @@ export function lifeText(life) {
 
 // The menu lines. live: the table page (the lines that touch other players). players: the other players, [{ uid, name }], for Exchange life.
 export function lifeMenuItems({ live = false, players = [] } = {}) {
+  // One list, no list inside it: a line in a submenu can't open a list of its own (src/card-menu.js), so "Half my life" and "Exchange life with" with lists of
+  // their own did nothing when clicked (found 2026-12-10, log entry 526). Now each choice is a line, in groups with a thin line between them (group).
   const items = [];
-  if (live) items.push({ id: 'life:everyone', label: 'Everyone lose X...' }, { id: 'life:opponents', label: 'Opponents lose X...' });
-  items.push({ id: 'life:gain', label: 'Gain X life...' }, { id: 'life:lose', label: 'Lose X life...' }, { id: 'life:double', label: 'Double my life' });
-  items.push({ id: 'life:half', label: 'Half my life', items: [{ id: 'life:half-up', label: 'Rounded up' }, { id: 'life:half-down', label: 'Rounded down' }] });
-  if (live && players.length) items.push({ id: 'life:exchange', label: 'Exchange life with', items: players.map((p) => ({ id: `life:exchange:${p.uid}`, label: p.name })) });
-  if (live) items.push({ id: 'life:drain', label: 'Drain X...' }, { id: 'life:exsanguinate', label: 'Exsanguinate X...' });
+  items.push({ id: 'life:gain', label: 'Gain X life...', group: 'me' }, { id: 'life:lose', label: 'Lose X life...', group: 'me' }, { id: 'life:double', label: 'Double my life', group: 'me' });
+  items.push({ id: 'life:half-up', label: 'Half my life, rounded up', group: 'me' }, { id: 'life:half-down', label: 'Half my life, rounded down', group: 'me' });
+  if (live) items.push({ id: 'life:everyone', label: 'Everyone lose X...', group: 'all' }, { id: 'life:opponents', label: 'Opponents lose X...', group: 'all' }, { id: 'life:drain', label: 'Drain X...', group: 'all' }, { id: 'life:exsanguinate', label: 'Exsanguinate X...', group: 'all' });
+  if (live) for (const p of players) items.push({ id: `life:exchange:${p.uid}`, label: `Exchange life with ${p.name}`, tip: `Swap life totals with ${p.name}.`, group: 'swap' });
   for (const item of items) {
     const words = LIFE_WORDS[item.id];
     if (words) item.tip = words.tip;
     if (needsX(item.id)) item.ask = { title: words.ask, hint: words.tip, max: MAX_X }; // (the menu asks for X itself: src/card-menu.js)
-    for (const sub of item.items ?? []) if (LIFE_WORDS[sub.id]) sub.tip = LIFE_WORDS[sub.id].tip;
   }
-  const exchange = items.find((item) => item.id === 'life:exchange');
-  if (exchange) for (const sub of exchange.items) sub.tip = `Swap life totals with ${sub.label}.`;
   return [{ id: 'life', label: 'Life', items }];
 }
 

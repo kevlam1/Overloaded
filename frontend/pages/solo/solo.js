@@ -946,7 +946,7 @@ function openPile(zone, { look = null, search = false, reveal = false, bottom = 
   if (search) viewer.focusSearch();
 }
 // Mulligan on the library's menu, on every table (Kevin, 2026-12-02; the solo table's Mulligan button is gone)
-const MULLIGAN_LINE = { id: 'mulligan', label: 'Mulligan', tip: 'Shuffle your hand back and draw a new one.' };
+const MULLIGAN_LINE = { id: 'mulligan', sec: 'mulligan', label: 'Mulligan', tip: 'Shuffle your hand back and draw a new one.' };
 function pickFromPileMenu(zone, id, amount) {
   if (id === 'mulligan') { doMulligan(); return; }
   if (id === 'search') { openPile(zone, { search: true }); return; }
@@ -1086,7 +1086,7 @@ $('battlefield').addEventListener('contextmenu', (event) => {
   if (event.defaultPrevented || event.target.closest('.card, [data-mark], [data-badge]') || !game) return;
   event.preventDefault();
   menuPoint = { x: event.clientX, y: event.clientY };
-  openCardMenu({ title: 'Battlefield', items: [{ id: 'token', label: 'Create token...' }, { id: 'emblem', label: 'Create emblem...' }, { id: 'notepad', label: 'Create note...' }, { id: 'card', label: 'Add a card...' }, { id: 'dice', label: 'Roll dice / Flip coin...' }, ...lifeMenuItems()], x: event.clientX, y: event.clientY, returnFocus: $('battlefield'), onPick: (id, x) => { if (id === 'token' || id === 'emblem') openTokens($('battlefield'), id); else if (id === 'notepad') makeNotepad(); else if (id === 'card') openAdder(); else if (id === 'dice') rollOnTable(); else if (id.startsWith('life:')) lifeMove(id, x); } });
+  openCardMenu({ title: 'Battlefield', items: [{ id: 'token', label: 'Create token...', sec: 'create' }, { id: 'emblem', label: 'Create emblem...', sec: 'create' }, { id: 'notepad', label: 'Create note...', sec: 'create' }, { id: 'card', label: 'Add a card...', sec: 'create' }, { id: 'dice', label: 'Roll dice / Flip coin...', sec: 'table' }, ...lifeMenuItems().map((line) => ({ ...line, sec: 'table' }))], x: event.clientX, y: event.clientY, returnFocus: $('battlefield'), onPick: (id, x) => { if (id === 'token' || id === 'emblem') openTokens($('battlefield'), id); else if (id === 'notepad') makeNotepad(); else if (id === 'card') openAdder(); else if (id === 'dice') rollOnTable(); else if (id.startsWith('life:')) lifeMove(id, x); } });
 });
 // A right click on the command zone (not on a card) offers an emblem too.
 $('command-zone').addEventListener('contextmenu', (event) => {

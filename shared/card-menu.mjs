@@ -51,57 +51,69 @@ export function menuItems(card, zone, { live = false, peek = false, details = fa
   const opener = shortcut ? [{ id: `trackers:${shortcut}`, label: shortcut === 'ring' ? 'Open the Ring' : 'Open dungeon' }] : [];
   if (zone === 'command' && isEmblem(card)) return [...opener, ...(emblemCount(card) > 1 ? [{ id: 'emblem-remove', label: 'Remove one' }, { id: 'emblem-remove-all', label: 'Remove all' }] : [{ id: 'emblem-remove', label: 'Remove emblem' }])]; // (an emblem only goes away: it cannot be moved, copied or counted)
   if (zone === 'battlefield' && isNotepad(card)) return [{ id: 'notepad-edit', label: 'Edit note...' }, { id: 'tap', label: card.tapped ? 'Untap' : 'Tap' }, ...(deletable ? [{ id: 'delete', label: 'Delete' }] : [])]; // (a note: its words, and nothing a card has: entry 411)
-  const items = [...opener];
+  // The order of every card menu (Kevin, 2026-12-10, log entry 526: "reorganize the right click menus of all there is... lets take this time to really sort things";
+  // he chose groups with a Card state submenu). Each line names its section (sec); the menu draws a thin line where the section changes (src/card-menu.js):
+  // main (what you do most), face (how the card shows), counters, combat, more (copies, the stack, pings), end (Move to, then Delete, always last).
+  const items = opener.map((line) => ({ ...line, sec: 'open' }));
+  // (View details, Kevin 2026-11-15: the rules, mana value, type and the rest of the card in a window; the page opens it. A token is not a card of the list)
+  const detailsLine = details && card && !card.tok ? [{ id: 'details', label: 'View details', sec: zone === 'battlefield' ? 'main' : 'more', ...(['battlefield', 'hand', 'command'].includes(zone) ? { keys: ['view'] } : {}) }] : []; // (keys: V shows the details of your card there; on a pile it opens the pile)
+  const stackLine = stack && card && STACK_ZONES.includes(zone) ? [{ id: 'stack', label: 'Add to the stack', sec: 'more' }] : []; // (Kevin, 2026-11-17: a copy of the card, as it is now, goes on top of the stack window; the page does it)
+  // (the page sends the ping itself, it is not a change to the game, so menuAction has nothing to run for it)
+  const pingLine = live && canPing(zone) ? [{ id: 'ping', label: 'Ping card', sec: 'more' }] : [];
+  const deleteLine = deletable ? [{ id: 'delete', label: 'Delete', sec: 'end' }] : []; // (Kevin, 2026-12-02) tokens, copies and added cards; the page says which (canDelete in shared/zones.mjs)
+  const backLine = card?.md === 1 && card.b === 1 && PLAY_BACK_ZONES.includes(zone) ? [{ id: 'playback', label: playBackLabel(card), sec: zone === 'hand' ? 'face' : 'main' }] : [];
   if (zone === 'battlefield') {
-    items.push({ id: 'modify', label: 'Modify...' });
-    items.push({ id: 'tap', label: card?.tapped ? 'Untap' : 'Tap' });
-    items.push({ id: 'flip', label: flipLabel(card) });
-    if (card?.b === 1) items.push({ id: 'turn', label: turnLabel(card) }); // only a card with a back face (transform and modal cards)
-    items.push({ id: 'rotate', label: 'Rotate 90°' }); // (2026-11-26 feedback) a quarter turn clockwise, apart from tapping
-    items.push({ id: 'nountap', label: noUntapLabel(card) });
-    items.push({ id: 'sick', label: sickLabel(card) });
-    items.push({ id: 'phase', label: phaseLabel(card) });
-    items.push({ id: 'counter', label: '+1/+1 counter' });
-    items.push({ id: 'counter', label: '+1/+1 counters X...', ask: { ...COUNTER_ASK } });
-    if (counters) items.push({ id: 'counters', label: 'Add counter', searchable: true, groups: COUNTER_GROUPS, items: counterMenuItems() }); // (Kevin, 2026-11-15: flying, trample, lore, stun and the rest; the solo table passes counters: the live table's rules know only the fixed kinds)
-    // (log entry 501: Kevin, "Are we able to set ring bearers on the field and not just the top bar? Mtg ring bearer rules follow") rule 701.54a: a Ring-bearer is chosen only as the Ring
-    // tempts you, so the line does both; the page passes ring ({ bearer }) only for its own creatures, and only in a game that uses the Ring
-    if (ring) items.push({ id: 'ring-bearer', label: ring.bearer ? 'The Ring tempts you' : 'Make Ring-bearer', tip: ring.bearer ? 'Tempts you again. It stays your Ring-bearer.' : 'The Ring tempts you. This is your Ring-bearer.' });
-    items.push({ id: 'copies', label: 'Create copy', items: [{ id: 'copy', label: 'Token copy' }, { id: 'copy-exact', label: 'Exact copy' }] }); // (Kevin, 2026-12-02: an exact copy keeps counters, tapped and the rest)
-  }
-  if (zone === 'hand') { // (Kevin, 2026-11-15) the common moves are lines of their own, the rest stay under Move to; a two-sided card can show its other face (only a look: the page keeps it, nothing is stored; the solo table passes peek)
-    if (!card?.faceDown) items.push({ id: 'move:battlefield', label: 'Play' });
+    items.push({ id: 'tap', label: card?.tapped ? 'Untap' : 'Tap', sec: 'main' }, ...detailsLine, { id: 'modify', label: 'Modify...', sec: 'main' });
+    items.push({ id: 'flip', label: flipLabel(card), sec: 'face' });
+    if (card?.b === 1) items.push({ id: 'turn', label: turnLabel(card), sec: 'face' }); // only a card with a back face (transform and modal cards)
+    items.push(...backLine.map((line) => ({ ...line, sec: 'face' })));
+    // the marks used now and then, in one submenu (log entry 526)
+    items.push({ id: 'state', label: 'Card state', sec: 'face', items: [
+      { id: 'rotate', label: 'Rotate 90°' }, // (2026-11-26 feedback) a quarter turn clockwise, apart from tapping
+      { id: 'nountap', label: noUntapLabel(card) },
+      { id: 'sick', label: sickLabel(card) },
+      { id: 'phase', label: phaseLabel(card) }, // (log entry 522)
+      // (log entry 501) rule 701.54a: a Ring-bearer is chosen only as the Ring tempts you, so the line does both; the page passes ring ({ bearer }) only for its own creatures, in a game that uses the Ring
+      ...(ring ? [{ id: 'ring-bearer', label: ring.bearer ? 'The Ring tempts you' : 'Make Ring-bearer', tip: ring.bearer ? 'Tempts you again. It stays your Ring-bearer.' : 'The Ring tempts you. This is your Ring-bearer.' }] : []),
+    ] });
+    items.push({ id: 'counter', label: '+1/+1 counter', sec: 'counters' });
+    items.push({ id: 'counter', label: '+1/+1 counters X...', ask: { ...COUNTER_ASK }, sec: 'counters' });
+    if (counters) items.push({ id: 'counters', label: 'Add counter', searchable: true, groups: COUNTER_GROUPS, items: counterMenuItems(), sec: 'counters' }); // (Kevin, 2026-11-15: flying, trample, lore, stun and the rest)
+    if (live && Array.isArray(defenders)) { // (combat lanes, 2026-12-08: a player, or a planeswalker or battle pointed at; shared/combat.mjs)
+      items.push({ id: 'attack', label: 'Attack', sec: 'combat', items: [...defenders.map(({ uid, name }) => ({ id: `attack:${uid}`, label: String(name ?? 'A player') })), { id: 'attack:pw', label: 'A planeswalker or battle...' }] });
+      if (attacking) items.push({ id: 'attack-stop', label: 'Stop attacking', sec: 'combat' });
+    }
+    if (live) items.push({ id: 'aim', label: 'Choose Target', sec: 'combat' }, { id: 'block', label: 'Block Target', sec: 'combat' }, ...(arrows > 0 ? [{ id: 'clear-card-arrows', label: 'Clear arrows', sec: 'combat' }] : [])); // (Clear arrows: every arrow going out from this card, Kevin 2026-12-06; List 9, log entry 428: an arrow from the card, the page draws it)
+    items.push({ id: 'copies', label: 'Create copy', sec: 'more', items: [{ id: 'copy', label: 'Token copy' }, { id: 'copy-exact', label: 'Exact copy' }] }, ...stackLine, ...pingLine); // (Kevin, 2026-12-02: an exact copy keeps counters, tapped and the rest)
+  } else if (zone === 'hand') { // (Kevin, 2026-11-15) the common moves are lines of their own; a two-sided card can show its other face (only a look: the page keeps it; the solo table passes peek)
+    if (!card?.faceDown) items.push({ id: 'move:battlefield', label: 'Play', sec: 'main' });
     // (Kevin, 2026-12-04) a click on the line plays it face down and nothing more; its list plays it face down as a 2/2 creature (morph, disguise and the rest)
-    items.push({ id: 'playdown', label: 'Play face down', tip: 'Hidden, no power and toughness. Point for a 2/2.', pickable: true, items: Object.entries(FACE_DOWN_KINDS).map(([kind, label]) => ({ id: `playdown:${kind}`, label, tip: 'Face down as a 2/2 creature.' })) });
-    items.push({ id: 'flip', label: card?.faceDown ? 'Flip face up' : 'Flip face down' });
-    items.push({ id: 'move:graveyard', label: 'Discard' }, { id: 'move:exile', label: 'Exile' });
-    items.push({ id: 'move:command', label: 'Move to command zone' }, { id: 'move:library-top', label: 'Move to top of library' }, { id: 'move:library-bottom', label: 'Move to bottom of library' });
-    if (peek && card?.b === 1) items.push({ id: 'peek', label: turnLabel() });
+    items.push({ id: 'playdown', label: 'Play face down', sec: 'main', tip: 'Hidden, no power and toughness. Point for a 2/2.', pickable: true, items: Object.entries(FACE_DOWN_KINDS).map(([kind, label]) => ({ id: `playdown:${kind}`, label, tip: 'Face down as a 2/2 creature.' })) });
+    items.push({ id: 'flip', label: card?.faceDown ? 'Flip face up' : 'Flip face down', sec: 'face' });
+    if (peek && card?.b === 1) items.push({ id: 'peek', label: turnLabel(), sec: 'face' });
+    items.push(...backLine);
+    items.push({ id: 'move:graveyard', label: 'Discard', sec: 'move' }, { id: 'move:exile', label: 'Exile', sec: 'move' });
+    items.push({ id: 'move:command', label: 'Move to command zone', sec: 'move' }, { id: 'move:library-top', label: 'Move to top of library', sec: 'move' }, { id: 'move:library-bottom', label: 'Move to bottom of library', sec: 'move' });
+    items.push(...stackLine, ...detailsLine, ...deleteLine);
+    return items; // (the hand has every move as a line of its own, and no sideboard: Kevin, 2026-11-15)
+  } else {
+    items.push(...backLine);
+    if (TAG_ZONES.includes(zone)) { // (Kevin, 2026-11-29) a tag on a card in a graveyard or exile: why it is there ("Exiled by Banisher Priest"); the page asks for the words
+      items.push({ id: 'tag', label: card?.nt ? 'Edit tag...' : 'Add tag...', sec: 'face' });
+      if (card?.nt) items.push({ id: 'untag', label: 'Remove tag', sec: 'face' });
+    }
+    items.push(...stackLine, ...detailsLine, ...pingLine);
   }
-  if (card?.md === 1 && card.b === 1 && PLAY_BACK_ZONES.includes(zone)) items.push({ id: 'playback', label: playBackLabel(card) });
-  if (TAG_ZONES.includes(zone)) { // (Kevin, 2026-11-29) a tag on a card in a graveyard or exile: why it is there ("Exiled by Banisher Priest"); the page asks for the words
-    items.push({ id: 'tag', label: card?.nt ? 'Edit tag...' : 'Add tag...' });
-    if (card?.nt) items.push({ id: 'untag', label: 'Remove tag' });
-  }
-  if (stack && card && STACK_ZONES.includes(zone)) items.push({ id: 'stack', label: 'Add to the stack' }); // (Kevin, 2026-11-17: the solo table passes stack: a copy of the card, as it is now, goes on top of the stack window; the page does it, so menuAction has nothing to run)
-  if (details && card && !card.tok) items.push({ id: 'details', label: 'View details', ...(['battlefield', 'hand', 'command'].includes(zone) ? { keys: ['view'] } : {}) }); // (keys: V shows the details of your card there; on a pile it opens the pile) // (Kevin, 2026-11-15: the rules, mana value, type and the rest of the card in a window; the page opens it. A token is not a card of the list)
-  if (live && canPing(zone)) items.push({ id: 'ping', label: 'Ping card' });
-  if (live && zone === 'battlefield' && Array.isArray(defenders)) { // (combat lanes, 2026-12-08: a player, or a planeswalker or battle pointed at; shared/combat.mjs)
-    items.push({ id: 'attack', label: 'Attack', items: [...defenders.map(({ uid, name }) => ({ id: `attack:${uid}`, label: String(name ?? 'A player') })), { id: 'attack:pw', label: 'A planeswalker or battle...' }] });
-    if (attacking) items.push({ id: 'attack-stop', label: 'Stop attacking' });
-  }
-  if (live && zone === 'battlefield') items.push({ id: 'aim', label: 'Choose Target' }, { id: 'block', label: 'Block Target' }, ...(arrows > 0 ? [{ id: 'clear-card-arrows', label: 'Clear arrows' }] : [])); // (Clear arrows: every arrow going out from this card, Kevin 2026-12-06) // (List 9, log entry 428: an arrow from the card; the page draws it) // the page sends the ping itself (it is not a change to the game), so menuAction has nothing to run for it
-  if (deletable) items.push({ id: 'delete', label: 'Delete' }); // (Kevin, 2026-12-02) tokens, copies and added cards; the page says which (canDelete in shared/zones.mjs)
-  if (zone === 'hand') return items; // (the hand has every move as a line of its own, and no sideboard: Kevin, 2026-11-15)
-  const direct = [];
   items.push({
     id: 'move',
     label: 'Move to',
+    sec: 'end',
     items: [
-      ...MOVE_TARGETS.filter(([to]) => to !== zone && !direct.includes(to)).map(([to, label]) => ({ id: `move:${to}`, label })),
-      ...(zone === 'hand' ? [] : [{ id: 'move:library-top', label: 'Top of library' }, { id: 'move:library-bottom', label: 'Bottom of library' }]),
+      ...MOVE_TARGETS.filter(([to]) => to !== zone).map(([to, label]) => ({ id: `move:${to}`, label })),
+      { id: 'move:library-top', label: 'Top of library' }, { id: 'move:library-bottom', label: 'Bottom of library' },
     ],
   });
+  items.push(...deleteLine);
   return items;
 }
 

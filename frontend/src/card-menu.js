@@ -129,7 +129,7 @@ export function openCardMenu({ title, items, x, y, onPick, returnFocus = null, o
 
   let lastGroup = null;
   const groupLine = (item) => { // a thin line where the group changes
-    const group = groupOf(item.id);
+    const group = item.sec ?? groupOf(item.id); // (a line may name its section: shared/card-menu.mjs, log entry 526)
     if (lastGroup !== null && group !== lastGroup) { const line = make('div', 'card-menu-sep'); line.setAttribute('role', 'separator'); menu.append(line); }
     lastGroup = group;
   };

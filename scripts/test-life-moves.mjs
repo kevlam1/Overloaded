@@ -23,8 +23,10 @@ same('life stops at the limit', lifeChanges('life:double', { me: 'me', lives: { 
 same('life can go below 0', at('life:lose', 50), { me: -10 });
 same('the number shows plainly below 1e15', [lifeText(40), lifeText(-3), lifeText(NOTATION_FROM - 1)], ['40', '-3', '999999999999999']);
 same('from 1e15 it shows in notation', [lifeText(1e15), lifeText(1.5e15), lifeText(-2.25e15), lifeText(MAX_LIFE)], ['1e15', '1.5e15', '-2.25e15', '9e15']);
-same('the solo table has only my own lines', lifeMenuItems()[0].items.map((i) => i.id), ['life:gain', 'life:lose', 'life:double', 'life:half']);
-same('the live table names each other player for Exchange', lifeMenuItems({ live: true, players: [{ uid: 'a', name: 'Alice' }] })[0].items.find((i) => i.id === 'life:exchange').items, [{ id: 'life:exchange:a', label: 'Alice', tip: 'Swap life totals with Alice.' }]);
+same('the solo table has only my own lines', lifeMenuItems()[0].items.map((i) => i.id), ['life:gain', 'life:lose', 'life:double', 'life:half-up', 'life:half-down']);
+// (log entry 526: a line in the Life submenu can't open a list, so every line does something itself)
+same('no Life line has a list of its own', lifeMenuItems({ live: true, players: [{ uid: 'a', name: 'Alice' }] })[0].items.some((i) => i.items), false);
+same('the live table has a line per other player for Exchange', lifeMenuItems({ live: true, players: [{ uid: 'a', name: 'Alice' }] })[0].items.filter((i) => i.id.startsWith('life:exchange')).map(({ id, label, tip }) => ({ id, label, tip })), [{ id: 'life:exchange:a', label: 'Exchange life with Alice', tip: 'Swap life totals with Alice.' }]);
 same('every line says what it does, and the box asks a question', lifeMenuItems({ live: true })[0].items.filter((i) => i.ask).map((i) => [Boolean(i.tip), i.ask.title.endsWith('?')]).every(([tip, question]) => tip && question), true);
 same('which lines ask for X', ['life:gain', 'life:double', 'life:exsanguinate', 'life:half-up'].map(needsX), [true, false, true, false]);
 console.log(`All ${checks} life move checks passed.`);

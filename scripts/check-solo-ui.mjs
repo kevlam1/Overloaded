@@ -82,7 +82,8 @@ try {
   const handNames = () => names('#hand .card');
   const clickCard = (selector, index = 0) => ev(`document.querySelectorAll(${JSON.stringify(selector)})[${index}].click()`);
   // What the buttons of the selected-card panel used to do is in the right-click menu of the card now. These helpers do it the same way a person would: open the menu of the selected card and pick.
-  const MENU_PATHS = { 'Create copy': ['Create copy', 'Token copy'], 'To hand': ['Move to', 'Hand'], 'To battlefield': ['Move to', 'Battlefield'], 'To graveyard': ['Move to', 'Graveyard'], 'To exile': ['Move to', 'Exile'], 'To command zone': ['Move to', 'Command zone'], 'To sideboard': ['Move to', 'Sideboard'], 'Top of library': ['Move to', 'Top of library'], 'Bottom of library': ['Move to', 'Bottom of library'], Modify: ['Modify...'] };
+  const MENU_PATHS = { 'Rotate 90°': ['Card state', 'Rotate 90°'], "Doesn't untap": ['Card state', "Doesn't untap"], 'Untaps normally': ['Card state', 'Untaps normally'], 'Summoning sick': ['Card state', 'Summoning sick'], 'Not summoning sick': ['Card state', 'Not summoning sick'], 'Phase out': ['Card state', 'Phase out'], 'Phase in': ['Card state', 'Phase in'], // (the marks are under Card state: log entry 526)
+    'Create copy': ['Create copy', 'Token copy'], 'To hand': ['Move to', 'Hand'], 'To battlefield': ['Move to', 'Battlefield'], 'To graveyard': ['Move to', 'Graveyard'], 'To exile': ['Move to', 'Exile'], 'To command zone': ['Move to', 'Command zone'], 'To sideboard': ['Move to', 'Sideboard'], 'Top of library': ['Move to', 'Top of library'], 'Bottom of library': ['Move to', 'Bottom of library'], Modify: ['Modify...'] };
   const openMenuOfSelected = () => ev(`(() => { const c = document.querySelector('.card.selected'); if (!c) return false; const r = c.getBoundingClientRect(); c.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: r.x + r.width * 0.7, clientY: r.y + r.height * 0.15 })); return true; })()`);
   const menuLabels = () => ev(`(() => { const arrow = String.fromCharCode(0x25b8); return [...document.querySelectorAll('.card-menu [role="menuitem"]')].filter((x) => !x.closest('[hidden]')).map((x) => x.textContent.replace(arrow, '').trim()); })()`);
   const pressMenuItem = async (text) => { // a real mouse click on the item, like a person (the menu reacts to pointer events)
@@ -229,7 +230,7 @@ try {
   const handBefore = await count('#hand .card');
   await clickAction('To battlefield');
   check('moving a land to the battlefield puts it in the lands row', (await count('#battlefield .card[data-kind="land"]')) === 1 && (await count('#battlefield .card[data-kind="other"]')) === 0 && (await count('#hand .card')) === handBefore - 1 && (await $text('status')) === `Moved ${landName} to the battlefield.`, await $text('status'));
-  check('the card stays selected and its menu now offers Modify and Tap', (await count('#battlefield .card[data-kind="land"].selected')) === 1 && (await actionLabels()).includes('Tap') && (await actionLabels())[0] === 'Modify...', JSON.stringify(await actionLabels()));
+  check('the card stays selected and its menu now offers Tap first, and Modify (log entry 526)', (await count('#battlefield .card[data-kind="land"].selected')) === 1 && (await actionLabels())[0] === 'Tap' && (await actionLabels()).includes('Modify...'), JSON.stringify(await actionLabels()));
   check('a card that was never tapped is not turned', (await count('#battlefield .card[data-kind="land"].tapped')) === 0);
   await clickAction('Tap');
   const tapped = await ev(`(() => { const c = document.querySelector('#battlefield .card[data-kind="land"]'); const face = c.querySelector('.face'); const m = getComputedStyle(face).transform; const r = c.getBoundingClientRect(); const f = face.getBoundingClientRect(); return { tapped: c.classList.contains('tapped'), label: c.getAttribute('aria-label'), transform: m, boxW: Math.round(r.width), boxH: Math.round(r.height), faceW: Math.round(f.width), faceH: Math.round(f.height) }; })()`);
@@ -767,8 +768,9 @@ try {
   check('there is no menu before a right click', (await menuState()) === null);
   await mouse('#battlefield .card[data-kind="other"]', { button: 'right', dy: 64 });
   let menu = await menuState();
-  check('a right click on a creature opens its menu: its name, then Modify, Tap, the counter and the counters X..., Create copy and Move to (with the two marks after Tap: Elves came in sick)', menu && menu.title === 'Llanowar Elves' && menu.role === 'menu' && JSON.stringify(menu.items) === JSON.stringify(['Modify...', 'Tap', 'Flip', 'Rotate 90°', "Doesn't untap", 'Not summoning sick', 'Phase out', '+1/+1 counter', '+1/+1 counters X...', 'Add counter', 'Create copy', 'Add to the stack', 'View details', 'Move to']), JSON.stringify(menu));
-  check('the menu is inside the window and the first item has the focus', menu.inside && menu.focused === 'Modify...', JSON.stringify(menu));
+  check('...and Card state holds Rotate 90, the two marks (Elves came in sick) and Phase out', JSON.stringify((await ev("[...document.querySelectorAll('.card-menu-sub[aria-label=\"Card state\"] [role=menuitem]')].map((b) => b.textContent.trim())"))) === JSON.stringify(['Rotate 90°', "Doesn't untap", 'Not summoning sick', 'Phase out']), JSON.stringify((await ev("[...document.querySelectorAll('.card-menu-sub[aria-label=\"Card state\"] [role=menuitem]')].map((b) => b.textContent.trim())"))));
+  check('a right click on a creature opens its menu: its name, then Tap, View details, Modify, Flip, Card state, the counters, Create copy, the stack and Move to (log entry 526)', menu && menu.title === 'Llanowar Elves' && menu.role === 'menu' && JSON.stringify(menu.items) === JSON.stringify(['Tap', 'View details', 'Modify...', 'Flip', 'Card state', '+1/+1 counter', '+1/+1 counters X...', 'Add counter', 'Create copy', 'Add to the stack', 'Move to']), JSON.stringify(menu));
+  check('the menu is inside the window and the first item has the focus', menu.inside && menu.focused === 'Tap', JSON.stringify(menu));
   check('the right click also selected the card', (await $text('selected-line')).startsWith('Llanowar Elves'), await $text('selected-line'));
   await ev(`window.__plays = []; HTMLMediaElement.prototype.play = function () { window.__plays.push({ src: new URL(this.src).pathname, volume: Math.round(this.volume * 10000) / 10000 }); return Promise.resolve(); };`);
   await clickMenuItem('Tap');
@@ -776,7 +778,7 @@ try {
   check('Tap taps the card, closes the menu, says so and gives the focus back to the card', (await menuState()) === null && (await ev(`document.querySelector('#battlefield .card[data-kind="other"]').classList.contains('tapped')`)) && (await $text('status')).startsWith('Tapped Llanowar Elves.') && (await activeIsCard()), `${await $text('status')} ${await activeIsCard()}`);
   await mouse('#battlefield .card[data-kind="other"]', { button: 'right', dy: 64 });
   menu = await menuState();
-  check('a tapped card offers Untap', menu.items[1] === 'Untap', JSON.stringify(menu.items));
+  check('a tapped card offers Untap', menu.items[0] === 'Untap', JSON.stringify(menu.items));
   await clickMenuItem('+1/+1 counters X...'); await sleep(150);
   await ev("document.querySelector('.number-box input').select()"); await browser.send('Input.insertText', { text: '3' });
   await browser.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13, text: '\r' }); await browser.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 }); await sleep(150);
@@ -819,7 +821,7 @@ try {
   await mouse(cardSelector, { button: 'right', dy: 64 });
   check('the card on the battlefield again offers Tap', (await menuState()).items.includes('Tap'));
   {
-    for (let n = 0; n < 7; n++) await key('ArrowDown', 'ArrowDown', 40); // Tap, Flip, Rotate 90, the two marks, Phase out (log entry 522), then the counter
+    for (let n = 0; n < 5; n++) await key('ArrowDown', 'ArrowDown', 40); // from Tap: View details, Modify, Flip, Card state, then the counter (log entry 526)
     await key('ArrowDown', 'ArrowDown', 40);
     check('Down moves from the counter line to the line that asks for a number', (await menuState()).focused === '+1/+1 counters X...', JSON.stringify(await menuState()));
     await key('Enter', 'Enter', 13, '\r'); await sleep(150);
@@ -1111,7 +1113,7 @@ try {
     const frontSrc = await imgOf('Sephiroth');
     await rightClick(sel('Sephiroth')); await sleep(150);
     const sephMenu = await menuState();
-    check('a two-sided card in the hand has Flip double-faced card in its menu, after Move to bottom of library', sephMenu && /Sephiroth/.test(sephMenu.title) && sephMenu.items.includes('Flip double-faced card') && sephMenu.items.indexOf('Flip double-faced card') === sephMenu.items.indexOf('Move to bottom of library') + 1, JSON.stringify(sephMenu));
+    check('a two-sided card in the hand has Flip double-faced card in its menu, after Flip face down (log entry 526)', sephMenu && /Sephiroth/.test(sephMenu.title) && sephMenu.items.includes('Flip double-faced card') && sephMenu.items.indexOf('Flip double-faced card') === sephMenu.items.indexOf('Flip face down') + 1, JSON.stringify(sephMenu));
     await pressMenuItem('Flip double-faced card'); await sleep(400);
     const backSrc = await imgOf('Sephiroth');
     check('choosing it shows the back face picture, and the card is still in the hand', Boolean(backSrc) && backSrc !== frontSrc && /\/back\//.test(backSrc) && (await count('#hand .card')) === 7 && /turned over/.test(await labelIn('Sephiroth')), JSON.stringify({ frontSrc, backSrc }));
@@ -1195,7 +1197,7 @@ try {
   await clickCard(cardAt('Sephiroth'));
   await mouse(cardAt('Delver'), { button: 'right', dy: 64 });
   const delverMenu = await menuState();
-  check('the menu for Delver lists Flip double-faced card between Tap and the counter', delverMenu && JSON.stringify(delverMenu.items.slice(0, 6)) === JSON.stringify(['Modify...', 'Tap', 'Flip', 'Flip double-faced card', 'Rotate 90°', "Doesn't untap"]), JSON.stringify(delverMenu?.items));
+  check('the menu for Delver lists Flip double-faced card after Flip, before Card state (log entry 526)', delverMenu && JSON.stringify(delverMenu.items.slice(0, 6)) === JSON.stringify(['Tap', 'View details', 'Modify...', 'Flip', 'Flip double-faced card', 'Card state']), JSON.stringify(delverMenu?.items));
   await sleep(500);
   check('the menu is still open half a second later (it must not close by itself after a right click on a card that was not selected)', Boolean(await menuState()), JSON.stringify(await menuState()));
   await clickMenuItem('Flip double-faced card');
@@ -1259,7 +1261,7 @@ try {
   await raiseHand();
   await mouse('#hand .card', { button: 'right', dy: 64 });
   const handMenu = await menuState();
-  check('the right-click menu of the modal card in the hand offers Play Valakut Stoneforge after the look at the other face, then Add to the stack, before View details', handMenu && JSON.stringify(handMenu.items.slice(-3)) === JSON.stringify(['Play Valakut Stoneforge', 'Add to the stack', 'View details']), JSON.stringify(handMenu?.items));
+  check('the right-click menu of the modal card in the hand offers Play Valakut Stoneforge after the look at the other face, and ends with Add to the stack and View details (log entry 526)', handMenu && handMenu.items.indexOf('Play Valakut Stoneforge') === handMenu.items.indexOf('Flip double-faced card') + 1 && JSON.stringify(handMenu.items.slice(-2)) === JSON.stringify(['Add to the stack', 'View details']), JSON.stringify(handMenu?.items));
   await clickMenuItem('Play Valakut Stoneforge');
   check('choosing it plays the land the same way', (await count('#hand .card')) === 0 && (await rowOf('Valakut Awakening')) === 'row-lands' && /, turned over/.test(await labelOf('Valakut Awakening')), JSON.stringify({ hand: await count('#hand .card'), row: await rowOf('Valakut Awakening'), label: await labelOf('Valakut Awakening'), status: await $text('status') }));
   await clickAction('Deselect');
@@ -1274,7 +1276,7 @@ try {
   const tokensBefore = await count('.card[aria-label^="Sephiroth, One-Winged"]');
   await mouse(cardAt('Sephiroth, Fabled'), { button: 'right', dy: 64 });
   const sephMenu = await menuState();
-  check('the menu of a battlefield card offers Create copy, after the counter, then Add to the stack and View details, before Move to', sephMenu && sephMenu.items.includes('Create copy') && sephMenu.items.indexOf('Create copy') === sephMenu.items.indexOf('Move to') - 3 && sephMenu.items.indexOf('Add to the stack') === sephMenu.items.indexOf('Move to') - 2 && sephMenu.items.indexOf('View details') === sephMenu.items.indexOf('Move to') - 1, JSON.stringify(sephMenu?.items));
+  check('the menu of a battlefield card offers Create copy after the counters, then Add to the stack, before Move to; View details is second (log entry 526)', sephMenu && sephMenu.items.includes('Create copy') && sephMenu.items.indexOf('Create copy') === sephMenu.items.indexOf('Move to') - 2 && sephMenu.items.indexOf('Add to the stack') === sephMenu.items.indexOf('Move to') - 1 && sephMenu.items.indexOf('View details') === 1, JSON.stringify(sephMenu?.items));
   await clickMenuItem('Create copy');
   await clickMenuItem('Token copy'); // (2026-12-02: Create copy opens Token copy and Exact copy)
   check('the status names the face that was copied', (await $text('status')) === 'Made a token copy of Sephiroth, One-Winged Angel.', await $text('status'));
@@ -1400,7 +1402,8 @@ try {
   check('the card no longer says summoning sick', !/summoning sick/.test(await labelOf('Llanowar Elves')));
   await mouse(cardAt('Goblin Guide'), { button: 'right', dy: 64 });
   const guideMenu = await menuState();
-  check('a card that is not sick offers "Summoning sick" (for haste lost, or control gained), and "Doesn\'t untap"', guideMenu && guideMenu.items[4] === "Doesn't untap" && guideMenu.items[5] === 'Summoning sick', JSON.stringify(guideMenu?.items));
+  check('a card that is not sick offers "Summoning sick" (for haste lost, or control gained), and "Doesn\'t untap"', guideMenu && JSON.stringify((await ev("[...document.querySelectorAll('.card-menu-sub[aria-label=\"Card state\"] [role=menuitem]')].map((b) => b.textContent.trim())")).slice(1, 3)) === JSON.stringify(["Doesn't untap", 'Summoning sick']), JSON.stringify((await ev("[...document.querySelectorAll('.card-menu-sub[aria-label=\"Card state\"] [role=menuitem]')].map((b) => b.textContent.trim())"))));
+  await clickMenuItem('Card state'); await sleep(150); // (the marks are under Card state: log entry 526)
   await clickMenuItem('Summoning sick');
   check('choosing it marks the Goblin Guide (a mark by hand is never refused)', (await count(`${cardAt('Goblin Guide')} .badge-sick`)) === 1 && (await $text('status')) === 'Goblin Guide is marked summoning sick.', await $text('status'));
   await clickAction('Create copy');
@@ -1411,7 +1414,7 @@ try {
   check('a copy of a creature without haste comes in sick', (await ev(`Array.from(document.querySelectorAll('.card[aria-label^="Llanowar Elves"]')).filter((c) => c.querySelector('.badge-sick')).length`)) === 1);
   await clickCard(cardAt('Hellrider'));
   const buttons = await actionLabels();
-  check('the selected-card buttons have both marks (the way in on a phone)', buttons.includes("Doesn't untap") && buttons.includes('Summoning sick'), JSON.stringify(buttons));
+  check('the selected card menu has Card state, where the marks are (log entry 526; the next step marks the card through it)', buttons.includes('Card state') && !buttons.includes('Summoning sick'), JSON.stringify(buttons));
   await clickAction('Summoning sick'); await clickAction('Deselect');
   check('and the button marks a card as the menu does', (await count(`${cardAt('Hellrider')} .badge-sick`)) === 1);
   const sickBefore = await count('.card .badge-sick');
@@ -1423,6 +1426,7 @@ try {
   await clickCard(cardAt('Sol Ring')); await clickAction('Tap'); await clickAction('Deselect');
   await clickCard(cardAt('Forest')); await clickAction('Tap'); await clickAction('Deselect');
   await mouse(cardAt('Sol Ring'), { button: 'right', dy: 64 });
+  await clickMenuItem('Card state'); await sleep(150);
   await clickMenuItem("Doesn't untap");
   check('the menu marks Sol Ring and says so', (await $text('status')) === 'Sol Ring will not untap in the untap step.' && (await count(`${cardAt('Sol Ring')} .badge-lock`)) === 1, await $text('status'));
   const lock = await ev(`(() => { const b = document.querySelector(${JSON.stringify(cardAt('Sol Ring') + ' .badge-lock')}); const s = b.querySelector('svg'); return { width: s.getAttribute('width'), height: s.getAttribute('height'), fill: s.getAttribute('fill'), hidden: s.getAttribute('aria-hidden'), title: b.title, shapes: s.querySelectorAll('path, rect').length, label: b.closest('.card').getAttribute('aria-label'), tag: s.tagName }; })()`);

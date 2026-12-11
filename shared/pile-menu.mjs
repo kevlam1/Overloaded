@@ -41,7 +41,9 @@ export function pileMenuItems(zone, count, { scry = false, reveal = false, topRe
       if (reveal) items.push({ id: 'reveal', label: 'Reveal top X...', tip: 'Show the top cards. They stay where they are.', ask: ask('Reveal how many from the top?', 'They are shown, then stay on top in the same order.') });
     }
     if (reveal) items.push({ id: 'toprevealed', label: topRevealed ? 'Stop playing with top revealed' : 'Play with top revealed' });
-    return items;
+    // the sections, for the thin lines between them (log entry 526): draw, look, dig (shuffle, scry, surveil, mill), reveal
+    const LIBRARY_SECTIONS = { draw: 'draw', search: 'look', view: 'look', shuffle: 'dig', scry: 'dig', surveil: 'dig', movetop: 'dig', reveal: 'reveal', toprevealed: 'reveal' };
+    return items.map((item) => ({ ...item, sec: LIBRARY_SECTIONS[item.id] }));
   }
   if (count > 0) {
     if (zone === 'graveyard') items.push({ id: 'moveall:exile', label: 'Exile all' });

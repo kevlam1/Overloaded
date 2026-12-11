@@ -41,12 +41,12 @@ for (const zone of ['hand', 'battlefield', 'graveyard', 'exile', 'command', 'sid
   same(`...and is there when it does (${zone})`, menuItems({ n: 'Sol Ring' }, zone, { details: true }).filter((i) => i.id === 'details').map((i) => i.label), ['View details']);
   same(`...but not for a token (${zone})`, ids(menuItems({ n: 'Goblin', tok: 1 }, zone, { details: true })).includes('details'), false);
 }
-same('View details comes before Move to on the battlefield and is the last line in the hand', [ids(menuItems({ n: 'A' }, 'battlefield', { details: true })).slice(-2), ids(menuItems({ n: 'A' }, 'hand', { details: true })).at(-1)], [['details', 'move'], 'details']);
+same('View details is second on the battlefield, after Tap, and the last line in the hand (log entry 526)', [ids(menuItems({ n: 'A' }, 'battlefield', { details: true })).slice(0, 2), ids(menuItems({ n: 'A' }, 'hand', { details: true })).at(-1)], [['tap', 'details'], 'details']);
 same('choosing it is the page job: menuAction has nothing to run', menuAction('details', { n: 'A' }), null);
 const HAND = ['move:battlefield', 'playdown', 'flip', 'move:graveyard', 'move:exile', 'move:command', 'move:library-top', 'move:library-bottom']; // (the lines of a card in the hand: no Move to and no sideboard, Kevin 2026-11-15)
-same('on the battlefield: Modify, Tap, Flip, Rotate 90, the two marks (does not untap, summoning sick), Phase out, the counter, Create copy, Move to', ids(menuItems({ tapped: false }, 'battlefield')), ['modify', 'tap', 'flip', 'rotate', 'nountap', 'sick', 'phase', 'counter', 'counter', 'copies', 'move']);
-same('an untapped card offers Tap, a tapped one Untap', [menuItems({ tapped: false }, 'battlefield')[1].label, menuItems({ tapped: true }, 'battlefield')[1].label], ['Tap', 'Untap']);
-same('the counter has a plain line (one) and a line that asks for a number (X...), and each call gets its own copy of the ask', (() => { const items = menuItems({}, 'battlefield'); const one = items[7]; const many = items[8]; many.ask.max = 1; return [one.label, one.ask ?? null, many.label, menuItems({}, 'battlefield')[8].ask]; })(), ['+1/+1 counter', null, '+1/+1 counters X...', COUNTER_ASK]);
+same('on the battlefield (log entry 526): Tap, Modify, Flip, Card state, the counter, Create copy, Move to', ids(menuItems({ tapped: false }, 'battlefield')), ['tap', 'modify', 'flip', 'state', 'counter', 'counter', 'copies', 'move']);
+same('an untapped card offers Tap, a tapped one Untap', [menuItems({ tapped: false }, 'battlefield')[0].label, menuItems({ tapped: true }, 'battlefield')[0].label], ['Tap', 'Untap']);
+same('the counter has a plain line (one) and a line that asks for a number (X...), and each call gets its own copy of the ask', (() => { const items = menuItems({}, 'battlefield'); const one = items.find((i) => i.label === '+1/+1 counter'); const many = items.find((i) => i.label === '+1/+1 counters X...'); many.ask.max = 1; return [one.label, one.ask ?? null, many.label, menuItems({}, 'battlefield').find((i) => i.label === '+1/+1 counters X...').ask]; })(), ['+1/+1 counter', null, '+1/+1 counters X...', COUNTER_ASK]);
 for (const zone of ['command', 'sideboard', 'library']) same(`in ${zone} only Move to is offered`, ids(menuItems({}, zone)), ['move']);
 for (const zone of ['graveyard', 'exile']) same(`in ${zone}: Add tag, then Move to (Kevin, 2026-11-29)`, ids(menuItems({}, zone)), ['tag', 'move']);
 same('a tagged card offers Edit tag and Remove tag', menuItems({ nt: 'x' }, 'exile').filter((i) => i.id === 'tag' || i.id === 'untag').map((i) => i.label), ['Edit tag...', 'Remove tag']);
@@ -54,7 +54,7 @@ same('in the hand: Play, Play face down, Flip face down, Discard, Exile, Move to
 same('moves from the battlefield: every zone but the battlefield, then the two library places', ids(menuItems({}, 'battlefield').at(-1).items), ['move:hand', 'move:graveyard', 'move:exile', 'move:command', 'move:sideboard', 'move:library-top', 'move:library-bottom']);
 same('moves from the graveyard: not to the graveyard', ids(menuItems({}, 'graveyard').at(-1).items), ['move:hand', 'move:battlefield', 'move:exile', 'move:command', 'move:sideboard', 'move:library-top', 'move:library-bottom']);
 same('from the library you can still put it on the top or bottom of it', ids(menuItems({}, 'library')[0].items).slice(-2), ['move:library-top', 'move:library-bottom']);
-same('a card that is not there still gets a menu', ids(menuItems(null, 'battlefield')), ['modify', 'tap', 'flip', 'rotate', 'nountap', 'sick', 'phase', 'counter', 'counter', 'copies', 'move']);
+same('a card that is not there still gets a menu', ids(menuItems(null, 'battlefield')), ['tap', 'modify', 'flip', 'state', 'counter', 'counter', 'copies', 'move']);
 // Ping card (shared/ping.mjs): only on a live table (other players to ping), only for a card in a public zone, and the page sends it (menuAction has nothing to run)
 for (const zone of ['battlefield', 'graveyard', 'exile', 'command', 'hand', 'library', 'sideboard']) same('the solo menu never offers Ping card (' + zone + ')', ids(menuItems({}, zone)).includes('ping'), false);
 for (const zone of ['battlefield', 'graveyard', 'exile', 'command']) same('a live table offers Ping card for a card in the ' + zone + ', just before Move to (on the battlefield the two arrow lines come between, log entry 428)', (() => { const list = ids(menuItems({}, zone, { live: true })).filter((id) => id !== 'aim' && id !== 'block'); return [list.includes('ping'), list.at(-2), list.at(-1)]; })(), [true, 'ping', 'move']);
@@ -62,7 +62,7 @@ for (const zone of ['hand', 'library', 'sideboard']) same('a live table does not
 same('the label is plain words', menuItems({}, 'battlefield', { live: true }).find((item) => item.id === 'ping').label, 'Ping card');
 same('a card with arrows going out from it offers Clear arrows after the two arrow lines (Kevin, 2026-12-06)', menuItems({}, 'battlefield', { live: true, arrows: 2 }).filter((item) => ['aim', 'block', 'clear-card-arrows'].includes(item.id)).map((item) => item.label), ['Choose Target', 'Block Target', 'Clear arrows']);
 same('...and a card with none does not', ids(menuItems({}, 'battlefield', { live: true, arrows: 0 })).includes('clear-card-arrows'), false);
-same('on the battlefield of a live table the order is the old one with Ping card before Move to', ids(menuItems({}, 'battlefield', { live: true })), ['modify', 'tap', 'flip', 'rotate', 'nountap', 'sick', 'phase', 'counter', 'counter', 'copies', 'ping', 'aim', 'block', 'move']);
+same('on the battlefield of a live table: the target lines after the counters, then Create copy and Ping card, then Move to', ids(menuItems({}, 'battlefield', { live: true })), ['tap', 'modify', 'flip', 'state', 'counter', 'counter', 'aim', 'block', 'copies', 'ping', 'move']);
 // combat lanes (2026-12-08): Attack, with the players and "A planeswalker or battle...", before the arrow lines; Stop attacking only on a card that attacks
 const attackMenu = menuItems({}, 'battlefield', { live: true, defenders: [{ uid: 'bob', name: 'Bob' }, { uid: 'cat', name: 'Cat' }] });
 same('with defenders, Attack comes just before Choose Target', ids(attackMenu).slice(ids(attackMenu).indexOf('attack'), ids(attackMenu).indexOf('attack') + 2), ['attack', 'aim']);
@@ -130,11 +130,11 @@ same('no card, no action', [menuAction('tap', null), menuAction('tap', undefined
   const delverUid = game.zones.hand.find((card) => card.b === 1)?.uid ?? game.zones.library.find((card) => card.b === 1).uid;
   game = deepFreeze(moveCard(game, delverUid, 'battlefield'));
   const delver = cardOf(game, delverUid);
-  same('a card with a back face offers Turn over, after Tap and before the counter', ids(menuItems(delver, 'battlefield')), ['modify', 'tap', 'flip', 'turn', 'rotate', 'nountap', 'sick', 'phase', 'counter', 'counter', 'copies', 'move']);
-  same('its label says what it will do', [menuItems(delver, 'battlefield')[3].label, menuItems({ ...delver, turned: true }, 'battlefield')[3].label], ['Flip double-faced card', 'Flip double-faced card']);
+  same('a card with a back face offers Turn over, after Flip and before Card state', ids(menuItems(delver, 'battlefield')), ['tap', 'modify', 'flip', 'turn', 'state', 'counter', 'counter', 'copies', 'move']);
+  same('its label says what it will do', [menuItems(delver, 'battlefield').find((i) => i.id === 'turn').label, menuItems({ ...delver, turned: true }, 'battlefield').find((i) => i.id === 'turn').label], ['Flip double-faced card', 'Flip double-faced card']);
   same('the label function says the same', [turnLabel(delver), turnLabel({ ...delver, turned: true })], ['Flip double-faced card', 'Flip double-faced card']);
   for (const zone of ['hand', 'graveyard', 'exile', 'command', 'sideboard', 'library']) same(`in ${zone} it is not offered, even for a card with a back`, ids(menuItems(delver, zone)), zone === 'hand' ? HAND : zone === 'graveyard' || zone === 'exile' ? ['tag', 'move'] : ['move']);
-  for (const bad of [0, true, '1', 2, null]) same(`b that is ${JSON.stringify(bad)} offers no Turn over`, ids(menuItems({ ...delver, b: bad }, 'battlefield')), ['modify', 'tap', 'flip', 'rotate', 'nountap', 'sick', 'phase', 'counter', 'counter', 'copies', 'move']);
+  for (const bad of [0, true, '1', 2, null]) same(`b that is ${JSON.stringify(bad)} offers no Turn over`, ids(menuItems({ ...delver, b: bad }, 'battlefield')), ['tap', 'modify', 'flip', 'state', 'counter', 'counter', 'copies', 'move']);
   same('a card with no back, and no card, offer none', [ids(menuItems(onBattlefield().card, 'battlefield')).includes('turn'), ids(menuItems(null, 'battlefield')).includes('turn')], [false, false]);
   const turn = menuAction('turn', delver);
   same('Turn over says what it did', turn.message, `Turned ${delver.n} over.`);
@@ -219,7 +219,7 @@ same('no card, no action', [menuAction('tap', null), menuAction('tap', undefined
 
   // Play the back face of a modal card
   const modal = byName(start, 'Valakut');
-  same('a modal card in the hand offers its back face by name, after the moves', ids(menuItems(modal, 'hand')), [...HAND, 'playback']);
+  same('a modal card in the hand offers its back face by name, with the flip lines (log entry 526)', ids(menuItems(modal, 'hand')), [...HAND.slice(0, 3), 'playback', ...HAND.slice(3)]);
   same('with the back face\'s name in the label', menuItems(modal, 'hand').find((i) => i.id === 'playback').label, 'Play Valakut Stoneforge');
   same('the label function says the same', playBackLabel(modal), 'Play Valakut Stoneforge');
   same('where a card can be cast from: the hand, graveyard, exile and the command zone', PLAY_BACK_ZONES, ['hand', 'graveyard', 'exile', 'command']);
@@ -265,8 +265,10 @@ same('no card, no action', [menuAction('tap', null), menuAction('tap', undefined
   const byName = (game, name) => ZONES.flatMap((zone) => game.zones[zone]).find((card) => card.n === name);
   let game = moveCard(moveCard(start, byName(start, 'Elf').uid, 'battlefield'), byName(start, 'Ring').uid, 'battlefield');
   const elf = byName(game, 'Elf'), ring = byName(game, 'Ring');
-  same('a creature that came in is offered "Not summoning sick" and the other card "Summoning sick"', [menuItems(elf, 'battlefield')[5].label, menuItems(ring, 'battlefield')[5].label], ['Not summoning sick', 'Summoning sick']);
-  same('both cards offer "Doesn\'t untap" until it is set', [menuItems(elf, 'battlefield')[4].label, menuItems({ ...ring, noUntap: true }, 'battlefield')[4].label], ["Doesn't untap", 'Untaps normally']);
+  const stateLine = (card, id) => menuItems(card, 'battlefield').find((i) => i.id === 'state').items.find((i) => i.id === id).label; // (the marks are under Card state since log entry 526)
+  same('Card state has Rotate 90, the two marks and Phase out', menuItems(elf, 'battlefield').find((i) => i.id === 'state').items.map((i) => i.id), ['rotate', 'nountap', 'sick', 'phase']);
+  same('a creature that came in is offered "Not summoning sick" and the other card "Summoning sick"', [stateLine(elf, 'sick'), stateLine(ring, 'sick')], ['Not summoning sick', 'Summoning sick']);
+  same('both cards offer "Doesn\'t untap" until it is set', [stateLine(elf, 'nountap'), stateLine({ ...ring, noUntap: true }, 'nountap')], ["Doesn't untap", 'Untaps normally']);
   same('the label functions say the same', [noUntapLabel(ring), noUntapLabel({ ...ring, noUntap: true }), sickLabel(ring), sickLabel(elf)], ["Doesn't untap", 'Untaps normally', 'Summoning sick', 'Not summoning sick']);
   for (const zone of ['hand', 'graveyard', 'exile', 'command', 'sideboard', 'library']) check(`neither is offered in ${zone}`, !ids(menuItems(elf, zone)).includes('nountap') && !ids(menuItems(elf, zone)).includes('sick'));
   const held = menuAction('nountap', ring);
@@ -323,8 +325,12 @@ for (const zone of ZONES) {
   same(`Add to the stack is offered when asked, in ${zone}, only for the stack zones`, asked.map((i) => i.label), STACK_ZONES.includes(zone) ? ['Add to the stack'] : []);
   check(`...and is not in the menu unless the page asks (${zone})`, !menuItems({ n: 'Sol Ring' }, zone).some((i) => i.id === 'stack'));
 }
+// (log entry 526) every line of every zone names its section, so the menu draws its dividers, and Delete is always the last line
+const EVERYTHING = { live: true, details: true, counters: true, stack: true, deletable: true, arrows: 1, defenders: [{ uid: 'b', name: 'Bob' }], attacking: true, peek: true };
+same('every line names its section', ['battlefield', 'hand', 'graveyard', 'exile', 'command', 'library'].flatMap((zone) => menuItems({ n: 'A', b: 1, md: 1 }, zone, EVERYTHING).filter((i) => !i.sec).map((i) => `${zone}:${i.id}`)), []);
+same('Delete is the last line everywhere', ['battlefield', 'hand', 'graveyard', 'exile', 'command', 'library'].map((zone) => menuItems({ n: 'A' }, zone, EVERYTHING).at(-1).id), Array(6).fill('delete'));
 same('a missing card gets no stack line', menuItems(null, 'battlefield', { stack: true }).some((i) => i.id === 'stack'), false);
-same('the stack line comes before View details', (() => { const ids = menuItems({ n: 'Sol Ring' }, 'battlefield', { stack: true, details: true }).map((i) => i.id); return ids.indexOf('stack') < ids.indexOf('details') && ids.indexOf('stack') >= 0; })(), true);
+same('the stack line comes before View details in the graveyard, and after it on the battlefield, where View details is near the top (log entry 526)', ['graveyard', 'battlefield'].map((zone) => { const ids = menuItems({ n: 'Sol Ring' }, zone, { stack: true, details: true }).map((i) => i.id); return ids.indexOf('stack') >= 0 && ids.indexOf('stack') < ids.indexOf('details'); }), [true, false]);
 same('menuAction has nothing to run for it (the page puts the copy on the stack)', menuAction('stack', { uid: 'c1', n: 'Sol Ring' }), null);
 // ---- an emblem in the command zone (2026-11-19): only Remove emblem, which takes it out of the game
 {
@@ -340,7 +346,7 @@ same('menuAction has nothing to run for it (the page puts the copy on the stack)
   same('a real card in the command zone still has its moves', menuItems({ uid: 'c9', n: 'Elspeth' }, 'command').some((i) => i.id === 'move'), true);
 }
 // ---- the Dungeon and Ring window from a card's menu (log entry 491) ----
-same('a dungeon on the battlefield opens the window first', menuItems({ uid: 'c9', n: 'Tomb of Annihilation', t: 'Dungeon' }, 'battlefield')[0], { id: 'trackers:dungeon', label: 'Open dungeon' });
+same('a dungeon on the battlefield opens the window first', menuItems({ uid: 'c9', n: 'Tomb of Annihilation', t: 'Dungeon' }, 'battlefield')[0], { id: 'trackers:dungeon', label: 'Open dungeon', sec: 'open' });
 same('The Ring emblem opens it at the Ring, before Remove', ids(menuItems({ uid: 'c9', n: 'The Ring', t: 'Emblem', emb: true }, 'command')), ['trackers:ring', 'emblem-remove']);
 same('other cards and a face-down dungeon have no such line', [menuItems({ n: 'Sol Ring' }, 'battlefield'), menuItems({ n: 'Tomb of Annihilation', faceDown: true }, 'battlefield')].map((items) => ids(items).some((each) => each.startsWith('trackers:'))), [false, false]);
 {
