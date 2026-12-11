@@ -30,7 +30,7 @@ function makeCard(ref, spec, owner, cards, used) {
   return { uid, owner, n: name, ...clone(known), ...clone(state) };
 }
 function makeSide(side = {}, owner, cards, used) {
-  const out = { life: side.life ?? 20, pool: {}, lands: 0, tax: {}, casts: {} };
+  const out = { life: side.life ?? 20, pool: {}, lands: 0, tax: { ...(side.tax ?? {}) }, casts: {} }; // (tax: earlier casts from the command zone, by card id, 903.8)
   for (const zone of ZONES) out[zone] = (side[zone] ?? []).map((ref) => makeCard(ref, null, owner, cards, used));
   delete out.stack;
   return out;
@@ -181,7 +181,8 @@ const ACTIONS = {
   move(state, { by, ref, to }) {
     const found = locate(state, ref);
     if (!found || found.who !== by) fail('Not your card.');
-    if (!['hand', 'battlefield', 'graveyard', 'exile', 'library'].includes(to)) fail('Not a zone.');
+    if (!['hand', 'battlefield', 'graveyard', 'exile', 'library', 'command'].includes(to)) fail('Not a zone.');
+    if (to === 'command' && !found.card.commander) fail('Only your commander.'); // (903.9a/b: a commander may go back to the command zone)
     const card = take(state, ref);
     put(state, card, to);
     return `Moved ${card.n} to ${to}.`;
@@ -370,7 +371,8 @@ function stateBased(state) {
 }
 
 // ---- the gate ----
-const same = (want, got) => Object.entries(want).every(([key, value]) => (value && typeof value === 'object' ? JSON.stringify(value) === JSON.stringify(got[key] ?? null) : got[key] === value));
+const sorted = (value) => (value && typeof value === 'object' && !Array.isArray(value) ? Object.fromEntries(Object.keys(value).sort().map((key) => [key, sorted(value[key])])) : value);
+const same = (want, got) => Object.entries(want).every(([key, value]) => (value && typeof value === 'object' ? JSON.stringify(sorted(value)) === JSON.stringify(sorted(got[key] ?? null)) : got[key] === value)); // (key order doesn't matter: the page builds { player, giant } in its own order)
 export const expected = (state, lesson) => (lesson.kind === 'locked' && !state.done ? lesson.steps[state.at]?.expect ?? null : null);
 
 // Would this action be allowed? { ok: true } or { ok: false, reason }. Never changes the state.
@@ -415,6 +417,6 @@ export const progress = (state, lesson) => ({ step: Math.min(state.at + 1, lesso
 // Some actions to try that differ from the expected one (the lesson test uses them to prove a locked lesson refuses wrong moves).
 export function candidates(state) {
   const out = [{ kind: 'next' }, { kind: 'pass' }, { kind: 'draw' }];
-  for (const card of [...state.you.battlefield, ...state.you.hand]) out.push({ kind: 'tap', ref: card.uid }, { kind: 'play', ref: card.uid }, { kind: 'cast', ref: card.uid }, { kind: 'attack', ref: card.uid });
+  for (const card of [...state.you.battlefield, ...state.you.hand, ...state.you.command]) out.push({ kind: 'tap', ref: card.uid }, { kind: 'play', ref: card.uid }, { kind: 'cast', ref: card.uid }, { kind: 'attack', ref: card.uid });
   return out;
 }
