@@ -11138,6 +11138,25 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 **Decisions**
 - None.
 
+## 515. The mulligan deal gets the draw's feel, and the stacking fix done right (2026-12-10)
+
+**What I asked for**
+- "looks good but the animation seems weaker than your reworked one before": the mulligan deal next to the draw of entry 513.
+
+**What changed**
+- On the opening-hand screen a card in flight now leans toward where it is going (more the faster it moves), rides higher the further it is from its place (a little larger, with a deeper and softer shadow), and lands with a slightly bouncier settle (about 6% past its place instead of 3%). At rest all of it is gone.
+- The fix of entry 514 was only half right: a card was raised above the others the moment it started turning over, while its back still showed for a moment. Now it is raised when its face starts to show, 95 ms into the turn.
+
+**What I checked**
+- A scratch run recording every frame of a mulligan with the browser's real rotation of each card, so it counts what shows, not the mark the code sets. On the entry 514 code a back was drawn over a face in 83 of 172 frames where both showed. Raising the card at the end of the turn made it 142 of 142 (a face waited under the next card's back); at 80, 95 and 110 ms it was 14, 7 and 14, so I kept 95. The few frames left are each about one frame long, with the card edge on.
+- At rest every card has no height and only the hand's usual turn (-9 to 9 degrees). Screenshots mid-deal: the face-down card passes under Sol Ring and a Forest, leaning, with its shadow.
+- The opening hand check 15, the solo table 476, the quick suites 129.
+- Not checked: the Seats view at a live table.
+- Claude's mistakes: in entry 514 its frame count read the "face up" mark instead of what the screen showed, so it reported 0 problems while the screen still had one; a screenshot here caught it. It also broke its own scratch script with backslashes in a shell script once more, and fixed it with the editor.
+
+**Decisions**
+- The landing bounce went from about 3% to 6%. The spring had been set to 3% on 2026-12-02.
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-08, entry 476) Claude first put the sleeve and playmat picker where it couldn't be seen without scrolling, and only the screenshot showed it. Three of its shell commands went wrong on quoting: one lost the backslashes in a test, one matched nothing, and one put backticks in a double-quoted string, which my rules say never to do, so the shell silently emptied a line of a check (a syntax check passed it; Claude saw it when the line was printed back). Its first tests of the limits compared the module with itself. Its first version of a live step reused names already in the file, which a syntax check caught.
 - (2026-12-08, entry 475) Claude's entry 469 said `npm run test:live` would show that the console didn't match the rules file until I pasted. It couldn't: `check-live-rules.mjs` had no batch 5 checks. Claude found this after the paste and added 29. Its quick chat (entry 472) sent the screen reader line through the dice banner, so every chat showed twice, and its check never looked for a banner. Its combat words (entry 474) counted blocked attackers. Three of its live check steps failed for the check's own reasons: two read the page before it was ready, and one right-clicked a card's edge thinking it was empty. Entries 471 and 474 changed what a right click on a card offers without running the lobby and deck live check, which still expected the old menus; the full run found it.
