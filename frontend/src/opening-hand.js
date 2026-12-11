@@ -90,7 +90,9 @@ export function mountOpeningHand({ identity = () => '', inspect = null, onMullig
       const entry = cards.get(card.uid);
       const lift = state.picked.includes(card.uid) ? PICK_LIFT : entry.hover ? HOVER_LIFT : 0;
       Object.assign(entry, { tx: box.left + startX + k * step, ty: box.top + slots[k].y - lift * cardH, ta: slots[k].angle, ts: 1 });
-      entry.node.style.zIndex = String(k + 1);
+      // a card still face down (coming up from the library, or going back into it) passes UNDER the cards that show their faces (Kevin, 2026-12-10, log entry 514:
+      // "if its being drawn from beneath me, it shouldn't be above already"); once it turns face up it takes its place in the row
+      entry.node.style.zIndex = String(k + 1 + (entry.node.classList.contains('face-up') ? 100 : 0));
     });
     for (const entry of cards.values()) entry.th = cardH; // (the size the cards are drawn at glides too: Kevin, 2026-12-07, the Houston mulligan's three new cards made the seven on screen jump smaller in one frame)
     if (reduced()) for (const entry of cards.values()) Object.assign(entry, { x: entry.tx, y: entry.ty, a: entry.ta, s: entry.ts, h: entry.th });
@@ -197,7 +199,7 @@ export function mountOpeningHand({ identity = () => '', inspect = null, onMullig
       if (!entry || !state) return;
       entry.out = false;
       layout();
-      const flip = () => entry.node.classList.add('face-up');
+      const flip = () => { entry.node.classList.add('face-up'); layout(); }; // (layout: it now goes above the cards before it)
       if (reduced()) flip(); else setTimeout(flip, FLIP_AFTER);
       await wait(DRAW_GAP);
     }
@@ -212,7 +214,7 @@ export function mountOpeningHand({ identity = () => '', inspect = null, onMullig
       const entry = cards.get(uid);
       if (!entry) continue;
       entry.leaving = true;
-      if (faceDown) entry.node.classList.remove('face-up');
+      if (faceDown) { entry.node.classList.remove('face-up'); entry.node.style.zIndex = String(Number(entry.node.style.zIndex || 0) % 100); } // (face down again: under any card that still shows)
       Object.assign(entry, { tx: end.x, ty: end.y, ta: 0, ts: end.s });
       entry.node.classList.add('leaving');
     }
