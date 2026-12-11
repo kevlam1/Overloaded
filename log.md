@@ -11294,6 +11294,22 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 **Decisions**
 - main waits for me to paste the new rules and for `npm run test:live` to show they match.
 
+## 523. A ghostly look for phased-out cards (2026-12-10)
+
+**What I asked for**
+- "can you make the phase effect look more ghostly?"
+
+**What changed**
+- A phased-out card is now pale blue-white and see-through, a little blurred, with a cold glow around it, and it slowly breathes between brighter and fainter (every 3.2 seconds; it holds still with reduced motion). Its badges, counters and power fade with it.
+
+**What I checked**
+- Close-up screenshots of a phased-out card with a detailed test picture, held at the bright and faint ends of the breath: the table shows through it and the glow is around it. The computed style shows the filter applied.
+- The phasing check (6, its fade step now expects the see-through glow), the solo table 476.
+- Claude's mistakes: its first try only looked dimmer, not ghostly, and in one screenshot the second test card had landed on top of the ghost; it hid that card for the close-ups.
+
+**Decisions**
+- Only opacity and filter move, so a tapped phased card stays turned.
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-08, entry 476) Claude first put the sleeve and playmat picker where it couldn't be seen without scrolling, and only the screenshot showed it. Three of its shell commands went wrong on quoting: one lost the backslashes in a test, one matched nothing, and one put backticks in a double-quoted string, which my rules say never to do, so the shell silently emptied a line of a check (a syntax check passed it; Claude saw it when the line was printed back). Its first tests of the limits compared the module with itself. Its first version of a live step reused names already in the file, which a syntax check caught.
 - (2026-12-08, entry 475) Claude's entry 469 said `npm run test:live` would show that the console didn't match the rules file until I pasted. It couldn't: `check-live-rules.mjs` had no batch 5 checks. Claude found this after the paste and added 29. Its quick chat (entry 472) sent the screen reader line through the dice banner, so every chat showed twice, and its check never looked for a banner. Its combat words (entry 474) counted blocked attackers. Three of its live check steps failed for the check's own reasons: two read the page before it was ready, and one right-clicked a card's edge thinking it was empty. Entries 471 and 474 changed what a right click on a card offers without running the lobby and deck live check, which still expected the old menus; the full run found it.
