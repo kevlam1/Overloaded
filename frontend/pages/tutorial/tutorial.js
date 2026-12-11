@@ -173,7 +173,9 @@ const pileTitle = (side) => [side.graveyard.length ? `Graveyard: ${side.graveyar
 
 function renderAssign() {
   const box = $('assign');
-  const needs = assignNeeds(state).filter((need) => !need.done);
+  // (in a guided lesson only while assigning is its step: before that the panel offered a move the lesson would refuse)
+  const guidedElsewhere = lesson.kind === 'locked' && expected(state, lesson)?.kind !== 'assign';
+  const needs = guidedElsewhere ? [] : assignNeeds(state).filter((need) => !need.done);
   box.hidden = needs.length === 0;
   box.replaceChildren();
   const need = needs[0];

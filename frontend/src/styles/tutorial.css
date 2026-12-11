@@ -60,6 +60,7 @@
 .card .tut-dmg { left: 0.25rem; bottom: 0.25rem; background: #7a1d16; color: #fff; }
 .card .tut-role { top: -0.6rem; left: 50%; translate: -50% 0; background: var(--gold, #d9b45f); color: var(--gold-ink, #16120a); }
 .card .tut-blocking { background: #4fb3a5; }
+.card .tut-role, .card .tut-att { width: max-content; max-width: calc(100% - 0.4rem); white-space: normal; text-align: center; } /* (a long name wraps inside its own card instead of running under the next card's label) */
 .card .tut-att { top: 40%; left: 50%; translate: -50% 0; background: rgba(20, 20, 26, 0.92); color: #fff; border: 1px solid rgba(255, 255, 255, 0.4); }
 
 /* the highlight on the one allowed card or button: a still outline, and a slow pulse only for those who allow motion */

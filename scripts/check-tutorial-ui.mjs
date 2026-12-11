@@ -79,6 +79,11 @@ try {
   check('the opponent ends at 15', (await ev("document.getElementById('opp-life').textContent")) === '15 life', await ev("document.getElementById('opp-life').textContent"));
   check('the drill is done', await ev('window.__tutorial.state.done === true'));
 
+  // a guided lesson hides the assignment panel until assigning is its step (Dreadmaw's trample would otherwise show it at "Tap a Mountain")
+  await browser.goto(`${BASE}/tutorial/trick-blocked-stays-blocked`);
+  await lessonOpen('trick-blocked-stays-blocked');
+  check('a guided lesson hides the assignment panel until it is the step', !(await shown('assign')));
+
   // "All lessons" returns to the picker, at /tutorial
   await ev("document.getElementById('back').click()");
   await sleep(300);
