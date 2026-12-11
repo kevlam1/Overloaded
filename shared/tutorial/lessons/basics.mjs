@@ -50,7 +50,7 @@ export const LESSONS = [
       { cr: '501.1', quote: 'The beginning phase consists of three steps, in this order: untap, upkeep, and draw.' },
       { cr: '506.1', quote: 'The declare blockers and combat damage steps are skipped if no creatures are declared as attackers' },
     ],
-    setup: { step: 'untap', you: { library: [{ ref: 'forest', name: 'Forest' }] } },
+    setup: { turn: 3, step: 'untap', you: { library: [{ ref: 'forest', name: 'Forest' }] } }, // (turn 3: the player who goes first skips the draw of turn 1, 103.8a)
     steps: [
       { say: 'Next: Upkeep.', expect: NEXT },
       { say: 'Next: Draw. You draw a card.', expect: NEXT },
@@ -75,7 +75,7 @@ export const LESSONS = [
       { cr: '305.2', quote: 'A player can normally play one land during their turn' },
       { cr: '116.2a', quote: 'A player can take this action any time they have priority and the stack is empty during a main phase of their turn.' },
     ],
-    setup: { step: 'main2', you: { hand: [{ ref: 'forest', name: 'Forest' }, { ref: 'mountain', name: 'Mountain' }] } },
+    setup: { step: 'main2', you: { hand: [{ ref: 'forest', name: 'Forest' }, { ref: 'mountain', name: 'Mountain' }], library: ['Forest'] }, opp: { library: ['Forest'] } }, // (a card each to draw: drawing from an empty library loses, 704.5b)
     steps: [
       { say: 'Play the Forest.', expect: { kind: 'play', ref: 'forest' } },
       { say: 'One per turn: next, end turn.', expect: NEXT, then: nexts(15) },
@@ -95,13 +95,13 @@ export const LESSONS = [
     setup: { step: 'main1', you: { battlefield: [{ ref: 'mountain', name: 'Mountain' }, { ref: 'forest', name: 'Forest' }], hand: [{ ref: 'shock', name: 'Shock' }] } },
     steps: [
       { say: 'Tap the Mountain for {R}.', expect: { kind: 'tap', ref: 'mountain' } },
-      { say: 'Cast Shock at them.', expect: { kind: 'cast', ref: 'shock', target: 'opp' } },
+      { say: 'Cast Shock at the opponent.', expect: { kind: 'cast', ref: 'shock', target: 'opp' } },
       { say: 'Pass: it resolves.', expect: { kind: 'pass' } },
       { say: 'Tap the Forest for {G}.', expect: { kind: 'tap', ref: 'forest' } },
       { say: 'Next: the {G} is lost.', expect: NEXT },
     ],
     hints: ['Shock costs {R}.'],
-    explain: 'Tapping a land adds its mana right away, with no stack. Spend it on a spell, like Shock. Mana you don’t spend empties at the end of the step, so tap only when you need it.',
+    explain: 'Tapping a land adds its mana right away, with no stack. Spend it on a spell, like Shock. Mana you don’t spend empties when the step or phase ends, so tap only when you need it.',
     solution: [{ kind: 'tap', ref: 'mountain' }, { kind: 'cast', ref: 'shock', target: 'opp' }, { kind: 'pass' }, { kind: 'tap', ref: 'forest' }, NEXT],
   },
   {
@@ -176,7 +176,7 @@ export const LESSONS = [
       { say: 'Next: Begin combat.', expect: NEXT },
       { say: 'Next: Attackers.', expect: NEXT },
       { say: 'Attack with the Bears.', expect: { kind: 'attack', ref: 'bears' } },
-      { say: 'Next: no blockers.', expect: NEXT },
+      { say: 'Next: Blockers (they have none).', expect: NEXT },
       { say: 'Next: Damage.', expect: NEXT },
     ],
     hints: ['Attacking taps the creature.'],
@@ -263,6 +263,7 @@ export const LESSONS = [
       you: {
         battlefield: [{ ref: 'mountain-1', name: 'Mountain' }, { ref: 'mountain-2', name: 'Mountain' }],
         hand: [{ ref: 'shock', name: 'Shock' }, { ref: 'hammer', name: 'Volcanic Hammer' }],
+        library: ['Mountain'],
       },
       opp: { battlefield: [{ ref: 'piker', name: 'Goblin Piker' }] },
       opening: [{ kind: 'attack', ref: 'piker' }],
@@ -271,10 +272,10 @@ export const LESSONS = [
       { say: 'Their Piker attacks. Tap a Mountain.', expect: { kind: 'tap', ref: 'mountain-1' } },
       { say: 'Shock is an instant: cast it.', expect: { kind: 'cast', ref: 'shock', target: 'piker' } },
       { say: 'Pass: it resolves.', expect: { kind: 'pass' } },
-      { say: 'Hammer is a sorcery. Next.', expect: NEXT, then: nexts(9) },
+      { say: 'Hammer is a sorcery: not now. Next.', expect: NEXT, then: nexts(9) },
       { say: 'Your main phase. Tap a Mountain.', expect: { kind: 'tap', ref: 'mountain-1' } },
       { say: 'Tap the other Mountain.', expect: { kind: 'tap', ref: 'mountain-2' } },
-      { say: 'Cast Volcanic Hammer at them.', expect: { kind: 'cast', ref: 'hammer', target: 'opp' } },
+      { say: 'Cast Volcanic Hammer at the opponent.', expect: { kind: 'cast', ref: 'hammer', target: 'opp' } },
       { say: 'Pass: it resolves.', expect: { kind: 'pass' } },
     ],
     hints: ['Sorceries wait for your turn.'],

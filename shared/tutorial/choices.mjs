@@ -16,10 +16,20 @@ export function assignNeeds(state) {
     const blockers = Object.entries(state.combat.blocks).filter(([, on]) => on === uid).map(([blocker]) => locate(state, blocker)).filter((b) => b?.zone === 'battlefield').map((b) => b.card);
     const route = damageRoute(found.card, blockers.length > 0 || state.combat.blocked.includes(uid), blockers, all);
     if (route.kind !== 'choose') continue;
-    out.push({ uid, n: found.card.n, power: statsOf(found.card, all).power, trample: route.trample, blockers: blockers.map((b) => ({ uid: b.uid, n: b.n, lethal: lethalFor(b, found.card, all) })), done: Boolean(state.combat.assign[uid]) });
+    out.push({ uid, n: found.card.n, power: statsOf(found.card, all).power, trample: route.trample, blockers: blockers.map((b) => ({ uid: b.uid, n: cardName(state, b.uid), lethal: lethalFor(b, found.card, all) })), done: Boolean(state.combat.assign[uid]) });
   }
   return out;
 }
+
+// A card's name, numbered when another card on the battlefield has the same name ("Hill Giant 2"), so a menu or the damage panel can tell them
+// apart; the page shows the same number on the card. twinNumber is 0 for a card whose name is its own.
+export function twinNumber(state, uid) {
+  const card = locate(state, uid)?.card;
+  if (!card) return 0;
+  const same = battlefield(state).filter((other) => other.n === card.n);
+  return same.length > 1 ? same.findIndex((other) => other.uid === uid) + 1 : 0;
+}
+export const cardName = (state, uid) => { const card = locate(state, uid)?.card; if (!card) return uid; const n = twinNumber(state, uid); return n ? `${card.n} ${n}` : card.n; };
 
 const manaWords = (symbols) => [...symbols].map((symbol) => `{${symbol}}`).join('');
 
@@ -31,7 +41,7 @@ function targetsOf(state, card) {
   const creatures = [...state.you.battlefield, ...state.opp.battlefield].filter(isCreature).map((c) => c.uid);
   return want === 'any' ? [...creatures, 'opp', 'you'] : creatures;
 }
-const targetName = (state, uid) => (uid === 'opp' ? 'Opponent' : uid === 'you' ? 'You' : locate(state, uid)?.card.n ?? uid);
+const targetName = (state, uid) => (uid === 'opp' ? 'the opponent' : uid === 'you' ? 'yourself' : cardName(state, uid));
 
 export function choicesFor(state, uid) {
   const found = locate(state, uid);
@@ -39,13 +49,14 @@ export function choicesFor(state, uid) {
   const { card, zone } = found;
   const out = [];
   if (zone === 'hand' && isLand(card)) out.push({ label: 'Play', action: { kind: 'play', ref: uid } });
+  if (zone === 'hand' && state.step === 'cleanup' && state.you.hand.length > 7) out.push({ label: 'Discard', action: { kind: 'move', ref: uid, to: 'graveyard' } }); // (514.1: down to seven at cleanup)
   if ((zone === 'hand' || zone === 'command') && !isLand(card)) {
     for (const target of targetsOf(state, card)) {
       out.push({ label: target ? `Cast at ${targetName(state, target)}` : 'Cast', action: target ? { kind: 'cast', ref: uid, target } : { kind: 'cast', ref: uid } });
     }
   }
   if (zone === 'battlefield') {
-    if (card.tapped) out.push({ label: 'Untap', action: { kind: 'untap', ref: uid } });
+    if (card.tapped) { if (state.id === 'table-draw-tap') out.push({ label: 'Untap', action: { kind: 'untap', ref: uid } }); } // (only in the lesson that teaches it: elsewhere it was free mana)
     else if (Array.isArray(card.mn) && card.mn.length > 1) for (const mana of card.mn) out.push({ label: `Tap for ${manaWords(mana)}`, action: { kind: 'tap', ref: uid, mana } });
     else out.push({ label: Array.isArray(card.mn) ? `Tap for ${manaWords(card.mn[0])}` : 'Tap', action: { kind: 'tap', ref: uid } });
     if (isCreature(card)) {

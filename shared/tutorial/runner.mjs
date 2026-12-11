@@ -298,7 +298,7 @@ function advance(state) {
   for (const who of ['you', 'opp']) state[who].pool = {}; // 106.4: mana empties at the end of each step and phase
   if (to === null) return newTurn(state);
   state.step = to;
-  if (to === 'draw' && !state.skipDraw) { const top = state[state.active].library.shift(); if (top) state[state.active].hand.push(top); } // 504.1
+  if (to === 'draw' && !state.skipDraw) { const top = state[state.active].library.shift(); if (top) state[state.active].hand.push(top); else state.lost = state.active; } // 504.1; drawing from an empty library loses (704.5b)
   if (to === 'draw') state.skipDraw = false;
   if (to === 'first-damage') { state.combat.fs = inCombat(state).filter((card) => strikesIn(card, 'first', null, battlefield(state))).map((card) => card.uid); return combatDamage(state, 'first'); }
   if (to === 'damage') return combatDamage(state, state.combat?.fs ? 'regular' : 'only');

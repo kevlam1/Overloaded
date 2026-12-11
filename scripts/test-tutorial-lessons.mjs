@@ -4,6 +4,11 @@
 import { LESSONS, CATEGORIES, CARDS } from '../shared/tutorial/lessons/index.mjs';
 import { start, act, allowed, candidates, expected } from '../shared/tutorial/runner.mjs';
 import { LESSON_ID } from '../shared/tutorial/route.mjs';
+import { choicesFor } from '../shared/tutorial/choices.mjs';
+
+// What the page does with a click on a card in a guided lesson (frontend/pages/tutorial/tutorial.js clickCard): one of the card's offered
+// actions that matches the expected step, or the step itself when the card offers nothing. A step a click can't do can only be done with Enter.
+const clickDoes = (state, want) => { const options = choicesFor(state, want.ref); return options.some((option) => Object.keys(want).every((key) => JSON.stringify(option.action[key]) === JSON.stringify(want[key]))) || options.length === 0; };
 
 let checks = 0;
 function ok(label, pass, detail = '') {
@@ -48,6 +53,7 @@ for (const lesson of LESSONS) {
       const before = JSON.stringify(state);
       ok(`${name}: step ${index + 1} refuses every other move`, wrong.every((each) => !allowed(state, each, lesson).ok), JSON.stringify(wrong.find((each) => allowed(state, each, lesson).ok)));
       ok(`${name}: ...and checking them changes nothing`, JSON.stringify(state) === before);
+      if (action.ref && !['assign'].includes(action.kind)) ok(`${name}: step ${index + 1} can be done by clicking its card`, clickDoes(state, action), JSON.stringify({ action, offered: choicesFor(state, action.ref).map((o) => o.label) }));
     }
     if (lesson.kind === 'quiz') for (const pick of lesson.choices.keys()) if (pick !== lesson.answer) {
       const after = act(state, { kind: 'answer', pick }, lesson);
@@ -58,6 +64,12 @@ for (const lesson of LESSONS) {
     state = act(state, action, lesson);
   }
   ok(`${name}: the solution finishes the lesson`, state.done && !state.lost, JSON.stringify({ done: state.done, lost: state.lost, step: state.step, life: [state.you.life, state.opp.life] }));
+}
+// 704.5b: drawing from an empty library loses (the runner used to skip the draw)
+{
+  const lesson = { id: 'empty-draw', kind: 'drill', cards: CARDS, setup: { step: 'upkeep' }, goal: () => false, steps: [] };
+  const after = act(start(lesson), { kind: 'next' }, lesson);
+  ok('drawing from an empty library loses the game', after.step === 'draw' && after.lost === 'you', JSON.stringify({ step: after.step, lost: after.lost }));
 }
 ok('every card in the table has an id, a type and keywords', Object.values(CARDS).every((card) => typeof card.i === 'string' && typeof card.t === 'string' && Array.isArray(card.k)));
 

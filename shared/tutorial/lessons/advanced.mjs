@@ -46,7 +46,7 @@ export const LESSONS = [
     goal: (state) => state.opp.life === 15 && gone(state, 'opp', 'giant'),
     fail: (state) => state.step !== 'blockers',
     hints: ['Lethal is just 1.', 'The rest tramples over.'],
-    explain: 'The Collar gives deathtouch, so 1 damage is lethal to the Giant and 5 trample over. Lifelink gains you all 6.',
+    explain: 'The Collar gives deathtouch, so 1 damage is lethal to the Giant. Trample sends the rest, 5, to the player. Lifelink gains you all 6.',
     solution: [{ kind: 'assign', ref: 'dreadmaw', to: { giant: 1, player: 5 } }, { kind: 'next' }],
   },
   {
@@ -86,7 +86,7 @@ export const LESSONS = [
     goal: (state) => gone(state, 'opp', 'giant-1') && gone(state, 'opp', 'giant-2'),
     fail: (state) => state.turn > 1 || state.step === 'cleanup' || (state.step !== 'blockers' && !inHand(state, 'shock-1') && !inHand(state, 'shock-2') && !state.stack.length),
     hints: ['No order: try 1 and 1.', 'Then Shock each Giant.'],
-    explain: 'One damage on each Giant, then a Shock each makes 3. There is no damage assignment order any more: you split an attacker’s damage among its blockers as you like, without giving one lethal damage first.',
+    explain: 'One damage on each Giant, then a Shock each makes 3. Your Bears die too. There is no damage assignment order any more: you split an attacker’s damage among its blockers as you like, without giving one lethal damage first.',
     solution: [
       { kind: 'assign', ref: 'bears', to: { 'giant-1': 1, 'giant-2': 1 } }, { kind: 'next' },
       { kind: 'tap', ref: 'mountain-1' }, { kind: 'cast', ref: 'shock-1', target: 'giant-1' }, { kind: 'pass' },
