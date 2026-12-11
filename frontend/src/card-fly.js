@@ -83,36 +83,49 @@ export async function flyAway(node, target, { duration = 260 } = {}) {
 export const SHUFFLE_ANIMATION_MS = 900;
 export const SHUFFLE_CARDS = 14;
 const jitter = (n) => { const x = Math.sin(n * 9301 + 49297) * 233280; return x - Math.floor(x); }; // the same small mess every time
-export async function shuffleAnimation(pile, backUrl) {
+// over: an element that covers the table (the mulligan screen, log entry 519): the cards are drawn inside it at the library's place on screen, above its backdrop and
+// under its buttons (z-index 90; its buttons are 100). Otherwise the cards are drawn INSIDE the
+// library's pile, so they move and zoom with the table when the camera moves (Kevin, 2026-12-10, log entry 519: "the animation of the shuffle follows the camera, not the board").
+export async function shuffleAnimation(pile, backUrl, { over = false } = {}) {
   const face = pile?.querySelector?.('.stack-face') ?? pile;
   if (!face || reducedMotion()) return;
   const rect = face.getBoundingClientRect();
   if (!rect.width) return;
+  const host = document.createElement('div');
+  host.className = 'shuffle-layer';
+  const inTable = !over && face.offsetParent && face.offsetWidth;
+  const w = inTable ? face.offsetWidth : rect.width;
+  const h = inTable ? face.offsetHeight : rect.height;
+  host.style.cssText = inTable
+    ? `position: absolute; left: ${face.offsetLeft}px; top: ${face.offsetTop}px; width: ${w}px; height: ${h}px; margin: 0; pointer-events: none; z-index: 60;`
+    : `position: fixed; left: ${rect.left}px; top: ${rect.top}px; width: ${w}px; height: ${h}px; margin: 0; pointer-events: none; z-index: ${over ? 90 : 60};`;
+  (inTable ? face.offsetParent : over instanceof Element ? over : document.body).appendChild(host);
   const cards = [];
   for (let i = 0; i < SHUFFLE_CARDS; i++) {
     const node = document.createElement('div');
     node.className = 'shuffle-card';
-    node.style.cssText = `position: fixed; left: ${rect.left}px; top: ${rect.top}px; width: ${rect.width}px; height: ${rect.height}px; margin: 0; pointer-events: none; z-index: ${60 + i}; background: #1a1a1a url('${backUrl}') center / 100% 100% no-repeat; border-radius: 4.8% / 3.4%; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);`;
-    document.body.appendChild(node);
+    node.style.cssText = `position: absolute; left: 0; top: 0; width: 100%; height: 100%; margin: 0; pointer-events: none; z-index: ${i}; background: #1a1a1a url('${backUrl}') center / 100% 100% no-repeat; border-radius: 4.8% / 3.4%; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);`;
+    host.appendChild(node);
     cards.push(node);
   }
+  const rectOf = { width: w, height: h }; // (the moves below are in the pile's own size: inside the table, the camera's zoom is applied on top)
   const total = SHUFFLE_ANIMATION_MS;
   // Every frame has the same list of steps, so the browser blends them smoothly (log entry 513): the halves bend in 3D as they split, as if under the thumbs, lifted cards cast a
   // bigger shadow, and at the end the deck is lifted and tapped down square.
-  const persp = Math.round(rect.width * 6);
+  const persp = Math.round(rectOf.width * 6);
   const at = (x, y, r, bend = 0, s = 1) => `perspective(${persp}px) translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) rotate(${r.toFixed(2)}deg) rotateY(${bend.toFixed(1)}deg) scale(${s})`;
   const low = '0 1px 3px rgba(0, 0, 0, 0.6)';
   const high = '0 8px 14px rgba(0, 0, 0, 0.45)';
   const animations = cards.map((node, i) => {
     const side = i % 2 === 0 ? -1 : 1; // even cards are the left half, odd the right one
-    const apart = { transform: at(side * rect.width * 0.46, -(i >> 1) * 0.5 - 4, side * 4, -side * 18, 1.03), boxShadow: high };
+    const apart = { transform: at(side * rectOf.width * 0.46, -(i >> 1) * 0.5 - 4, side * 4, -side * 18, 1.03), boxShadow: high };
     const drop = 140 + i * 36; // the cards fall in turn: left, right, left, right ...
     const settle = { transform: at((jitter(i) - 0.5) * 2.5, -i * 0.5, (jitter(i + 20) - 0.5) * 1.6), boxShadow: low };
     const keys = [
       { transform: at(0, 0, 0), boxShadow: low, offset: 0 },
       { ...apart, offset: 0.15, easing: 'cubic-bezier(0.2, 0.9, 0.3, 1.2)' },
       { ...apart, offset: drop / total },
-      { transform: at(side * rect.width * 0.16, -rect.height * 0.16, side * 2, -side * 8, 1.02), boxShadow: high, offset: (drop + 50) / total, easing: 'ease-in' },
+      { transform: at(side * rectOf.width * 0.16, -rectOf.height * 0.16, side * 2, -side * 8, 1.02), boxShadow: high, offset: (drop + 50) / total, easing: 'ease-in' },
       { ...settle, offset: (drop + 105) / total },
       { ...settle, offset: 0.84 },
       { transform: at(0, -i * 0.5 - 5, 0, 0, 1.02), boxShadow: high, offset: 0.91, easing: 'ease-in' },
@@ -122,7 +135,7 @@ export async function shuffleAnimation(pile, backUrl) {
     return node.animate(keys, { duration: total, fill: 'both' }).finished.catch(() => {});
   });
   await Promise.all(animations);
-  for (const node of cards) node.remove();
+  host.remove();
 }
 
 // A mulligan, the first half: the cards of the hand gather in a stack in the middle of the hand, turn over to show their backs, and the stack flies into the library, getting small.
@@ -145,6 +158,7 @@ export async function gatherIntoPile(handNodes, handBox, pile, backUrl) {
   await tween(480, (p) => copies.forEach((c, i) => {
     const q = easeOut(clamp01((p - (i / count) * 0.3) / 0.7)); // the cards leave the stack one after the other, the top one first (as Kevin liked it)
     const at = stackAt();
+    const goal = centreOf((pile.querySelector?.('.stack-face') ?? pile).getBoundingClientRect()); // (read every frame: the library moves with the table if the camera moves, log entry 519)
     c.set({ x: at.x + (goal.x - at.x) * q, y: at.y + (goal.y - at.y) * q, a: 0, s: c.scale + (end - c.scale) * q, flip: 1 });
   }), (p) => p);
   for (const c of copies) c.remove();

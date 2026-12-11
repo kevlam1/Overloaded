@@ -15,7 +15,7 @@ import { manaNode } from './mana-pips.js';
 const ORIGIN_Y = 1.4; // the 140% of .opening-card's transform-origin
 const CARD_RATIO = 0.716; // a card's width over its height (as in size())
 const SPRING = 110; // how hard a card is pulled to its place (2026-12-02: a little under-damped, like the reference game's cards, so it settles with a small overshoot in about 0.6 s)
-const DRAW_GAP = 190; // ms between two cards leaving the library
+const DRAW_GAP = 120; // ms between two cards leaving the library (190 until log entry 519, Kevin: "cards coming out of deck from mulligan should be faster"; 120 is the game's deal, shared/deal-sequence.mjs)
 const FLIP_AFTER = 160; // ms after a card leaves the library before it turns face up
 // When a turning card's face starts to show: .opening-inner turns in 0.38 s on cubic-bezier(0.3, 0.7, 0.3, 1) (styles/overlays.css), which passes the halfway angle
 // (edge on) at about 20% of the time, 78 ms; and about a frame for the turn to start after the class is set (measured best of 80, 95 and 110, log entry 515). Change it with that transition.
@@ -33,8 +33,8 @@ const wait = (ms) => new Promise((done) => setTimeout(done, reduced() ? 0 : ms))
 // source(): the rectangle of your library on screen (cards come out of it and go back into it). handTarget(uid): where that card sits in your hand (the hand is laid
 // out underneath, only hidden): { left, top, width, height, angle } of the card unturned, or the rectangle of the hand when it is not there.
 // beforeHand(): after Keep hand, before the cards go down into the hand (the page moves the view back). onClosed(): once they are there.
-// onDealCard(): a card leaves the library (the page plays the draw sound: log entry 518).
-export function mountOpeningHand({ identity = () => '', inspect = null, onMulligan, onKeep, onDealCard = () => {}, source = () => null, handTarget = () => null, beforeHand = async () => {}, onClosed = () => {} }) {
+// onDealCard(): a card leaves the library (the page plays the draw sound: log entry 518). onShuffle(): the page riffles the library after a mulligan (a promise; log entry 519).
+export function mountOpeningHand({ identity = () => '', inspect = null, onMulligan, onKeep, onDealCard = () => {}, onShuffle = async () => {}, source = () => null, handTarget = () => null, beforeHand = async () => {}, onClosed = () => {} }) {
   const root = document.createElement('div');
   root.className = 'opening';
   root.hidden = true;
@@ -315,7 +315,8 @@ export function mountOpeningHand({ identity = () => '', inspect = null, onMullig
       await onMulligan();
       // the page has played the shuffle: the new hand waits for it to end, then each card plays its draw sound as it comes out, as in a mulligan during the game
       // (Kevin, 2026-12-10, log entry 518: the cards used to come out 8 ms into the shuffle, silently). Under reduced motion too, like the game's deal, so the sounds never overlap.
-      if (state?.kind !== 'drawthree') await new Promise((done) => setTimeout(done, SHUFFLE_PAUSE_MS));
+      // (log entry 519: and the library is riffled meanwhile, as in a mulligan during the game; the riffle lasts 0.9 s, the wait at least the sound's 0.8 s)
+      if (state?.kind !== 'drawthree') await Promise.all([onShuffle(), new Promise((done) => setTimeout(done, SHUFFLE_PAUSE_MS))]);
       await follow();
     });
   });

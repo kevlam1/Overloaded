@@ -211,9 +211,10 @@ const commandZone = mountCommandZone({ root: $('command'), place, showTax: true,
 // The opening-hand screen (src/opening-hand.js, 2026-12-01): shown at every new game until the hand is kept.
 const opening = mountOpeningHand({
   onDealCard: () => play('draw'), // (each card of an opening hand as it leaves the library: log entry 518)
+  onShuffle: () => shuffleAnimation($('pile-library'), cardBackUrl('small'), { over: document.querySelector('.opening') }), // (inside the mulligan screen, under its buttons: log entry 519)
   identity: () => (game?.zones.command ?? []).map((card) => lookup?.(card)?.ci ?? '').join(''), // (the commanders' colors, shown on the opening screen; 2026-12-02)
   inspect: (card) => openCardDetails({ card, info: lookup?.(card) ?? null, loader: rulesLoader, rulingsLoader }), // (a right click on a card there)
-  onMulligan: () => doMulligan(),
+  onMulligan: () => doMulligan(true),
   onKeep: (uids) => {
     const kind = readMulligan(store.get(MULLIGAN_KEY));
     try { game = keepHand(game, kind, uids); } catch (error) { say(error.message, true); return false; }
@@ -688,7 +689,10 @@ function goNextTurn() {
 }
 
 let mulliganing = false; // the animation is running: another click waits
-async function doMulligan() {
+// fromOpening: the mulligan screen's own button (its M key presses that button: src/opening-hand.js). Anything else while that screen is up (the library's menu, M
+// while the battlefield is looked at) is refused: it took a mulligan the screen didn't show, and a card went missing from it (Kevin, 2026-12-10, log entry 519).
+async function doMulligan(fromOpening = false) {
+  if (opening.isOpen() && !fromOpening) { say('Use the mulligan screen.', true); return; }
   if (mulliganing) return;
   handView.clearLift();
   const kind = readMulligan(store.get(MULLIGAN_KEY)); // the choice in Settings > General (shared/mulligans.mjs)
@@ -983,7 +987,7 @@ const libraryPage = {
 function openPileMenu(zone, where) {
   const caret = $(`pile-caret-${zone}`); // the arrow beside the pile's name turns while the menu is open
   caret?.setAttribute('aria-expanded', 'true');
-  openCardMenu({ title: `${ZONE_WORDS[zone][0].toUpperCase()}${ZONE_WORDS[zone].slice(1)}`, items: [...pileMenuItems(zone, game.zones[zone].length, { scry: true, reveal: true, topRevealed, downExile: true }), ...(zone === 'library' ? [...revealMenuItems(game.zones.library.length, commanderColors(game, (card) => lookup?.(card)?.ci)), MULLIGAN_LINE] : [])], x: where.x, y: where.y, returnFocus: where.element, toggleOn: caret, avoid: where.avoid ?? null, onPick: (id, amount) => pickFromPileMenu(zone, id, amount), onClose: () => caret?.setAttribute('aria-expanded', 'false') });
+  openCardMenu({ title: `${ZONE_WORDS[zone][0].toUpperCase()}${ZONE_WORDS[zone].slice(1)}`, items: [...pileMenuItems(zone, game.zones[zone].length, { scry: true, reveal: true, topRevealed, downExile: true }), ...(zone === 'library' ? [...revealMenuItems(game.zones.library.length, commanderColors(game, (card) => lookup?.(card)?.ci)), ...(opening.isOpen() ? [] : [MULLIGAN_LINE])] : [])], x: where.x, y: where.y, returnFocus: where.element, toggleOn: caret, avoid: where.avoid ?? null, onPick: (id, amount) => pickFromPileMenu(zone, id, amount), onClose: () => caret?.setAttribute('aria-expanded', 'false') });
 }
 // The name of each pile is above it, like the command zone's, with a small arrow that opens the pile's menu (the same one a right-click opens: search, shuffle, draw, look, mill, move all).
 for (const [zone, name] of [['library', 'Library'], ['graveyard', 'Graveyard'], ['exile', 'Exile']]) {

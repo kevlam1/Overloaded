@@ -55,6 +55,10 @@ try {
   check('the hand underneath stays hidden and no help shows while deciding', (await ev("getComputedStyle(document.getElementById('hand-section')).visibility")) === 'hidden' && !(await ev("Boolean(document.querySelector('.view-help-overlay'))")));
   await ev("document.querySelector('.opening-view').click()");
   check('View battlefield hides it and leaves a button to come back', !(await shown()) && (await ev("!document.querySelector('.opening-back').hidden")));
+  await ev("document.getElementById('pile-library').dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 700, clientY: 700 }))"); await sleep(300);
+  const libraryMenu = await ev("[...document.querySelectorAll('.card-menu button, .menu button, [role=menuitem]')].map((b) => b.textContent.trim()).filter(Boolean)");
+  check('...where the library menu has no Mulligan (it took one the screen did not show: log entry 519)', libraryMenu.length > 0 && !libraryMenu.some((t) => /^Mulligan/.test(t)), JSON.stringify(libraryMenu.slice(0, 12)));
+  await ev("document.querySelector('.card-menu, .menu')?.remove()");
   await ev("dispatchEvent(new Event('resize'))"); // (anything that lays the cards out again while the battlefield is shown: a resize, a card moved)
   await ev("document.querySelector('.opening-back').click()");
   const inside = await ev("[...document.querySelectorAll('.opening-card')].every((c) => { const r = c.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight; })");

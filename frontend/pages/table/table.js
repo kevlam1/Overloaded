@@ -374,9 +374,10 @@ const OPENING_KEY = 'overloaded.opening';
 const openingFor = () => `${tableCode}:${meta?.match}`;
 const opening = mountOpeningHand({
   onDealCard: () => play('draw'), // (each card of an opening hand as it leaves the library: log entry 518)
+  onShuffle: () => shuffleAnimation($('pile-library'), myBack('small'), { over: document.querySelector('.opening') }), // (inside the mulligan screen, under its buttons: log entry 519)
   identity: () => (game?.zones.command ?? []).map((card) => lookup?.(card)?.ci ?? '').join(''), // (the commanders' colors, shown on the opening screen; 2026-12-02)
   inspect: (card) => openCardDetails({ card, info: lookup?.(card) ?? null, loader: rulesLoader, rulingsLoader }), // (a right click on a card there)
-  onMulligan: () => doMulligan(),
+  onMulligan: () => doMulligan(true),
   onKeep: (uids) => {
     if (!game) return false;
     const before = game;
@@ -1110,7 +1111,10 @@ function startMyTurn(turn) {
 }
 
 let mulliganing = false; // the animation is running: another click waits
-async function doMulligan() {
+// fromOpening: the mulligan screen's own button (its M key presses that button: src/opening-hand.js). Anything else while that screen is up (the library's menu, M
+// while the battlefield is looked at) is refused: it took a mulligan the screen didn't show, and a card went missing from it (Kevin, 2026-12-10, log entry 519).
+async function doMulligan(fromOpening = false) {
+  if (opening.isOpen() && !fromOpening) { say('Use the mulligan screen.', true); return; }
   if (mulliganing || !game) return;
   handView.clearLift();
   const kind = readMulligan(meta?.mulligan); // the host's choice in the lobby (shared/mulligans.mjs)
@@ -2733,7 +2737,7 @@ const libraryPage = {
 };
 function openPileMenu(zone, where) {
   if (!game) return;
-  openCardMenu({ title: `${ZONE_WORDS[zone][0].toUpperCase()}${ZONE_WORDS[zone].slice(1)}`, items: [...pileMenuItems(zone, game.zones[zone].length, { scry: true }), ...(zone === 'library' ? [...revealMenuItems(game.zones.library.length, commanderColors(game, (card) => lookup?.(card)?.ci)), MULLIGAN_LINE] : [])], x: where.x, y: where.y, returnFocus: where.element, toggleOn: where.toggleOn ?? null, avoid: where.avoid ?? null, onClose: where.onClose ?? null, onPick: (id, amount) => pickFromPileMenu(zone, id, amount) });
+  openCardMenu({ title: `${ZONE_WORDS[zone][0].toUpperCase()}${ZONE_WORDS[zone].slice(1)}`, items: [...pileMenuItems(zone, game.zones[zone].length, { scry: true }), ...(zone === 'library' ? [...revealMenuItems(game.zones.library.length, commanderColors(game, (card) => lookup?.(card)?.ci)), ...(opening.isOpen() ? [] : [MULLIGAN_LINE])] : [])], x: where.x, y: where.y, returnFocus: where.element, toggleOn: where.toggleOn ?? null, avoid: where.avoid ?? null, onClose: where.onClose ?? null, onPick: (id, amount) => pickFromPileMenu(zone, id, amount) });
 }
 for (const [zone, name] of [['library', 'Library'], ['graveyard', 'Graveyard'], ['exile', 'Exile']]) {
   const pile = $(`pile-${zone}`);
