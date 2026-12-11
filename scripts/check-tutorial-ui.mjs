@@ -42,7 +42,7 @@ try {
   check('the first step is highlighted', await ev("document.getElementById('do-draw').classList.contains('tut-target')"));
 
   // the library pile draws too
-  await ev("document.getElementById('you-library').click()");
+  await ev("document.getElementById('pile-library').click()");
   await sleep(200);
   check('a click on the library draws a card', await ev("window.__tutorial.state.you.hand.length === 1 && document.querySelectorAll('#hand > .card').length === 1"));
   await browser.goto(`${BASE}/tutorial/table-draw-tap`);
@@ -50,7 +50,7 @@ try {
 
   // a wrong click is refused and changes nothing
   const before = await ev('JSON.stringify(window.__tutorial.state)');
-  await ev("document.querySelector('#board .card').click()");
+  await ev("document.querySelector('#battlefield .card').click()");
   await sleep(200);
   check('a card that is not the next step is refused', (await ev("document.getElementById('coach-refused').textContent")).length > 0);
   check('the refused click changes nothing', (await ev('JSON.stringify(window.__tutorial.state)')) === before);

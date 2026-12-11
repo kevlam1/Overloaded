@@ -8,6 +8,7 @@
     <!-- Root-based paths, not ./ ones: this page is also served at /tutorial/LESSON, where a relative path would point into /tutorial/. -->
     <link rel="stylesheet" href="/src/style.css">
     <link rel="stylesheet" href="/src/styles/components.css">
+    <link rel="stylesheet" href="/src/styles/game-shell.css">
     <link rel="stylesheet" href="/src/styles/overlays.css">
     <link rel="stylesheet" href="/src/styles/tutorial.css">
   </head>
@@ -43,99 +44,85 @@
       <div id="categories" class="tut-categories"></div>
     </main>
 
-    <!-- One lesson: a small table laid out like the solo table (top bar, battlefield, hand, right column). -->
-    <section id="lesson" class="tut-shell" aria-labelledby="lesson-title" hidden>
-      <header class="tut-bar">
-        <a id="back" class="tut-back" href="/tutorial" aria-label="All lessons"><svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M10.5 2 4.5 8l6 6 1.4-1.4L7.3 8l4.6-4.6z"/></svg><span>Lessons</span></a>
-        <div class="tut-bar-title">
-          <h1 id="lesson-title"></h1>
-          <span id="lesson-kind" class="tut-kind"></span>
+    <!-- One lesson: the multiplayer table's Shared view (frontend/pages/table/index.html, the same elements and classes, so src/styles/game-shell.css draws it),
+         with you and a practice opponent on one plane, a camera that stays put, and the coach in the rail. tutorial.js builds the plane's homes, pills and layers as table.js does. -->
+    <div id="lesson" class="tut-lesson" hidden>
+      <div id="game">
+        <header id="game-bar" class="game-bar">
+          <a id="back" class="tut-back" href="/tutorial" aria-label="All lessons"><svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M10.5 2 4.5 8l6 6 1.4-1.4L7.3 8l4.6-4.6z"/></svg><span>Lessons</span></a>
+          <div id="turn-piece" class="turn-piece">
+            <div class="turn-line">
+              <p class="stat turn-stat">Turn <strong id="turn">1</strong></p>
+              <p id="turn-whose" class="stat turn-whose"></p>
+            </div>
+            <div id="phase-strip" class="phase-strip" hidden></div>
+            <p id="turn-step" class="stat tut-step-word"></p>
+          </div>
+          <div class="topbar-slot"><div class="tut-title-line"><h1 id="lesson-title"></h1><span id="lesson-kind" class="tut-kind"></span></div></div>
+        </header>
+
+        <div id="seats-stage" class="seats-stage">
+          <section id="seat-me" class="seat-area mine focused" data-slot="me" aria-label="The table">
+            <div class="seat-head"><span class="plate-dot" aria-hidden="true"></span><h2 class="seat-name">You</h2></div>
+            <section id="my-board" class="board mine" aria-label="The battlefield">
+              <div id="battlefield" class="battlefield"></div>
+            </section>
+            <aside class="side-panels" aria-label="Your piles">
+              <section id="piles-section" class="piles-section zones" aria-label="Your piles and command zone">
+                <div class="zone-stacks" role="group" aria-label="Your piles">
+                  <div class="pile-slot"><div class="pile-head"><span class="pile-name" data-short="Library" data-full="Library">Library</span></div><button id="pile-library" type="button" data-zone="library" title="Click to draw">Library: 0</button></div>
+                  <div class="pile-slot"><div class="pile-head"><span class="pile-name" data-short="GY" data-full="Graveyard">Graveyard</span></div><button id="pile-graveyard" type="button" data-zone="graveyard">Graveyard: 0</button></div>
+                  <div class="pile-slot"><div class="pile-head"><span class="pile-name" data-short="Exile" data-full="Exile">Exile</span></div><button id="pile-exile" type="button" data-zone="exile">Exile: 0</button></div>
+                </div>
+                <div id="command-zone" class="command-zone"><h3>Command zone</h3><div id="command" class="command-slots"></div></div>
+              </section>
+            </aside>
+            <section id="hand-section" class="hand-section" aria-label="Your hand">
+              <h2 class="hand-pill">Hand <span id="hand-count">0</span></h2>
+              <div id="hand" class="row" data-empty="Your hand is empty."></div>
+            </section>
+          </section>
         </div>
-        <div class="tut-turn"><span id="turn-whose" class="tut-whose"></span><div id="steps" class="tut-phases" role="list" aria-label="Turn steps"></div></div>
-      </header>
+        <div id="tut-mana" class="tut-mana" aria-label="Your mana"><span class="tut-mana-label">Mana</span><span id="you-pool" class="tut-pool"></span></div>
 
-      <div class="tut-table">
-        <section id="board" class="tut-mat" aria-label="The table">
-          <div class="tut-side tut-opp">
-            <div class="tut-seat">
-              <span class="tut-avatar" aria-hidden="true">?</span>
-              <span class="tut-who">Opponent</span>
-              <span id="opp-life" class="tut-life-pill"></span>
-              <span id="opp-piles" class="tut-pile-words"></span>
-            </div>
-            <div id="opp-lands" class="tut-row tut-lands" aria-label="Opponent's lands"></div>
-            <div id="opp-battlefield" class="tut-row" aria-label="Opponent's other permanents"></div>
+        <!-- the rail (src/tool-dock.js): Players, the coach, the stack, your buttons -->
+        <section id="players-panel" class="players-panel" aria-label="Players"></section>
+        <section id="coach" class="tut-coach" aria-label="Coach">
+          <p id="coach-progress" class="tut-progress"></p>
+          <div class="tut-progress-dots" id="coach-dots" aria-hidden="true"></div>
+          <p id="coach-say" class="tut-say" role="status" aria-live="polite"></p>
+          <p id="coach-refused" class="tut-refused" role="alert"></p>
+          <div id="quiz" class="tut-quiz" hidden>
+            <p id="quiz-question" class="tut-question"></p>
+            <div id="quiz-choices" class="tut-choices"></div>
           </div>
-          <div class="tut-midline" aria-hidden="true"></div>
-          <div class="tut-side tut-you">
-            <div id="you-battlefield" class="tut-row" aria-label="Your creatures and other permanents"></div>
-            <div id="you-lands" class="tut-row tut-lands" aria-label="Your lands"></div>
+          <div id="assign" class="tut-assign" hidden></div>
+          <div id="result" class="tut-result" hidden>
+            <p id="result-title" class="tut-result-title"></p>
+            <p id="result-explain" class="tut-result-explain"></p>
+            <a id="next-lesson" class="button-link" href="/tutorial" hidden>Next lesson</a>
           </div>
-          <div class="tut-piles" aria-label="Your piles">
-            <div id="you-command-wrap" class="tut-pile tut-command" hidden><span class="tut-pile-name">Command</span><div id="you-command" class="tut-pile-cards"></div></div>
-            <div class="tut-pile"><span class="tut-pile-name">Library</span><div id="you-library" class="tut-pile-cards tut-back-pile" role="button" tabindex="0" aria-label="Your library: click to draw" title="Click to draw"></div><span id="you-library-count" class="tut-pile-count"></span></div>
-            <div class="tut-pile"><span class="tut-pile-name">Graveyard</span><div id="you-graveyard" class="tut-pile-cards"></div><span id="you-graveyard-count" class="tut-pile-count"></span></div>
-            <div id="you-exile-wrap" class="tut-pile" hidden><span class="tut-pile-name">Exile</span><div id="you-exile" class="tut-pile-cards"></div><span id="you-exile-count" class="tut-pile-count"></span></div>
+          <p id="hint-text" class="tut-hint" hidden></p>
+          <div class="tut-coach-buttons">
+            <button id="hint" type="button" class="secondary">Hint</button>
+            <button id="reset" type="button" class="secondary">Reset</button>
           </div>
+          <details class="tut-rules"><summary>The rules</summary><ul id="rules"></ul></details>
+          <details class="tut-log"><summary>What happened</summary><ol id="log"></ol></details>
         </section>
-
-        <section id="hand-section" class="hand-section tut-hand-section" aria-label="Your hand">
-          <div id="hand" class="row" data-empty="Your hand is empty."></div>
-        </section>
-
-        <aside class="tut-rail" aria-label="Coach">
-          <section class="tut-coach">
-            <p id="coach-progress" class="tut-progress"></p>
-            <div class="tut-progress-dots" id="coach-dots" aria-hidden="true"></div>
-            <p id="coach-say" class="tut-say" role="status" aria-live="polite"></p>
-            <p id="coach-refused" class="tut-refused" role="alert"></p>
-            <div id="quiz" class="tut-quiz" hidden>
-              <p id="quiz-question" class="tut-question"></p>
-              <div id="quiz-choices" class="tut-choices"></div>
-            </div>
-            <div id="assign" class="tut-assign" hidden></div>
-            <div id="result" class="tut-result" hidden>
-              <p id="result-title" class="tut-result-title"></p>
-              <p id="result-explain" class="tut-result-explain"></p>
-              <a id="next-lesson" class="button-link" href="/tutorial" hidden>Next lesson</a>
-            </div>
-            <p id="hint-text" class="tut-hint" hidden></p>
-            <div class="tut-coach-buttons">
-              <button id="hint" type="button" class="secondary">Hint</button>
-              <button id="reset" type="button" class="secondary">Reset</button>
-            </div>
-          </section>
-
-          <section id="stack" class="tut-stack" aria-label="The stack" hidden>
-            <h2 class="tut-rail-head">The stack</h2>
-            <div id="stack-cards" class="tut-stack-cards"></div>
-          </section>
-
-          <details class="tut-rules">
-            <summary class="tut-rail-head">The rules</summary>
-            <ul id="rules"></ul>
-          </details>
-          <details class="tut-log">
-            <summary class="tut-rail-head">What happened</summary>
-            <ol id="log"></ol>
-          </details>
-
-          <section class="tut-you-panel" aria-label="You">
-            <div class="tut-life-row">
-              <span class="tut-life-label">Life</span>
-              <span id="you-life" class="tut-life-big"></span>
-              <span class="tut-mana-label">Mana</span>
-              <span id="you-pool" class="tut-pool"></span>
-            </div>
-            <div class="tut-actions" role="group" aria-label="Actions">
-              <button id="do-draw" type="button" class="secondary">Draw</button>
-              <button id="do-pass" type="button" class="secondary" title="Resolve the top of the stack">Resolve</button>
-              <button id="do-next" type="button">Next step</button>
-            </div>
-          </section>
+        <aside id="stack-window" class="tut-stack" aria-label="The stack">
+          <h2 class="tut-rail-head">The stack</h2>
+          <div id="stack-cards" class="tut-stack-cards" data-empty="Empty"></div>
         </aside>
+        <section class="actions-panel" aria-label="Your actions">
+          <div class="actions" role="group" aria-label="Actions">
+            <button id="do-draw" type="button" title="Draw"><svg class="act-icon" width="18" height="18" viewBox="0 0 18 18" fill="currentColor" aria-hidden="true"><path d="M5 1.5h8A1.5 1.5 0 0 1 14.5 3v12a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 15V3A1.5 1.5 0 0 1 5 1.5Zm0 1.5v12h8V3Zm4 1.8 3.2 3.4H10V12H8V7.9H5.8Z"/></svg><span class="act-label">Draw</span></button>
+            <button id="do-pass" type="button" class="secondary" title="Resolve the top of the stack"><svg class="act-icon" width="18" height="18" viewBox="0 0 18 18" fill="currentColor" aria-hidden="true"><path d="M7 13.2 3.3 9.5l1.4-1.4L7 10.4l6.3-6.3 1.4 1.4Z"/></svg><span class="act-label">Resolve</span></button>
+            <button id="do-next" type="button" title="Next step"><svg class="act-icon" width="18" height="18" viewBox="0 0 18 18" fill="currentColor" aria-hidden="true"><path d="M3 3.5 10.5 9 3 14.5V3.5Zm9 0h2.5v11H12Z"/></svg><span class="act-label">Next step</span></button>
+          </div>
+        </section>
       </div>
-    </section>
+    </div>
     <script type="module" src="/pages/tutorial/tutorial.js"></script>
   </body>
 </html>

@@ -1,5 +1,5 @@
-/* The tutorial page (/tutorial; log entries 532 and 533). Colors and fonts come from tokens.css through style.css. The lesson view copies the
-   solo table's look (top bar, felt with dots, a fanned hand, a right column) with its own layout, since the solo table's styles are tied to its page. */
+/* The tutorial page (/tutorial; log entries 532 to 534). Colors and fonts come from tokens.css through style.css. A lesson uses the multiplayer
+   table's Shared view (game-shell.css); the picker and the tutorial's own pieces are styled here. */
 
 /* ---------- mana symbols inside text ("Tap for {G}") ---------- */
 .tut-inline-mana { display: inline-flex; align-items: center; margin: 0 0.08em; vertical-align: -0.18em; }
@@ -54,94 +54,36 @@
 .tut-level > span { width: 6px; height: 6px; border-radius: 50%; background: var(--surface-3); }
 .tut-level > span.on { background: var(--text-2, var(--muted)); }
 
-/* ---------- one lesson: the table ---------- */
+/* ---------- one lesson: the multiplayer table's Shared view ----------
+   The page builds the table page's own elements (#game, #game-bar, #seats-stage, #my-board, #battlefield as the plane, the rail), so game-shell.css
+   draws them. Only the tutorial's own pieces are styled here: the back link and title, the mana box, the coach, the stack, the marks on cards. */
 body.tut-in-lesson .site-header { display: none; }
-.tut-shell { --ch: clamp(88px, 15vh, 150px); --hh: clamp(104px, 17vh, 168px); position: fixed; inset: 0; display: grid; grid-template-rows: 48px minmax(0, 1fr); background: var(--bg); }
-.tut-bar { display: flex; align-items: center; gap: 16px; padding: 0 12px; border-bottom: 1px solid var(--line); background: var(--surface-1); }
-.tut-back { display: inline-flex; align-items: center; gap: 4px; padding: 5px 10px 5px 6px; border: 1px solid var(--line); border-radius: 999px; color: var(--text); font-size: var(--text-sm, 0.85rem); text-decoration: none; }
+.tut-lesson[hidden], .tut-picker[hidden] { display: none; }
+.tut-back { display: inline-flex; flex: none; align-items: center; gap: 4px; padding: 5px 10px 5px 6px; border: 1px solid var(--line); border-radius: 999px; color: var(--text); font-size: 0.85rem; font-weight: 600; text-decoration: none; }
 .tut-back:hover { background: var(--surface-3); }
-.tut-bar-title { display: flex; align-items: center; gap: 10px; min-width: 0; }
-.tut-bar-title h1 { margin: 0; overflow: hidden; font-size: 1.05rem; white-space: nowrap; text-overflow: ellipsis; }
-.tut-turn { display: flex; align-items: center; gap: 12px; margin-left: auto; }
-.tut-whose { display: inline-flex; align-items: center; gap: 7px; color: var(--text); font-size: var(--text-sm, 0.85rem); font-weight: 600; white-space: nowrap; }
-.tut-whose::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--gold); }
-.tut-whose[data-mine="false"] { color: var(--muted); }
-.tut-whose[data-mine="false"]::before { background: #d86a6a; }
-.tut-phases { display: flex; gap: 2px; padding: 3px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface-0); }
-.tut-phases .phase-step { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 9px; border-radius: 999px; color: var(--muted); font-size: var(--text-xs, 0.75rem); font-weight: 600; white-space: nowrap; }
-.tut-phases .phase-step.done { color: var(--text-2, var(--muted)); }
-.tut-phases .phase-step.current { background: var(--gold); color: var(--gold-ink); }
-.tut-substep { padding: 0 6px; border-radius: 999px; background: rgba(0, 0, 0, 0.18); font-weight: 700; }
+.tut-title-line { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.tut-title-line h1 { margin: 0; overflow: hidden; font-size: 1rem; white-space: nowrap; text-overflow: ellipsis; }
+.tut-step-word { flex: none; margin: 0; padding: 2px 10px; border: 1px solid var(--line); border-radius: 999px; color: var(--gold); font-size: 0.8rem; font-weight: 700; }
+.tut-step-word[hidden] { display: none; }
 
-.tut-table { display: grid; grid-template-columns: minmax(0, 1fr) clamp(300px, 24vw, 370px); grid-template-rows: minmax(0, 1fr) auto; grid-template-areas: "mat rail" "hand rail"; min-height: 0;
-  background-color: #1d1d1d; background-image: radial-gradient(circle, rgba(255, 255, 255, 0.09) 0.9px, transparent 1.4px), radial-gradient(120% 90% at 40% 0%, rgba(255, 255, 255, 0.03), transparent 70%); background-size: 14px 14px, 100% 100%; } /* (the felt runs under the hand too, as on the solo table) */
-/* (style.css gives every section a card background, a border and, under body.playing, its own padding: these are table areas, not cards) */
-.tut-shell .tut-mat, body.playing .tut-hand-section { background: none; border: 0; border-radius: 0; margin: 0; }
-.tut-shell .tut-mat { grid-area: mat; position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: minmax(0, 1fr) auto minmax(0, 1fr); gap: 6px 14px; min-height: 0; padding: 10px 16px 6px; }
-.tut-mat.tut-quiet { }
-.tut-side { display: flex; flex-direction: column; justify-content: center; gap: 8px; min-height: 0; }
-.tut-opp { grid-column: 1 / -1; grid-row: 1; padding-top: 34px; }
-.tut-opp .tut-seat { position: absolute; top: 10px; left: 16px; }
-.tut-you { grid-column: 1; grid-row: 3; }
-.tut-midline { grid-column: 1 / -1; grid-row: 2; height: 1px; background: linear-gradient(to right, transparent, var(--line-strong, var(--line)) 20%, var(--line-strong, var(--line)) 80%, transparent); }
-.tut-seat { display: flex; align-items: center; gap: 10px; }
-.tut-avatar { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: #5b2c2c; color: #ffd6d6; font-weight: 800; font-size: 0.85rem; }
-.tut-who { font-weight: 650; }
-.tut-life-pill { padding: 1px 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface-1); font-family: var(--font-num); font-size: 1.15rem; font-weight: 700; }
-.tut-life-pill::after { content: " life"; color: var(--muted); font-family: var(--font-ui); font-size: 0.75rem; font-weight: 500; }
-.tut-life-pill.low, .tut-life-big.low { color: #ff8f80; }
-.tut-pile-words { color: var(--muted); font-size: 0.8rem; }
+/* the camera stays put (tutorial.js fitCamera): no grab hand, and the plane never pans */
+body.tut-in-lesson #my-board, body.tut-in-lesson #my-board.can-pan { cursor: default; }
+body.tut-in-lesson .plane-life-step { display: none !important; }
 
-.tut-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px; min-height: var(--ch); }
-.tut-row.is-empty { min-height: 0; }
-.tut-you .tut-row.is-empty { min-height: calc(var(--ch) * 0.5); border: 1px dashed rgba(255, 255, 255, 0.08); border-radius: 0.6rem; }
-.tut-you .tut-lands.is-empty::before { content: "Lands go here"; align-self: center; color: rgba(255, 255, 255, 0.25); font-size: 0.8rem; }
-.tut-you #you-battlefield.is-empty::before { content: "Creatures and other permanents"; align-self: center; color: rgba(255, 255, 255, 0.25); font-size: 0.8rem; }
-.tut-shell .tut-row > .card, .tut-shell .tut-pile-cards > .card { width: calc(var(--ch) / 1.4015); height: var(--ch); flex: none; transition: translate 0.18s ease, box-shadow 0.18s ease; }
-.tut-shell .tut-row > .card.tapped { width: var(--ch); }
-.tut-shell .tut-row > .card.tapped .face { width: calc(var(--ch) / 1.4015); height: var(--ch); }
-.tut-shell .tut-row > .card.tapped .badges { top: calc(var(--ch) * 0.17); }
-.tut-you .card.tut-attacking { translate: 0 -16px; }
-.tut-opp .card.tut-attacking { translate: 0 16px; }
-.tut-shell .card.tut-attacking .face { box-shadow: 0 0 0 2px var(--gold), 0 0 18px color-mix(in srgb, var(--gold) 55%, transparent); }
-.tut-shell .card.tut-blocking .face { box-shadow: 0 0 0 2px #4fb3a5, 0 0 16px rgba(79, 179, 165, 0.5); }
+/* your mana, at the bottom left like the table's Mana piece */
+.tut-mana { position: fixed; left: 16px; bottom: 16px; z-index: 15; display: flex; align-items: center; gap: 0.5rem; min-height: 2.6rem; padding: 0.3rem 0.7rem; border: 1px solid var(--line); border-radius: 0.8rem; background: var(--glass, var(--surface-2)); box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3); }
+.tut-lesson[hidden] .tut-mana { display: none; }
+.tut-mana.has-mana { border-color: color-mix(in srgb, var(--gold) 60%, var(--line)); }
+.tut-mana-label { color: var(--muted); font-size: 0.75rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
+.tut-pool { display: inline-flex; align-items: center; }
+.tut-pool .cost img, .tut-pool .cost .pip { width: 1.4rem; height: 1.4rem; }
+.tut-pool-empty { color: var(--text); font-size: 0.95rem; }
 
-/* marks on a card (the card drawing's own badges, such as SICK, stay at its top left) */
-.tut-shell .card .tut-mark { position: absolute; z-index: 2; pointer-events: none; padding: 0 0.4rem; border-radius: 0.55rem; font-size: 0.72rem; font-weight: 700; line-height: 1.2rem; white-space: nowrap; }
-.tut-shell .card .tut-pt { right: 0.3rem; bottom: 0.3rem; background: rgba(20, 20, 26, 0.92); color: #fff; border: 1px solid rgba(255, 255, 255, 0.4); font-family: var(--font-num); font-size: 0.85rem; }
-.tut-shell .card .tut-pt.changed { color: #8fe0b0; border-color: #8fe0b0; }
-.tut-shell .card .tut-twin { top: 0.3rem; right: 0.3rem; min-width: 1.3rem; text-align: center; background: var(--text); color: var(--bg); font-family: var(--font-num); }
-.tut-shell .card .tut-dmg { left: 0.3rem; bottom: 0.3rem; background: #a3241a; color: #fff; }
-.tut-shell .card .tut-role { top: -0.65rem; left: 50%; translate: -50% 0; width: max-content; max-width: calc(100% + 1rem); white-space: normal; text-align: center; color: var(--gold-ink); box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45); }
-.tut-shell .card .tut-attacking-tag { background: var(--gold); }
-.tut-shell .card .tut-blocking-tag { background: #4fb3a5; }
-.tut-shell .card .tut-att { bottom: 0.35rem; left: 50%; translate: -50% 0; max-width: calc(100% - 0.4rem); white-space: normal; text-align: center; background: rgba(20, 20, 26, 0.92); color: #fff; border: 1px solid rgba(255, 255, 255, 0.4); }
-
-/* your piles, at the right of your half */
-.tut-piles { grid-column: 2; grid-row: 3; align-self: end; display: flex; gap: 10px; padding-bottom: 4px; }
-.tut-pile { --ph: calc(var(--ch) * 0.78); position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; }
-.tut-pile[hidden] { display: none; }
-.tut-pile-name { color: var(--muted); font-size: 0.68rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
-.tut-pile-cards { display: flex; gap: 6px; min-width: calc(var(--ph) / 1.4015); height: var(--ph); }
-.tut-pile-cards > img { width: calc(var(--ph) / 1.4015); height: var(--ph); border-radius: 4.8% / 3.4%; object-fit: cover; box-shadow: 2px 2px 0 #111, 4px 4px 0 #0c0c0c; }
-#you-library { cursor: pointer; border-radius: 0.45rem; }
-#you-library:focus-visible { outline: 2px solid var(--ring); outline-offset: 3px; }
-.tut-pile-cards.is-empty { border: 1px dashed rgba(255, 255, 255, 0.15); border-radius: 0.45rem; }
-.tut-pile-count { position: absolute; top: 18px; left: 50%; translate: -50% 0; min-width: 1.6rem; padding: 0 0.35rem; border-radius: 999px; background: var(--surface-0); border: 1px solid var(--line); font-family: var(--font-num); font-size: 0.8rem; font-weight: 700; text-align: center; }
-.tut-command .tut-pile-cards > .card { --ch: var(--ph); }
-
-/* your hand: the real table's fan (src/hand-view.js); only its size is set here */
-body.playing .tut-hand-section { grid-area: hand; grid-column: auto; grid-row: auto; position: relative; z-index: 5; } /* (body.playing .hand-section in style.css puts the solo hand across two columns of its own grid) */
-body.playing.tutorial #hand { height: calc(var(--hh) + 3.2rem); }
-body.playing.tutorial #hand.is-empty { height: 3.2rem; }
-body.playing.tutorial #hand > .card { width: calc(var(--hh) / 1.4015); height: var(--hh); }
-body.playing.tutorial #hand > .card .face { width: 100%; height: 100%; }
+/* your hand: the table's fan, with the mana cost on each card */
 body.playing.tutorial #hand > .card .hand-cost { visibility: visible; }
-body.playing.tutorial #hand.is-empty::before { content: attr(data-empty); position: absolute; left: 50%; bottom: 1.4rem; translate: -50% 0; padding: 0.25rem 0.9rem; border: 1px solid var(--line); border-radius: 999px; color: var(--muted); font-size: 0.82rem; }
 
-/* ---------- the right column: coach, stack, rules, you ---------- */
-.tut-rail { grid-area: rail; display: flex; flex-direction: column; gap: 10px; min-height: 0; padding: 12px; overflow-y: auto; border-left: 1px solid var(--line); background: var(--surface-1); }
-.tut-shell .tut-coach { display: flex; flex-direction: column; gap: 0.55rem; padding: 14px; border: 1px solid color-mix(in srgb, var(--gold) 40%, var(--line)); border-radius: 0.8rem; background: linear-gradient(180deg, color-mix(in srgb, var(--gold) 9%, var(--surface-2)), var(--surface-2)); }
+/* ---------- the rail: the coach and the stack (src/tool-dock.js puts them between Players and your buttons) ---------- */
+#lesson .tut-coach { display: flex; flex-direction: column; gap: 0.55rem; margin: 0; padding: 14px; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: linear-gradient(180deg, color-mix(in srgb, var(--gold) 7%, transparent), transparent 70%); overflow-y: auto; }
 .tut-progress { margin: 0; color: var(--muted); font-size: 0.72rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
 .tut-progress-dots { display: flex; gap: 4px; }
 .tut-progress-dots[hidden] { display: none; }
@@ -149,9 +91,9 @@ body.playing.tutorial #hand.is-empty::before { content: attr(data-empty); positi
 .tut-progress-dots > span.on { background: var(--gold); }
 .tut-progress-dots > span.now { background: color-mix(in srgb, var(--gold) 45%, var(--surface-3)); }
 .tut-say { margin: 0; font-size: 1.12rem; font-weight: 650; line-height: 1.35; }
-.tut-refused { margin: 0; min-height: 0; color: #ff9c8f; font-size: 0.88rem; }
+.tut-refused { margin: 0; color: #ff9c8f; font-size: 0.88rem; }
 .tut-refused:empty { display: none; }
-.tut-quiz[hidden], .tut-assign[hidden], .tut-result[hidden], .tut-hint[hidden], .tut-stack[hidden], #next-lesson[hidden], #hint[hidden] { display: none; }
+.tut-quiz[hidden], .tut-assign[hidden], .tut-result[hidden], .tut-hint[hidden], #next-lesson[hidden], #hint[hidden] { display: none; }
 .tut-question { margin: 0 0 0.5rem; font-weight: 600; }
 .tut-choices { display: flex; flex-direction: column; gap: 0.4rem; }
 .tut-choice { justify-content: flex-start; text-align: left; }
@@ -172,36 +114,40 @@ body.playing.tutorial #hand.is-empty::before { content: attr(data-empty); positi
 .tut-result-explain { margin: 0 0 0.6rem; line-height: 1.45; }
 .tut-hint { margin: 0; padding: 0.5rem 0.7rem; border-left: 3px solid var(--gold); background: var(--surface-1); font-size: 0.9rem; }
 .tut-coach-buttons { display: flex; gap: 0.4rem; }
-.tut-rail-head { margin: 0; color: var(--muted); font-size: 0.72rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; cursor: pointer; }
-.tut-shell .tut-stack { padding: 10px; border: 1px solid var(--line); border-radius: 0.7rem; background: var(--surface-2); }
-.tut-stack-cards { display: flex; flex-direction: column; align-items: center; gap: 10px; margin-top: 8px; }
-.tut-shell .tut-stack-cards > .card { width: 120px; height: 168px; }
-.tut-shell .card .tut-stack-tag { bottom: -0.6rem; left: 50%; translate: -50% 0; background: var(--surface-0); color: var(--text); border: 1px solid var(--line); }
-.tut-rules, .tut-log { padding: 8px 10px; border: 1px solid var(--line); border-radius: 0.7rem; background: var(--surface-2); }
+.tut-rules, .tut-log { padding: 6px 10px; border: 1px solid var(--line); border-radius: 0.6rem; background: var(--surface-2); font-size: 0.88rem; }
 .tut-rules ul, .tut-log ol { margin: 0.5rem 0 0; padding-left: 1.1rem; font-size: 0.84rem; line-height: 1.4; }
 .tut-rules li { margin-bottom: 0.4rem; }
 .tut-rules strong { margin-right: 0.2rem; color: var(--gold); font-family: var(--font-num); }
-.tut-shell .tut-you-panel { display: flex; flex-direction: column; gap: 10px; margin-top: auto; padding: 12px; border: 1px solid var(--line); border-radius: 0.8rem; background: var(--surface-2); }
-.tut-life-row { display: flex; align-items: center; gap: 8px; }
-.tut-life-label, .tut-mana-label { color: var(--muted); font-size: 0.7rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
-.tut-life-big { min-width: 2.2ch; font-family: var(--font-num); font-size: 1.9rem; font-weight: 800; line-height: 1; }
-.tut-mana-label { margin-left: auto; }
-.tut-pool { display: inline-flex; align-items: center; min-height: 1.5rem; }
-.tut-pool .cost img, .tut-pool .cost .pip { width: 1.4rem; height: 1.4rem; }
-.tut-pool-empty { color: var(--muted); font-size: 0.85rem; }
-.tut-actions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
-.tut-actions button { min-height: 38px; }
+#lesson .tut-stack { margin: 0; padding: 10px 14px; border-top: 1px solid var(--line); }
+.tut-rail-head { margin: 0; color: var(--muted); font-size: 0.75rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
+.tut-stack-cards { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; margin-top: 8px; }
+.tut-stack-cards.is-empty::before { content: attr(data-empty); color: var(--muted); font-size: 0.85rem; }
+#lesson .tut-stack-cards > .card { width: 100px; height: 140px; }
+#lesson .card .tut-stack-tag { bottom: -0.6rem; left: 50%; translate: -50% 0; background: var(--surface-0); color: var(--text); border: 1px solid var(--line); }
+
+/* ---------- marks on a card (the card drawing's own badges, such as SICK, stay at its top left). On the plane they grow as the camera zooms out. ---------- */
+#lesson .card .tut-mark { position: absolute; z-index: 2; pointer-events: none; padding: 0 0.4em; border-radius: 0.55em; font-size: 12px; font-weight: 700; line-height: 1.5; white-space: nowrap; }
+#battlefield .card .tut-mark { font-size: calc(12px / var(--zoom, 1)); }
+#lesson .card .tut-pt { right: 0.3em; bottom: 0.3em; background: rgba(20, 20, 26, 0.92); color: #fff; border: 1px solid rgba(255, 255, 255, 0.3); font-family: var(--font-num); }
+#lesson .card .tut-pt.changed { color: #8fe0b0; border-color: #8fe0b0; }
+#lesson .card .tut-twin { top: 0.3em; right: 0.3em; min-width: 1.3em; text-align: center; background: var(--text); color: var(--bg); font-family: var(--font-num); }
+#lesson .card .tut-dmg { left: 0.3em; bottom: 0.3em; background: #a3241a; color: #fff; }
+#lesson .card .tut-role { top: -0.7em; left: 50%; translate: -50% 0; color: #1a1408; }
+#lesson .card .tut-attacking-tag { background: var(--gold); }
+#lesson .card .tut-blocking-tag { background: #4fb3a5; }
+#lesson .card .tut-att { bottom: 0.35em; left: 50%; translate: -50% 0; background: rgba(20, 20, 26, 0.92); color: #fff; }
+#lesson .card.tut-attacking .face { box-shadow: 0 0 0 calc(2px / var(--zoom, 1)) var(--gold), 0 0 calc(18px / var(--zoom, 1)) color-mix(in srgb, var(--gold) 55%, transparent); }
+#lesson .card.tut-blocking .face { box-shadow: 0 0 0 calc(2px / var(--zoom, 1)) #4fb3a5, 0 0 calc(16px / var(--zoom, 1)) rgba(79, 179, 165, 0.5); }
+.plane-layer[data-facing="2"] > .card .tut-mark { rotate: 180deg; } /* (the opponent's cards face them: their marks are turned back so you can read them) */
 
 /* ---------- the highlight on the one allowed card or button, and a refused click ---------- */
 .tut-target { outline: 3px solid var(--gold); outline-offset: 3px; border-radius: 0.6rem; }
+#battlefield .tut-target { outline-width: calc(3px / var(--zoom, 1)); outline-offset: calc(3px / var(--zoom, 1)); }
 #hand > .card.tut-target { outline-offset: 2px; }
 .tut-no { outline: 2px solid #d86a6a; outline-offset: 2px; }
 @media (prefers-reduced-motion: no-preference) {
   .tut-target { animation: tut-pulse 1.3s ease-in-out infinite; }
-  .tut-refused.shake, .tut-no { animation: tut-shake 0.3s ease-in-out; }
+  .tut-refused.shake, .tut-no:not(.card) { animation: tut-shake 0.3s ease-in-out; }
 }
-@media (prefers-reduced-motion: reduce) {
-  .tut-shell .tut-row > .card { transition: none; }
-}
-@keyframes tut-pulse { 0%, 100% { outline-color: var(--gold); box-shadow: 0 0 0 0 color-mix(in srgb, var(--gold) 0%, transparent); } 50% { outline-color: #ffe7a6; box-shadow: 0 0 22px 4px color-mix(in srgb, var(--gold) 45%, transparent); } }
+@keyframes tut-pulse { 0%, 100% { outline-color: var(--gold); } 50% { outline-color: #ffe7a6; } }
 @keyframes tut-shake { 0%, 100% { translate: 0 0; } 25% { translate: -4px 0; } 75% { translate: 4px 0; } }

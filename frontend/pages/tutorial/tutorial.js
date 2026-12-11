@@ -1,7 +1,8 @@
-// The tutorial page (/tutorial and /tutorial/<lesson-id>; docs/tutorial-plan.md, log entries 532 and 533). The picker lists every lesson by
-// group; a lesson opens on a small table laid out like the solo table: a top bar with the turn's steps, the battlefield in rows (lands, other
-// permanents) for each player, your hand in a fan (src/hand-view.js, as on the real table), your piles, and a right column with the coach,
-// the stack, the rules, your life, your mana and the buttons. Mana written {G} in any lesson text is drawn as the mana symbol.
+// The tutorial page (/tutorial and /tutorial/<lesson-id>; docs/tutorial-plan.md, log entries 532 to 534). The picker lists every lesson by
+// group; a lesson opens on the multiplayer table's Shared view (the same elements and classes as frontend/pages/table/index.html, drawn by
+// src/styles/game-shell.css): you and a practice opponent on one plane, each with a home, a pile column and a life pill, your hand in the
+// real fan (src/hand-view.js), and the rail on the right (src/tool-dock.js) with Players, the coach, the stack and your buttons. The camera
+// stays put: it fits the cards in play. Mana written {G} in any lesson text is drawn as the mana symbol.
 // Every click becomes an action ({ kind: 'tap', ref }) that goes through the runner's gate (shared/tutorial/runner.mjs allowed), so a guided
 // lesson refuses everything but its next step and says why. Progress is kept in the browser under overloaded.tutorialDone.
 import { LESSONS, CATEGORIES, lessonById, lessonsIn } from '../../../shared/tutorial/lessons/index.mjs';
@@ -10,13 +11,20 @@ import { choicesFor, assignNeeds, twinNumber } from '../../../shared/tutorial/ch
 import { isCreature, isLand } from '../../../shared/tutorial/combat.mjs';
 import { DONE_KEY, readDone, writeDone, markDone } from '../../../shared/tutorial/progress.mjs';
 import { lessonFromPath, lessonPath } from '../../../shared/tutorial/route.mjs';
-import { imageUrl, cardBackUrl } from '../../../shared/card-image.mjs';
+import { imageUrl } from '../../../shared/card-image.mjs';
+import { homeOf, pilesOf, facingOf, PLANE_COLS, PLANE_ROWS, HOME_COLS } from '../../../shared/plane.mjs';
+import { CARD_COLS, CARD_ROWS } from '../../../shared/board-grid.mjs';
+import { PHASES } from '../../../shared/phase.mjs';
 import { makeCardNodes } from '../../src/card-nodes.js';
 import { openCardMenu, closeCardMenu } from '../../src/card-menu.js';
 import { makeSafeStore } from '../../src/safe-store.js';
 import { mountCardHover } from '../../src/card-hover.js';
 import { mountHand } from '../../src/hand-view.js';
 import { manaNode } from '../../src/mana-pips.js';
+import { mountPileStack } from '../../src/pile-stack.js';
+import { mountPhaseStrip } from '../../src/phase-strip.js';
+import { mountPlayersPanel } from '../../src/players-panel.js';
+import { createToolDocks } from '../../src/tool-dock.js';
 import '../../src/tooltip.js';
 
 const $ = (id) => document.getElementById(id);
@@ -123,14 +131,23 @@ function renderPicker() {
   });
 }
 
-// ---- one lesson ----
+// ---- one lesson: the Shared view's table ----
 let lesson = null;
 let state = null;
 let hintsShown = 0;
+const SEATS = ['1', '2'];
+const SEAT = { you: '1', opp: '2' };
+const COLOR = { you: 'var(--seat-1)', opp: 'var(--seat-2)' };
+const NAME = { you: 'You', opp: 'Opponent' };
+const CELL = 16; // px: one cell of the plane at a zoom of 1 (the table page's PLANE_CELL_PX)
 const yours = makeCardNodes({ onSelect: (uid, event) => clickCard(uid, event), onMenu: (uid, at) => menuFor(uid, at) });
 const theirs = makeCardNodes({ onSelect: (uid, event) => clickTheirs(uid, event) });
 const stackNodes = makeCardNodes({ readOnly: true });
 const handView = mountHand({ container: $('hand'), restHidden: () => 0, costOf: (uid) => (state ? locate(state, uid)?.card.m ?? '' : '') });
+const piles = Object.fromEntries([['library', 'Library'], ['graveyard', 'Graveyard'], ['exile', 'Exile']].map(([zone, label]) => [zone, mountPileStack($(`pile-${zone}`), { zone, label })]));
+const phaseStrip = mountPhaseStrip({ root: $('phase-strip'), onPick: () => {} });
+const playersPanel = mountPlayersPanel({ root: $('players-panel'), store });
+const toolDocks = createToolDocks({ elements: { players: $('players-panel'), history: $('coach'), stack: $('stack-window'), bar: document.querySelector('#lesson .actions-panel') }, stackWindow: { pin: () => {} }, store, key: 'overloaded.tutorialDocks' });
 
 // What a card button shows: only the fields the card drawing reads (the tutorial's own fields, such as eo, mean other things there).
 const view = (card) => ({ uid: card.uid, i: card.i, n: card.n, t: card.t, m: card.m, tapped: card.tapped === true, sick: card.sick === true && isCreature(card) });
@@ -192,7 +209,7 @@ function clickTheirs(uid, event) {
   else refuse('That is their card. Target it from your spell.', element);
 }
 
-// Extra marks the card drawing doesn't have: power and toughness now, damage, attacking or blocking, what an Equipment is on.
+// Extra marks the card drawing doesn't have: power and toughness now, damage, attacking or blocking, what an Equipment is on, a number for twins.
 function decorate(button, card) {
   for (const old of button.querySelectorAll(':scope > .tut-mark')) old.remove();
   const add = (className, text) => { const mark = make('span', `tut-mark ${className}`, text); button.append(mark); return mark; };
@@ -205,22 +222,143 @@ function decorate(button, card) {
   if (card.dm) add('tut-dmg', `${card.dm} damage`);
   const twin = onField ? twinNumber(state, card.uid) : 0;
   if (twin) add('tut-twin', String(twin)); // (two cards with one name: the menus and the damage panel say "Hill Giant 2")
-  const attacking = Boolean(state.combat?.attacks[card.uid]);
-  button.classList.toggle('tut-attacking', attacking && onField);
-  if (attacking && onField) add('tut-role tut-attacking-tag', 'Attacking');
+  const attacking = Boolean(state.combat?.attacks[card.uid]) && onField;
+  button.classList.toggle('tut-attacking', attacking);
+  if (attacking) add('tut-role tut-attacking-tag', 'Attacking');
   const blocking = state.combat?.blocks[card.uid];
   button.classList.toggle('tut-blocking', Boolean(blocking) && onField);
-  if (blocking && onField) add('tut-role tut-blocking-tag', Object.keys(state.combat.attacks).length > 1 ? `Blocks ${locate(state, blocking)?.card.n ?? ''}` : 'Blocking'); // (the attacker's name only when there is a choice: two lines of it hid the card)
+  if (blocking && onField) add('tut-role tut-blocking-tag', Object.keys(state.combat.attacks).length > 1 ? `Blocks ${locate(state, blocking)?.card.n ?? ''}` : 'Blocking');
   if (card.att) add('tut-att', `On ${locate(state, card.att)?.card.n ?? ''}`);
 }
 
-function drawRow(nodes, container, cards) {
-  nodes.place(container, cards.map(view));
-  for (const card of cards) decorate(nodes.nodeFor(view(card)), card);
-  container.classList.toggle('is-empty', cards.length === 0);
+// ---- the plane: where each card lies ----
+// Each player's cards in two lines in their home, as a player would lay them out: lands at their own edge, creatures and other permanents toward
+// the middle of the table. An attacker steps out toward the middle. Cells are the plane's (0-based col, row), like table.js's.
+// The lines end at the right of the homes, by your piles, so the fixed camera can come close (a home is 112 cells wide; a lesson has a few cards).
+const GAP = 2; // cells between places (each place is CARD_ROWS wide, so a card turned sideways when tapped still fits in it)
+const LINE_END = 4; // cells left free at the right of a home
+function linePlaces(cards, y, home) {
+  const width = cards.length * CARD_ROWS + Math.max(0, cards.length - 1) * GAP;
+  const x0 = Math.max(home.x, home.x + HOME_COLS - LINE_END - width);
+  return cards.map((card, index) => [card.uid, { col: x0 + index * (CARD_ROWS + GAP) + Math.floor((CARD_ROWS - CARD_COLS) / 2), row: y }]);
 }
-const landsOf = (cards) => cards.filter(isLand);
-const othersOf = (cards) => cards.filter((card) => !isLand(card));
+function planeCells(who) {
+  const home = homeOf(SEAT[who], SEATS);
+  const field = state[who].battlefield;
+  const lands = field.filter(isLand);
+  const others = field.filter((card) => !isLand(card));
+  const toMiddle = who === 'you' ? -1 : 1; // (your home is at the bottom: the middle of the table is up)
+  const nearRow = who === 'you' ? home.y + 2 : home.y + home.h - 2 - CARD_ROWS;
+  const farRow = nearRow - toMiddle * (CARD_ROWS + 3);
+  const cells = new Map([...linePlaces(others, nearRow, home), ...linePlaces(lands, farRow, home)]);
+  for (const card of others) if (state.combat?.attacks[card.uid]) { const cell = cells.get(card.uid); cells.set(card.uid, { ...cell, row: cell.row + toMiddle * 6 }); }
+  return cells;
+}
+
+// The homes, the commons, the life pills and the opponent's layer, built as table.js renderPlane builds them.
+let built = null;
+function buildPlane() {
+  const board = $('battlefield');
+  board.style.setProperty('--cols', String(PLANE_COLS));
+  board.style.setProperty('--rows', String(PLANE_ROWS));
+  board.dataset.facing = String(facingOf(SEAT.you, SEATS));
+  const homes = make('div', 'plane-homes plane-keep');
+  homes.setAttribute('aria-hidden', 'true');
+  const commons = make('div', 'plane-commons');
+  commons.style.gridRow = '51 / span 30'; commons.style.gridColumn = '1 / -1';
+  const frames = {};
+  for (const who of ['you', 'opp']) {
+    const home = homeOf(SEAT[who], SEATS);
+    const frame = make('div', `plane-home${who === 'you' ? ' mine' : ''}`);
+    frame.style.gridColumn = `${home.x + 1} / span ${home.w}`; frame.style.gridRow = `${home.y + 1} / span ${home.h}`;
+    frame.style.setProperty('--seat-color', COLOR[who]);
+    frame.dataset.facing = String(facingOf(SEAT[who], SEATS));
+    frame.dataset.name = NAME[who];
+    frame.append(make('div', 'plane-hand'));
+    frames[who] = frame;
+  }
+  homes.append(commons, frames.you, frames.opp);
+  const layer = make('div', 'plane-layer battlefield plane-keep');
+  layer.dataset.owner = 'opp';
+  layer.dataset.facing = String(facingOf(SEAT.opp, SEATS));
+  layer.style.setProperty('--seat-color', COLOR.opp);
+  const centre = make('div', 'plane-centre plane-keep');
+  const pills = {};
+  for (const who of ['you', 'opp']) {
+    const pill = make('div', `plane-pill${who === 'you' ? ' mine' : ''}`);
+    const lifeBox = make('span', 'plane-pill-lifebox');
+    const number = make('span', 'plane-pill-life num');
+    number.id = `${who}-life`;
+    lifeBox.append(number);
+    pill.append(make('span', 'plate-dot'), lifeBox);
+    pill.style.setProperty('--seat-color', COLOR[who]);
+    pill.dataset.side = who === 'you' ? 'bottom-middle' : 'top-middle';
+    pill.dataset.facing = String(facingOf(SEAT[who], SEATS));
+    pill.dataset.name = NAME[who];
+    pill.title = NAME[who];
+    centre.append(pill);
+    pills[who] = number;
+  }
+  // your piles in your pile column (the same elements as off the plane), and the opponent's in theirs
+  const wraps = {};
+  for (const who of ['you', 'opp']) {
+    const box = pilesOf(SEAT[who], SEATS);
+    const wrap = make('div', `plane-piles plane-keep${who === 'you' ? ' mine' : ''}`);
+    if (who === 'opp') wrap.dataset.owner = 'opp';
+    wrap.style.gridColumn = `${box.x + 1} / span ${box.w}`; wrap.style.gridRow = `${box.y + 1} / span ${box.h}`;
+    wrap.dataset.facing = String(facingOf(SEAT[who], SEATS));
+    wrap.dataset.near = 'left';
+    wraps[who] = wrap;
+  }
+  wraps.you.append($('piles-section'));
+  const oppZones = make('div', 'opp-zones');
+  const oppPiles = {};
+  for (const [zone, label] of [['library', 'Library'], ['graveyard', 'Graveyard'], ['exile', 'Exile']]) {
+    const button = make('button', 'opp-pile');
+    button.type = 'button'; button.dataset.owner = 'opp'; button.dataset.zone = zone; button.tabIndex = -1;
+    oppPiles[zone] = mountPileStack(button, { zone, label });
+    oppZones.append(button);
+  }
+  const oppCommand = make('div', 'opp-command-zone');
+  oppCommand.append(make('div', 'row opp-command'), make('span', 'opp-zone-label', 'CMD'));
+  oppZones.append(oppCommand);
+  wraps.opp.append(oppZones);
+  board.prepend(homes);
+  homes.after(layer);
+  board.append(wraps.you, wraps.opp, centre);
+  built = { layer, pills, frames, oppPiles };
+}
+
+// The camera stays put (there is no pan or zoom in a lesson): it fits what the lesson uses, which is the cards in play, your two lines even when
+// empty and the life pills, above the resting hand (your piles show when there is room; the Draw button draws too). A lesson has a few cards, so they come out much larger than the whole table would.
+const MIN_COLS = 56; // the narrowest view, in cells (about eight cards across)
+function fitCamera() {
+  const viewport = $('my-board');
+  const board = $('battlefield');
+  const youHome = homeOf(SEAT.you, SEATS);
+  const box = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity };
+  const add = (part) => { if (!part) return; box.x0 = Math.min(box.x0, part.x0); box.y0 = Math.min(box.y0, part.y0); box.x1 = Math.max(box.x1, part.x1); box.y1 = Math.max(box.y1, part.y1); };
+  for (const who of ['you', 'opp']) for (const cell of planeCells(who).values()) add({ x0: cell.col, y0: cell.row, x1: cell.col + CARD_ROWS, y1: cell.row + CARD_ROWS });
+  add({ x0: youHome.x + HOME_COLS - LINE_END - 3 * CARD_ROWS, y0: youHome.y, x1: youHome.x + HOME_COLS, y1: youHome.y + 2 * CARD_ROWS + 7 }); // (your lines, even empty)
+  add({ x0: box.x1, y0: PLANE_ROWS / 2 - 8, x1: box.x1, y1: PLANE_ROWS / 2 + 8 }); // (the rows of the life pills; fitCamera moves them over the cards)
+  const pad = 3;
+  let { x0: left, y0: top, x1: right, y1: bottom } = box;
+  left -= pad; top -= pad; right += pad; bottom += pad;
+  if (right - left < MIN_COLS) left = right - MIN_COLS;
+  // the hand's cards rest over the bottom of the board: fit above them
+  const view = viewport.getBoundingClientRect();
+  const handTops = [...$('hand').children].map((card) => card.getBoundingClientRect().top).filter((top) => top > view.top);
+  const w = viewport.clientWidth;
+  const h = Math.max(200, (handTops.length ? Math.min(...handTops) : view.bottom - 28) - view.top - 8);
+  const scale = Math.min(w / ((right - left) * CELL), h / ((bottom - top) * CELL), 1.6);
+  const x = (w - (right - left) * CELL * scale) / 2 - left * CELL * scale;
+  const y = (h - (bottom - top) * CELL * scale) / 2 - top * CELL * scale;
+  board.style.transformOrigin = '0 0';
+  board.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px) scale(${scale})`;
+  board.style.setProperty('--zoom', String(scale));
+  // the life pills sit over the cards, not at the middle of the whole table, which is off to the side in a lesson
+  for (const pill of board.querySelectorAll('.plane-pill')) pill.style.left = `${(((left + right) / 2) / PLANE_COLS) * 100}%`;
+}
 
 function highlight() {
   for (const old of document.querySelectorAll('.tut-target')) old.classList.remove('tut-target');
@@ -229,61 +367,40 @@ function highlight() {
   let element = null;
   if (want.kind === 'next') element = $('do-next');
   else if (want.kind === 'pass') element = $('do-pass');
-  else if (want.kind === 'draw') { element = $('do-draw'); $('you-library').classList.add('tut-target'); } // (the library itself draws too)
+  else if (want.kind === 'draw') { element = $('do-draw'); $('pile-library').classList.add('tut-target'); } // (the library itself draws too)
   else if (want.kind === 'assign') element = $('assign-go');
   else if (want.ref) element = cardButton(want.ref);
   element?.classList.add('tut-target');
 }
 
-// The turn's steps as the solo table shows them: Untap, Upkeep, Draw, Main 1, Combat, Main 2, End. In combat and at the end the step
-// inside it is named too ("Combat: Blockers"), since the lessons teach them.
-const PHASES = [
-  { id: 'untap', words: 'Untap', steps: ['untap'] },
-  { id: 'upkeep', words: 'Upkeep', steps: ['upkeep'] },
-  { id: 'draw', words: 'Draw', steps: ['draw'] },
-  { id: 'main1', words: 'Main 1', steps: ['main1'] },
-  { id: 'combat', words: 'Combat', steps: ['begin-combat', 'attackers', 'blockers', 'first-damage', 'damage', 'end-combat'] },
-  { id: 'main2', words: 'Main 2', steps: ['main2'] },
-  { id: 'end', words: 'End', steps: ['end', 'cleanup'] },
-];
-function renderSteps() {
+// The turn piece: the turn, whose it is, the table's seven steps, and the step inside Combat or End named beside them.
+const PHASE_OF = { 'begin-combat': 'combat', attackers: 'combat', blockers: 'combat', 'first-damage': 'combat', damage: 'combat', 'end-combat': 'combat', cleanup: 'end' };
+function renderTurn() {
   const mine = state.active === 'you';
-  $('turn-whose').textContent = `Turn ${state.turn}: ${mine ? 'your turn' : 'their turn'}`;
-  $('turn-whose').dataset.mine = String(mine);
-  const strip = $('steps');
-  strip.replaceChildren();
-  const at = PHASES.findIndex((phase) => phase.steps.includes(state.step));
-  PHASES.forEach((phase, index) => {
-    const item = make('span', `phase-step${index < at ? ' done' : ''}${index === at ? ' current' : ''}`, phase.words);
-    item.setAttribute('role', 'listitem');
-    if (index === at) {
-      item.setAttribute('aria-current', 'step');
-      if (phase.steps.length > 1) item.append(make('span', 'tut-substep', STEP_WORDS[state.step]));
-    }
-    strip.append(item);
-  });
+  $('turn').textContent = String(state.turn);
+  $('turn-whose').textContent = mine ? 'Your turn' : 'Opponent’s turn';
+  $('turn-piece').dataset.mine = String(mine);
+  $('turn-piece').style.setProperty('--turn-color', COLOR[state.active]);
+  const at = PHASES.findIndex((phase) => phase.id === (PHASE_OF[state.step] ?? state.step));
+  phaseStrip.update({ step: at, mine: false, whose: mine ? 'your turn' : 'their turn' });
+  const inner = Boolean(PHASE_OF[state.step]);
+  $('turn-step').textContent = inner ? STEP_WORDS[state.step] : '';
+  $('turn-step').hidden = !inner;
 }
 
-function drawPile(container, cards, { back = false } = {}) {
-  container.replaceChildren();
-  container.title = back ? '' : cards.map((card) => card.n).join(', ');
-  if (!cards.length) { container.classList.add('is-empty'); return; }
-  container.classList.remove('is-empty');
-  const image = make('img');
-  image.alt = back ? 'Card back' : cards[cards.length - 1].n;
-  image.src = back ? cardBackUrl('normal') : imageUrl(cards[cards.length - 1].i, 'normal');
-  container.append(image);
+function renderPlayers() {
+  const row = (who) => ({ uid: who, seat: SEAT[who], color: COLOR[who], name: NAME[who], mine: who === 'you', life: state[who].life, active: state.active === who, next: state.active !== who, focused: false, clickable: false,
+    status: { short: '', long: '' }, commanders: [], hand: state[who].hand.length, library: state[who].library.length, chips: [], summary: '' });
+  playersPanel.update([row('opp'), row('you')]);
 }
-const pileWords = (side) => [side.hand.length ? `Hand ${side.hand.length}` : '', `Library ${side.library.length}`, `Graveyard ${side.graveyard.length}`, side.exile.length ? `Exile ${side.exile.length}` : ''].filter(Boolean).join(' · ');
-const pileTitle = (side) => [side.graveyard.length ? `Graveyard: ${side.graveyard.map((c) => c.n).join(', ')}` : '', side.exile.length ? `Exile: ${side.exile.map((c) => c.n).join(', ')}` : ''].filter(Boolean).join('\n');
 
 function renderPool() {
   const box = $('you-pool');
   box.replaceChildren();
   const pool = state.you.pool ?? {};
   const symbols = Object.entries(pool).filter(([, n]) => n > 0).flatMap(([color, n]) => Array.from({ length: n }, () => `{${color}}`)).join('');
-  if (symbols) box.append(manaNode(symbols)); else box.append(make('span', 'tut-pool-empty', 'none'));
-  box.classList.toggle('has-mana', Boolean(symbols));
+  if (symbols) box.append(manaNode(symbols)); else box.append(make('span', 'tut-pool-empty num', '0'));
+  $('tut-mana').classList.toggle('has-mana', Boolean(symbols));
 }
 
 function renderAssign() {
@@ -347,19 +464,32 @@ function renderQuiz() {
 }
 
 function renderStack() {
-  const items = state.stack;
-  $('stack').hidden = items.length === 0;
+  const items = state.stack; // (item 0 is the top of the stack, 405.2: the runner puts a new spell first)
   const box = $('stack-cards');
-  const cards = items.map((item) => view(item.card)); // (item 0 is the top of the stack, 405.2: the runner puts a new spell first)
-  stackNodes.place(box, cards);
+  stackNodes.place(box, items.map((item) => view(item.card)));
+  box.classList.toggle('is-empty', items.length === 0);
   items.forEach((item, index) => {
     const button = stackNodes.nodeFor(view(item.card));
     button.classList.add('tut-stack-card');
     for (const old of button.querySelectorAll(':scope > .tut-mark')) old.remove();
     const target = item.target ? (item.target === 'opp' ? 'Opponent' : item.target === 'you' ? 'You' : locate(state, item.target)?.card.n ?? 'gone') : '';
-    const tag = make('span', 'tut-mark tut-stack-tag', `${index === 0 ? 'Top' : `${index + 1}`}${target ? ` → ${target}` : ''}${item.by === 'opp' ? ' (theirs)' : ''}`);
-    button.append(tag);
+    button.append(make('span', 'tut-mark tut-stack-tag', `${index === 0 ? 'Top' : `${index + 1}`}${target ? ` → ${target}` : ''}${item.by === 'opp' ? ' (theirs)' : ''}`));
   });
+}
+
+function renderPiles() {
+  for (const zone of ['library', 'graveyard', 'exile']) {
+    const cards = state.you[zone];
+    piles[zone].update({ count: cards.length, top: zone === 'library' ? null : cards[cards.length - 1] ?? null });
+    $(`pile-${zone}`).title = zone === 'library' ? 'Click to draw' : cards.map((card) => card.n).join(', ');
+    const theirsNow = state.opp[zone];
+    built.oppPiles[zone].update({ count: theirsNow.length, top: zone === 'library' ? null : theirsNow[theirsNow.length - 1] ?? null });
+  }
+  yours.place($('command'), state.you.command.map(view));
+  // their hand: face down at their edge of the table, with its count (table.js renderPlane)
+  const backs = built.frames.opp.querySelector('.plane-hand');
+  const count = state.opp.hand.length;
+  backs.replaceChildren(...Array.from({ length: Math.min(count, 15) }, () => make('span', 'plane-back')), ...(count ? [make('span', 'plane-hand-count num', String(count))] : []));
 }
 
 function nextLessonId() {
@@ -373,30 +503,22 @@ function renderLesson() {
   $('lesson-title').textContent = lesson.title;
   $('lesson-kind').textContent = KIND_WORDS[lesson.kind];
   $('lesson-kind').className = `tut-kind tut-kind-${lesson.kind}`;
-  $('opp-life').textContent = `${state.opp.life}`;
-  $('opp-life').classList.toggle('low', state.opp.life <= 5);
-  $('you-life').textContent = `${state.you.life}`;
-  $('you-life').classList.toggle('low', state.you.life <= 5);
+  for (const who of ['you', 'opp']) { built.pills[who].textContent = String(state[who].life); built.pills[who].classList.toggle('low', state[who].life <= 5); }
   renderPool();
-  $('opp-piles').textContent = pileWords(state.opp); $('opp-piles').title = pileTitle(state.opp);
-  drawRow(theirs, $('opp-lands'), landsOf(state.opp.battlefield));
-  drawRow(theirs, $('opp-battlefield'), othersOf(state.opp.battlefield));
-  drawRow(yours, $('you-battlefield'), othersOf(state.you.battlefield));
-  drawRow(yours, $('you-lands'), landsOf(state.you.battlefield));
+  // the battlefield: your cards are the plane's own children, the opponent's are in their layer (table.js renderPlane)
+  yours.place($('battlefield'), state.you.battlefield.map(view), { battlefield: true, cells: planeCells('you'), sharp: 'large' });
+  theirs.place(built.layer, state.opp.battlefield.map(view), { battlefield: true, cells: planeCells('opp'), sharp: 'large' });
+  for (const card of state.you.battlefield) decorate(yours.nodeFor(view(card)), card);
+  for (const card of state.opp.battlefield) decorate(theirs.nodeFor(view(card)), card);
   yours.place($('hand'), state.you.hand.map(view));
+  $('hand-count').textContent = String(state.you.hand.length);
   $('hand').classList.toggle('is-empty', state.you.hand.length === 0);
   handView.arrange();
-  drawRow(yours, $('you-command'), state.you.command);
-  $('you-command-wrap').hidden = state.you.command.length === 0;
-  drawPile($('you-library'), state.you.library, { back: true });
-  $('you-library-count').textContent = String(state.you.library.length);
-  drawPile($('you-graveyard'), state.you.graveyard);
-  $('you-graveyard-count').textContent = String(state.you.graveyard.length);
-  drawPile($('you-exile'), state.you.exile);
-  $('you-exile-count').textContent = String(state.you.exile.length);
-  $('you-exile-wrap').hidden = state.you.exile.length === 0;
+  renderPiles();
   renderStack();
-  renderSteps();
+  renderTurn();
+  renderPlayers();
+  fitCamera();
   // the coach
   const step = progress(state, lesson);
   $('coach-progress').textContent = locked ? `Step ${step.step} of ${step.of}` : KIND_TIPS[lesson.kind];
@@ -423,7 +545,7 @@ function renderLesson() {
   $('log').replaceChildren(...state.log.map((line) => { const item = make('li'); item.append(rich(line)); return item; }));
   for (const id of ['do-draw', 'do-pass', 'do-next']) $(id).disabled = quiz || state.done;
   $('do-pass').disabled ||= state.stack.length === 0 && !(locked && expected(state, lesson)?.kind === 'pass');
-  $('board').classList.toggle('tut-quiet', quiz);
+  document.body.classList.toggle('tut-quiz-on', quiz);
   highlight();
 }
 
@@ -433,18 +555,26 @@ function openLesson(id) {
   state = start(lesson);
   hintsShown = 0;
   $('coach-refused').replaceChildren();
-  for (const nodes of [yours, theirs, stackNodes]) nodes.clear();
-  for (const id2 of ['opp-lands', 'opp-battlefield', 'you-battlefield', 'you-lands', 'hand', 'you-command', 'stack-cards']) $(id2).replaceChildren();
-  document.body.classList.add('playing', 'tut-in-lesson');
+  closeCardMenu();
+  // the Shared view's page flags (table.js: playing and seats, the view, two seats, the plane and the rail)
+  document.body.classList.add('playing', 'seats', 'plane-on', 'rail-on', 'tut-in-lesson');
+  document.body.dataset.view = 'shared';
+  document.body.dataset.seats = '2';
   $('picker').hidden = true;
   $('lesson').hidden = false;
+  if (!built) buildPlane();
+  toolDocks.layout('focus');
+  for (const nodes of [yours, theirs, stackNodes]) nodes.clear();
+  for (const element of [...$('battlefield').querySelectorAll(':scope > .card'), ...built.layer.children, ...$('hand').children, ...$('command').children, ...$('stack-cards').children]) element.remove();
   document.title = `Overloaded: ${lesson.title}`;
   renderLesson();
 }
 function showPicker() {
   lesson = null;
   closeCardMenu();
-  document.body.classList.remove('playing', 'tut-in-lesson');
+  document.body.classList.remove('playing', 'seats', 'plane-on', 'rail-on', 'tut-in-lesson', 'tut-quiz-on');
+  delete document.body.dataset.view;
+  delete document.body.dataset.seats;
   $('lesson').hidden = true;
   $('picker').hidden = false;
   document.title = 'Overloaded: tutorial';
@@ -459,9 +589,7 @@ function go(id, { push = true } = {}) {
 $('do-next').addEventListener('click', (event) => tryAct({ kind: 'next' }, event.currentTarget));
 $('do-pass').addEventListener('click', (event) => tryAct({ kind: 'pass' }, event.currentTarget));
 $('do-draw').addEventListener('click', (event) => tryAct({ kind: 'draw' }, event.currentTarget));
-const drawFromPile = (event) => { if (lesson && !state.done && lesson.kind !== 'quiz') tryAct({ kind: 'draw' }, event.currentTarget); };
-$('you-library').addEventListener('click', drawFromPile);
-$('you-library').addEventListener('keydown', (event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); drawFromPile(event); } });
+$('pile-library').addEventListener('click', (event) => { if (lesson && !state.done && lesson.kind !== 'quiz') tryAct({ kind: 'draw' }, event.currentTarget); });
 $('reset').addEventListener('click', () => openLesson(lesson.id));
 $('hint').addEventListener('click', () => { hintsShown += 1; renderLesson(); });
 for (const id of ['back', 'next-lesson', 'continue']) {
@@ -474,7 +602,7 @@ document.addEventListener('keydown', (event) => {
   if (want && want.kind !== 'assign') { event.preventDefault(); tryAct(want, document.querySelector('.tut-target')); }
 });
 window.addEventListener('popstate', () => go(lessonFromPath(location.pathname), { push: false }));
-window.addEventListener('resize', () => { if (lesson) handView.arrange(); });
+window.addEventListener('resize', () => { if (lesson) { handView.arrange(); fitCamera(); } });
 mountCardHover(document);
 
 // a test hook: the browser check reads the state (never used by the page itself)
