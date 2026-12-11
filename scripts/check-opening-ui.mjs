@@ -59,7 +59,13 @@ try {
   await ev("document.querySelector('.opening-back').click()");
   const inside = await ev("[...document.querySelectorAll('.opening-card')].every((c) => { const r = c.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight; })");
   check('...which brings it back with every card where it was, inside the window', (await shown()) && inside);
-  await press('m', 'KeyM', 77); await sleep(400);
+  await ev("window.__sfx = []; if (!window.__sfxOn) { window.__sfxOn = true; const p = HTMLMediaElement.prototype.play; HTMLMediaElement.prototype.play = function () { window.__sfx.push([performance.now(), (this.src || '').split('/').pop()]); return p.call(this); }; }");
+  await press('m', 'KeyM', 77);
+  // (the new hand waits for the shuffle sound, then comes out card by card: log entry 518; wait for all 7 face up, not a fixed time)
+  await waitFor(async () => (await ev("document.querySelectorAll('.opening-card.face-up:not(.leaving)').length")) === 7 || null, 8000, 50).catch(() => null);
+  await sleep(300);
+  const sfx = await ev('window.__sfx');
+  check('the mulligan sounds: the shuffle, then a draw for each of the 7 cards, the first after the shuffle ends (log entry 518)', sfx.length === 8 && sfx[0][1] === 'shuffle.mp3' && sfx.slice(1).every(([, name]) => name === 'draw.mp3') && sfx[1][0] - sfx[0][0] >= 700, JSON.stringify(sfx.map(([t, n]) => [Math.round(t - (sfx[0]?.[0] ?? 0)), n])));
   check('M takes a London mulligan: 1 card to pick, Keep off until it is picked', (await title()) === 'Select 0 / 1 card to put on the bottom' && (await keepOff()) && (await ev("/1 mulligan taken/.test(document.querySelector('.opening-sub').textContent)")), await title());
   const libraryBefore = Number(await ev("document.getElementById('pile-library').dataset.count"));
   const pickedUid = await ev("(() => { const c = document.querySelectorAll('.opening-card')[3]; c.click(); return c.dataset.uid; })()");

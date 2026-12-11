@@ -210,6 +210,7 @@ const commandZone = mountCommandZone({ root: $('command'), place, showTax: true,
 
 // The opening-hand screen (src/opening-hand.js, 2026-12-01): shown at every new game until the hand is kept.
 const opening = mountOpeningHand({
+  onDealCard: () => play('draw'), // (each card of an opening hand as it leaves the library: log entry 518)
   identity: () => (game?.zones.command ?? []).map((card) => lookup?.(card)?.ci ?? '').join(''), // (the commanders' colors, shown on the opening screen; 2026-12-02)
   inspect: (card) => openCardDetails({ card, info: lookup?.(card) ?? null, loader: rulesLoader, rulingsLoader }), // (a right click on a card there)
   onMulligan: () => doMulligan(),
@@ -695,7 +696,7 @@ async function doMulligan() {
     let result;
     try { result = takeMulligan(game, kind); } catch (error) { say(error.message, true); return; }
     game = result.game; undoState = emptyUndo();
-    play(kind === 'drawthree' ? 'draw' : 'shuffle');
+    if (kind !== 'drawthree') play('shuffle'); // (Houston's three cards each play the draw sound as they come out: onDealCard, log entry 518)
     record(kind === 'drawthree' ? 'Houston: drew 3.' : `Mulligan ${game.mulligans}.`);
     render();
     say(result.message);

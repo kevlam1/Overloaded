@@ -9,6 +9,7 @@ import { imageUrl, cardBackUrl } from '../../shared/card-image.mjs';
 import { bottomOwed, canMulligan, mulliganLabel } from '../../shared/mulligans.mjs';
 import { handLayout } from '../../shared/hand-layout.mjs';
 import { handStats } from '../../shared/hand-stats.mjs';
+import { SHUFFLE_PAUSE_MS } from '../../shared/deal-sequence.mjs';
 import { manaNode } from './mana-pips.js';
 
 const ORIGIN_Y = 1.4; // the 140% of .opening-card's transform-origin
@@ -32,7 +33,8 @@ const wait = (ms) => new Promise((done) => setTimeout(done, reduced() ? 0 : ms))
 // source(): the rectangle of your library on screen (cards come out of it and go back into it). handTarget(uid): where that card sits in your hand (the hand is laid
 // out underneath, only hidden): { left, top, width, height, angle } of the card unturned, or the rectangle of the hand when it is not there.
 // beforeHand(): after Keep hand, before the cards go down into the hand (the page moves the view back). onClosed(): once they are there.
-export function mountOpeningHand({ identity = () => '', inspect = null, onMulligan, onKeep, source = () => null, handTarget = () => null, beforeHand = async () => {}, onClosed = () => {} }) {
+// onDealCard(): a card leaves the library (the page plays the draw sound: log entry 518).
+export function mountOpeningHand({ identity = () => '', inspect = null, onMulligan, onKeep, onDealCard = () => {}, source = () => null, handTarget = () => null, beforeHand = async () => {}, onClosed = () => {} }) {
   const root = document.createElement('div');
   root.className = 'opening';
   root.hidden = true;
@@ -201,6 +203,7 @@ export function mountOpeningHand({ identity = () => '', inspect = null, onMullig
       const entry = cards.get(card.uid);
       if (!entry || !state) return;
       entry.out = false;
+      onDealCard();
       layout();
       const flip = () => { entry.node.classList.add('face-up'); setTimeout(() => { if (!entry.leaving) { entry.revealed = true; layout(); } }, reduced() ? 0 : FACE_SHOWS_MS); };
       if (reduced()) flip(); else setTimeout(flip, FLIP_AFTER);
@@ -310,6 +313,9 @@ export function mountOpeningHand({ identity = () => '', inspect = null, onMullig
       // A new hand: the cards go back into the library first (Houston keeps them: only its 3 new ones come out)
       if (state.kind !== 'drawthree') await sendAway([...cards.keys()], source());
       await onMulligan();
+      // the page has played the shuffle: the new hand waits for it to end, then each card plays its draw sound as it comes out, as in a mulligan during the game
+      // (Kevin, 2026-12-10, log entry 518: the cards used to come out 8 ms into the shuffle, silently). Under reduced motion too, like the game's deal, so the sounds never overlap.
+      if (state?.kind !== 'drawthree') await new Promise((done) => setTimeout(done, SHUFFLE_PAUSE_MS));
       await follow();
     });
   });
