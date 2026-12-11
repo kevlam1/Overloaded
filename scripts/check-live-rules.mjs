@@ -185,6 +185,8 @@ try {
   await expect('a good card list is saved to the private branch', call(member, 'PUT', `${prv}/hand`, [card]), 'allowed');
   await expect('a card with an empty name is refused', call(member, 'PUT', `${pub}/battlefield`, [{ ...card, n: '' }]), 'refused');
   await expect('a card with an id that is not a Scryfall id is refused', call(member, 'PUT', `${prv}/hand`, [{ ...card, i: 'x' }]), 'refused');
+  await expect('a phased-out card (ph: 1) is allowed (batch 7, log entry 522)', call(member, 'PUT', `${pub}/battlefield`, [{ ...card, ph: 1 }]), 'allowed');
+  await expect('ph other than 1 is refused', call(member, 'PUT', `${pub}/battlefield`, [{ ...card, ph: 2 }]), 'refused');
   await expect('a card with named counters (flying, stun) is allowed (2026-11-29)', call(member, 'PUT', `${pub}/battlefield`, [{ ...card, ct: { flying: 1, stun: 2 } }]), 'allowed');
   await expect('a counter name with capitals and a space is refused', call(member, 'PUT', `${pub}/battlefield`, [{ ...card, ct: { 'Big One': 1 } }]), 'refused');
   await expect('a face-down card played as a Morph (fk) is allowed (2026-12-04)', call(member, 'PUT', `${pub}/battlefield`, [{ ...card, f: 1, fk: 'morph' }]), 'allowed');
