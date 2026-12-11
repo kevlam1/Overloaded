@@ -1,0 +1,51 @@
+// Mana costs, paying them, and the tutorial's small closed set of spell effects (docs/tutorial-plan.md, log entry 532). Plain JavaScript with
+// no browser or network code. What a spell does is written in its lesson's card table (lessons/*.mjs: spell: { speed, target, effect }), never
+// read from the card's text: this is a teaching table, not a rules engine.
+
+export const COLORS = ['W', 'U', 'B', 'R', 'G', 'C'];
+
+// "{2}{G}{G}" -> { generic: 2, G: 2 }. Only plain symbols (numbers and WUBRGC); anything else is a lesson bug.
+export function parseCost(text) {
+  const cost = { generic: 0 };
+  for (const [, symbol] of String(text ?? '').matchAll(/\{([^}]+)\}/g)) {
+    if (/^\d+$/.test(symbol)) cost.generic += Number(symbol);
+    else if (COLORS.includes(symbol)) cost[symbol] = (cost[symbol] ?? 0) + 1;
+    else throw new Error(`The tutorial can't pay {${symbol}}.`);
+  }
+  return cost;
+}
+export const costTotal = (cost) => Object.values(cost).reduce((sum, n) => sum + n, 0);
+export const withGeneric = (cost, extra) => ({ ...cost, generic: cost.generic + extra });
+
+// Pays a cost from a mana pool ({ W: 1, G: 2, ... }): colored symbols first, then generic from colorless, then any color. Returns the pool
+// left, or null when it can't be paid. (601.2h: costs are paid; 106.4: the pool empties at the end of each step, which the runner does.)
+export function pay(pool, cost) {
+  const left = { ...pool };
+  for (const color of COLORS) {
+    if (color === 'C' && !cost.C) continue;
+    const need = cost[color] ?? 0;
+    if ((left[color] ?? 0) < need) return null;
+    left[color] = (left[color] ?? 0) - need;
+  }
+  let generic = cost.generic;
+  for (const color of ['C', 'W', 'U', 'B', 'R', 'G']) { const take = Math.min(generic, left[color] ?? 0); left[color] = (left[color] ?? 0) - take; generic -= take; }
+  if (generic > 0) return null;
+  for (const color of COLORS) if (!left[color]) delete left[color];
+  return left;
+}
+// Adds mana ("CC", "G") to a pool.
+export function addMana(pool, symbols) {
+  const next = { ...pool };
+  for (const symbol of String(symbols)) if (COLORS.includes(symbol)) next[symbol] = (next[symbol] ?? 0) + 1;
+  return next;
+}
+export const poolWords = (pool) => COLORS.filter((color) => pool?.[color]).map((color) => `{${color}}`.repeat(pool[color])).join('') || 'empty';
+
+// The effects a lesson's spell may have. Each names what it needs as a target:
+//   pump [p, t]: +p/+t until end of turn (a creature)        grant [keywords]: gains them until end of turn (a creature)
+//   damage n: n damage (a creature or a player)               destroy: destroyed unless indestructible (a creature)
+//   exile, gainPower: exiled; its controller gains life equal to its power, as Swords to Plowshares (a creature)
+//   counter: counters a spell (a spell on the stack)          edict: that player sacrifices a creature (a player)
+//   draw n: its caster draws n (no target)
+export const EFFECTS = ['pump', 'grant', 'damage', 'destroy', 'exile', 'counter', 'edict', 'draw'];
+export const TARGETS = ['creature', 'player', 'any', 'spell', null];

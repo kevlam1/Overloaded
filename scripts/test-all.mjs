@@ -140,6 +140,9 @@ const suites = [
   { name: 'saved card lookup (id, then name)', cmd: node, args: ['scripts/test-card-lookup.mjs'] },
   { name: 'refused-request check', cmd: node, args: ['scripts/test-permission-error.mjs'] },
   { name: 'friendly error messages', cmd: node, args: ['scripts/test-friendly-error.mjs'] },
+  { name: 'tutorial: the combat model, rule by rule', cmd: node, args: ['scripts/test-tutorial-combat.mjs'] },
+  { name: 'tutorial: every lesson plays through, locked steps refuse other moves', cmd: node, args: ['scripts/test-tutorial-lessons.mjs'] },
+  { name: 'tutorial: lesson cards match the card list', cmd: node, args: ['scripts/test-tutorial-cards.mjs'] },
 ];
 if (!quick) {
   suites.push({ name: 'the /logs/ page in headless Chrome', cmd: node, args: ['scripts/check-logs-page.mjs'] });

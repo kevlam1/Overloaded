@@ -1,0 +1,418 @@
+// The tutorial's lesson runner (docs/tutorial-plan.md, log entry 532). Plain JavaScript with no browser or network code, so every lesson can be
+// played through in Node (scripts/test-tutorial-lessons.mjs). Every action is data ({ kind: 'tap', ref: 'forest' }) and goes through one gate,
+// allowed(), so a locked lesson can refuse everything but its next step. Rule numbers are from the Comprehensive Rules effective 2026-11-06.
+//
+// A lesson: { id, category, level, title, teaches, kind: 'locked' | 'drill' | 'quiz', rules: [{ cr, quote }], cards: { [name]: card spec },
+//   setup: { turn, active, step, skipDraw, you: side, opp: side, combat: { attacks: { uid: 'you' | 'opp' }, blocks: { uid: uid } } },
+//   steps (locked): [{ say, expect: action, then?: [actions by the dummy] }], goal(state) (drill), fail?(state), react?(state, action) (drill:
+//   the dummy's answer), question, choices, answer (quiz), hints, explain, solution: [actions] }.
+// A side: { life, hand: [cardRef], battlefield: [cardRef], library: [cardRef] (top first), graveyard, command }. A cardRef is a name or
+// { ref, name, tapped, sick, ct, eo, att, dm }; ref is the card's id in this lesson (unique), and a name without a ref gets one.
+import { has, isCreature, isLand, statsOf, attackProblem, attackTaps, blockProblem, blocksProblem, strikeSteps, strikesIn, damageRoute, assignmentProblem, defaultAssignment, dealDamage, deadCreatures, healAll } from './combat.mjs';
+import { parseCost, withGeneric, pay, addMana, poolWords } from './effects.mjs';
+
+export const STEPS = ['untap', 'upkeep', 'draw', 'main1', 'begin-combat', 'attackers', 'blockers', 'first-damage', 'damage', 'end-combat', 'main2', 'end', 'cleanup'];
+export const STEP_WORDS = { untap: 'Untap', upkeep: 'Upkeep', draw: 'Draw', main1: 'Main 1', 'begin-combat': 'Begin combat', attackers: 'Attackers', blockers: 'Blockers', 'first-damage': 'First strike', damage: 'Damage', 'end-combat': 'End combat', main2: 'Main 2', end: 'End', cleanup: 'Cleanup' };
+const MAIN = new Set(['main1', 'main2']);
+const ZONES = ['hand', 'battlefield', 'library', 'graveyard', 'exile', 'command', 'stack'];
+export const other = (who) => (who === 'you' ? 'opp' : 'you');
+const clone = (value) => (value === undefined ? undefined : JSON.parse(JSON.stringify(value)));
+
+// ---- setting up ----
+function makeCard(ref, spec, owner, cards, used) {
+  const base = typeof ref === 'string' ? { name: ref } : ref;
+  const known = cards[base.name];
+  if (!known) throw new Error(`Lesson card "${base.name}" is not in the lesson's card table.`);
+  let uid = base.ref ?? base.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  if (used.has(uid)) { let n = 2; while (used.has(`${uid}-${n}`)) n++; uid = `${uid}-${n}`; }
+  used.add(uid);
+  const { ref: _r, name, ...state } = base;
+  return { uid, owner, n: name, ...clone(known), ...clone(state) };
+}
+function makeSide(side = {}, owner, cards, used) {
+  const out = { life: side.life ?? 20, pool: {}, lands: 0, tax: {}, casts: {} };
+  for (const zone of ZONES) out[zone] = (side[zone] ?? []).map((ref) => makeCard(ref, null, owner, cards, used));
+  delete out.stack;
+  return out;
+}
+export function start(lesson) {
+  const used = new Set();
+  const setup = lesson.setup ?? {};
+  const state = {
+    id: lesson.id, kind: lesson.kind, turn: setup.turn ?? 1, active: setup.active ?? 'you', step: setup.step ?? 'main1', skipDraw: setup.skipDraw === true,
+    you: makeSide(setup.you, 'you', lesson.cards ?? {}, used), opp: makeSide(setup.opp, 'opp', lesson.cards ?? {}, used),
+    stack: [], combat: null, at: 0, done: false, lost: null, log: [], said: '', wrong: null,
+  };
+  if (setup.combat) state.combat = { attacks: { ...(setup.combat.attacks ?? {}) }, blocks: { ...(setup.combat.blocks ?? {}) }, assign: {}, blocked: [], fs: null };
+  return finish(state, lesson);
+}
+
+// ---- finding cards ----
+export function locate(state, uid) {
+  for (const who of ['you', 'opp']) for (const zone of ZONES.filter((z) => z !== 'stack')) {
+    const at = state[who][zone].findIndex((card) => card.uid === uid);
+    if (at >= 0) return { who, zone, at, card: state[who][zone][at] };
+  }
+  const at = state.stack.findIndex((item) => item.card.uid === uid);
+  return at >= 0 ? { who: state.stack[at].by, zone: 'stack', at, card: state.stack[at].card } : null;
+}
+export const battlefield = (state) => [...state.you.battlefield, ...state.opp.battlefield];
+export const statsNow = (state, uid) => { const found = locate(state, uid); return found ? statsOf(found.card, battlefield(state)) : null; };
+const fail = (reason) => { const error = new Error(reason); error.refused = true; throw error; };
+function take(state, uid) { // removes a card from wherever it is; returns it
+  const found = locate(state, uid);
+  if (!found) fail('No such card.');
+  if (found.zone === 'stack') { state.stack.splice(found.at, 1); return found.card; }
+  state[found.who][found.zone].splice(found.at, 1);
+  return found.card;
+}
+const cleanLeaving = ({ tapped, sick, dm, dt, eo, att, ct, ...card }) => card; // (400.7: a card that changes zones forgets what happened to it)
+function put(state, card, zone, { top = true } = {}) {
+  if (card.token && zone !== 'battlefield') return; // (704.5d, 111.8: a token that leaves the battlefield ceases to exist)
+  const next = zone === 'battlefield' ? card : cleanLeaving(card);
+  if (top) state[card.owner][zone].unshift(next); else state[card.owner][zone].push(next);
+}
+
+// ---- the actions ----
+// Each takes a copy of the state and changes it, or throws a refusal with a few words. by: whose action it is ('you' unless the dummy's).
+const ACTIONS = {
+  draw(state, { by }) {
+    const card = state[by].library.shift();
+    if (!card) fail('Your library is empty.');
+    state[by].hand.push(card);
+    return `Drew ${card.n}.`;
+  },
+  play(state, { by, ref }) { // 305.1, 305.2, 116.2a: one land in your main phase, stack empty; a special action, no stack
+    const found = locate(state, ref);
+    if (!found || found.who !== by || found.zone !== 'hand') fail('Not in your hand.');
+    if (!isLand(found.card)) fail('Cast spells instead.');
+    if (state.active !== by || !MAIN.has(state.step) || state.stack.length) fail('Lands: your main phase only.');
+    if (state[by].lands >= 1) fail('One land per turn.');
+    state[by].lands += 1;
+    const card = take(state, ref);
+    state[by].battlefield.push({ ...card, tapped: false });
+    return `Played ${card.n}.`;
+  },
+  tap(state, { by, ref, mana }) {
+    const found = locate(state, ref);
+    if (!found || found.who !== by || found.zone !== 'battlefield') fail('Not on your battlefield.');
+    const card = found.card;
+    if (card.tapped) fail('Already tapped.');
+    const makes = Array.isArray(card.mn) ? card.mn : null;
+    if (makes && isCreature(card) && card.sick && !has(card, 'haste', battlefield(state))) fail('Summoning sick.'); // 302.6: {T} abilities of creatures too
+    card.tapped = true;
+    if (!makes) return `Tapped ${card.n}.`;
+    const symbols = makes.length === 1 ? makes[0] : makes.includes(mana) ? mana : fail('Pick a color.');
+    state[by].pool = addMana(state[by].pool, symbols); // 605.3b: a mana ability doesn't use the stack
+    return `Tapped ${card.n}: ${poolWords(addMana({}, symbols))}.`;
+  },
+  untap(state, { by, ref }) {
+    const found = locate(state, ref);
+    if (!found || found.who !== by || found.zone !== 'battlefield') fail('Not on your battlefield.');
+    if (!found.card.tapped) fail('Already untapped.');
+    found.card.tapped = false;
+    return `Untapped ${found.card.n}.`;
+  },
+  cast(state, { by, ref, target, free }) {
+    const found = locate(state, ref);
+    if (!found || found.who !== by || !['hand', 'command'].includes(found.zone)) fail('Not in your hand.');
+    const card = found.card;
+    if (isLand(card)) fail('Play lands instead.');
+    const quick = card.spell?.speed === 'instant' || has(card, 'flash');
+    if (!quick && (state.active !== by || !MAIN.has(state.step) || state.stack.length)) fail('Main phase, empty stack.'); // 307.1, 117.1a
+    if (card.spell?.target) targetProblem(state, card, by, target, true);
+    if (!free) {
+      const tax = found.zone === 'command' ? 2 * (state[by].tax[ref] ?? 0) : 0; // 903.8: {2} more for each earlier cast from the command zone
+      const left = pay(state[by].pool, withGeneric(parseCost(card.m), tax));
+      if (!left) fail('Not enough mana.');
+      state[by].pool = left;
+    }
+    if (found.zone === 'command') state[by].tax[ref] = (state[by].tax[ref] ?? 0) + 1;
+    take(state, ref);
+    state.stack.unshift({ by, card, target: target ?? null }); // 405.2: on top of everything already there
+    return `Cast ${card.n}${target ? ` at ${nameOf(state, target)}` : ''}.`;
+  },
+  pass(state) { // 405.5: both players pass, so the top of the stack resolves
+    const item = state.stack.shift();
+    if (!item) fail('The stack is empty.');
+    return resolve(state, item);
+  },
+  attack(state, { by, ref }) {
+    if (state.step !== 'attackers' || state.active !== by) fail('Attack in your attack step.');
+    const found = locate(state, ref);
+    if (!found || found.who !== by || found.zone !== 'battlefield') fail('Not on your battlefield.');
+    state.combat ??= { attacks: {}, blocks: {}, assign: {}, blocked: [], fs: null };
+    if (state.combat.attacks[ref]) fail('Already attacking.');
+    const problem = attackProblem(found.card, battlefield(state));
+    if (problem) fail(problem);
+    state.combat.attacks[ref] = other(by);
+    if (attackTaps(found.card, battlefield(state))) found.card.tapped = true;
+    return `${found.card.n} attacks${attackTaps(found.card, battlefield(state)) ? '' : ' (vigilance: stays untapped)'}.`;
+  },
+  block(state, { by, ref, on }) {
+    if (state.step !== 'blockers' || state.active === by) fail('Block in their attack.');
+    const found = locate(state, ref);
+    if (!found || found.who !== by || found.zone !== 'battlefield') fail('Not on your battlefield.');
+    if (!state.combat?.attacks[on]) fail('That isn’t attacking.');
+    if (state.combat.blocks[ref]) fail('Already blocking.');
+    const problem = blockProblem(found.card, locate(state, on).card, battlefield(state));
+    if (problem) fail(problem);
+    state.combat.blocks[ref] = on;
+    return `${found.card.n} blocks ${nameOf(state, on)}.`;
+  },
+  assign(state, { by, ref, to }) { // 510.1c, 702.19b: the attacker's controller divides its damage
+    if (!['blockers', 'first-damage'].includes(state.step)) fail('Assign before damage.');
+    const found = locate(state, ref);
+    if (!found || found.who !== by || !state.combat?.attacks[ref]) fail('Not your attacker.');
+    const blockers = blockersOf(state, ref);
+    const route = damageRoute(found.card, blockedNow(state, ref), blockers, battlefield(state));
+    if (route.kind !== 'choose') fail('Nothing to choose.');
+    const problem = assignmentProblem(found.card, blockers, to, battlefield(state));
+    if (problem) fail(problem);
+    state.combat.assign[ref] = { ...to };
+    return `${found.card.n}: ${Object.entries(to).filter(([, n]) => n > 0).map(([key, n]) => `${n} to ${key === 'player' ? 'the player' : nameOf(state, key)}`).join(', ')}.`;
+  },
+  next(state) {
+    if (state.stack.length) fail('Resolve the stack first.');
+    return advance(state);
+  },
+  move(state, { by, ref, to }) {
+    const found = locate(state, ref);
+    if (!found || found.who !== by) fail('Not your card.');
+    if (!['hand', 'battlefield', 'graveyard', 'exile', 'library'].includes(to)) fail('Not a zone.');
+    const card = take(state, ref);
+    put(state, card, to);
+    return `Moved ${card.n} to ${to}.`;
+  },
+  sacrifice(state, { by, ref }) { // 701.21a: not destroyed, so indestructible doesn't help
+    const found = locate(state, ref);
+    if (!found || found.who !== by || found.zone !== 'battlefield') fail('Not on your battlefield.');
+    put(state, take(state, ref), 'graveyard');
+    return `Sacrificed ${found.card.n}.`;
+  },
+  equip(state, { by, ref, on, free }) { // 702.6a: sorcery speed, your creature
+    const gear = locate(state, ref);
+    const body = locate(state, on);
+    if (!gear || gear.who !== by || gear.zone !== 'battlefield' || !gear.card.grant) fail('Not your Equipment.');
+    if (!body || body.who !== by || body.zone !== 'battlefield' || !isCreature(body.card)) fail('Your creature only.');
+    if (state.active !== by || !MAIN.has(state.step) || state.stack.length) fail('Main phase, empty stack.');
+    if (!free) { const left = pay(state[by].pool, parseCost(gear.card.grant.cost ?? '{0}')); if (!left) fail('Not enough mana.'); state[by].pool = left; }
+    gear.card.att = on;
+    return `Equipped ${body.card.n}.`;
+  },
+  life(state, { by, who = by, delta }) {
+    if (!Number.isInteger(delta) || delta === 0) fail('A whole number.');
+    state[who].life += delta;
+    return `${who === 'you' ? 'You' : 'They'}: ${state[who].life} life.`;
+  },
+  answer(state, { pick }, lesson) {
+    if (lesson.kind !== 'quiz') fail('No question here.');
+    if (pick === lesson.answer) { state.wrong = null; state.answered = true; return 'Right.'; }
+    state.wrong = pick;
+    return 'Not quite.';
+  },
+};
+
+const nameOf = (state, uid) => (uid === 'you' ? 'you' : uid === 'opp' ? 'them' : locate(state, uid)?.card.n ?? uid);
+const blockersOf = (state, attacker) => Object.entries(state.combat?.blocks ?? {}).filter(([blocker, on]) => on === attacker && locate(state, blocker)?.zone === 'battlefield').map(([blocker]) => locate(state, blocker).card);
+const blockedNow = (state, attacker) => state.combat?.blocked.includes(attacker) || Object.values(state.combat?.blocks ?? {}).includes(attacker);
+
+// 702.11b: hexproof stops the opponents' spells; 702.18a: shroud stops everyone's. A target must still be there (608.2b).
+function targetProblem(state, card, by, target, refuse) {
+  const want = card.spell.target;
+  const reason = (() => {
+    if (want === 'player') return ['you', 'opp'].includes(target) ? null : 'Pick a player.';
+    if (want === 'spell') return state.stack.some((item) => item.card.uid === target) ? null : 'Pick a spell.';
+    if (want === 'any' && ['you', 'opp'].includes(target)) return null;
+    const found = locate(state, target);
+    if (!found || found.zone !== 'battlefield' || !isCreature(found.card)) return 'Pick a creature.';
+    if (has(found.card, 'shroud', battlefield(state))) return 'Shroud: can’t be targeted.';
+    if (found.who !== by && has(found.card, 'hexproof', battlefield(state))) return 'Hexproof: not by you.';
+    return null;
+  })();
+  if (reason && refuse) fail(reason);
+  return reason;
+}
+
+function resolve(state, { by, card, target }) {
+  const spell = card.spell;
+  if (!spell) { // a permanent spell: onto the battlefield (a creature is summoning sick, 302.6)
+    state[card.owner].battlefield.push({ ...card, tapped: false, ...(isCreature(card) ? { sick: true } : {}) });
+    return `${card.n} resolves.`;
+  }
+  if (spell.target && targetProblem(state, card, by, target, false)) { // 608.2b: every target illegal: it doesn't resolve
+    put(state, card, 'graveyard');
+    return `${card.n} has no legal target.`;
+  }
+  const effect = spell.effect ?? {};
+  const victim = target && !['you', 'opp'].includes(target) ? locate(state, target)?.card : null;
+  let words = `${card.n} resolves.`;
+  if (effect.pump || effect.grant) {
+    const eo = victim.eo ?? {};
+    if (effect.pump) { eo.p = (eo.p ?? 0) + effect.pump[0]; eo.t = (eo.t ?? 0) + effect.pump[1]; }
+    if (effect.grant) eo.k = [...new Set([...(eo.k ?? []), ...effect.grant])];
+    victim.eo = eo;
+  }
+  if (Number.isInteger(effect.damage)) {
+    if (target === 'you' || target === 'opp') state[target].life -= effect.damage;
+    else { victim.dm = (victim.dm ?? 0) + effect.damage; if (has(card, 'deathtouch')) victim.dt = true; }
+  }
+  if (effect.destroy && !has(victim, 'indestructible', battlefield(state))) put(state, take(state, victim.uid), 'graveyard');
+  if (effect.exile) {
+    const power = statsOf(victim, battlefield(state)).power;
+    const owner = victim.owner;
+    put(state, take(state, victim.uid), 'exile');
+    if (effect.gainPower) state[owner].life += Math.max(0, power);
+  }
+  if (effect.counter) { const countered = state.stack.find((item) => item.card.uid === target); if (countered) { take(state, target); put(state, countered.card, 'graveyard'); words = `${countered.card.n} is countered.`; } }
+  if (effect.edict) { // the dummy, or the player named by the lesson, sacrifices its first creature
+    const pick = state[target].battlefield.find((each) => isCreature(each));
+    if (pick) { put(state, take(state, pick.uid), 'graveyard'); words = `${target === 'you' ? 'You' : 'They'} sacrificed ${pick.n}.`; }
+  }
+  if (Number.isInteger(effect.draw)) for (let n = 0; n < effect.draw; n++) { const top = state[by].library.shift(); if (top) state[by].hand.push(top); }
+  put(state, card, 'graveyard');
+  return words;
+}
+
+// ---- steps of the turn ----
+function nextStepOf(state) {
+  const at = STEPS.indexOf(state.step);
+  if (state.step === 'cleanup') return null; // a new turn
+  if (state.step === 'attackers' && !Object.keys(state.combat?.attacks ?? {}).length) return 'end-combat'; // 506.1: no attackers, no blockers or damage steps
+  if (state.step === 'blockers') return strikeSteps(inCombat(state), battlefield(state)).length === 2 ? 'first-damage' : 'damage';
+  return STEPS[at + 1];
+}
+const inCombat = (state) => [...Object.keys(state.combat?.attacks ?? {}), ...Object.keys(state.combat?.blocks ?? {})].map((uid) => locate(state, uid)).filter((found) => found?.zone === 'battlefield').map((found) => found.card);
+
+function advance(state) {
+  const to = nextStepOf(state);
+  if (state.step === 'blockers') {
+    const problem = blocksProblem(state.combat?.blocks ?? {}, (uid) => locate(state, uid).card, battlefield(state));
+    if (problem) fail(problem);
+    state.combat.blocked = Object.keys(state.combat.attacks).filter((uid) => Object.values(state.combat.blocks).includes(uid)); // 509.1h
+  }
+  if (to === 'first-damage' || to === 'damage') needAssignments(state, to === 'first-damage' ? 'first' : 'regular');
+  for (const who of ['you', 'opp']) state[who].pool = {}; // 106.4: mana empties at the end of each step and phase
+  if (to === null) return newTurn(state);
+  state.step = to;
+  if (to === 'draw' && !state.skipDraw) { const top = state[state.active].library.shift(); if (top) state[state.active].hand.push(top); } // 504.1
+  if (to === 'draw') state.skipDraw = false;
+  if (to === 'first-damage') { state.combat.fs = inCombat(state).filter((card) => strikesIn(card, 'first', null, battlefield(state))).map((card) => card.uid); return combatDamage(state, 'first'); }
+  if (to === 'damage') return combatDamage(state, state.combat?.fs ? 'regular' : 'only');
+  if (to === 'main2') state.combat = null;
+  if (to === 'cleanup') { // 514.2: damage is removed and "until end of turn" ends
+    for (const who of ['you', 'opp']) state[who].battlefield = healAll(state[who].battlefield).map(({ eo, ...card }) => card);
+  }
+  return `${STEP_WORDS[to]}.`;
+}
+function needAssignments(state, step) {
+  const first = state.combat?.fs ? new Set(state.combat.fs) : null;
+  for (const uid of Object.keys(state.combat?.attacks ?? {})) {
+    const found = locate(state, uid);
+    if (found?.zone !== 'battlefield' || found.who !== 'you' || !strikesIn(found.card, step, first, battlefield(state))) continue;
+    if (damageRoute(found.card, blockedNow(state, uid), blockersOf(state, uid), battlefield(state)).kind === 'choose' && !state.combat.assign[uid]) fail('Assign damage first.');
+  }
+}
+function newTurn(state) { // 502.3: the new active player untaps; their creatures are no longer summoning sick
+  state.turn += 1;
+  state.active = other(state.active);
+  state.step = 'untap';
+  state.combat = null;
+  state[state.active].lands = 0;
+  state[state.active].battlefield = state[state.active].battlefield.map(({ sick, ...card }) => ({ ...card, tapped: false }));
+  return `Turn ${state.turn}: ${state.active === 'you' ? 'yours' : 'theirs'}.`;
+}
+
+// 510.2: every creature that deals damage in this step deals it at once. step: 'first', 'regular' (after a first strike step) or 'only'.
+function combatDamage(state, step) {
+  const all = battlefield(state);
+  const first = state.combat.fs ? new Set(state.combat.fs) : null;
+  const kind = step === 'only' ? 'regular' : step;
+  const hits = [];
+  for (const [uid, defender] of Object.entries(state.combat.attacks)) {
+    const found = locate(state, uid);
+    if (found?.zone !== 'battlefield' || !strikesIn(found.card, kind, first, all)) continue;
+    const power = statsOf(found.card, all).power;
+    if (power <= 0) continue; // 510.1a
+    const blockers = blockersOf(state, uid);
+    const route = damageRoute(found.card, blockedNow(state, uid), blockers, all);
+    let to = {};
+    if (route.kind === 'player' || route.kind === 'trample-gone') to = { player: power };
+    else if (route.kind === 'one') to = { [route.to]: power };
+    else if (route.kind === 'choose') to = state.combat.assign[uid] ?? defaultAssignment(found.card, blockers, all);
+    hits.push({ source: found.card, to, player: defender });
+  }
+  for (const [blocker, attacker] of Object.entries(state.combat.blocks)) {
+    const found = locate(state, blocker);
+    const target = locate(state, attacker);
+    if (found?.zone !== 'battlefield' || target?.zone !== 'battlefield' || !strikesIn(found.card, kind, first, all)) continue;
+    const power = statsOf(found.card, all).power;
+    if (power > 0) hits.push({ source: found.card, to: { [attacker]: power }, player: target.who });
+  }
+  const { cards, life } = dealDamage(all, hits);
+  for (const who of ['you', 'opp']) { state[who].battlefield = cards.filter((card) => card.owner === who); state[who].life += life[who]; }
+  state.combat.assign = {};
+  return `${step === 'first' ? 'First strike damage' : 'Combat damage'}.`;
+}
+
+// 704.3: after each action, state-based actions: dead creatures to the graveyard (704.5f-h), unattached Equipment (704.5n), a player at 0 loses (704.5a).
+function stateBased(state) {
+  for (let loop = 0; loop < 10; loop++) {
+    const dead = deadCreatures(battlefield(state));
+    if (!dead.length) break;
+    for (const uid of dead) put(state, take(state, uid), 'graveyard');
+  }
+  for (const card of battlefield(state)) if (card.att && locate(state, card.att)?.zone !== 'battlefield') delete card.att;
+  if (state.you.life <= 0) state.lost = 'you';
+  else if (state.opp.life <= 0) state.lost = 'opp';
+}
+
+// ---- the gate ----
+const same = (want, got) => Object.entries(want).every(([key, value]) => (value && typeof value === 'object' ? JSON.stringify(value) === JSON.stringify(got[key] ?? null) : got[key] === value));
+export const expected = (state, lesson) => (lesson.kind === 'locked' && !state.done ? lesson.steps[state.at]?.expect ?? null : null);
+
+// Would this action be allowed? { ok: true } or { ok: false, reason }. Never changes the state.
+export function allowed(state, action, lesson) {
+  if (state.done) return { ok: false, reason: 'Lesson done.' };
+  if (state.lost) return { ok: false, reason: 'Game over. Reset.' };
+  if (lesson.kind === 'quiz' && action.kind !== 'answer') return { ok: false, reason: 'Pick an answer.' };
+  const want = expected(state, lesson);
+  if (want && !same(want, action)) return { ok: false, reason: lesson.steps[state.at].say };
+  try { perform(clone(state), action, lesson); return { ok: true }; } catch (error) { if (error.refused) return { ok: false, reason: error.message }; throw error; }
+}
+
+function perform(state, action, lesson) {
+  const run = ACTIONS[action.kind];
+  if (!run) fail('Not an action.');
+  const said = run(state, { by: 'you', ...action }, lesson);
+  stateBased(state);
+  state.said = said;
+  state.log.push(said);
+  return state;
+}
+
+// Does the action and the dummy's answers; returns the new state (the old one is left as it was). Throws a refusal when it isn't allowed.
+export function act(state, action, lesson) {
+  const check = allowed(state, action, lesson);
+  if (!check.ok) fail(check.reason);
+  let next = perform(clone(state), action, lesson);
+  const replies = lesson.kind === 'locked' ? lesson.steps[state.at]?.then ?? [] : lesson.react?.(next, action) ?? [];
+  for (const reply of replies) next = perform(next, { by: 'opp', ...reply }, lesson);
+  if (lesson.kind === 'locked') next.at += 1;
+  return finish(next, lesson);
+}
+function finish(state, lesson) {
+  if (lesson.kind === 'locked') state.done = state.at >= (lesson.steps?.length ?? 0);
+  else if (lesson.kind === 'quiz') state.done = state.answered === true;
+  else state.done = !state.lost && Boolean(lesson.goal?.(state));
+  state.failed = !state.done && Boolean(state.lost || lesson.fail?.(state));
+  return state;
+}
+export const progress = (state, lesson) => ({ step: Math.min(state.at + 1, lesson.steps?.length ?? 1), of: lesson.steps?.length ?? 1, done: state.done });
+
+// Some actions to try that differ from the expected one (the lesson test uses them to prove a locked lesson refuses wrong moves).
+export function candidates(state) {
+  const out = [{ kind: 'next' }, { kind: 'pass' }, { kind: 'draw' }];
+  for (const card of [...state.you.battlefield, ...state.you.hand]) out.push({ kind: 'tap', ref: card.uid }, { kind: 'play', ref: card.uid }, { kind: 'cast', ref: card.uid }, { kind: 'attack', ref: card.uid });
+  return out;
+}

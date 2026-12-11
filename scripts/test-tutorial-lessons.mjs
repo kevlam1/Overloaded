@@ -1,0 +1,65 @@
+// The gate every tutorial lesson must pass (shared/tutorial/lessons/*.mjs, docs/tutorial-plan.md): its shape, its setup, its solution played
+// through the runner to the end, every wrong move of a locked lesson refused without changing anything, and every wrong quiz answer leaving it
+// unfinished. Run: node scripts/test-tutorial-lessons.mjs
+import { LESSONS, CATEGORIES, CARDS } from '../shared/tutorial/lessons/index.mjs';
+import { start, act, allowed, candidates, expected } from '../shared/tutorial/runner.mjs';
+import { LESSON_ID } from '../shared/tutorial/route.mjs';
+
+let checks = 0;
+function ok(label, pass, detail = '') {
+  checks++;
+  if (!pass) { console.error(`FAILED: ${label}${detail ? `: ${detail}` : ''}`); process.exit(1); }
+}
+const KINDS = ['locked', 'drill', 'quiz'];
+const SHORT = 40; // (Kevin, 2026-11-18: UI text a few words)
+const categoryIds = CATEGORIES.map((category) => category.id);
+const seen = new Set();
+
+for (const lesson of LESSONS) {
+  const name = lesson.id;
+  // shape
+  ok(`${name}: an id of lowercase words`, LESSON_ID.test(lesson.id));
+  ok(`${name}: the id is used once`, !seen.has(lesson.id)); seen.add(lesson.id);
+  ok(`${name}: a known category`, categoryIds.includes(lesson.category), lesson.category);
+  ok(`${name}: a known kind`, KINDS.includes(lesson.kind), lesson.kind);
+  ok(`${name}: level 1 to 3`, [1, 2, 3].includes(lesson.level));
+  ok(`${name}: a short title`, typeof lesson.title === 'string' && lesson.title.length > 0 && lesson.title.length <= 32, lesson.title);
+  ok(`${name}: a one-line teaches`, typeof lesson.teaches === 'string' && lesson.teaches.length <= 60, lesson.teaches);
+  ok(`${name}: an explanation`, typeof lesson.explain === 'string' && lesson.explain.length > 0 && lesson.explain.length <= 300);
+  ok(`${name}: at least one rule, each with a number and a short quote`, Array.isArray(lesson.rules) && lesson.rules.length > 0 && lesson.rules.every((rule) => /^\d{3}(\.\d+[a-z]?)?$/.test(rule.cr) && typeof rule.quote === 'string' && rule.quote.length > 10 && rule.quote.length <= 200), JSON.stringify(lesson.rules));
+  ok(`${name}: hints are short`, (lesson.hints ?? []).every((hint) => hint.length <= SHORT), JSON.stringify(lesson.hints));
+  ok(`${name}: a solution`, Array.isArray(lesson.solution) && lesson.solution.length > 0);
+  if (lesson.kind === 'locked') ok(`${name}: locked steps say a few words and expect an action`, Array.isArray(lesson.steps) && lesson.steps.length > 0 && lesson.steps.every((step) => step.say.length <= SHORT && step.expect?.kind), JSON.stringify(lesson.steps?.map((step) => step.say)));
+  if (lesson.kind === 'drill') ok(`${name}: a drill has a goal`, typeof lesson.goal === 'function');
+  if (lesson.kind === 'quiz') ok(`${name}: a quiz has a short question, choices and the right answer`, lesson.question?.length <= 60 && Array.isArray(lesson.choices) && lesson.choices.length >= 2 && lesson.choices.every((choice) => choice.length <= SHORT) && Number.isInteger(lesson.answer) && lesson.answer >= 0 && lesson.answer < lesson.choices.length);
+
+  // setup
+  let state;
+  try { state = start(lesson); } catch (error) { ok(`${name}: the setup builds`, false, error.message); }
+  ok(`${name}: it isn't finished or lost at the start`, !state.done && !state.lost);
+  const uids = [...['you', 'opp'].flatMap((who) => ['hand', 'battlefield', 'library', 'graveyard', 'exile', 'command'].flatMap((zone) => state[who][zone].map((card) => card.uid)))];
+  ok(`${name}: every card has its own id`, new Set(uids).size === uids.length, uids.join());
+
+  // the solution, step by step; a locked lesson refuses every other move first
+  for (const [index, action] of lesson.solution.entries()) {
+    if (lesson.kind === 'locked') {
+      ok(`${name}: step ${index + 1} of the solution is the expected one`, JSON.stringify(expected(state, lesson)) === JSON.stringify(action), `${JSON.stringify(expected(state, lesson))} vs ${JSON.stringify(action)}`);
+      const wrong = candidates(state).filter((each) => JSON.stringify(each) !== JSON.stringify(action));
+      const before = JSON.stringify(state);
+      ok(`${name}: step ${index + 1} refuses every other move`, wrong.every((each) => !allowed(state, each, lesson).ok), JSON.stringify(wrong.find((each) => allowed(state, each, lesson).ok)));
+      ok(`${name}: ...and checking them changes nothing`, JSON.stringify(state) === before);
+    }
+    if (lesson.kind === 'quiz') for (const pick of lesson.choices.keys()) if (pick !== lesson.answer) {
+      const after = act(state, { kind: 'answer', pick }, lesson);
+      ok(`${name}: the wrong answer ${pick} doesn't finish it`, !after.done && after.wrong === pick);
+    }
+    const check = allowed(state, action, lesson);
+    ok(`${name}: solution step ${index + 1} (${action.kind}) is allowed`, check.ok, check.reason);
+    state = act(state, action, lesson);
+  }
+  ok(`${name}: the solution finishes the lesson`, state.done && !state.lost, JSON.stringify({ done: state.done, lost: state.lost, step: state.step, life: [state.you.life, state.opp.life] }));
+}
+ok('every category has a lesson', categoryIds.every((id) => LESSONS.some((lesson) => lesson.category === id)));
+ok('every card in the table has an id, a type and keywords', Object.values(CARDS).every((card) => typeof card.i === 'string' && typeof card.t === 'string' && Array.isArray(card.k)));
+
+console.log(`All ${checks} tutorial lesson checks passed (${LESSONS.length} lessons).`);
