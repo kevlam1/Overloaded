@@ -11343,6 +11343,30 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 **Decisions**
 - Phasing can go to main whenever I say so.
 
+## 526. The right-click menus sorted into groups (2026-12-10)
+
+**What I asked for**
+- "do this before you push to main, reorganize the right click menus of all there is. we've added a lot of stuff and lets take this time to really sort things"
+- Claude went through all 14 right-click menus and asked me two things. For a card on the battlefield I chose groups with a "Card state" submenu over keeping every line shown, and for the battlefield's own menu I chose life under one "Life" line.
+
+**What changed**
+- Every card menu has one order, with a thin line between groups: what you do most, how the card shows, counters, combat, copies and the stack and pings, then Move to, with Delete always the last line.
+- A card on the battlefield: Tap, View details, Modify; Flip, Flip double-faced card, Card state (Rotate 90°, Doesn't untap, Summoning sick, Phase out, and the Ring-bearer line in a game with the Ring); the +1/+1 lines and Add counter; at a live table Attack, Stop attacking, Choose Target, Block Target, Clear arrows; Create copy, Add to the stack, Ping card; Move to, Delete. It was 22 lines in one block at a live table, with Delete above Move to.
+- A card in the hand keeps its own move lines; Flip double-faced card and Play its back face now sit with Flip face down, not after the moves. Graveyard, exile and command zone cards: Delete moved below Move to.
+- The library's menu keeps my order from the sketch, now with thin lines between drawing, looking, digging (shuffle, scry, surveil, mill), revealing and Mulligan.
+- The battlefield's own menu: the four create lines, then dice and Life, and at a live table Clear my arrows and End combat at the bottom.
+- A bug found on the way: in the Life submenu, "Half my life" and "Exchange life with" had lists of their own, which a line in a submenu can't open, so clicking them did nothing. Now they are lines of their own: "Half my life, rounded up", "rounded down", and "Exchange life with" a name for each player.
+
+**What I checked**
+- Screenshots of the battlefield card's menu with Card state open, the battlefield's menu with Life open, and the library's menu with its new dividers. "Half my life, rounded up" took 40 to 20.
+- New unit checks: every line of every card menu names its group, Delete is last in every zone, Card state holds its lines, and no Life line has a list of its own. The card menu (270), life (20) and quick suites (129); the solo table 477 (its checks now open Card state the way a player does) and phasing 6.
+- The full run was stopped by Claude Code because the computer was low on memory, after 46 suites had passed and none had failed; it didn't finish, so main waits for a full run.
+- Not checked: the live table's menus with two players (the same code), and the live lobby check, whose menu paths I updated but didn't run.
+- Claude's mistakes: it told me the life lines crowded the battlefield's menu, but they were already under one Life line (it hadn't printed that menu); it found the Half my life bug only while looking. It also wrote one test condition that could never fail (an empty list compared with null) and replaced it with a real one before running, and an apostrophe in a test's words broke the file once.
+
+**Decisions**
+- On my own screen the history says "You halved their life"; that wording is older than this change and stays for now.
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-08, entry 476) Claude first put the sleeve and playmat picker where it couldn't be seen without scrolling, and only the screenshot showed it. Three of its shell commands went wrong on quoting: one lost the backslashes in a test, one matched nothing, and one put backticks in a double-quoted string, which my rules say never to do, so the shell silently emptied a line of a check (a syntax check passed it; Claude saw it when the line was printed back). Its first tests of the limits compared the module with itself. Its first version of a live step reused names already in the file, which a syntax check caught.
 - (2026-12-08, entry 475) Claude's entry 469 said `npm run test:live` would show that the console didn't match the rules file until I pasted. It couldn't: `check-live-rules.mjs` had no batch 5 checks. Claude found this after the paste and added 29. Its quick chat (entry 472) sent the screen reader line through the dice banner, so every chat showed twice, and its check never looked for a banner. Its combat words (entry 474) counted blocked attackers. Three of its live check steps failed for the check's own reasons: two read the page before it was ready, and one right-clicked a card's edge thinking it was empty. Entries 471 and 474 changed what a right click on a card offers without running the lobby and deck live check, which still expected the old menus; the full run found it.

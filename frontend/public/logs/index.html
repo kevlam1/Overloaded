@@ -13,8 +13,8 @@
 <header class="top">
   <div class="wrap">
     <p class="crumb"><a href="/">Overloaded</a> / build log</p>
-    <h1>Build log <span class="version">Version 0.525</span></h1>
-    <p class="lede">525 entries, Oct 25 to Dec 10, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
+    <h1>Build log <span class="version">Version 0.526</span></h1>
+    <p class="lede">526 entries, Oct 25 to Dec 10, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
   </div>
 </header>
 
@@ -27,7 +27,7 @@
 <a class="week-link" href="#week-2" data-target="week-2"><span class="wl-name">Week 2</span><span class="wl-range">Nov 16 to Nov 22</span><span class="wl-count">56</span></a>
 <a class="week-link" href="#week-3" data-target="week-3"><span class="wl-name">Week 3</span><span class="wl-range">Nov 23 to Nov 29</span><span class="wl-count">60</span></a>
 <a class="week-link" href="#week-4" data-target="week-4"><span class="wl-name">Week 4</span><span class="wl-range">Nov 30 to Dec 6</span><span class="wl-count">117</span></a>
-<a class="week-link" href="#week-5" data-target="week-5"><span class="wl-name">Week 5</span><span class="wl-range">Dec 7 to Dec 13</span><span class="wl-count">79</span></a>
+<a class="week-link" href="#week-5" data-target="week-5"><span class="wl-name">Week 5</span><span class="wl-range">Dec 7 to Dec 13</span><span class="wl-count">80</span></a>
 <a class="week-link" href="#reflection" data-target="reflection"><span class="wl-name">Reflection</span><span class="wl-range">misreads and decisions</span></a>
 <a class="week-link" href="#feedback" data-target="feedback"><span class="wl-name">Feedback</span><span class="wl-range">180 things friends asked for</span></a>
 <a class="week-link" href="#todo" data-target="todo"><span class="wl-name">To-do list</span><span class="wl-range">39 open, 121 done</span></a>
@@ -7611,7 +7611,7 @@
 </div>
 </section>
 <section class="week collapsed" id="week-5" aria-labelledby="week-5-title">
-<h2 class="week-head" id="week-5-title"><button type="button" aria-expanded="false" aria-controls="week-5-days"><span class="wname">Week 5</span><span class="range">Dec 7 to Dec 13</span><span class="week-count">79 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
+<h2 class="week-head" id="week-5-title"><button type="button" aria-expanded="false" aria-controls="week-5-days"><span class="wname">Week 5</span><span class="range">Dec 7 to Dec 13</span><span class="week-count">80 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
 <div class="days" id="week-5-days">
 <div class="day">
 <h3 class="day-title">Monday 7 December <span class="day-count">16</span></h3>
@@ -8653,7 +8653,7 @@
 </div>
 </div>
 <div class="day">
-<h3 class="day-title">Thursday 10 December <span class="day-count">15</span></h3>
+<h3 class="day-title">Thursday 10 December <span class="day-count">16</span></h3>
 <div class="entries">
 <article class="entry" id="entry-511" data-n="511">
   <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-511-body">
@@ -8908,6 +8908,23 @@
 <ul><li><code>check-live-rules</code> against the real project: 193 of 193 matched the rules file (the 191 from before and the 2 new ones), so what I published has phasing.</li><li>A close-up screenshot: the halo shows around the whole card and the picture and its text still read. The phasing check, 6 of 6.</li><li>Not checked: Phase out between two browsers.</li></ul>
 <p class="sub"><strong>Decisions</strong></p>
 <ul><li>Phasing can go to main whenever I say so.</li></ul>
+  </div></div></div>
+</article>
+<article class="entry" id="entry-526" data-n="526">
+  <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-526-body">
+    <span class="num">526</span>
+    <span class="head-text"><span class="title">The right-click menus sorted into groups</span><span class="sum">&quot;do this before you push to main, reorganize the right click menus of all there is.</span></span>
+    <span class="caret" aria-hidden="true"></span>
+  </button></h4>
+  <div class="body" id="entry-526-body"><div class="body-in"><div class="body-pad">
+<p class="sub"><strong>What I asked for</strong></p>
+<ul><li>&quot;do this before you push to main, reorganize the right click menus of all there is. we've added a lot of stuff and lets take this time to really sort things&quot;</li><li>Claude went through all 14 right-click menus and asked me two things. For a card on the battlefield I chose groups with a &quot;Card state&quot; submenu over keeping every line shown, and for the battlefield's own menu I chose life under one &quot;Life&quot; line.</li></ul>
+<p class="sub"><strong>What changed</strong></p>
+<ul><li>Every card menu has one order, with a thin line between groups: what you do most, how the card shows, counters, combat, copies and the stack and pings, then Move to, with Delete always the last line.</li><li>A card on the battlefield: Tap, View details, Modify; Flip, Flip double-faced card, Card state (Rotate 90°, Doesn't untap, Summoning sick, Phase out, and the Ring-bearer line in a game with the Ring); the +1/+1 lines and Add counter; at a live table Attack, Stop attacking, Choose Target, Block Target, Clear arrows; Create copy, Add to the stack, Ping card; Move to, Delete. It was 22 lines in one block at a live table, with Delete above Move to.</li><li>A card in the hand keeps its own move lines; Flip double-faced card and Play its back face now sit with Flip face down, not after the moves. Graveyard, exile and command zone cards: Delete moved below Move to.</li><li>The library's menu keeps my order from the sketch, now with thin lines between drawing, looking, digging (shuffle, scry, surveil, mill), revealing and Mulligan.</li><li>The battlefield's own menu: the four create lines, then dice and Life, and at a live table Clear my arrows and End combat at the bottom.</li><li>A bug found on the way: in the Life submenu, &quot;Half my life&quot; and &quot;Exchange life with&quot; had lists of their own, which a line in a submenu can't open, so clicking them did nothing. Now they are lines of their own: &quot;Half my life, rounded up&quot;, &quot;rounded down&quot;, and &quot;Exchange life with&quot; a name for each player.</li></ul>
+<p class="sub"><strong>What I checked</strong></p>
+<ul><li>Screenshots of the battlefield card's menu with Card state open, the battlefield's menu with Life open, and the library's menu with its new dividers. &quot;Half my life, rounded up&quot; took 40 to 20.</li><li>New unit checks: every line of every card menu names its group, Delete is last in every zone, Card state holds its lines, and no Life line has a list of its own. The card menu (270), life (20) and quick suites (129); the solo table 477 (its checks now open Card state the way a player does) and phasing 6.</li><li>The full run was stopped by Claude Code because the computer was low on memory, after 46 suites had passed and none had failed; it didn't finish, so main waits for a full run.</li><li>Not checked: the live table's menus with two players (the same code), and the live lobby check, whose menu paths I updated but didn't run.</li><li>Claude's mistakes: it told me the life lines crowded the battlefield's menu, but they were already under one Life line (it hadn't printed that menu); it found the Half my life bug only while looking. It also wrote one test condition that could never fail (an empty list compared with null) and replaced it with a real one before running, and an apostrophe in a test's words broke the file once.</li></ul>
+<p class="sub"><strong>Decisions</strong></p>
+<ul><li>On my own screen the history says &quot;You halved their life&quot;; that wording is older than this change and stays for now.</li></ul>
   </div></div></div>
 </article>
 </div>
