@@ -11254,6 +11254,23 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 **Decisions**
 - No sound for it; I didn't ask for one.
 
+## 521. Gather moves the cards together, and main is live again (2026-12-10)
+
+**What I asked for**
+- "for the grouping animation, all cards flow to one point instead of one at a time".
+- "push to main", after asking what the one failing check was about.
+
+**What changed**
+- G now slides every picked card into the stack at the same moment, instead of one after another (entry 520 started them 45 ms apart).
+- main was fast-forwarded to development (`528ed27..838c83d`, 57 commits, no force), so the live site has everything since December 9, including a new card list this week.
+
+**What I checked**
+- Before the push: the full run passed 164 of 165 suites and the build worked. The one failure was the stack window check's step for a hand card over an arrow, which never got to test anything: it found no free spot on an arrow to put the card on (`{"at":null}`). It is the flaky step already on the to-do list, and alone it passed once and failed once.
+- The gather check, 10 of 10, and screenshots held at 60 and 180 ms: at 60 ms all three cards are on their way at once.
+
+**Decisions**
+- I pushed main with that one flaky test step, since it didn't reach the part that tests the game.
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-08, entry 476) Claude first put the sleeve and playmat picker where it couldn't be seen without scrolling, and only the screenshot showed it. Three of its shell commands went wrong on quoting: one lost the backslashes in a test, one matched nothing, and one put backticks in a double-quoted string, which my rules say never to do, so the shell silently emptied a line of a check (a syntax check passed it; Claude saw it when the line was printed back). Its first tests of the limits compared the module with itself. Its first version of a live step reused names already in the file, which a syntax check caught.
 - (2026-12-08, entry 475) Claude's entry 469 said `npm run test:live` would show that the console didn't match the rules file until I pasted. It couldn't: `check-live-rules.mjs` had no batch 5 checks. Claude found this after the paste and added 29. Its quick chat (entry 472) sent the screen reader line through the dice banner, so every chat showed twice, and its check never looked for a banner. Its combat words (entry 474) counted blocked attackers. Three of its live check steps failed for the check's own reasons: two read the page before it was ready, and one right-clicked a card's edge thinking it was empty. Entries 471 and 474 changed what a right click on a card offers without running the lobby and deck live check, which still expected the old menus; the full run found it.
