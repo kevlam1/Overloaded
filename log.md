@@ -11121,6 +11121,23 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 **Decisions**
 - Claude kept both timings, so the shuffle sound and the mulligan's steps still line up.
 
+## 514. A dealt card passes under the cards already showing (2026-12-10)
+
+**What I asked for**
+- With a screenshot of a mulligan at the table: "animations look really good, lets tweak it a little, towards the end of the drawing when mulliganing, the drawing card goes over where it shouldn't". Claude asked which part I meant, and I answered: "The card that is yet to be revealed as its being flipping over is already above cards already revealed. if its being drawn from beneath me, it shouldn't be above already".
+
+**What changed**
+- On the opening-hand screen, a card coming out of the library stays under the cards already face up while it is still face down, and takes its place on top of the cards before it once it turns over. Cards going back into the library face down go under any card still showing too.
+- This was the opening-hand screen's own motion, not the draw animation changed in entry 513: each new card took its final place in the stacking order the moment it left the library.
+
+**What I checked**
+- A scratch run that recorded every frame of an Unlimited mulligan on the solo table: 655 frames, 161 with a face-down and a face-up card on screen at once, and 0 with the face-down one on top. The same run on the code before the change had it on top in all 161 (the file was restored and its hash checked).
+- The opening hand check 15, the quick suites 129.
+- Not checked: the Seats view at a live table, where the library sits beside the window and the cards cross each other more (the code is the same).
+
+**Decisions**
+- None.
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-08, entry 476) Claude first put the sleeve and playmat picker where it couldn't be seen without scrolling, and only the screenshot showed it. Three of its shell commands went wrong on quoting: one lost the backslashes in a test, one matched nothing, and one put backticks in a double-quoted string, which my rules say never to do, so the shell silently emptied a line of a check (a syntax check passed it; Claude saw it when the line was printed back). Its first tests of the limits compared the module with itself. Its first version of a live step reused names already in the file, which a syntax check caught.
 - (2026-12-08, entry 475) Claude's entry 469 said `npm run test:live` would show that the console didn't match the rules file until I pasted. It couldn't: `check-live-rules.mjs` had no batch 5 checks. Claude found this after the paste and added 29. Its quick chat (entry 472) sent the screen reader line through the dice banner, so every chat showed twice, and its check never looked for a banner. Its combat words (entry 474) counted blocked attackers. Three of its live check steps failed for the check's own reasons: two read the page before it was ready, and one right-clicked a card's edge thinking it was empty. Entries 471 and 474 changed what a right click on a card offers without running the lobby and deck live check, which still expected the old menus; the full run found it.

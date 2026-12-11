@@ -13,8 +13,8 @@
 <header class="top">
   <div class="wrap">
     <p class="crumb"><a href="/">Overloaded</a> / build log</p>
-    <h1>Build log <span class="version">Version 0.513</span></h1>
-    <p class="lede">513 entries, Oct 25 to Dec 10, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
+    <h1>Build log <span class="version">Version 0.514</span></h1>
+    <p class="lede">514 entries, Oct 25 to Dec 10, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
   </div>
 </header>
 
@@ -27,7 +27,7 @@
 <a class="week-link" href="#week-2" data-target="week-2"><span class="wl-name">Week 2</span><span class="wl-range">Nov 16 to Nov 22</span><span class="wl-count">56</span></a>
 <a class="week-link" href="#week-3" data-target="week-3"><span class="wl-name">Week 3</span><span class="wl-range">Nov 23 to Nov 29</span><span class="wl-count">60</span></a>
 <a class="week-link" href="#week-4" data-target="week-4"><span class="wl-name">Week 4</span><span class="wl-range">Nov 30 to Dec 6</span><span class="wl-count">117</span></a>
-<a class="week-link" href="#week-5" data-target="week-5"><span class="wl-name">Week 5</span><span class="wl-range">Dec 7 to Dec 13</span><span class="wl-count">67</span></a>
+<a class="week-link" href="#week-5" data-target="week-5"><span class="wl-name">Week 5</span><span class="wl-range">Dec 7 to Dec 13</span><span class="wl-count">68</span></a>
 <a class="week-link" href="#reflection" data-target="reflection"><span class="wl-name">Reflection</span><span class="wl-range">misreads and decisions</span></a>
 <a class="week-link" href="#feedback" data-target="feedback"><span class="wl-name">Feedback</span><span class="wl-range">180 things friends asked for</span></a>
 <a class="week-link" href="#todo" data-target="todo"><span class="wl-name">To-do list</span><span class="wl-range">38 open, 120 done</span></a>
@@ -7611,7 +7611,7 @@
 </div>
 </section>
 <section class="week collapsed" id="week-5" aria-labelledby="week-5-title">
-<h2 class="week-head" id="week-5-title"><button type="button" aria-expanded="false" aria-controls="week-5-days"><span class="wname">Week 5</span><span class="range">Dec 7 to Dec 13</span><span class="week-count">67 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
+<h2 class="week-head" id="week-5-title"><button type="button" aria-expanded="false" aria-controls="week-5-days"><span class="wname">Week 5</span><span class="range">Dec 7 to Dec 13</span><span class="week-count">68 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
 <div class="days" id="week-5-days">
 <div class="day">
 <h3 class="day-title">Monday 7 December <span class="day-count">16</span></h3>
@@ -8653,7 +8653,7 @@
 </div>
 </div>
 <div class="day">
-<h3 class="day-title">Thursday 10 December <span class="day-count">3</span></h3>
+<h3 class="day-title">Thursday 10 December <span class="day-count">4</span></h3>
 <div class="entries">
 <article class="entry" id="entry-511" data-n="511">
   <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-511-body">
@@ -8704,6 +8704,23 @@
 <ul><li>Frame-by-frame screenshots with the page's clock frozen and stepped by hand: the draw at 130, 260, 400 and 470 ms, and the shuffle zoomed in at 90, 300, 560 and 860 ms. They show the lean, the shadow, the bent halves and the square-up.</li><li>The quick suites 129, the solo table 476, the opening hand 15.</li><li>Not checked: how it feels at full speed on my screen, and on the live table, which uses the same code.</li><li>There is no automatic check of the animations; they draw only pictures on top of the page, and the game itself never waits on the draw.</li></ul>
 <p class="sub"><strong>Decisions</strong></p>
 <ul><li>Claude kept both timings, so the shuffle sound and the mulligan's steps still line up.</li></ul>
+  </div></div></div>
+</article>
+<article class="entry" id="entry-514" data-n="514">
+  <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-514-body">
+    <span class="num">514</span>
+    <span class="head-text"><span class="title">A dealt card passes under the cards already showing</span><span class="sum">With a screenshot of a mulligan at the table: &quot;animations look really good, lets tweak it a little, towards the end of the drawing when mulliganing, the drawing card goes over where it shouldn't&quot;.</span></span>
+    <span class="caret" aria-hidden="true"></span>
+  </button></h4>
+  <div class="body" id="entry-514-body"><div class="body-in"><div class="body-pad">
+<p class="sub"><strong>What I asked for</strong></p>
+<ul><li>With a screenshot of a mulligan at the table: &quot;animations look really good, lets tweak it a little, towards the end of the drawing when mulliganing, the drawing card goes over where it shouldn't&quot;. Claude asked which part I meant, and I answered: &quot;The card that is yet to be revealed as its being flipping over is already above cards already revealed. if its being drawn from beneath me, it shouldn't be above already&quot;.</li></ul>
+<p class="sub"><strong>What changed</strong></p>
+<ul><li>On the opening-hand screen, a card coming out of the library stays under the cards already face up while it is still face down, and takes its place on top of the cards before it once it turns over. Cards going back into the library face down go under any card still showing too.</li><li>This was the opening-hand screen's own motion, not the draw animation changed in entry 513: each new card took its final place in the stacking order the moment it left the library.</li></ul>
+<p class="sub"><strong>What I checked</strong></p>
+<ul><li>A scratch run that recorded every frame of an Unlimited mulligan on the solo table: 655 frames, 161 with a face-down and a face-up card on screen at once, and 0 with the face-down one on top. The same run on the code before the change had it on top in all 161 (the file was restored and its hash checked).</li><li>The opening hand check 15, the quick suites 129.</li><li>Not checked: the Seats view at a live table, where the library sits beside the window and the cards cross each other more (the code is the same).</li></ul>
+<p class="sub"><strong>Decisions</strong></p>
+<ul><li>None.</li></ul>
   </div></div></div>
 </article>
 </div>
