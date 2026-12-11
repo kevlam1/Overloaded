@@ -3,6 +3,7 @@
 // yet is hidden on the page.
 import * as basics from './basics.mjs';
 import * as stack from './stack.mjs';
+import * as keywords from './keywords.mjs';
 import * as advanced from './advanced.mjs';
 import * as commander from './commander.mjs';
 
@@ -17,7 +18,7 @@ export const CATEGORIES = [
   { id: 'extras', title: 'Extras', blurb: 'Counters, tokens, more.' },
 ];
 
-const FILES = [basics, stack, advanced, commander];
+const FILES = [basics, stack, keywords, advanced, commander];
 
 function mergeCards(files) {
   const out = {};
