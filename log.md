@@ -11382,6 +11382,18 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - Claude's mistakes: when it stopped a solo check run earlier, the check itself kept running in the background with 10 browser processes and its port; it found that when the next run couldn't start, and stopped only that run's processes. That probably added to the memory shortage that stopped the full run. It deleted two leftover temp browser folders.
 - Not checked: the full test run, so main still waits.
 
+## 528. main is live with phasing and the sorted menus (2026-12-10)
+
+**What I asked for**
+- "continue": run the full tests and push main.
+
+**What changed**
+- main was fast-forwarded to development (`838c83d..be38890`, 15 commits, no force): the Gather slide all at once, phasing with its ghost look, the sorted right-click menus, Rotate's key and the two-column counters. Rules batch 7 was already published (entry 525).
+
+**What I checked**
+- The full run: 166 of 166 suites passed and `npm test` exited 0.
+- Claude's mistakes: the full run from entry 526 that was "stopped for low memory" actually kept running in the background and wrote its own ending into the same output file, so the file showed both "All 166 suites passed" and "3 of 166 suites FAILED". The second line came from that older run, which ran short of memory and maybe alongside this one; its failure lines were lost. I went by this run's exit code. Nothing from either run is still running.
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-08, entry 476) Claude first put the sleeve and playmat picker where it couldn't be seen without scrolling, and only the screenshot showed it. Three of its shell commands went wrong on quoting: one lost the backslashes in a test, one matched nothing, and one put backticks in a double-quoted string, which my rules say never to do, so the shell silently emptied a line of a check (a syntax check passed it; Claude saw it when the line was printed back). Its first tests of the limits compared the module with itself. Its first version of a live step reused names already in the file, which a syntax check caught.
 - (2026-12-08, entry 475) Claude's entry 469 said `npm run test:live` would show that the console didn't match the rules file until I pasted. It couldn't: `check-live-rules.mjs` had no batch 5 checks. Claude found this after the paste and added 29. Its quick chat (entry 472) sent the screen reader line through the dice banner, so every chat showed twice, and its check never looked for a banner. Its combat words (entry 474) counted blocked attackers. Three of its live check steps failed for the check's own reasons: two read the page before it was ready, and one right-clicked a card's edge thinking it was empty. Entries 471 and 474 changed what a right click on a card offers without running the lobby and deck live check, which still expected the old menus; the full run found it.
