@@ -11102,6 +11102,25 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 **Decisions**
 - No Paste button that reads the clipboard on a click: Firefox and Safari limit it or ask for permission, so Ctrl+V is the way that works everywhere.
 
+## 513. Livelier draw and shuffle (2026-12-10)
+
+**What I asked for**
+- The last open Dec 9 pick, "Better draw and shuffle animations" (my words then: "you may try to improve and make it better"). Claude offered to show me the current frames first; I said "continue to build".
+
+**What changed**
+- A drawn card now leans a little toward the hand as it flies, casts a shadow that grows as it rises and shrinks as it lands, and lands softly: it grows a hair past its size and settles. It still arcs out of the library and turns face up on the way, in the same time as before.
+- The shuffle's two halves now bend toward each other in 3D as they split, as if under the thumbs, and cast a bigger shadow while lifted. At the end the deck lifts and taps down square. Same 900 ms as before, so nothing that waits for it changed.
+- With reduced motion on, both still finish at once and draw nothing.
+
+**What I checked**
+- Frame-by-frame screenshots with the page's clock frozen and stepped by hand: the draw at 130, 260, 400 and 470 ms, and the shuffle zoomed in at 90, 300, 560 and 860 ms. They show the lean, the shadow, the bent halves and the square-up.
+- The quick suites 129, the solo table 476, the opening hand 15.
+- Not checked: how it feels at full speed on my screen, and on the live table, which uses the same code.
+- There is no automatic check of the animations; they draw only pictures on top of the page, and the game itself never waits on the draw.
+
+**Decisions**
+- Claude kept both timings, so the shuffle sound and the mulligan's steps still line up.
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-08, entry 476) Claude first put the sleeve and playmat picker where it couldn't be seen without scrolling, and only the screenshot showed it. Three of its shell commands went wrong on quoting: one lost the backslashes in a test, one matched nothing, and one put backticks in a double-quoted string, which my rules say never to do, so the shell silently emptied a line of a check (a syntax check passed it; Claude saw it when the line was printed back). Its first tests of the limits compared the module with itself. Its first version of a live step reused names already in the file, which a syntax check caught.
 - (2026-12-08, entry 475) Claude's entry 469 said `npm run test:live` would show that the console didn't match the rules file until I pasted. It couldn't: `check-live-rules.mjs` had no batch 5 checks. Claude found this after the paste and added 29. Its quick chat (entry 472) sent the screen reader line through the dice banner, so every chat showed twice, and its check never looked for a banner. Its combat words (entry 474) counted blocked attackers. Three of its live check steps failed for the check's own reasons: two read the page before it was ready, and one right-clicked a card's edge thinking it was empty. Entries 471 and 474 changed what a right click on a card offers without running the lobby and deck live check, which still expected the old menus; the full run found it.
