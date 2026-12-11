@@ -11394,6 +11394,23 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - The full run: 166 of 166 suites passed and `npm test` exited 0.
 - Claude's mistakes: the full run from entry 526 that was "stopped for low memory" actually kept running in the background and wrote its own ending into the same output file, so the file showed both "All 166 suites passed" and "3 of 166 suites FAILED". The second line came from that older run, which ran short of memory and maybe alongside this one; its failure lines were lost. I went by this run's exit code. Nothing from either run is still running.
 
+## 529. Settings: the cast glow shows up, and which mana it counts (2026-12-10)
+
+**What I asked for**
+- "in settings, add option to turn off eligible card play from mana (you word this better than i am). another option to only show eligible cards to play only from mana in the tracker, only from board, and both which is what we have today"
+- Claude read it as two settings for the green glow on cards I can pay for (entry 508): one to turn it off, and one for which mana it counts.
+
+**What changed**
+- The off switch was already built in entry 508 ("Show what I can cast"), but it never showed: Settings only shows rows that a section lists, and it wasn't listed, so it sat hidden. It is now under Table, Cards, after "Tapping adds mana", on both tables, with the line "Cards you can pay for glow. Ignores most rules."
+- New, under it: "Count mana from" with three buttons: Both (the default, as before), Mana pool (only what is in the mana box), Board (only untapped mana sources on my battlefield). It greys out while the glow is off. Kept in this browser only.
+
+**What I checked**
+- Four new steps in the cast glow check (11 of 11), with a Forest out and one G in the mana box, both cards costing {1}{G}: Mana pool only, neither glows until a second G is added; Board only, neither glows; Both, both glow; and the choice greys out when the glow is off.
+- A new Settings step: no setting is left in the hidden holding area (27 of 27); on a copy of the page without the two rows it fails and names them.
+- A screenshot of the two rows in Settings. The quick suites, 129.
+- Not checked: the table page's Settings on screen (the same rows and code), and the full run.
+- Claude's mistakes: in entry 508 it said Settings had the switch without looking at it there; it had never shown. One test edit didn't apply because the line it anchored on appears twice in the file (it stopped without changing anything), and it left a line in a check that did nothing, then took it out.
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-08, entry 476) Claude first put the sleeve and playmat picker where it couldn't be seen without scrolling, and only the screenshot showed it. Three of its shell commands went wrong on quoting: one lost the backslashes in a test, one matched nothing, and one put backticks in a double-quoted string, which my rules say never to do, so the shell silently emptied a line of a check (a syntax check passed it; Claude saw it when the line was printed back). Its first tests of the limits compared the module with itself. Its first version of a live step reused names already in the file, which a syntax check caught.
 - (2026-12-08, entry 475) Claude's entry 469 said `npm run test:live` would show that the console didn't match the rules file until I pasted. It couldn't: `check-live-rules.mjs` had no batch 5 checks. Claude found this after the paste and added 29. Its quick chat (entry 472) sent the screen reader line through the dice banner, so every chat showed twice, and its check never looked for a banner. Its combat words (entry 474) counted blocked attackers. Three of its live check steps failed for the check's own reasons: two read the page before it was ready, and one right-clicked a card's edge thinking it was empty. Entries 471 and 474 changed what a right click on a card offers without running the lobby and deck live check, which still expected the old menus; the full run found it.

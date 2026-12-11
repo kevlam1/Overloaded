@@ -13,8 +13,8 @@
 <header class="top">
   <div class="wrap">
     <p class="crumb"><a href="/">Overloaded</a> / build log</p>
-    <h1>Build log <span class="version">Version 0.528</span></h1>
-    <p class="lede">528 entries, Oct 25 to Dec 10, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
+    <h1>Build log <span class="version">Version 0.529</span></h1>
+    <p class="lede">529 entries, Oct 25 to Dec 10, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
   </div>
 </header>
 
@@ -27,7 +27,7 @@
 <a class="week-link" href="#week-2" data-target="week-2"><span class="wl-name">Week 2</span><span class="wl-range">Nov 16 to Nov 22</span><span class="wl-count">56</span></a>
 <a class="week-link" href="#week-3" data-target="week-3"><span class="wl-name">Week 3</span><span class="wl-range">Nov 23 to Nov 29</span><span class="wl-count">60</span></a>
 <a class="week-link" href="#week-4" data-target="week-4"><span class="wl-name">Week 4</span><span class="wl-range">Nov 30 to Dec 6</span><span class="wl-count">117</span></a>
-<a class="week-link" href="#week-5" data-target="week-5"><span class="wl-name">Week 5</span><span class="wl-range">Dec 7 to Dec 13</span><span class="wl-count">82</span></a>
+<a class="week-link" href="#week-5" data-target="week-5"><span class="wl-name">Week 5</span><span class="wl-range">Dec 7 to Dec 13</span><span class="wl-count">83</span></a>
 <a class="week-link" href="#reflection" data-target="reflection"><span class="wl-name">Reflection</span><span class="wl-range">misreads and decisions</span></a>
 <a class="week-link" href="#feedback" data-target="feedback"><span class="wl-name">Feedback</span><span class="wl-range">180 things friends asked for</span></a>
 <a class="week-link" href="#todo" data-target="todo"><span class="wl-name">To-do list</span><span class="wl-range">39 open, 121 done</span></a>
@@ -7611,7 +7611,7 @@
 </div>
 </section>
 <section class="week collapsed" id="week-5" aria-labelledby="week-5-title">
-<h2 class="week-head" id="week-5-title"><button type="button" aria-expanded="false" aria-controls="week-5-days"><span class="wname">Week 5</span><span class="range">Dec 7 to Dec 13</span><span class="week-count">82 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
+<h2 class="week-head" id="week-5-title"><button type="button" aria-expanded="false" aria-controls="week-5-days"><span class="wname">Week 5</span><span class="range">Dec 7 to Dec 13</span><span class="week-count">83 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
 <div class="days" id="week-5-days">
 <div class="day">
 <h3 class="day-title">Monday 7 December <span class="day-count">16</span></h3>
@@ -8653,7 +8653,7 @@
 </div>
 </div>
 <div class="day">
-<h3 class="day-title">Thursday 10 December <span class="day-count">18</span></h3>
+<h3 class="day-title">Thursday 10 December <span class="day-count">19</span></h3>
 <div class="entries">
 <article class="entry" id="entry-511" data-n="511">
   <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-511-body">
@@ -8955,6 +8955,21 @@
 <ul><li>main was fast-forwarded to development (<code>838c83d..be38890</code>, 15 commits, no force): the Gather slide all at once, phasing with its ghost look, the sorted right-click menus, Rotate's key and the two-column counters. Rules batch 7 was already published (entry 525).</li></ul>
 <p class="sub"><strong>What I checked</strong></p>
 <ul><li>The full run: 166 of 166 suites passed and <code>npm test</code> exited 0.</li><li>Claude's mistakes: the full run from entry 526 that was &quot;stopped for low memory&quot; actually kept running in the background and wrote its own ending into the same output file, so the file showed both &quot;All 166 suites passed&quot; and &quot;3 of 166 suites FAILED&quot;. The second line came from that older run, which ran short of memory and maybe alongside this one; its failure lines were lost. I went by this run's exit code. Nothing from either run is still running.</li></ul>
+  </div></div></div>
+</article>
+<article class="entry" id="entry-529" data-n="529">
+  <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-529-body">
+    <span class="num">529</span>
+    <span class="head-text"><span class="title">Settings: the cast glow shows up, and which mana it counts</span><span class="sum">&quot;in settings, add option to turn off eligible card play from mana (you word this better than i am).</span></span>
+    <span class="caret" aria-hidden="true"></span>
+  </button></h4>
+  <div class="body" id="entry-529-body"><div class="body-in"><div class="body-pad">
+<p class="sub"><strong>What I asked for</strong></p>
+<ul><li>&quot;in settings, add option to turn off eligible card play from mana (you word this better than i am). another option to only show eligible cards to play only from mana in the tracker, only from board, and both which is what we have today&quot;</li><li>Claude read it as two settings for the green glow on cards I can pay for (entry 508): one to turn it off, and one for which mana it counts.</li></ul>
+<p class="sub"><strong>What changed</strong></p>
+<ul><li>The off switch was already built in entry 508 (&quot;Show what I can cast&quot;), but it never showed: Settings only shows rows that a section lists, and it wasn't listed, so it sat hidden. It is now under Table, Cards, after &quot;Tapping adds mana&quot;, on both tables, with the line &quot;Cards you can pay for glow. Ignores most rules.&quot;</li><li>New, under it: &quot;Count mana from&quot; with three buttons: Both (the default, as before), Mana pool (only what is in the mana box), Board (only untapped mana sources on my battlefield). It greys out while the glow is off. Kept in this browser only.</li></ul>
+<p class="sub"><strong>What I checked</strong></p>
+<ul><li>Four new steps in the cast glow check (11 of 11), with a Forest out and one G in the mana box, both cards costing {1}{G}: Mana pool only, neither glows until a second G is added; Board only, neither glows; Both, both glow; and the choice greys out when the glow is off.</li><li>A new Settings step: no setting is left in the hidden holding area (27 of 27); on a copy of the page without the two rows it fails and names them.</li><li>A screenshot of the two rows in Settings. The quick suites, 129.</li><li>Not checked: the table page's Settings on screen (the same rows and code), and the full run.</li><li>Claude's mistakes: in entry 508 it said Settings had the switch without looking at it there; it had never shown. One test edit didn't apply because the line it anchored on appears twice in the file (it stopped without changing anything), and it left a line in a check that did nothing, then took it out.</li></ul>
   </div></div></div>
 </article>
 </div>
