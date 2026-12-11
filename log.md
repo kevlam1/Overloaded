@@ -11157,6 +11157,24 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 **Decisions**
 - The landing bounce went from about 3% to 6%. The spring had been set to 3% on 2026-12-02.
 
+## 516. The mulligan deal stops shaking (2026-12-10)
+
+**What I asked for**
+- "not sure whats going on, the cards are so shaky when its being drawn in mulligan. what happened to your initial rework?"
+
+**What changed**
+- Entry 515 read each card's lean from the spring's speed and its height from how far it still had to go. The spring swings a little as it settles (and 515 had made it bouncier), so the cards rocked and bobbed as they landed. Now the lean and the height follow one smooth curve over each card's flight time, like the draw of entry 513: they rise once and come down once. The spring is back to its calmer landing (about 3%).
+- The draw of entry 513 is unchanged; it only ever ran on draws during the game, never on the mulligan screen, which has always had its own motion code.
+
+**What I checked**
+- A scratch run that follows each dealt card and counts how often its tilt and its height change direction. With entry 515 the first card's height changed direction 12 times and its tilt 4 times; now every card's tilt changes once and its height once or twice. At rest every card is back to the hand's usual turn. The face-down card still passes under the faces (10 frames left, each about one frame long, edge on).
+- A screenshot mid-deal; the opening hand check 15, the solo table 476, the quick suites 129.
+- Not checked: the Seats view at a live table.
+- Claude's mistake: in entry 515 it tied the motion to a spring that swings and checked only screenshots and the final resting angles, which can't show a shake. It now measures the shake frame by frame.
+
+**Decisions**
+- Back to the 3% landing of 2026-12-02.
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-08, entry 476) Claude first put the sleeve and playmat picker where it couldn't be seen without scrolling, and only the screenshot showed it. Three of its shell commands went wrong on quoting: one lost the backslashes in a test, one matched nothing, and one put backticks in a double-quoted string, which my rules say never to do, so the shell silently emptied a line of a check (a syntax check passed it; Claude saw it when the line was printed back). Its first tests of the limits compared the module with itself. Its first version of a live step reused names already in the file, which a syntax check caught.
 - (2026-12-08, entry 475) Claude's entry 469 said `npm run test:live` would show that the console didn't match the rules file until I pasted. It couldn't: `check-live-rules.mjs` had no batch 5 checks. Claude found this after the paste and added 29. Its quick chat (entry 472) sent the screen reader line through the dice banner, so every chat showed twice, and its check never looked for a banner. Its combat words (entry 474) counted blocked attackers. Three of its live check steps failed for the check's own reasons: two read the page before it was ready, and one right-clicked a card's edge thinking it was empty. Entries 471 and 474 changed what a right click on a card offers without running the lobby and deck live check, which still expected the old menus; the full run found it.

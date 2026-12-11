@@ -13,8 +13,8 @@
 <header class="top">
   <div class="wrap">
     <p class="crumb"><a href="/">Overloaded</a> / build log</p>
-    <h1>Build log <span class="version">Version 0.515</span></h1>
-    <p class="lede">515 entries, Oct 25 to Dec 10, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
+    <h1>Build log <span class="version">Version 0.516</span></h1>
+    <p class="lede">516 entries, Oct 25 to Dec 10, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
   </div>
 </header>
 
@@ -27,7 +27,7 @@
 <a class="week-link" href="#week-2" data-target="week-2"><span class="wl-name">Week 2</span><span class="wl-range">Nov 16 to Nov 22</span><span class="wl-count">56</span></a>
 <a class="week-link" href="#week-3" data-target="week-3"><span class="wl-name">Week 3</span><span class="wl-range">Nov 23 to Nov 29</span><span class="wl-count">60</span></a>
 <a class="week-link" href="#week-4" data-target="week-4"><span class="wl-name">Week 4</span><span class="wl-range">Nov 30 to Dec 6</span><span class="wl-count">117</span></a>
-<a class="week-link" href="#week-5" data-target="week-5"><span class="wl-name">Week 5</span><span class="wl-range">Dec 7 to Dec 13</span><span class="wl-count">69</span></a>
+<a class="week-link" href="#week-5" data-target="week-5"><span class="wl-name">Week 5</span><span class="wl-range">Dec 7 to Dec 13</span><span class="wl-count">70</span></a>
 <a class="week-link" href="#reflection" data-target="reflection"><span class="wl-name">Reflection</span><span class="wl-range">misreads and decisions</span></a>
 <a class="week-link" href="#feedback" data-target="feedback"><span class="wl-name">Feedback</span><span class="wl-range">180 things friends asked for</span></a>
 <a class="week-link" href="#todo" data-target="todo"><span class="wl-name">To-do list</span><span class="wl-range">38 open, 120 done</span></a>
@@ -7611,7 +7611,7 @@
 </div>
 </section>
 <section class="week collapsed" id="week-5" aria-labelledby="week-5-title">
-<h2 class="week-head" id="week-5-title"><button type="button" aria-expanded="false" aria-controls="week-5-days"><span class="wname">Week 5</span><span class="range">Dec 7 to Dec 13</span><span class="week-count">69 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
+<h2 class="week-head" id="week-5-title"><button type="button" aria-expanded="false" aria-controls="week-5-days"><span class="wname">Week 5</span><span class="range">Dec 7 to Dec 13</span><span class="week-count">70 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
 <div class="days" id="week-5-days">
 <div class="day">
 <h3 class="day-title">Monday 7 December <span class="day-count">16</span></h3>
@@ -8653,7 +8653,7 @@
 </div>
 </div>
 <div class="day">
-<h3 class="day-title">Thursday 10 December <span class="day-count">5</span></h3>
+<h3 class="day-title">Thursday 10 December <span class="day-count">6</span></h3>
 <div class="entries">
 <article class="entry" id="entry-511" data-n="511">
   <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-511-body">
@@ -8738,6 +8738,23 @@
 <ul><li>A scratch run recording every frame of a mulligan with the browser's real rotation of each card, so it counts what shows, not the mark the code sets. On the entry 514 code a back was drawn over a face in 83 of 172 frames where both showed. Raising the card at the end of the turn made it 142 of 142 (a face waited under the next card's back); at 80, 95 and 110 ms it was 14, 7 and 14, so I kept 95. The few frames left are each about one frame long, with the card edge on.</li><li>At rest every card has no height and only the hand's usual turn (-9 to 9 degrees). Screenshots mid-deal: the face-down card passes under Sol Ring and a Forest, leaning, with its shadow.</li><li>The opening hand check 15, the solo table 476, the quick suites 129.</li><li>Not checked: the Seats view at a live table.</li><li>Claude's mistakes: in entry 514 its frame count read the &quot;face up&quot; mark instead of what the screen showed, so it reported 0 problems while the screen still had one; a screenshot here caught it. It also broke its own scratch script with backslashes in a shell script once more, and fixed it with the editor.</li></ul>
 <p class="sub"><strong>Decisions</strong></p>
 <ul><li>The landing bounce went from about 3% to 6%. The spring had been set to 3% on 2026-12-02.</li></ul>
+  </div></div></div>
+</article>
+<article class="entry" id="entry-516" data-n="516">
+  <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-516-body">
+    <span class="num">516</span>
+    <span class="head-text"><span class="title">The mulligan deal stops shaking</span><span class="sum">&quot;not sure whats going on, the cards are so shaky when its being drawn in mulligan.</span></span>
+    <span class="caret" aria-hidden="true"></span>
+  </button></h4>
+  <div class="body" id="entry-516-body"><div class="body-in"><div class="body-pad">
+<p class="sub"><strong>What I asked for</strong></p>
+<ul><li>&quot;not sure whats going on, the cards are so shaky when its being drawn in mulligan. what happened to your initial rework?&quot;</li></ul>
+<p class="sub"><strong>What changed</strong></p>
+<ul><li>Entry 515 read each card's lean from the spring's speed and its height from how far it still had to go. The spring swings a little as it settles (and 515 had made it bouncier), so the cards rocked and bobbed as they landed. Now the lean and the height follow one smooth curve over each card's flight time, like the draw of entry 513: they rise once and come down once. The spring is back to its calmer landing (about 3%).</li><li>The draw of entry 513 is unchanged; it only ever ran on draws during the game, never on the mulligan screen, which has always had its own motion code.</li></ul>
+<p class="sub"><strong>What I checked</strong></p>
+<ul><li>A scratch run that follows each dealt card and counts how often its tilt and its height change direction. With entry 515 the first card's height changed direction 12 times and its tilt 4 times; now every card's tilt changes once and its height once or twice. At rest every card is back to the hand's usual turn. The face-down card still passes under the faces (10 frames left, each about one frame long, edge on).</li><li>A screenshot mid-deal; the opening hand check 15, the solo table 476, the quick suites 129.</li><li>Not checked: the Seats view at a live table.</li><li>Claude's mistake: in entry 515 it tied the motion to a spring that swings and checked only screenshots and the final resting angles, which can't show a shake. It now measures the shake frame by frame.</li></ul>
+<p class="sub"><strong>Decisions</strong></p>
+<ul><li>Back to the 3% landing of 2026-12-02.</li></ul>
   </div></div></div>
 </article>
 </div>
