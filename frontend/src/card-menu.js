@@ -148,6 +148,7 @@ export function openCardMenu({ title, items, x, y, onPick, returnFocus = null, o
       sub.setAttribute('role', 'menu');
       sub.setAttribute('aria-label', item.label);
       sub.tabIndex = -1;
+      if (item.columns) sub.dataset.columns = String(item.columns); // (Add counter in two columns: Kevin, 2026-12-10, log entry 527; style.css)
       // A long list (the counters) has a box at the top to type in: the lines that do not contain the letters typed are hidden (Kevin, 2026-11-15).
       let filter = null;
       if (item.searchable) {
@@ -166,6 +167,7 @@ export function openCardMenu({ title, items, x, y, onPick, returnFocus = null, o
         childGroup = child.group ?? childGroup;
         const button = itemButton(child.label, 'card-menu-item card-menu-subitem');
         bindChoice(button, child);
+        keyHint(button, child); // (a line inside a submenu shows its key too: Rotate 90° under Card state, Kevin 2026-12-10, log entry 527)
         if (child.icon) { const icon = manaIcon(child.icon); if (icon) { button.prepend(icon); sub.dataset.icons = '1'; } } // (a line may name a Mana icon to show before its words)
         sub.append(button);
       }

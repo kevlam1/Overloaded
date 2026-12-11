@@ -1474,6 +1474,9 @@ body.playing:is(.solo, .seats) #my-board { padding: 0.15rem 0 0; }
    hand turn upside down while their menu is open; the hand bar is a thin pill like the pile names. */
 .card-menu-fly { position: fixed; z-index: 81; width: max-content; min-width: 11rem; max-width: 18rem; max-height: calc(100vh - 16px); overflow-y: auto; padding: 0.25rem 0; background: var(--card); color: var(--text); border: 1px solid var(--line); border-radius: 0.6rem; box-shadow: 0 0.5rem 1.5rem rgba(0, 0, 0, 0.35); }
 .card-menu-fly[hidden] { display: none; }
+/* a submenu in two columns (Add counter: log entry 527); its search box, headings and dividers span both */
+.card-menu-fly[data-columns="2"]:not([hidden]) { display: grid; grid-template-columns: repeat(2, minmax(9rem, max-content)); width: max-content; max-width: 26rem; column-gap: 0.2rem; align-content: start; overflow-x: hidden; } /* (width: an icon list is otherwise a fixed 12.5rem, components.css) */
+.card-menu-fly[data-columns="2"] > :not(.card-menu-subitem) { grid-column: 1 / -1; }
 .card-menu .card-menu-subitem { padding-left: 0.8rem; }
 .card-menu .has-sub .card-menu-arrow { flex: 0 0 auto; margin-left: 0.8rem; transition: rotate 0.15s; }
 .card-menu .has-sub[data-side="left"] .card-menu-arrow { rotate: 180deg; }

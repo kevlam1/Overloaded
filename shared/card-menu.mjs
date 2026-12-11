@@ -78,7 +78,7 @@ export function menuItems(card, zone, { live = false, peek = false, details = fa
     ] });
     items.push({ id: 'counter', label: '+1/+1 counter', sec: 'counters' });
     items.push({ id: 'counter', label: '+1/+1 counters X...', ask: { ...COUNTER_ASK }, sec: 'counters' });
-    if (counters) items.push({ id: 'counters', label: 'Add counter', searchable: true, groups: COUNTER_GROUPS, items: counterMenuItems(), sec: 'counters' }); // (Kevin, 2026-11-15: flying, trample, lore, stun and the rest)
+    if (counters) items.push({ id: 'counters', label: 'Add counter', searchable: true, columns: 2, groups: COUNTER_GROUPS, items: counterMenuItems(), sec: 'counters' }); // (Kevin, 2026-11-15: flying, trample, lore, stun and the rest)
     if (live && Array.isArray(defenders)) { // (combat lanes, 2026-12-08: a player, or a planeswalker or battle pointed at; shared/combat.mjs)
       items.push({ id: 'attack', label: 'Attack', sec: 'combat', items: [...defenders.map(({ uid, name }) => ({ id: `attack:${uid}`, label: String(name ?? 'A player') })), { id: 'attack:pw', label: 'A planeswalker or battle...' }] });
       if (attacking) items.push({ id: 'attack-stop', label: 'Stop attacking', sec: 'combat' });

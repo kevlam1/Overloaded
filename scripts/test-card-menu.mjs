@@ -328,6 +328,7 @@ for (const zone of ZONES) {
 // (log entry 526) every line of every zone names its section, so the menu draws its dividers, and Delete is always the last line
 const EVERYTHING = { live: true, details: true, counters: true, stack: true, deletable: true, arrows: 1, defenders: [{ uid: 'b', name: 'Bob' }], attacking: true, peek: true };
 same('every line names its section', ['battlefield', 'hand', 'graveyard', 'exile', 'command', 'library'].flatMap((zone) => menuItems({ n: 'A', b: 1, md: 1 }, zone, EVERYTHING).filter((i) => !i.sec).map((i) => `${zone}:${i.id}`)), []);
+same('Add counter is laid out in two columns (log entry 527)', menuItems({ n: 'A' }, 'battlefield', { counters: true }).find((i) => i.id === 'counters').columns, 2);
 same('Delete is the last line everywhere', ['battlefield', 'hand', 'graveyard', 'exile', 'command', 'library'].map((zone) => menuItems({ n: 'A' }, zone, EVERYTHING).at(-1).id), Array(6).fill('delete'));
 same('a missing card gets no stack line', menuItems(null, 'battlefield', { stack: true }).some((i) => i.id === 'stack'), false);
 same('the stack line comes before View details in the graveyard, and after it on the battlefield, where View details is near the top (log entry 526)', ['graveyard', 'battlefield'].map((zone) => { const ids = menuItems({ n: 'Sol Ring' }, zone, { stack: true, details: true }).map((i) => i.id); return ids.indexOf('stack') >= 0 && ids.indexOf('stack') < ids.indexOf('details'); }), [true, false]);
