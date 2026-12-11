@@ -13,8 +13,8 @@
 <header class="top">
   <div class="wrap">
     <p class="crumb"><a href="/">Overloaded</a> / build log</p>
-    <h1>Build log <span class="version">Version 0.532</span></h1>
-    <p class="lede">532 entries, Oct 25 to Dec 11, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
+    <h1>Build log <span class="version">Version 0.533</span></h1>
+    <p class="lede">533 entries, Oct 25 to Dec 11, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
   </div>
 </header>
 
@@ -27,7 +27,7 @@
 <a class="week-link" href="#week-2" data-target="week-2"><span class="wl-name">Week 2</span><span class="wl-range">Nov 16 to Nov 22</span><span class="wl-count">56</span></a>
 <a class="week-link" href="#week-3" data-target="week-3"><span class="wl-name">Week 3</span><span class="wl-range">Nov 23 to Nov 29</span><span class="wl-count">60</span></a>
 <a class="week-link" href="#week-4" data-target="week-4"><span class="wl-name">Week 4</span><span class="wl-range">Nov 30 to Dec 6</span><span class="wl-count">117</span></a>
-<a class="week-link" href="#week-5" data-target="week-5"><span class="wl-name">Week 5</span><span class="wl-range">Dec 7 to Dec 13</span><span class="wl-count">86</span></a>
+<a class="week-link" href="#week-5" data-target="week-5"><span class="wl-name">Week 5</span><span class="wl-range">Dec 7 to Dec 13</span><span class="wl-count">87</span></a>
 <a class="week-link" href="#reflection" data-target="reflection"><span class="wl-name">Reflection</span><span class="wl-range">misreads and decisions</span></a>
 <a class="week-link" href="#feedback" data-target="feedback"><span class="wl-name">Feedback</span><span class="wl-range">180 things friends asked for</span></a>
 <a class="week-link" href="#todo" data-target="todo"><span class="wl-name">To-do list</span><span class="wl-range">38 open, 122 done</span></a>
@@ -7611,7 +7611,7 @@
 </div>
 </section>
 <section class="week collapsed" id="week-5" aria-labelledby="week-5-title">
-<h2 class="week-head" id="week-5-title"><button type="button" aria-expanded="false" aria-controls="week-5-days"><span class="wname">Week 5</span><span class="range">Dec 7 to Dec 13</span><span class="week-count">86 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
+<h2 class="week-head" id="week-5-title"><button type="button" aria-expanded="false" aria-controls="week-5-days"><span class="wname">Week 5</span><span class="range">Dec 7 to Dec 13</span><span class="week-count">87 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
 <div class="days" id="week-5-days">
 <div class="day">
 <h3 class="day-title">Monday 7 December <span class="day-count">16</span></h3>
@@ -8975,7 +8975,7 @@
 </div>
 </div>
 <div class="day">
-<h3 class="day-title">Friday 11 December <span class="day-count">3</span></h3>
+<h3 class="day-title">Friday 11 December <span class="day-count">4</span></h3>
 <div class="entries">
 <article class="entry" id="entry-530" data-n="530">
   <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-530-body">
@@ -9024,6 +9024,23 @@
 <ul><li>A new browser check, <code>check-tutorial-ui.mjs</code> (15 checks): the picker, a lesson opened from its address, a wrong click refused without changing anything, a guided lesson finished by clicking the highlights, the done mark after a reload, dividing the Dreadmaw's damage 1 and 5 to leave the opponent at 15, and the panel staying hidden in a guided lesson. With the panel fix taken out, exactly that check failed.</li><li>Every lesson plays through in a Node test (887 checks), and all 70 rule quotes were compared word for word with the Comprehensive Rules effective 2026-11-06 by a script.</li><li>Claude looked at screenshots of the picker, a guided step, the assignment panel, a finished lesson and one of the new advanced lessons, at desktop width only.</li><li>The full <code>npm test</code>: 169 of 171 suites passed the first time. The deck page check lists the header links exactly, so it now includes Tutorial (296 of 296 after). The cast glow check failed once during the full run and passed 11 of 11 run alone; nothing in this entry touches it, so it looks timing-sensitive under load.</li><li>Not checked: phone width (on hold), and nobody has read the lessons through for the rules yet (the plan's rules review).</li></ul>
 <p class="sub"><strong>Decisions</strong></p>
 <ul><li>One lesson quote was too long for the coach panel, so it starts with &quot;…&quot; and keeps the rule's exact words.</li><li>Claude's mistakes: when the other session stopped, the agent writing the advanced lessons lost its work, and the page had never been opened in a browser; one lesson test was failing. A new agent wrote the advanced lessons again and Claude checked its work itself. The assignment panel and label problems were only found from screenshots, not from the tests.</li></ul>
+  </div></div></div>
+</article>
+<article class="entry" id="entry-533" data-n="533">
+  <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-533-body">
+    <span class="num">533</span>
+    <span class="head-text"><span class="title">The tutorial redone to look like the real table, and every lesson reviewed</span><span class="sum">&quot;i think the overall ui of tutorial sucks, its not using mana symbols in the text, cards arent in hand, this feels like im using the ui of the first week i made this artifact.</span></span>
+    <span class="caret" aria-hidden="true"></span>
+  </button></h4>
+  <div class="body" id="entry-533-body"><div class="body-in"><div class="body-pad">
+<p class="sub"><strong>What I asked for</strong></p>
+<ul><li>&quot;i think the overall ui of tutorial sucks, its not using mana symbols in the text, cards arent in hand, this feels like im using the ui of the first week i made this artifact. go back from the beginning and redo the ui for everything for the tutorial. go through each lesson too to see if it makes sense&quot;</li></ul>
+<p class="sub"><strong>What changed</strong></p>
+<ul><li>A lesson now fills the window like the solo table: a top bar with the lesson, the turn number and the solo table's phase strip (the step inside Combat or End is named), the felt with lands and other permanents in their own rows for each player, my piles with the real card back (a click on the library draws), my hand in the real fanned hand with each cost drawn above the card, and a right column with the coach, the stack, the rules, my life, my mana and the buttons.</li><li>Mana is drawn as symbols everywhere in the tutorial: steps, quiz answers, hints, refusals, the log and the card menus (&quot;Tap for&quot; and the green symbol).</li><li>The picker has a header with a Start or Continue button and a progress bar, and each lesson shows the art of the card it is about.</li><li>Two cards with the same name get a number on the card and in the menus and the damage panel (&quot;Hill Giant 2&quot;); the blocking tag says just &quot;Blocking&quot; unless there is more than one attacker.</li><li>From the lesson review: the seven-card lesson couldn't be finished by clicking (a card in hand had no Discard), so hand cards offer Discard at cleanup; drawing from an empty library now loses, as in the rules, and three lessons got a card to draw; &quot;The steps of a turn&quot; starts on turn 3, because the first player skips the draw on turn 1; Untap is only offered in the lesson that teaches it; clicking the other of two Forests says &quot;Use the highlighted one.&quot;; and a few lines were reworded (mana empties &quot;when the step or phase ends&quot;, &quot;Cast Shock at the opponent&quot;, trample explained in plain words, &quot;Your Bears die too&quot;).</li></ul>
+<p class="sub"><strong>What I checked</strong></p>
+<ul><li>A review agent played every lesson's solution through the engine and read every text against the rules; all 31 finish, and its findings are what the list above fixes.</li><li>The lesson test now also checks that every guided step with a card can be done by clicking that card, and that an empty draw loses (931 checks). With the Discard option or the loss taken out, each new check failed.</li><li>The page check has 18 checks now, including a draw from the library pile and casting from the fanned hand. The quick suites (133) and the build pass.</li><li>Claude looked at screenshots with real card pictures at desktop width: the picker, a guided step, the damage panel, the stack, a quiz, the eight-card hand, the commander, two blockers and lifelink.</li><li>Not checked: phone width (on hold), and I haven't clicked through it myself yet.</li></ul>
+<p class="sub"><strong>Decisions</strong></p>
+<ul><li>The tutorial copies the solo table's look and uses its hand, mana symbols and card pictures, but keeps its own layout and rules engine; the solo table's own styles are tied to that page.</li><li>Not changed: the engine removes damage before the discard at cleanup (the rules do the discard first); no lesson shows the difference.</li><li>Claude's mistakes: the first version of the page looked like a form, not like the table, and was shipped that way; its tests passed while one lesson couldn't be finished by clicking; and in the redo it first showed the stack upside down, caught before it was committed.</li></ul>
   </div></div></div>
 </article>
 </div>

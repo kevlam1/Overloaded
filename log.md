@@ -11475,6 +11475,30 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - One lesson quote was too long for the coach panel, so it starts with "…" and keeps the rule's exact words.
 - Claude's mistakes: when the other session stopped, the agent writing the advanced lessons lost its work, and the page had never been opened in a browser; one lesson test was failing. A new agent wrote the advanced lessons again and Claude checked its work itself. The assignment panel and label problems were only found from screenshots, not from the tests.
 
+## 533. The tutorial redone to look like the real table, and every lesson reviewed (2026-12-11)
+
+**What I asked for**
+- "i think the overall ui of tutorial sucks, its not using mana symbols in the text, cards arent in hand, this feels like im using the ui of the first week i made this artifact. go back from the beginning and redo the ui for everything for the tutorial. go through each lesson too to see if it makes sense"
+
+**What changed**
+- A lesson now fills the window like the solo table: a top bar with the lesson, the turn number and the solo table's phase strip (the step inside Combat or End is named), the felt with lands and other permanents in their own rows for each player, my piles with the real card back (a click on the library draws), my hand in the real fanned hand with each cost drawn above the card, and a right column with the coach, the stack, the rules, my life, my mana and the buttons.
+- Mana is drawn as symbols everywhere in the tutorial: steps, quiz answers, hints, refusals, the log and the card menus ("Tap for" and the green symbol).
+- The picker has a header with a Start or Continue button and a progress bar, and each lesson shows the art of the card it is about.
+- Two cards with the same name get a number on the card and in the menus and the damage panel ("Hill Giant 2"); the blocking tag says just "Blocking" unless there is more than one attacker.
+- From the lesson review: the seven-card lesson couldn't be finished by clicking (a card in hand had no Discard), so hand cards offer Discard at cleanup; drawing from an empty library now loses, as in the rules, and three lessons got a card to draw; "The steps of a turn" starts on turn 3, because the first player skips the draw on turn 1; Untap is only offered in the lesson that teaches it; clicking the other of two Forests says "Use the highlighted one."; and a few lines were reworded (mana empties "when the step or phase ends", "Cast Shock at the opponent", trample explained in plain words, "Your Bears die too").
+
+**What I checked**
+- A review agent played every lesson's solution through the engine and read every text against the rules; all 31 finish, and its findings are what the list above fixes.
+- The lesson test now also checks that every guided step with a card can be done by clicking that card, and that an empty draw loses (931 checks). With the Discard option or the loss taken out, each new check failed.
+- The page check has 18 checks now, including a draw from the library pile and casting from the fanned hand. The quick suites (133) and the build pass.
+- Claude looked at screenshots with real card pictures at desktop width: the picker, a guided step, the damage panel, the stack, a quiz, the eight-card hand, the commander, two blockers and lifelink.
+- Not checked: phone width (on hold), and I haven't clicked through it myself yet.
+
+**Decisions**
+- The tutorial copies the solo table's look and uses its hand, mana symbols and card pictures, but keeps its own layout and rules engine; the solo table's own styles are tied to that page.
+- Not changed: the engine removes damage before the discard at cleanup (the rules do the discard first); no lesson shows the difference.
+- Claude's mistakes: the first version of the page looked like a form, not like the table, and was shipped that way; its tests passed while one lesson couldn't be finished by clicking; and in the redo it first showed the stack upside down, caught before it was committed.
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-08, entry 476) Claude first put the sleeve and playmat picker where it couldn't be seen without scrolling, and only the screenshot showed it. Three of its shell commands went wrong on quoting: one lost the backslashes in a test, one matched nothing, and one put backticks in a double-quoted string, which my rules say never to do, so the shell silently emptied a line of a check (a syntax check passed it; Claude saw it when the line was printed back). Its first tests of the limits compared the module with itself. Its first version of a live step reused names already in the file, which a syntax check caught.
 - (2026-12-08, entry 475) Claude's entry 469 said `npm run test:live` would show that the console didn't match the rules file until I pasted. It couldn't: `check-live-rules.mjs` had no batch 5 checks. Claude found this after the paste and added 29. Its quick chat (entry 472) sent the screen reader line through the dice banner, so every chat showed twice, and its check never looked for a banner. Its combat words (entry 474) counted blocked attackers. Three of its live check steps failed for the check's own reasons: two read the page before it was ready, and one right-clicked a card's edge thinking it was empty. Entries 471 and 474 changed what a right click on a card offers without running the lobby and deck live check, which still expected the old menus; the full run found it.
