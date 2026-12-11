@@ -11193,6 +11193,25 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 **Decisions**
 - The mulligan screen keeps its own motion. The draw's lean and shadow (entry 513) stay on draws during the game only.
 
+## 518. The mulligan's sounds follow the cards (2026-12-10)
+
+**What I asked for**
+- "hmm the sfx timings and ones being played sounds off too with the timings and stuff, check agian"
+
+**What changed**
+- Claude first checked that none of today's changes touched the sounds (they didn't), then recorded a mulligan on the opening screen: the hand went back with no sound, the shuffle started at 752 ms, the first new card came out 8 ms later, over the shuffle, and all seven came out silently. During a game a mulligan is shuffle, then a draw sound for each card. Claude asked; I picked "Shuffle, then deal".
+- Now the new hand waits about 0.8 s for the shuffle to finish (the same pause the game's deal uses, also with reduced motion), and each card plays the draw sound as it leaves the library. Houston plays a draw sound for each of its 3 cards instead of one for all. The opening hand at the start of a game also plays a draw per card now (a browser may keep that first one silent until I click or press a key). The cards move as before.
+
+**What I checked**
+- The recording again: shuffle at 707 ms, then from 1517 ms a draw sound within 6 ms of each card leaving the library, every 190 ms; Houston, three draws with its three cards.
+- A new step in the opening hand check: a London mulligan plays the shuffle, then 7 draws, the first at least 0.7 s after it. 16 of 16; on the code before the change it fails (only the shuffle played). Its London step now waits for the 7 cards instead of 400 ms.
+- The quick suites 129, Settings 26, the solo table 476 in 2 of 3 runs: two steps about hand mana costs failed once, which this change can't reach (the solo check turns the opening screen off). Added to the to-do list.
+- Not checked: the table page in a live game (same code, and the same one-line change there); sounds by ear.
+- Claude's mistake: a scratch script of its exited early and left its temp browser folder behind; no browser was left running, and it deleted the folder.
+
+**Decisions**
+- The deal on the mulligan screen starts 0.8 s later, so the shuffle is heard on its own.
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-08, entry 476) Claude first put the sleeve and playmat picker where it couldn't be seen without scrolling, and only the screenshot showed it. Three of its shell commands went wrong on quoting: one lost the backslashes in a test, one matched nothing, and one put backticks in a double-quoted string, which my rules say never to do, so the shell silently emptied a line of a check (a syntax check passed it; Claude saw it when the line was printed back). Its first tests of the limits compared the module with itself. Its first version of a live step reused names already in the file, which a syntax check caught.
 - (2026-12-08, entry 475) Claude's entry 469 said `npm run test:live` would show that the console didn't match the rules file until I pasted. It couldn't: `check-live-rules.mjs` had no batch 5 checks. Claude found this after the paste and added 29. Its quick chat (entry 472) sent the screen reader line through the dice banner, so every chat showed twice, and its check never looked for a banner. Its combat words (entry 474) counted blocked attackers. Three of its live check steps failed for the check's own reasons: two read the page before it was ready, and one right-clicked a card's edge thinking it was empty. Entries 471 and 474 changed what a right click on a card offers without running the lobby and deck live check, which still expected the old menus; the full run found it.
