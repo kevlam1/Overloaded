@@ -11236,6 +11236,24 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 **Decisions**
 - Other short animations still start from where things were on screen: a card flying into a pile (a quarter second) and a drawn card leaving the library. Left as they are for now.
 
+## 520. Gather (G) slides the cards into the stack (2026-12-10)
+
+**What I asked for**
+- "creating a grouping animation when i use the grouping feature (G)", and "push to main".
+
+**What changed**
+- G used to put the picked cards on one spot at once. Now each card slides from where it was into the stack, the bottom one first and the rest just after each other (45 ms apart, 0.34 s each), lifted a little on the way and pressed down a little as it lands. The card they gather on stays where it is, on top, and the others tuck under it. On both tables; nothing moves with reduced motion.
+- Only each card's own transform is animated, so the battlefield's grid places, pile offsets and tapped turns are untouched, and the move is divided by the camera's zoom.
+
+**What I checked**
+- A new step in the gather check: after G, the three other cards slide and the one they gather on stays (10 of 10; the check holds reduced motion on, so it turns it off for this step). The other steps now read the cards after the slide.
+- Screenshots of the slide held at 60 and 180 ms: the cards closing in, and the third tucking under the top card.
+- The quick suites 129, the solo table 476, Ctrl pick 11.
+- Not checked: the table page and its Shared view in a live game (the same module, wired the same way), and how it feels at full speed.
+
+**Decisions**
+- No sound for it; I didn't ask for one.
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-08, entry 476) Claude first put the sleeve and playmat picker where it couldn't be seen without scrolling, and only the screenshot showed it. Three of its shell commands went wrong on quoting: one lost the backslashes in a test, one matched nothing, and one put backticks in a double-quoted string, which my rules say never to do, so the shell silently emptied a line of a check (a syntax check passed it; Claude saw it when the line was printed back). Its first tests of the limits compared the module with itself. Its first version of a live step reused names already in the file, which a syntax check caught.
 - (2026-12-08, entry 475) Claude's entry 469 said `npm run test:live` would show that the console didn't match the rules file until I pasted. It couldn't: `check-live-rules.mjs` had no batch 5 checks. Claude found this after the paste and added 29. Its quick chat (entry 472) sent the screen reader line through the dice banner, so every chat showed twice, and its check never looked for a banner. Its combat words (entry 474) counted blocked attackers. Three of its live check steps failed for the check's own reasons: two read the page before it was ready, and one right-clicked a card's edge thinking it was empty. Entries 471 and 474 changed what a right click on a card offers without running the lobby and deck live check, which still expected the old menus; the full run found it.
