@@ -17,8 +17,8 @@ const SPRING = 110; // how hard a card is pulled to its place (2026-12-02: a lit
 const DRAW_GAP = 190; // ms between two cards leaving the library
 const FLIP_AFTER = 160; // ms after a card leaves the library before it turns face up
 // When a turning card's face starts to show: .opening-inner turns in 0.38 s on cubic-bezier(0.3, 0.7, 0.3, 1) (styles/overlays.css), which passes the halfway angle
-// (edge on) at about 20% of the time, 78 ms (log entry 515). Change it with that transition.
-const FACE_SHOWS_MS = 95; // (78 ms, and about a frame for the turn to start after the class is set: measured best of 80, 95 and 110)
+// (edge on) at about 20% of the time, 78 ms; and about a frame for the turn to start after the class is set (measured best of 80, 95 and 110, log entry 515). Change it with that transition.
+const FACE_SHOWS_MS = 95;
 const TRAVEL = 700; // ms a card takes to get where it goes (near enough; it keeps easing after)
 const MIN_STEP = 1.08; // of a card's width: how close the cards may come before they are made smaller (never overlapping: Kevin, 2026-12-02, the sides were cut; 8% leaves room for the turned corners)
 const HOVER_LIFT = 0.06; // of a card's height
@@ -93,9 +93,9 @@ export function mountOpeningHand({ identity = () => '', inspect = null, onMullig
       const entry = cards.get(card.uid);
       const lift = state.picked.includes(card.uid) ? PICK_LIFT : entry.hover ? HOVER_LIFT : 0;
       Object.assign(entry, { tx: box.left + startX + k * step, ty: box.top + slots[k].y - lift * cardH, ta: slots[k].angle, ts: 1 });
-      // a card still face down (coming up from the library, or going back into it) passes UNDER the cards that show their faces (Kevin, 2026-12-10, log entry 514:
-      // "if its being drawn from beneath me, it shouldn't be above already"); once it turns face up it takes its place in the row
-      entry.node.style.zIndex = String(k + 1 + (entry.revealed ? 100 : 0)); // (revealed: its face shows, past the middle of its turn, not just begun: log entry 515)
+      // a card still face down (coming up from the library, or going back into it) passes UNDER the cards that show their faces, and goes above the cards before it
+      // once its own face shows (Kevin, 2026-12-10, log entries 514 and 515: "if its being drawn from beneath me, it shouldn't be above already")
+      entry.node.style.zIndex = String(k + 1 + (entry.revealed ? 100 : 0));
     });
     for (const entry of cards.values()) entry.th = cardH; // (the size the cards are drawn at glides too: Kevin, 2026-12-07, the Houston mulligan's three new cards made the seven on screen jump smaller in one frame)
     if (reduced()) for (const entry of cards.values()) Object.assign(entry, { x: entry.tx, y: entry.ty, a: entry.ta, s: entry.ts, h: entry.th });
@@ -104,26 +104,17 @@ export function mountOpeningHand({ identity = () => '', inspect = null, onMullig
   }
   // Each card keeps the size it was made at (base); the size it is drawn at (h, a card's height in pixels) is one more value pulled to its place, so a change of size is a glide.
   // x, y and s are worked out for a card of height h; the node is moved and scaled so that it draws exactly that card (it turns about 50% 140% of its own box).
-  // In flight (Kevin, 2026-12-10, log entry 515: "the animation seems weaker than your reworked one", the draw of entry 513): over each card's flight it rises and comes
-  // down once (a little larger, with a deeper, softer shadow: --up on the card) and leans toward where it is going, on one smooth curve of the time since it left
-  // (launch). Log entry 516: they were read from the spring's speed and distance, which swing as it settles, and the cards shook ("the cards are so shaky").
-  const launch = (entry) => { entry.flight = { begin: performance.now(), dir: Math.sign((entry.tx ?? entry.x) - entry.x) }; };
   const paint = (entry) => {
     const k = entry.h / entry.baseH;
     const x = entry.x + (entry.h - entry.baseH) * CARD_RATIO / 2;
     const y = entry.y + ORIGIN_Y * (entry.h - entry.baseH);
-    const p = entry.flight && !reduced() ? Math.min(1, (performance.now() - entry.flight.begin) / TRAVEL) : 1;
-    if (p >= 1) entry.flight = null;
-    const up = Math.sin(Math.PI * p);
-    const lean = (entry.flight?.dir ?? 0) * 7 * up;
-    entry.node.style.transform = `translate(${x}px, ${y}px) rotate(${entry.a + lean}deg) scale(${entry.s * k * (1 + 0.07 * up)})`;
-    entry.node.style.setProperty('--up', up.toFixed(3));
+    entry.node.style.transform = `translate(${x}px, ${y}px) rotate(${entry.a}deg) scale(${entry.s * k})`;
   };
 
   // ---- the motion: every card is pulled to its place by a critically damped spring (smooth to start, no overshoot), worked out in small steps so the frame rate does not matter ----
   let frame = 0;
   let last = 0;
-  const DAMP = 1.5 * Math.sqrt(SPRING); // (2 would be no overshoot at all; 1.5 gives about 3%. Log entry 515 tried 1.3, about 6%: with it the cards wobbled as they landed, entry 516)
+  const DAMP = 1.5 * Math.sqrt(SPRING); // (2 would be no overshoot at all; 1.5 gives about 3%)
   function tick(now) {
     const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
     last = now;
@@ -141,7 +132,7 @@ export function mountOpeningHand({ identity = () => '', inspect = null, onMullig
       }
       paint(entry);
     }
-    frame = moving || [...cards.values()].some((entry) => entry.flight) ? requestAnimationFrame(tick) : 0; // (a card still in flight keeps the frames going, so its lean comes back to 0)
+    frame = moving ? requestAnimationFrame(tick) : 0;
   }
   function kick() {
     if (frame || reduced() || typeof requestAnimationFrame !== 'function') return;
@@ -211,8 +202,6 @@ export function mountOpeningHand({ identity = () => '', inspect = null, onMullig
       if (!entry || !state) return;
       entry.out = false;
       layout();
-      launch(entry);
-      // it turns over, and only once its face shows does it go above the cards before it (layout); it was raised as the turn began, back still showing (log entry 515)
       const flip = () => { entry.node.classList.add('face-up'); setTimeout(() => { if (!entry.leaving) { entry.revealed = true; layout(); } }, reduced() ? 0 : FACE_SHOWS_MS); };
       if (reduced()) flip(); else setTimeout(flip, FLIP_AFTER);
       await wait(DRAW_GAP);
@@ -230,7 +219,6 @@ export function mountOpeningHand({ identity = () => '', inspect = null, onMullig
       entry.leaving = true;
       if (faceDown) { entry.node.classList.remove('face-up'); entry.revealed = false; entry.node.style.zIndex = String(Number(entry.node.style.zIndex || 0) % 100); } // (face down again: under any card that still shows)
       Object.assign(entry, { tx: end.x, ty: end.y, ta: 0, ts: end.s });
-      launch(entry);
       entry.node.classList.add('leaving');
     }
     layout();
@@ -250,7 +238,6 @@ export function mountOpeningHand({ identity = () => '', inspect = null, onMullig
       const end = at(spot, cardW, cardH, spot?.angle !== undefined && spot.height ? spot.height / cardH : 0.35);
       entry.leaving = true;
       Object.assign(entry, { tx: end.x, ty: end.y, ta: spot?.angle ?? 0, ts: end.s });
-      launch(entry);
       entry.node.classList.add('leaving', 'to-hand');
     }
     layout();
