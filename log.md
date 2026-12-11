@@ -11175,6 +11175,24 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 **Decisions**
 - Back to the 3% landing of 2026-12-02.
 
+## 517. The mulligan deal put back as it was, with only the stacking fix (2026-12-10)
+
+**What I asked for**
+- "it just feels so different from your first remake still, i dont know how to explain it. all i had asked for was that the card didn't appear above already revealed cards and everything just seems to be different"
+
+**What changed**
+- The mulligan screen's motion is back to exactly what it was when I said the animations looked really good: the lean, the height and the deeper shadow of entries 515 and 516 are gone, and so is the bouncier landing. The file is the version from before today with only the stacking lines changed, and the style sheet's card shadow is back to its old line.
+- What stays is what I asked for: a card still face down passes under the cards already face up, and goes above the cards before it once its own face shows (95 ms into its turn, the timing found in entry 515).
+
+**What I checked**
+- The file compared with the version from before today: only the stacking lines differ.
+- A scratch run reading what shows on every frame of a mulligan: a back over a face in 12 of 192 frames where both show, each about one frame with the card edge on (83 of 172 before any fix); no card has the height setting any more.
+- The opening hand check 15, the quick suites 129.
+- Claude's mistake: I asked for one fix, and in entries 515 and 516 it reworked the whole motion because I said the deal felt weaker than the draw. It should have asked what I meant before changing something I had already said looked good.
+
+**Decisions**
+- The mulligan screen keeps its own motion. The draw's lean and shadow (entry 513) stay on draws during the game only.
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-08, entry 476) Claude first put the sleeve and playmat picker where it couldn't be seen without scrolling, and only the screenshot showed it. Three of its shell commands went wrong on quoting: one lost the backslashes in a test, one matched nothing, and one put backticks in a double-quoted string, which my rules say never to do, so the shell silently emptied a line of a check (a syntax check passed it; Claude saw it when the line was printed back). Its first tests of the limits compared the module with itself. Its first version of a live step reused names already in the file, which a syntax check caught.
 - (2026-12-08, entry 475) Claude's entry 469 said `npm run test:live` would show that the console didn't match the rules file until I pasted. It couldn't: `check-live-rules.mjs` had no batch 5 checks. Claude found this after the paste and added 29. Its quick chat (entry 472) sent the screen reader line through the dice banner, so every chat showed twice, and its check never looked for a banner. Its combat words (entry 474) counted blocked attackers. Three of its live check steps failed for the check's own reasons: two read the page before it was ready, and one right-clicked a card's edge thinking it was empty. Entries 471 and 474 changed what a right click on a card offers without running the lobby and deck live check, which still expected the old menus; the full run found it.
