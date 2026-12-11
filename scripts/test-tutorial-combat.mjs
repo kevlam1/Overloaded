@@ -129,6 +129,9 @@ const refused = (L, s, action) => allowed(s, action, L).reason ?? null;
   const s = start(L);
   same('302.6: a summoning sick Elf can’t tap for {G}', refused(L, s, { kind: 'tap', ref: 'e' }), 'Summoning sick.');
   same('...a Forest can, and the mana is in the pool', run(L, s, { kind: 'tap', ref: 'f' }).you.pool, { G: 1 }); }
+{ const L = lesson({ step: 'main1', you: { battlefield: [{ ref: 'b', name: 'Bear', sick: true }, { ref: 'g', name: 'Goblin', sick: true }] } });
+  same('302.6: a summoning sick Bear can’t tap (its {T} abilities wait)', refused(L, start(L), { kind: 'tap', ref: 'b' }), 'Summoning sick.');
+  same('702.10c: a hasty Goblin can', allowed(start(L), { kind: 'tap', ref: 'g' }, L).ok, true); }
 // 106.4: mana empties at the end of a step
 { const L = lesson({ step: 'main1', you: { battlefield: [{ ref: 'f', name: 'Forest' }] } });
   same('106.4: the {G} is gone after the next step', run(L, start(L), { kind: 'tap', ref: 'f' }, { kind: 'next' }).you.pool, {}); }

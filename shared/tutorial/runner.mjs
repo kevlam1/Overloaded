@@ -44,6 +44,8 @@ export function start(lesson) {
     stack: [], combat: null, at: 0, done: false, lost: null, log: [], said: '', wrong: null,
   };
   if (setup.combat) state.combat = { attacks: { ...(setup.combat.attacks ?? {}) }, blocks: { ...(setup.combat.blocks ?? {}) }, assign: {}, blocked: [], fs: null };
+  for (const action of setup.opening ?? []) perform(state, { by: 'opp', ...action }, lesson); // (what the dummy has done before the lesson starts, such as a spell on the stack)
+  state.log = [];
   return finish(state, lesson);
 }
 
@@ -99,7 +101,7 @@ const ACTIONS = {
     const card = found.card;
     if (card.tapped) fail('Already tapped.');
     const makes = Array.isArray(card.mn) ? card.mn : null;
-    if (makes && isCreature(card) && card.sick && !has(card, 'haste', battlefield(state))) fail('Summoning sick.'); // 302.6: {T} abilities of creatures too
+    if (isCreature(card) && card.sick && !has(card, 'haste', battlefield(state))) fail('Summoning sick.'); // 302.6: a creature's {T} abilities wait too (on the table, tapping a creature stands for one)
     card.tapped = true;
     if (!makes) return `Tapped ${card.n}.`;
     const symbols = makes.length === 1 ? makes[0] : makes.includes(mana) ? mana : fail('Pick a color.');
