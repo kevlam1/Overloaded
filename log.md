@@ -11367,6 +11367,21 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 **Decisions**
 - On my own screen the history says "You halved their life"; that wording is older than this change and stays for now.
 
+## 527. Rotate shows its key again, and Add counter in two columns (2026-12-10)
+
+**What I asked for**
+- "rotate 90 degrees should have a keybind icon next to it in menu. add counters should have two columns"
+
+**What changed**
+- Rotate 90° shows its key (R) again. It lost it in entry 526 when it moved under Card state, because lines inside a submenu never showed their keys; now every submenu line does.
+- Add counter's list is two columns wide, so it is about half as tall; the search box, Custom..., the heading and More... stretch across both. The arrow keys still go through the lines in reading order, left then right.
+
+**What I checked**
+- Screenshots: R beside Rotate 90° under Card state, and the counter list in two columns with nothing cut off (my first version kept the list's old fixed width, so the second column was hidden behind a sideways scrollbar; I fixed that before saying it worked).
+- A unit check that Add counter asks for two columns; the quick suites 129 and the solo table 477.
+- Claude's mistakes: when it stopped a solo check run earlier, the check itself kept running in the background with 10 browser processes and its port; it found that when the next run couldn't start, and stopped only that run's processes. That probably added to the memory shortage that stopped the full run. It deleted two leftover temp browser folders.
+- Not checked: the full test run, so main still waits.
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-08, entry 476) Claude first put the sleeve and playmat picker where it couldn't be seen without scrolling, and only the screenshot showed it. Three of its shell commands went wrong on quoting: one lost the backslashes in a test, one matched nothing, and one put backticks in a double-quoted string, which my rules say never to do, so the shell silently emptied a line of a check (a syntax check passed it; Claude saw it when the line was printed back). Its first tests of the limits compared the module with itself. Its first version of a live step reused names already in the file, which a syntax check caught.
 - (2026-12-08, entry 475) Claude's entry 469 said `npm run test:live` would show that the console didn't match the rules file until I pasted. It couldn't: `check-live-rules.mjs` had no batch 5 checks. Claude found this after the paste and added 29. Its quick chat (entry 472) sent the screen reader line through the dice banner, so every chat showed twice, and its check never looked for a banner. Its combat words (entry 474) counted blocked attackers. Three of its live check steps failed for the check's own reasons: two read the page before it was ready, and one right-clicked a card's edge thinking it was empty. Entries 471 and 474 changed what a right click on a card offers without running the lobby and deck live check, which still expected the old menus; the full run found it.
