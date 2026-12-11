@@ -12,6 +12,7 @@ import { commanderArrivals } from '../../../shared/effects.mjs';
 import { askConfirm } from '../../src/confirm-box.js';
 import { makeSafeStore } from '../../src/safe-store.js';
 import { play, mountSoundSettings } from '../../src/sound.js';
+import { placesOf, glideFrom } from '../../src/gather-glide.js';
 import { mountPileStyle } from '../../src/pile-style.js';
 import { mountPtSetting } from '../../src/pt-setting.js';
 import { mountAttachSetting, attachSide } from '../../src/attach-setting.js';
@@ -1233,7 +1234,8 @@ document.addEventListener('keydown', (event) => {
     if (picked.length < 2) { say('Pick 2 or more cards on the battlefield first.'); return; } // (List 9 follow-up, entry 412: G did nothing and said nothing)
     event.preventDefault();
     const under = cardUnderPointer()?.dataset.uid;
-    apply(() => carryAttachments(game, gatherCards(game, picked, picked.includes(under) ? under : null), attachable), `Put ${picked.length} cards on one spot.`);
+    const places = placesOf(picked); // (where they were, so they slide to the stack: src/gather-glide.js, log entry 520)
+    if (apply(() => carryAttachments(game, gatherCards(game, picked, picked.includes(under) ? under : null), attachable), `Put ${picked.length} cards on one spot.`)) glideFrom(places);
     return;
   }
   // F on a card of the hand flips it there; V shows the details of your card under the pointer, or opens the pile under it (2026-12-03 feedback)

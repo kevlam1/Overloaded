@@ -77,7 +77,17 @@ try {
   await mouse('mouseReleased', end.x, end.y, 'left', 0); await sleep(250);
   check('the rectangle picks all four', (await pickedCount()) === 4, String(await pickedCount()));
   await mouse('mouseMoved', board.left + 4, board.bottom - 4); await sleep(100); // (the pointer on no card: the spot is the first card in reading order)
+  await browser.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] }); // (for the slide; back on below)
   await key('g', 'KeyG', 71);
+  // (log entry 520: the cards slide into the stack; the one they gather on stays)
+  const sliding = await ev("[...document.querySelectorAll('#battlefield > .card')].filter((c) => c.getAnimations().some((a) => a.playState === 'running')).length");
+  check('G slides the three other cards into the stack', sliding === 3, String(sliding));
+  if (process.argv.includes('--screenshot')) { // (held at one moment of the slide, then let go)
+    for (const at of [60, 180]) { await ev(`document.getAnimations().forEach((a) => { a.pause(); a.currentTime = ${at}; })`); await sleep(60); await browser.screenshot(`scratch-gather-sliding-${at}.png`); }
+    await ev('document.getAnimations().forEach((a) => a.play())');
+  }
+  await sleep(800); // (the slide is over: the boxes below are read where the cards rest)
+  await browser.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
   const gathered = await cells();
   const first = [...scattered].sort((a, b) => Math.round(a[2] / 10) - Math.round(b[2] / 10) || a[1] - b[1])[0];
   // (log entry 415, Kevin: "all the cards should be on top of each other")

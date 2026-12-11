@@ -24,6 +24,7 @@ import { startKeepAlive } from '../../src/keep-alive.js';
 import { makeSafeStore } from '../../src/safe-store.js';
 import { cardBackUrl } from '../../../shared/card-image.mjs';
 import { play, playYourTurn, playVictory, mountSoundSettings } from '../../src/sound.js';
+import { placesOf, glideFrom } from '../../src/gather-glide.js';
 import { mountTargetArrows } from '../../src/target-arrows.js';
 import { readArrows, addArrow, readTarget, arrowsFrom, targetKey } from '../../../shared/target-arrows.mjs';
 import { readAttacks, packAttacks, declareAttack, stillAttacking, combatLanes, attackTaps, untapOnStop, tapWords } from '../../../shared/combat.mjs';
@@ -3026,7 +3027,8 @@ document.addEventListener('keydown', (event) => {
     const under = cardUnderPointer()?.dataset.uid;
     const start = picked.includes(under) ? under : null;
     // (entry 412: in the Shared view a card shows at its place on the shared table, not its stored cell, so G is worked out there, as taps are (onPlane))
-    apply(() => onPlane((now) => carryAttachments(now, gatherCards(now, picked, start, { settle: !sharedOn }), attachable)), `Put ${picked.length} cards on one spot.`);
+    const places = placesOf(picked); // (where they were, so they slide to the stack: src/gather-glide.js, log entry 520)
+    if (apply(() => onPlane((now) => carryAttachments(now, gatherCards(now, picked, start, { settle: !sharedOn }), attachable)), `Put ${picked.length} cards on one spot.`)) glideFrom(places);
     return;
   }
   // F on a card of the hand flips it there; V shows the details of your card under the pointer, or opens the pile under it (2026-12-03 feedback)
