@@ -11411,6 +11411,22 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - Not checked: the table page's Settings on screen (the same rows and code), and the full run.
 - Claude's mistakes: in entry 508 it said Settings had the switch without looking at it there; it had never shown. One test edit didn't apply because the line it anchored on appears twice in the file (it stopped without changing anything), and it left a line in a check that did nothing, then took it out.
 
+## 530. Phasing, the dungeon and the Ring seen from a second browser, and a steadier hand-cost check (2026-12-11)
+
+**What I asked for**
+- "what is left there to do? the dec9 list?", then "continue". Claude said the Dec 9 list was done except the tutorial (which waits for me), and suggested the two-browser checks of rules batches 6 and 7 first, then the hand-cost check that failed 1 run in 3 (entry 518).
+
+**What changed**
+- The Shared view live check has five new steps at the end. Alice phases her card out from Card state, and Bob sees it phased out; she phases it in, and on his page it is back to normal. The Ring tempts her once from her counters, she enters Lost Mine of Phandelver and makes Grizzly Bears her Ring-bearer, and Bob sees the dungeon chip on her life pill, the ring badge on her Grizzly Bears, and "Alice: in Lost Mine of Phandelver, Ring 1, bearer Grizzly Bears" under Others in his Dungeon and Ring window.
+- The solo check's two hand-cost steps no longer draw up to 12 cards hoping for one with a cost. If the hand has none, the check opens View library, moves a Sol Ring, Lightning Bolt or Llanowar Elves to the hand, and presses Escape (a selected hand card shows its cost on purpose).
+- No page code changed.
+
+**What I checked**
+- The Shared view live check against the real project: 80 of 80, the five new steps passing the first time.
+- The solo check with the library step forced on, printing what it moved: 477 of 477, a card moved and nothing left selected. Then without the forcing, twice: 477 of 477 both times.
+- Not checked: the full `npm test`, and whether the other flaky steps of entries 496, 500 and 504 still fail now and then.
+- Claude's mistakes: its first library step clicked the library, which hasn't opened it since 2026-11-15, so it moved nothing; that forced run still passed because the hand already had a card with a cost, and only printing what it moved showed it. Then the moved card stayed selected and showed its cost, so the check failed until Escape was added. One edit didn't apply (it anchored on a line in the wrong order) and was redone.
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-08, entry 476) Claude first put the sleeve and playmat picker where it couldn't be seen without scrolling, and only the screenshot showed it. Three of its shell commands went wrong on quoting: one lost the backslashes in a test, one matched nothing, and one put backticks in a double-quoted string, which my rules say never to do, so the shell silently emptied a line of a check (a syntax check passed it; Claude saw it when the line was printed back). Its first tests of the limits compared the module with itself. Its first version of a live step reused names already in the file, which a syntax check caught.
 - (2026-12-08, entry 475) Claude's entry 469 said `npm run test:live` would show that the console didn't match the rules file until I pasted. It couldn't: `check-live-rules.mjs` had no batch 5 checks. Claude found this after the paste and added 29. Its quick chat (entry 472) sent the screen reader line through the dice banner, so every chat showed twice, and its check never looked for a banner. Its combat words (entry 474) counted blocked attackers. Three of its live check steps failed for the check's own reasons: two read the page before it was ready, and one right-clicked a card's edge thinking it was empty. Entries 471 and 474 changed what a right click on a card offers without running the lobby and deck live check, which still expected the old menus; the full run found it.
