@@ -104,7 +104,15 @@ try {
           const options = choicesFor(before, action.ref);
           const index = options.findIndex((option) => JSON.stringify(option.action) === JSON.stringify(action) || Object.keys(action).every((key) => JSON.stringify(option.action[key]) === JSON.stringify(action[key])));
           if (!check(`${step}: the card offers this`, index !== -1, options.map((o) => o.label).join(' | '))) break;
-          if (await press(step, CARD(action.ref))) {
+          const aimedCast = action.kind === 'cast' && Boolean(action.target); // (a spell with a target: Cast starts the arrow, and the target is clicked, Kevin 2026-12-12)
+          if (aimedCast) {
+            if (await press(step, CARD(action.ref))) {
+              await sleep(80);
+              if (await ev("Boolean(document.querySelector('.card-menu'))")) await press(`${step} (menu: Cast)`, "[...document.querySelectorAll('.card-menu [role=\"menuitem\"]')].find((item) => item.textContent.trim() === 'Cast')");
+              await sleep(80);
+              if (check(`${step}: Cast starts the arrow, not the spell`, (await ev('window.__tutorial.aiming')) && JSON.stringify(await pageState()) === JSON.stringify(before))) done = await press(`${step} (target)`, `window.__tutorial.aimEl(${JSON.stringify(action.target)})`);
+            }
+          } else if (await press(step, CARD(action.ref))) {
             await sleep(80);
             // a guided lesson does its highlighted step at once; a drill opens the menu when the card can do more than one thing
             const moved = JSON.stringify(await pageState()) !== JSON.stringify(before);

@@ -126,7 +126,18 @@ try {
   check('a creature with haste shows no SICK', await ev(`window.__tutorial.state.you.battlefield.find((card) => card.uid === 'goblin')?.sick === true && !document.querySelector('#battlefield .card[data-uid="goblin"] .badge-sick')`),
     await ev(`JSON.stringify({ sick: window.__tutorial.state.you.battlefield.find((card) => card.uid === 'goblin')?.sick, badge: Boolean(document.querySelector('#battlefield .card[data-uid="goblin"] .badge-sick')) })`));
 
-  // a drill: dragging Shock casts it, or opens a menu of its casts at the drop
+  // a real mouse click at the middle of an element (the target arrow listens for the press, which element.click() never makes)
+  const clickEl = async (js) => {
+    const p = JSON.parse(await ev(`(() => { const r = (${js}).getBoundingClientRect(); return JSON.stringify({ x: r.left + r.width / 2, y: r.top + Math.min(r.height / 2, 30) }); })()`));
+    await browser.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: p.x, y: p.y });
+    await browser.send('Input.dispatchMouseEvent', { type: 'mousePressed', x: p.x, y: p.y, button: 'left', buttons: 1, clickCount: 1 });
+    await browser.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: p.x, y: p.y, button: 'left', buttons: 0, clickCount: 1 });
+    await sleep(300);
+  };
+  const aiming = () => ev('window.__tutorial.aiming');
+  const stackSize = () => ev('window.__tutorial.state.stack.length');
+
+  // a drill: dragging Shock starts the target arrow (Kevin, 2026-12-12: "allow players to at least do drag targetting"; it used to be cast at a target the page picked)
   await browser.goto(`${BASE}/tutorial/kw-hexproof`);
   await lessonOpen('kw-hexproof');
   await ev("document.querySelector('#battlefield .card[data-uid=\"mountain\"]').click()");
@@ -134,15 +145,39 @@ try {
   await ev("[...document.querySelectorAll('.card-menu [role=\"menuitem\"]')].find((item) => /^Tap/.test(item.textContent.trim()))?.click()");
   await sleep(200);
   await drag('shock');
+  check('dragging a spell with a target starts the arrow, and casts nothing', (await aiming()) && (await stackSize()) === 0 && (await zoneOf('shock')) === 'hand');
+  await clickEl("document.querySelector('.plane-layer .card[data-uid=\"scout\"]')");
+  check('aiming at a hexproof creature is refused', !(await aiming()) && (await stackSize()) === 0 && /hexproof/i.test(await ev("document.getElementById('coach-refused').textContent")));
+  await clickEl("document.querySelector('#hand > .card[data-uid=\"shock\"]')");
+  await clickEl("document.querySelector('.plane-layer .card[data-uid=\"piker\"]')");
+  check('aiming at a legal creature casts the spell at it', JSON.stringify(await ev("JSON.stringify(window.__tutorial.state.stack.map((item) => item.target))")) === JSON.stringify(JSON.stringify(['piker'])));
+  // the menu offers one Cast line, not one per target
+  await browser.goto(`${BASE}/tutorial/kw-hexproof`);
+  await lessonOpen('kw-hexproof');
+  await ev("(() => { const card = document.querySelector('#hand > .card[data-uid=\"shock\"]'); const box = card.getBoundingClientRect(); card.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: box.left + 10, clientY: box.top + 10 })); })()");
+  await sleep(250);
   const lines = JSON.parse(await ev("JSON.stringify([...document.querySelectorAll('.card-menu [role=\"menuitem\"]')].map((item) => item.textContent.replace(/\\s+/g, ' ').trim()))"));
-  check('in a drill, dragging a spell casts it or offers only its casts', (await zoneOf('shock')) !== 'hand' || (lines.length > 0 && lines.every((line) => /^Cast/.test(line))), JSON.stringify({ zone: await zoneOf('shock'), lines }));
+  check('a spell\'s menu has one Cast line, not a line per target', lines.filter((line) => /^Cast/.test(line)).length === 1 && lines.includes('Cast'), JSON.stringify(lines));
+  await ev("document.querySelector('.card-menu [role=\"menuitem\"]')?.click()");
+  await sleep(200);
+  check('Cast in the menu starts the arrow', await aiming());
+  await browser.send('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
+  await browser.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
+  await sleep(200);
+  check('Esc cancels the arrow and its note', !(await aiming()) && (await stackSize()) === 0 && (await ev("document.getElementById('coach-refused').textContent")) === '');
 
   // the table's pieces in a lesson (Kevin, 2026-12-11: "you aren't using the many features the shared tables have like targeting arrows, attacking arrows")
-  const follow = async (times) => { for (let i = 0; i < times; i++) { await ev("document.querySelector('.tut-target')?.click()"); await sleep(200); await ev("document.querySelector('.card-menu [role=\"menuitem\"].tut-target')?.click()"); await sleep(200); } };
+  // (does the highlighted step: a spell with a target starts the arrow, and the glowing target is clicked)
+  const follow = async (times) => { for (let i = 0; i < times; i++) { await ev("document.querySelector('.tut-target')?.click()"); await sleep(200); if (await aiming()) await clickEl("document.querySelector('.tut-aim-target')"); await sleep(200); } };
   const count = (selector) => ev(`document.querySelectorAll('${selector}').length`);
   await browser.goto(`${BASE}/tutorial/trick-blocked-stays-blocked`);
   await lessonOpen('trick-blocked-stays-blocked');
-  await follow(2); // (two attackers are blocked, and Shock is cast at a blocker)
+  await follow(1); // (a Mountain tapped)
+  await ev("document.querySelector('.tut-target')?.click()"); // (Shock, the step: the arrow starts)
+  await sleep(200);
+  check('in a guided lesson, the step\'s spell starts the arrow instead of casting itself', (await aiming()) && (await stackSize()) === 0);
+  check('in a guided lesson, the step\'s target glows while aiming', (await count('.tut-aim-target')) === 1 && (await ev("document.querySelector('.tut-aim-target').dataset.uid")) === 'bears');
+  await clickEl("document.querySelector('.tut-aim-target')");
   await sleep(300);
   check('each attacker draws a combat lane', (await count('svg.combat-lanes g[data-card]')) === (await ev('Object.keys(window.__tutorial.state.combat.attacks).length')) && (await count('svg.combat-lanes g[data-card]')) > 0);
   check('each block draws a Block arrow', (await count('svg.target-arrows g[data-kind="b"]')) === (await ev('Object.keys(window.__tutorial.state.combat.blocks).length')) && (await count('svg.target-arrows g[data-kind="b"]')) > 0);

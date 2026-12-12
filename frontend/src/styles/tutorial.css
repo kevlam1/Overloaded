@@ -93,6 +93,7 @@ body.tut-in-lesson .tool-dock[data-dock="rail"] > :is(#players-panel, .actions-p
 /* the table's stack window (src/stack-window.js) shows the lesson's stack: its editing tools are the table's, so a lesson hides them (Resolve is the lesson's own button), and its cards take no clicks */
 body.tut-in-lesson #stack-window :is(.stack-buttons, .stack-hint, .stack-tab) { display: none !important; }
 body.tut-in-lesson #stack-window .stack-item { pointer-events: none; }
+body.tut-in-lesson.target-aiming #stack-window .stack-item { pointer-events: auto; } /* (while aiming a spell, one on the stack is a target: Counterspell. The arrow takes that click before the stack window hears it) */
 body.tut-in-lesson #stack-window .stack-empty { font-size: 0; }
 body.tut-in-lesson #stack-window .stack-empty::after { content: "Empty"; font-size: 0.85rem; }
 /* no drop outline or snap guides while a card is carried (Kevin's video, 2026-12-11: the table slid while he dragged Shock): src/board-drag.js places them on the real table's
@@ -177,6 +178,11 @@ body.tut-in-lesson .tool-dock[data-dock="rail"] > #players-panel { display: none
 .tut-target { outline: 3px solid var(--gold); outline-offset: 3px; border-radius: 0.6rem; }
 #battlefield .tut-target { outline-width: calc(3px / var(--zoom, 1)); outline-offset: calc(3px / var(--zoom, 1)); }
 #hand > .card.tut-target { outline-offset: 2px; }
+/* while a spell is aimed: the note is an instruction (gold, not the red of a refusal), and in a guided lesson the step's target glows (Kevin, 2026-12-12) */
+.tut-refused.tut-aim-note { color: var(--gold); font-weight: 600; }
+/* (!important: a blocker's dashed outline, .blocking, was drawn in place of it) */
+.tut-aim-target { outline: 3px solid var(--gold) !important; outline-offset: 4px !important; border-radius: 0.6rem; box-shadow: 0 0 18px 4px color-mix(in srgb, var(--gold) 55%, transparent) !important; }
+#battlefield .tut-aim-target, .plane-layer .tut-aim-target { outline-width: calc(3px / var(--zoom, 1)) !important; outline-offset: calc(4px / var(--zoom, 1)) !important; }
 .tut-no { outline: 2px solid #d86a6a; outline-offset: 2px; }
 @media (prefers-reduced-motion: no-preference) {
   .tut-target { animation: tut-pulse 1.3s ease-in-out infinite; }

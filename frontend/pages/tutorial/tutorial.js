@@ -185,6 +185,7 @@ const view = (card) => ({ uid: card.uid, i: card.i, n: card.n, t: card.t, m: car
 
 function refuse(reason, element) {
   const line = $('coach-refused');
+  line.classList.remove('tut-aim-note');
   setRich(line, reason);
   historyBar?.note(reason, { error: true });
   line.classList.remove('shake');
@@ -234,7 +235,8 @@ function clickCard(uid, event) {
   const element = event?.currentTarget ?? cardButton(uid);
   const options = choicesFor(state, uid);
   if (lesson.kind === 'locked') {
-    // a guided lesson: the highlighted card does its step; any other card is refused with the step's words
+    // a guided lesson: the highlighted card does its step (a spell with a target is aimed); any other card is refused with the step's words
+    if (want?.kind === 'cast' && want.target && want.ref === uid) { startAim(uid); return; }
     const match = options.find((option) => want && sameAction(option.action, want));
     if (match) { tryAct(match.action, element); return; }
     if (want && want.ref === uid && !options.length) { tryAct(want, element); return; }
@@ -245,6 +247,7 @@ function clickCard(uid, event) {
   }
   if (lesson.kind === 'quiz') { refuse('Pick an answer on the right.', element); return; }
   if (!options.length) { refuse('Nothing to do with it now.', element); return; }
+  if (options.every(isAimed)) { startAim(uid); return; } // (Cast is its only move: aim it)
   if (options.length === 1) { tryAct(options[0].action, element); return; }
   const box = element?.getBoundingClientRect();
   menuFor(uid, { x: box ? box.left + box.width / 2 : 200, y: box ? box.top + box.height / 3 : 200, element });
@@ -256,6 +259,7 @@ function dropFromHand(uid, at) {
   if (!lesson || state.done || locate(state, uid)?.zone !== 'hand') return;
   if (lesson.kind === 'locked' || lesson.kind === 'quiz') { clickCard(uid); return; }
   const plays = choicesFor(state, uid).filter((option) => option.action.kind === 'play' || option.action.kind === 'cast');
+  if (plays.length && plays.every(isAimed)) { startAim(uid, at); return; } // (a spell with a target: aim it from where it was dropped)
   if (plays.length === 1) { tryAct(plays[0].action, cardButton(uid)); return; }
   if (!plays.length) { clickCard(uid); return; }
   const card = locate(state, uid)?.card;
@@ -265,9 +269,10 @@ function menuFor(uid, { x, y, element, details = false }) {
   const options = choicesFor(state, uid);
   if (!options.length) { if (details) showDetails(uid, element); return; }
   const card = locate(state, uid)?.card;
-  const items = options.map((option, index) => ({ id: String(index), label: option.label }));
+  const items = options.map((option, index) => ({ id: String(index), label: option.label })).filter((_, index) => !isAimed(options[index]));
+  if (options.some(isAimed)) items.unshift({ id: 'aim', label: 'Cast' }); // (then choose the target with the arrow)
   if (details) items.push({ id: 'details', label: 'Details' }); // (a right-click, as on the table: the card's rules)
-  openCardMenu({ title: card?.n ?? 'Card', items, x, y, returnFocus: element, onPick: (id) => (id === 'details' ? showDetails(uid, element) : tryAct(options[Number(id)].action, element)) });
+  openCardMenu({ title: card?.n ?? 'Card', items, x, y, returnFocus: element, onPick: (id) => (id === 'details' ? showDetails(uid, element) : id === 'aim' ? startAim(uid) : tryAct(options[Number(id)].action, element)) });
   for (const item of document.querySelectorAll('.card-menu [role="menuitem"]')) if (SYMBOL.test(item.textContent)) setRich(item, item.textContent); // (mana symbols in "Tap for {G}")
 }
 function clickTheirs(uid, event) {
@@ -623,6 +628,7 @@ function cardEl(owner, name) {
   const uid = aliasBack.get(name);
   if (!uid) return null;
   if (stackIdOf.has(uid)) return document.querySelector(`#stack-window .card[data-uid="stack-${stackIdOf.get(uid)}"]`); // (a spell: its copy in the stack window)
+  if (owner === 'you' && locate(state, uid)?.zone === 'hand') return document.querySelector(`#hand > .card[data-uid="${CSS.escape(uid)}"]`); // (a spell being aimed, from the hand)
   return owner === 'you' ? document.querySelector(`#battlefield > .card[data-uid="${CSS.escape(uid)}"]`) : built?.layer.querySelector(`.card[data-uid="${CSS.escape(uid)}"]`) ?? null;
 }
 const playerEl = (owner) => built?.pillBoxes[owner] ?? null;
@@ -651,7 +657,57 @@ function lanesNow() {
 const blocksNow = () => arrowsNow().filter((arrow) => arrow.k === 'b').map(({ owner, f, t }) => ({ owner, f, t }));
 const powerOf = (owner, name) => { const uid = aliasBack.get(name); return uid && locate(state, uid)?.zone === 'battlefield' ? statsNow(state, uid).power : null; };
 const colorOf = (owner) => COLOR[owner] ?? 'var(--accent)';
-const targetArrows = mountTargetArrows({ arrows: arrowsNow, cardEl, playerEl, colorOf, targetAt: () => null, onAim: () => {}, onRemove: () => {}, me: () => 'you' });
+const targetArrows = mountTargetArrows({ arrows: arrowsNow, cardEl, playerEl, colorOf, targetAt: aimTargetAt, onAim: aimed, onRemove: () => {}, me: () => 'you' });
+
+// Choosing a target with the table's arrow (Kevin, 2026-12-12: "allow players to at least do drag targetting so they know or get an idea of what to do. if the game does too many
+// things automatically i'll overstimulate them and confuse them"). A spell that needs a target is never cast at one the page picked: Cast (its one menu line, a click on it when it
+// is the step, or a drop from the hand) starts the arrow from the card, the arrow follows the pointer, and a click on a creature, a player's life pill or a spell on the stack casts it
+// there. The engine checks the target (runner.mjs targetProblem), so the hexproof Scout is refused with the reason. Esc or a right click cancels. In a guided lesson the step's target glows.
+const AIM_NOTE = 'Click a target. Esc cancels.';
+const isAimed = (option) => option.action.kind === 'cast' && Boolean(option.action.target);
+let aimGlow = null;
+function aimTargetAt(element) {
+  const card = element.closest?.('.card[data-uid]') ?? element.closest?.('#stack-window .stack-item')?.querySelector('.card[data-uid]'); // (a spell on the stack: anywhere on its entry)
+  if (card) {
+    const id = card.dataset.uid;
+    if (id.startsWith('stack-')) {
+      const uid = [...stackIdOf].find(([, copy]) => `stack-${copy}` === id)?.[0];
+      const item = uid && state.stack.find((each) => each.card.uid === uid);
+      return item ? { target: { owner: item.by, card: aliasOf(uid) }, element: card } : null;
+    }
+    const found = locate(state, id);
+    return found?.zone === 'battlefield' && card.closest('#battlefield, .plane-layer') ? { target: { owner: found.who, card: aliasOf(id) }, element: card } : null;
+  }
+  for (const [owner, box] of Object.entries(built?.pillBoxes ?? {})) if (box.contains(element)) return { target: { owner }, element: box };
+  return null;
+}
+function endAim() {
+  aimGlow?.classList.remove('tut-aim-target'); aimGlow = null;
+  if ($('coach-refused').textContent === AIM_NOTE) $('coach-refused').replaceChildren();
+  $('coach-refused').classList.remove('tut-aim-note');
+}
+function aimed({ from, target }) {
+  endAim();
+  const uid = aliasBack.get(from);
+  if (!uid) return;
+  tryAct({ kind: 'cast', ref: uid, target: target.card ? aliasBack.get(target.card) : target.owner }, cardButton(uid));
+}
+function startAim(uid, at = null) {
+  closeCardMenu();
+  const box = cardEl('you', aliasOf(uid))?.getBoundingClientRect();
+  targetArrows.start(aliasOf(uid), 't', at?.x ?? (box ? box.left + box.width / 2 : innerWidth / 2), at?.y ?? (box ? box.top + box.height / 3 : innerHeight / 2));
+  endAim();
+  setRich($('coach-refused'), AIM_NOTE);
+  $('coach-refused').classList.add('tut-aim-note'); // (an instruction, not a refusal: not red)
+  const want = lesson.kind === 'locked' ? expected(state, lesson) : null;
+  if (want?.kind === 'cast' && want.ref === uid && want.target) {
+    aimGlow = want.target === 'you' || want.target === 'opp' ? playerEl(want.target) : cardEl(locate(state, want.target)?.who ?? 'opp', aliasOf(want.target));
+    aimGlow?.classList.add('tut-aim-target');
+  }
+  // (cancelled by Esc or a right click: the note and the glow go too; watched each frame, since the arrow module stops those events before any other listener hears them)
+  const watch = () => (targetArrows.aiming() ? requestAnimationFrame(watch) : endAim());
+  requestAnimationFrame(watch);
+}
 const combatLanes = mountCombatLanes({ lanes: lanesNow, cardEl, playerEl, colorOf, powerOf, blocks: blocksNow });
 // the stack window shows the lesson's stack; a change made in it (a drag, Remove) is put back at once, since the lesson's engine decides what is on the stack
 const stackWindow = mountStackWindow({ root: $('stack-window'), say: (text, isError) => { if (isError) refuse(text); }, realCardSelector: '.battlefield .card[data-uid]', onChange: () => renderStack() });
@@ -866,6 +922,8 @@ mountCardHover(document, { notesFor: (button) => {
 
 // a test hook: the browser check reads the state (never used by the page itself)
 // (load: puts a saved moment of the open lesson back, for scripts/check-tutorial-everything.mjs, which tries every move from one moment)
-window.__tutorial = { get state() { return state; }, get lesson() { return lesson?.id ?? null; }, load(next) { closeCardMenu(); document.querySelector(".details-close")?.click(); state = JSON.parse(JSON.stringify(next)); $("coach-refused").replaceChildren(); renderLesson(); } };
+window.__tutorial = { get state() { return state; }, get lesson() { return lesson?.id ?? null; }, get aiming() { return targetArrows.aiming(); },
+  aimEl(target) { if (target === 'you' || target === 'opp') return playerEl(target); const card = cardEl(locate(state, target)?.who ?? 'opp', aliasOf(target)); return card?.closest('#stack-window .stack-item') ?? card; }, // (what a player clicks to aim at a target)
+  load(next) { targetArrows.stop(); endAim(); closeCardMenu(); document.querySelector(".details-close")?.click(); state = JSON.parse(JSON.stringify(next)); $("coach-refused").replaceChildren(); renderLesson(); } };
 
 go(lessonFromPath(location.pathname), { push: false });
