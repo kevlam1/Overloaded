@@ -2,6 +2,15 @@
 
 The plan, the reasons and the full drill catalog are in `docs/tutorial-plan.md`. This file says what is built and how to change it. Newest note first.
 
+## 2026-12-11: a table sized for a lesson, shown whole (log entry 535)
+- **Why:** the table page's plane is sized for four players (homes 112 by 50 cells, 30 rows apart). Fitting it made the cards tiny; zooming in cut off the homes, the piles and the opponent's hand. Kevin: "still broken and cut off".
+- **The lesson's own plane** (`PLANE` in `tutorial.js`): homes of `HOME_W` 52 by `HOME_H` 24 cells (two lines of 4 places; no lesson puts more than 4 cards in a line, counted over every lesson's run on 2026-12-11), a 5-row strip between them (`COMMONS`), the opponent's pile column on the left and yours on the right, each a 2 by 2 block (`tutorial.css`). 86 by 55 cells in all. An attacker steps 4 rows toward the middle (`STEP_OUT`).
+- **Camera:** `fitCamera()` shows the whole plane, as large as fits above the room the resting hand takes. That room is computed from the hand's box, not its cards, so the zoom is the same all lesson.
+- **Upright text:** the opponent's cards face them, but the life pills (now with a name: "Opponent 20", "You 20") and their pile labels are upright. The face-down hand above their home was dropped (it fell outside the plane); Players shows the count.
+- **Rail:** the coach takes the height left and scrolls; Players, the stack and the buttons never shrink, so the buttons always show. The damage panel puts "Lethal" under the name.
+- **Hand:** rests half lowered (`restHidden` 0.5, the real table's default).
+- **Checked:** a scratch run clicked through all 27 guided lessons at 1280x720, 1366x768, 1536x730 and 1920x1080: every highlight on screen and on top, no card, pile, pill or home outside the board, the buttons on screen, the camera never moved. A broken copy (a zoom of 1.2 and a bit) gave 149 failures.
+
 ## 2026-12-11: the lesson view is the table's Shared view, and eleven keyword lessons (log entry 534)
 - **Markup:** a lesson builds the table page's own elements (`frontend/pages/table/index.html`): `#game`, `#game-bar` with `#turn-piece` and `#phase-strip`, `#seats-stage` > `#seat-me` > `#my-board` > `#battlefield`, `#piles-section` with `#pile-library`, `#pile-graveyard`, `#pile-exile` and `#command`, `#hand-section` > `#hand`, `#players-panel`, `#stack-window` and `.actions-panel`. The body gets `playing seats plane-on rail-on` and `data-view="shared"` `data-seats="2"`, so `game-shell.css` draws it. The table and solo pages are unchanged.
 - **Shared modules reused:** `mountPileStack`, `mountPhaseStrip`, `mountPlayersPanel`, `createToolDocks` (rail layout `focus`, stored under its own key `overloaded.tutorialDocks`; the coach is docked as the `history` tool), `mountHand`, `makeCardNodes`.

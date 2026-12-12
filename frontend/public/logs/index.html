@@ -13,8 +13,8 @@
 <header class="top">
   <div class="wrap">
     <p class="crumb"><a href="/">Overloaded</a> / build log</p>
-    <h1>Build log <span class="version">Version 0.534</span></h1>
-    <p class="lede">534 entries, Oct 25 to Dec 11, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
+    <h1>Build log <span class="version">Version 0.535</span></h1>
+    <p class="lede">535 entries, Oct 25 to Dec 11, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
   </div>
 </header>
 
@@ -27,7 +27,7 @@
 <a class="week-link" href="#week-2" data-target="week-2"><span class="wl-name">Week 2</span><span class="wl-range">Nov 16 to Nov 22</span><span class="wl-count">56</span></a>
 <a class="week-link" href="#week-3" data-target="week-3"><span class="wl-name">Week 3</span><span class="wl-range">Nov 23 to Nov 29</span><span class="wl-count">60</span></a>
 <a class="week-link" href="#week-4" data-target="week-4"><span class="wl-name">Week 4</span><span class="wl-range">Nov 30 to Dec 6</span><span class="wl-count">117</span></a>
-<a class="week-link" href="#week-5" data-target="week-5"><span class="wl-name">Week 5</span><span class="wl-range">Dec 7 to Dec 13</span><span class="wl-count">88</span></a>
+<a class="week-link" href="#week-5" data-target="week-5"><span class="wl-name">Week 5</span><span class="wl-range">Dec 7 to Dec 13</span><span class="wl-count">89</span></a>
 <a class="week-link" href="#reflection" data-target="reflection"><span class="wl-name">Reflection</span><span class="wl-range">misreads and decisions</span></a>
 <a class="week-link" href="#feedback" data-target="feedback"><span class="wl-name">Feedback</span><span class="wl-range">180 things friends asked for</span></a>
 <a class="week-link" href="#todo" data-target="todo"><span class="wl-name">To-do list</span><span class="wl-range">38 open, 122 done</span></a>
@@ -7611,7 +7611,7 @@
 </div>
 </section>
 <section class="week collapsed" id="week-5" aria-labelledby="week-5-title">
-<h2 class="week-head" id="week-5-title"><button type="button" aria-expanded="false" aria-controls="week-5-days"><span class="wname">Week 5</span><span class="range">Dec 7 to Dec 13</span><span class="week-count">88 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
+<h2 class="week-head" id="week-5-title"><button type="button" aria-expanded="false" aria-controls="week-5-days"><span class="wname">Week 5</span><span class="range">Dec 7 to Dec 13</span><span class="week-count">89 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
 <div class="days" id="week-5-days">
 <div class="day">
 <h3 class="day-title">Monday 7 December <span class="day-count">16</span></h3>
@@ -8975,7 +8975,7 @@
 </div>
 </div>
 <div class="day">
-<h3 class="day-title">Friday 11 December <span class="day-count">5</span></h3>
+<h3 class="day-title">Friday 11 December <span class="day-count">6</span></h3>
 <div class="entries">
 <article class="entry" id="entry-530" data-n="530">
   <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-530-body">
@@ -9058,6 +9058,23 @@
 <ul><li>The lesson tests (1228 checks over 42 lessons) and card tests (266) pass, and all 87 rule quotes match the 2026-11-06 rules text word for word.</li><li>The page check (18) passes; it needed two selectors changed for the new elements. The quick suites (133) and the build pass.</li><li>A scratch run clicked through all 27 guided lessons at 1280x720, 1366x768 and 1920x1080: every one finishes, and every highlighted card or button was on screen and not covered.</li><li>Claude looked at screenshots with real card pictures at 1366 and 1920 wide: a guided step, trample's damage panel, first strike, the stack, a quiz, the command zone, menace and vigilance on the opponent's turn.</li><li>Not checked: phone width (on hold), and I haven't clicked through it myself yet.</li></ul>
 <p class="sub"><strong>Decisions</strong></p>
 <ul><li>This replaces entry 533's choice of a layout of its own: the tutorial now uses the Shared view's markup, but keeps its own rules engine.</li><li>The opponent's cards are upside down, as in a real two-player Shared view.</li><li>The card the tutorial shows for Giant Growth is a crossover printing; left as the card list gives it for now.</li><li>Claude's mistakes: its first card placement shifted a card one cell sideways when it tapped, and its first camera fit the two whole homes, which left the cards tiny; both were caught in screenshots and fixed before the commit.</li></ul>
+  </div></div></div>
+</article>
+<article class="entry" id="entry-535" data-n="535">
+  <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-535-body">
+    <span class="num">535</span>
+    <span class="head-text"><span class="title">The tutorial table resized so nothing is cut off</span><span class="sum">&quot;the tutorial table is still broken and cut off, you need to do more resizing and reorganization&quot;</span></span>
+    <span class="caret" aria-hidden="true"></span>
+  </button></h4>
+  <div class="body" id="entry-535-body"><div class="body-in"><div class="body-pad">
+<p class="sub"><strong>What I asked for</strong></p>
+<ul><li>&quot;the tutorial table is still broken and cut off, you need to do more resizing and reorganization&quot;</li></ul>
+<p class="sub"><strong>What changed</strong></p>
+<ul><li>The tutorial no longer uses the multiplayer table's full-size layout, which is built for four players. Each lesson draws the same pieces on a small table of its own: two areas with room for two lines of 4 cards (no lesson needs more), a narrow strip between them for the life pills, and each player's four piles in a 2 by 2 block beside their area.</li><li>The camera shows the whole table at once, as big as fits above my hand, and the zoom stays the same for the whole lesson, even when my hand empties.</li><li>The life pills say whose they are (&quot;Opponent 20&quot;, &quot;You 20&quot;) and read the right way up, and so do the opponent's pile labels. Their cards still face them.</li><li>The coach scrolls when it's long, so Draw, Resolve and Next step are always on screen. The damage panel puts &quot;Lethal&quot; under the creature's name, so the two no longer run into each other.</li><li>My hand rests half lowered, like the real table's default.</li></ul>
+<p class="sub"><strong>What I checked</strong></p>
+<ul><li>A scratch run clicked through all 27 guided lessons at 1280x720, 1366x768, 1536x730 and 1920x1080. All of them finish; every highlighted card or button was on screen and not covered; no card, pile, pill or area went outside the board; the buttons were always on screen; and the camera never moved. With the zoom broken on purpose, the same run reported 149 problems.</li><li>The page check (18), the quick suites (133) and the build pass.</li><li>Claude looked at screenshots at all four sizes, including the eight-card hand, the damage panel in the narrow rail, a finished lesson and the command zone.</li><li>Not checked: phone width (on hold), and I haven't clicked through it myself yet.</li></ul>
+<p class="sub"><strong>Decisions</strong></p>
+<ul><li>The tutorial's table is smaller than a real game's, but it's built from the same pieces and styles. I chose that over cropping the real table.</li><li>The opponent's face-down hand isn't drawn on the table any more (it fell off the edge); Players shows how many cards they hold.</li><li>Claude's mistakes: entry 534 was committed after Claude judged screenshots as fine where the cards were small and the areas and piles were cut off at the edges. Its own check only asked whether the highlighted card was visible, not whether the table fit. The new run checks that the whole table fits.</li></ul>
   </div></div></div>
 </article>
 </div>

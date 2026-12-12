@@ -11523,6 +11523,29 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - The card the tutorial shows for Giant Growth is a crossover printing; left as the card list gives it for now.
 - Claude's mistakes: its first card placement shifted a card one cell sideways when it tapped, and its first camera fit the two whole homes, which left the cards tiny; both were caught in screenshots and fixed before the commit.
 
+## 535. The tutorial table resized so nothing is cut off (2026-12-11)
+
+**What I asked for**
+- "the tutorial table is still broken and cut off, you need to do more resizing and reorganization"
+
+**What changed**
+- The tutorial no longer uses the multiplayer table's full-size layout, which is built for four players. Each lesson draws the same pieces on a small table of its own: two areas with room for two lines of 4 cards (no lesson needs more), a narrow strip between them for the life pills, and each player's four piles in a 2 by 2 block beside their area.
+- The camera shows the whole table at once, as big as fits above my hand, and the zoom stays the same for the whole lesson, even when my hand empties.
+- The life pills say whose they are ("Opponent 20", "You 20") and read the right way up, and so do the opponent's pile labels. Their cards still face them.
+- The coach scrolls when it's long, so Draw, Resolve and Next step are always on screen. The damage panel puts "Lethal" under the creature's name, so the two no longer run into each other.
+- My hand rests half lowered, like the real table's default.
+
+**What I checked**
+- A scratch run clicked through all 27 guided lessons at 1280x720, 1366x768, 1536x730 and 1920x1080. All of them finish; every highlighted card or button was on screen and not covered; no card, pile, pill or area went outside the board; the buttons were always on screen; and the camera never moved. With the zoom broken on purpose, the same run reported 149 problems.
+- The page check (18), the quick suites (133) and the build pass.
+- Claude looked at screenshots at all four sizes, including the eight-card hand, the damage panel in the narrow rail, a finished lesson and the command zone.
+- Not checked: phone width (on hold), and I haven't clicked through it myself yet.
+
+**Decisions**
+- The tutorial's table is smaller than a real game's, but it's built from the same pieces and styles. I chose that over cropping the real table.
+- The opponent's face-down hand isn't drawn on the table any more (it fell off the edge); Players shows how many cards they hold.
+- Claude's mistakes: entry 534 was committed after Claude judged screenshots as fine where the cards were small and the areas and piles were cut off at the edges. Its own check only asked whether the highlighted card was visible, not whether the table fit. The new run checks that the whole table fits.
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-08, entry 476) Claude first put the sleeve and playmat picker where it couldn't be seen without scrolling, and only the screenshot showed it. Three of its shell commands went wrong on quoting: one lost the backslashes in a test, one matched nothing, and one put backticks in a double-quoted string, which my rules say never to do, so the shell silently emptied a line of a check (a syntax check passed it; Claude saw it when the line was printed back). Its first tests of the limits compared the module with itself. Its first version of a live step reused names already in the file, which a syntax check caught.
 - (2026-12-08, entry 475) Claude's entry 469 said `npm run test:live` would show that the console didn't match the rules file until I pasted. It couldn't: `check-live-rules.mjs` had no batch 5 checks. Claude found this after the paste and added 29. Its quick chat (entry 472) sent the screen reader line through the dice banner, so every chat showed twice, and its check never looked for a banner. Its combat words (entry 474) counted blocked attackers. Three of its live check steps failed for the check's own reasons: two read the page before it was ready, and one right-clicked a card's edge thinking it was empty. Entries 471 and 474 changed what a right click on a card offers without running the lobby and deck live check, which still expected the old menus; the full run found it.
