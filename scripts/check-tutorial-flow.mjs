@@ -1,0 +1,136 @@
+// Every tutorial lesson played through the page the way a player would (log entry 536): each step of its solution done with a real mouse click
+// (on the card, then its menu line; or on Draw, Resolve, Next step; or the damage panel; or a quiz answer, a wrong one first). After each click the
+// page's game must be exactly what the engine gives for that step, so a click that does something else fails. Each step also checks the screen:
+// in a guided lesson the highlight is on the thing the step needs; what is clicked is on screen and on top; the buttons are on screen; nothing of
+// the table is outside the board; and the camera has not moved. At the end the lesson says Done and offers the next one.
+// Run from the repo root: node scripts/check-tutorial-flow.mjs [--sizes 1366x768,1280x720x1.25,...] [--only lesson-id] [--shots DIR]
+// A size is WIDTHxHEIGHT[xZOOM]; a zoom of 1.25 is a browser zoomed to 125% (the page sees a window 1.25 times smaller).
+import { join } from 'node:path';
+import { createServer } from 'vite';
+import { openBrowser, closeAllBrowsers, waitFor, sleep } from './lib/browser.mjs';
+import { LESSONS } from '../shared/tutorial/lessons/index.mjs';
+import { act } from '../shared/tutorial/runner.mjs';
+import { choicesFor } from '../shared/tutorial/choices.mjs';
+
+const PORT = 5222;
+const BASE = `http://127.0.0.1:${PORT}`;
+const arg = (name, fallback) => { const at = process.argv.indexOf(name); return at > 0 ? process.argv[at + 1] : fallback; };
+const SIZES = arg('--sizes', '1366x768').split(',').map((size) => { const [w, h, zoom = 1] = size.split('x').map(Number); return { w, h, zoom }; });
+const ONLY = arg('--only', null);
+const SHOTS = arg('--shots', null);
+const lessons = LESSONS.filter((lesson) => !ONLY || lesson.id === ONLY);
+let checks = 0;
+const failures = [];
+const fail = (label) => { failures.push(label); console.log(`FAIL  ${label}`); };
+const check = (label, pass, detail = '') => { checks++; if (!pass) fail(`${label}${detail ? `  (${detail})` : ''}`); return pass; };
+const art = () => ({ type: 'image/svg+xml', text: '<svg xmlns="http://www.w3.org/2000/svg" width="146" height="204"><rect width="146" height="204" fill="#3a6"/></svg>' });
+
+// What is on screen: a box, whether the point a player would click is inside the window, and whether that point hits the element (not something over it).
+const SEEN = `(element) => { if (!element) return { why: 'missing' }; const r = element.getBoundingClientRect(); if (!r.width || !r.height) return { why: 'not shown' };
+  const x = r.left + r.width / 2; const y = r.top + Math.min(r.height / 2, 18);
+  if (x < 0 || y < 0 || x > innerWidth || y > innerHeight) return { why: 'off screen' };
+  const hit = document.elementFromPoint(x, y); if (!hit || !(hit === element || element.contains(hit))) return { why: 'covered by ' + (hit?.id || String(hit?.className || hit?.tagName).split(' ')[0]) };
+  return { x, y }; }`;
+const CARD = (uid) => `document.querySelector('#lesson .card[data-uid="${uid}"]:not(.tut-stack-card)')`;
+
+let server = null;
+try {
+  server = await createServer({ configFile: 'vite.config.js', logLevel: 'error', server: { port: PORT, strictPort: true, host: '127.0.0.1' } });
+  await server.listen();
+  for (const { w, h, zoom } of SIZES) {
+    const where = `${w}x${h}${zoom !== 1 ? `x${zoom}` : ''}`;
+    const browser = await openBrowser(`tutorial-flow-${w}x${h}`, { width: w, height: h });
+    await browser.send('Emulation.setDeviceMetricsOverride', { width: Math.round(w / zoom), height: Math.round(h / zoom), deviceScaleFactor: zoom, mobile: false });
+    await browser.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+    await browser.fakeImages('https://cards.scryfall.io/*', art);
+    const ev = (expression) => browser.eval(expression);
+    const pageState = async () => JSON.parse(await ev('JSON.stringify(window.__tutorial.state)'));
+    const seen = (selectorJs) => ev(`(${SEEN})(${selectorJs})`);
+    const mouse = async ({ x, y }) => {
+      for (const type of ['mouseMoved', 'mousePressed', 'mouseReleased']) await browser.send('Input.dispatchMouseEvent', { type, x, y, button: 'left', clickCount: 1 });
+      await sleep(60);
+    };
+    // a click as a player makes it: only on something on screen and on top
+    const press = async (label, selectorJs) => { const at = await seen(selectorJs); if (!check(`${label}: can be clicked`, !at.why, at.why)) return false; await mouse(at); return true; };
+    const screenOk = async (label, camera) => {
+      const bad = await ev(`(() => { const board = document.getElementById('my-board').getBoundingClientRect(); const out = [];
+        for (const e of document.querySelectorAll('#battlefield > .card, .plane-layer > .card, .plane-pill, #battlefield .pile-slot, #battlefield .opp-pile, .plane-home')) {
+          const r = e.getBoundingClientRect(); if (r.width && (r.left < board.left - 1 || r.right > board.right + 1 || r.top < board.top - 1 || r.bottom > board.bottom + 1)) out.push(String(e.className).split(' ')[0]); }
+        for (const id of ['do-draw', 'do-pass', 'do-next']) { const r = document.getElementById(id).getBoundingClientRect(); if (!r.width || r.left < 0 || r.top < 0 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1) out.push('#' + id); }
+        return out; })()`);
+      check(`${label}: the table and the buttons fit on screen`, bad.length === 0, bad.join(', '));
+      if (camera !== undefined) check(`${label}: the camera did not move`, (await ev("document.getElementById('battlefield').style.transform")) === camera);
+    };
+
+    for (const lesson of lessons) {
+      const name = `${where} ${lesson.id}`;
+      await browser.goto(`${BASE}/tutorial/${lesson.id}`);
+      await waitFor(async () => (await ev(`window.__tutorial?.lesson === '${lesson.id}'`)) || null, 15000, 50);
+      await sleep(150);
+      const camera = await ev("document.getElementById('battlefield').style.transform");
+      await screenOk(`${name} at the start`);
+      check(`${name}: the coach says what to do`, (await ev("document.getElementById('coach-say').textContent.trim().length")) > 0);
+
+      for (const [index, action] of lesson.solution.entries()) {
+        const step = `${name} step ${index + 1} (${action.kind}${action.ref ? ` ${action.ref}` : ''})`;
+        let before = await pageState();
+        let want = act(structuredClone(before), action, lesson);
+        if (lesson.kind === 'locked') {
+          const target = action.ref && !['assign'].includes(action.kind) ? CARD(action.ref) : `document.getElementById('${{ next: 'do-next', pass: 'do-pass', draw: 'do-draw', assign: 'assign-go' }[action.kind]}')`;
+          check(`${step}: the highlight is on it`, await ev(`Boolean(${target}?.classList.contains('tut-target'))`));
+        }
+        let done = false;
+        if (action.kind === 'next' || action.kind === 'pass' || action.kind === 'draw') done = await press(step, `document.getElementById('do-${action.kind}')`);
+        else if (action.kind === 'answer') {
+          const wrong = lesson.choices.findIndex((_, pick) => pick !== action.pick);
+          if (await press(`${step} (a wrong answer)`, `document.querySelector('#quiz-choices [data-pick="${wrong}"]')`)) {
+            await sleep(80);
+            const after = await pageState();
+            check(`${step}: a wrong answer is marked and doesn't finish it`, !after.done && (await ev(`document.querySelector('#quiz-choices [data-pick="${wrong}"]').classList.contains('wrong')`)));
+            before = after; want = act(structuredClone(before), action, lesson); // (the wrong answer is kept in the state)
+          }
+          done = await press(step, `document.querySelector('#quiz-choices [data-pick="${action.pick}"]')`);
+        } else if (action.kind === 'assign') {
+          await ev(`(() => { for (const input of document.querySelectorAll('#assign input')) { input.value = String(${JSON.stringify(action.to)}[input.dataset.key] ?? 0); input.dispatchEvent(new Event('input')); } })()`);
+          done = await press(step, "document.getElementById('assign-go')");
+        } else {
+          // a card: click it; with more than one thing to do, a menu opens and the line for this step is picked
+          const options = choicesFor(before, action.ref);
+          const index = options.findIndex((option) => JSON.stringify(option.action) === JSON.stringify(action) || Object.keys(action).every((key) => JSON.stringify(option.action[key]) === JSON.stringify(action[key])));
+          if (!check(`${step}: the card offers this`, index !== -1, options.map((o) => o.label).join(' | '))) break;
+          if (await press(step, CARD(action.ref))) {
+            await sleep(80);
+            // a guided lesson does its highlighted step at once; a drill opens the menu when the card can do more than one thing
+            const moved = JSON.stringify(await pageState()) !== JSON.stringify(before);
+            if (options.length > 1 && !moved) {
+              const label = options[index].label.replace(/\{[^}]*\}/g, '').trim();
+              const line = `[...document.querySelectorAll('.card-menu [role="menuitem"]')].find((item) => item.textContent.replace(/\\s+/g, ' ').trim().startsWith(${JSON.stringify(label.replace(/\s+/g, ' ').split(' ').slice(0, 3).join(' '))}) && item.textContent.replace(/\\s+/g, ' ').includes(${JSON.stringify(label.replace(/\s+/g, ' ').split(' ').slice(-1)[0])}))`;
+              done = await press(`${step} (menu: ${options[index].label})`, line);
+            } else done = true;
+          }
+        }
+        if (!done) break;
+        await sleep(100);
+        const after = await pageState();
+        if (!check(`${step}: the page did what the engine does for this step`, JSON.stringify(after) === JSON.stringify(want), `refused: ${await ev("document.getElementById('coach-refused').textContent")}`)) break;
+        await screenOk(step, camera);
+      }
+      const end = await pageState();
+      check(`${name}: finished by clicking`, end.done && !end.lost);
+      check(`${name}: says Done`, await ev("!document.getElementById('result').hidden && document.getElementById('result-title').textContent === 'Lesson done'"));
+      if (lesson !== LESSONS[LESSONS.length - 1]) check(`${name}: offers the next lesson`, await ev("!document.getElementById('next-lesson').hidden"));
+      if (SHOTS) await browser.screenshot(join(SHOTS, `flow-${where}-${lesson.id}.png`));
+    }
+    const errors = browser.logs.filter((line) => line.startsWith('exception'));
+    check(`${where}: no errors on the page`, errors.length === 0, errors.slice(0, 2).join(' | '));
+    await closeAllBrowsers();
+    console.log(`${where}: ${lessons.length} lessons played.`);
+  }
+} catch (error) {
+  fail(`the check crashed: ${error.stack ?? error}`);
+} finally {
+  await closeAllBrowsers();
+  await server?.close();
+}
+console.log(failures.length ? `${failures.length} of ${checks} tutorial flow checks FAILED.` : `All ${checks} tutorial flow checks passed.`);
+process.exitCode = failures.length ? 1 : 0;

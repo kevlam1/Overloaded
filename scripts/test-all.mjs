@@ -150,6 +150,7 @@ if (!quick) {
   suites.push({ name: 'lobby page in headless Chrome', cmd: node, args: ['scripts/check-lobby-ui.mjs'] });
   suites.push({ name: 'the pinged card: spotlight and glow in headless Chrome', cmd: node, args: ['scripts/check-spotlight-ui.mjs'] });
   suites.push({ name: 'tutorial page in headless Chrome: picker, guided lesson, damage assignment', cmd: node, args: ['scripts/check-tutorial-ui.mjs'] });
+  suites.push({ name: 'tutorial: every lesson played by clicking, at 1366x768', cmd: node, args: ['scripts/check-tutorial-flow.mjs'] });
   suites.push({ name: 'the table fits one screen: 5 window sizes, 0 to 3 other players (headless Chrome)', cmd: node, args: ['scripts/check-table-layout.mjs'] });
   suites.push({ name: 'deck page in headless Chrome (needs the card list)', cmd: node, args: ['scripts/check-deck-ui.mjs'] });
   suites.push({ name: 'solo table in headless Chrome (needs the card list)', cmd: node, args: ['scripts/check-solo-ui.mjs'] });
