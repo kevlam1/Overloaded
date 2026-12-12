@@ -76,7 +76,7 @@ body.tut-in-lesson .plane-pill.tut-pill { translate: -50% -50%; rotate: none; wh
 .tut-pill-name { color: var(--muted); font-size: 18px; font-weight: 700; }
 
 /* your mana, at the bottom left like the table's Mana piece */
-.tut-mana { position: fixed; left: 16px; bottom: 16px; z-index: 15; display: flex; align-items: center; gap: 0.5rem; min-height: 2.6rem; padding: 0.3rem 0.7rem; border: 1px solid var(--line); border-radius: 0.8rem; background: var(--glass, var(--surface-2)); box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3); }
+.tut-mana { position: fixed; left: 16px; bottom: calc(var(--tut-dock-h, 0px) + 16px); z-index: 15; display: flex; align-items: center; gap: 0.5rem; min-height: 2.6rem; padding: 0.3rem 0.7rem; border: 1px solid var(--line); border-radius: 0.8rem; background: var(--glass, var(--surface-2)); box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3); }
 .tut-lesson[hidden] .tut-mana { display: none; }
 .tut-mana.has-mana { border-color: color-mix(in srgb, var(--gold) 60%, var(--line)); }
 .tut-mana-label { color: var(--muted); font-size: 0.75rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
@@ -138,9 +138,32 @@ body.tut-in-lesson .tool-dock[data-dock="rail"] > :is(#players-panel, .actions-p
 #lesson .tut-stack-cards > .card { width: 100px; height: 140px; }
 #lesson .card .tut-stack-tag { bottom: -0.6rem; left: 50%; translate: -50% 0; background: var(--surface-0); color: var(--text); border: 1px solid var(--line); }
 
+/* ---------- a narrow window (Kevin, 2026-12-11: a window about 410 px wide left the board 140 px and pushed the buttons out of the rail, which never goes below 264 px) ----------
+   Below 1000 px the rail becomes a panel along the bottom: the coach on the left, the stack and your buttons on the right. Players is hidden (the life pills show both totals). */
+@media (max-width: 999px) {
+  body.playing.seats.rail-on.tut-in-lesson { --rail-w: 0px; --tut-dock-h: clamp(190px, 36vh, 300px); }
+  body.playing.seats.tut-in-lesson .seats-stage { bottom: var(--tut-dock-h); }
+  body.playing.seats.tut-in-lesson .tool-dock[data-dock="rail"] { top: auto; left: 0; right: 0; bottom: 0; width: auto; height: var(--tut-dock-h); display: grid; grid-template-columns: minmax(0, 1fr) minmax(170px, 36%); grid-template-rows: minmax(0, 1fr) auto; grid-template-areas: "coach stack" "coach bar"; border-left: 0; border-top: 1px solid var(--line); }
+  body.playing.seats.tut-in-lesson .tool-dock[data-dock="rail"] > #players-panel { display: none; }
+  body.playing.seats.tut-in-lesson .tool-dock[data-dock="rail"] > #coach { grid-area: coach; min-height: 0; border-top: 0; }
+  body.playing.seats.tut-in-lesson .tool-dock[data-dock="rail"] > #stack-window { grid-area: stack; min-height: 0; max-height: none; border-top: 0; border-left: 1px solid var(--line); }
+  body.playing.seats.tut-in-lesson .tool-dock[data-dock="rail"] > .actions-panel { grid-area: bar; border-left: 1px solid var(--line); }
+  #lesson .tut-stack-cards > .card { width: 72px; height: 101px; }
+  /* the top bar: the current phase and step as one chip in place of the strip, and the title moves to the coach */
+  body.tut-in-lesson #phase-strip, body.tut-in-lesson .topbar-slot { display: none !important; }
+  body.tut-in-lesson #turn-step, body.tut-in-lesson #turn-step[hidden] { display: inline-block; }
+  body.tut-in-lesson #turn-step::before { content: attr(data-phase); }
+  body.tut-in-lesson #turn-step { font-size: 0; } /* (its own text is only the step: the chip shows data-phase) */
+  body.tut-in-lesson #turn-step::before { font-size: 0.8rem; }
+  .tut-coach-title { display: block; }
+  /* the hand starts right of the Mana box, which sits at the bottom left of the board */
+  body.playing.seats[data-view="shared"].tut-in-lesson #seat-me > .hand-section:not(.docked) { left: 112px; width: calc(100% - 112px); }
+}
+.tut-coach-title { display: none; margin: 0; font-size: 1rem; font-weight: 750; }
+
 /* ---------- marks on a card (the card drawing's own badges, such as SICK, stay at its top left). On the plane they grow as the camera zooms out. ---------- */
 #lesson .card .tut-mark { position: absolute; z-index: 2; pointer-events: none; padding: 0 0.4em; border-radius: 0.55em; font-size: 12px; font-weight: 700; line-height: 1.5; white-space: nowrap; }
-#battlefield .card .tut-mark { font-size: calc(12px / var(--zoom, 1)); }
+#battlefield .card .tut-mark { font-size: min(calc(12px / var(--zoom, 1)), 30px); } /* (the same size on screen, until the cards get so small that a mark would cover one: then it shrinks with the card) */
 #lesson .card .tut-pt { right: 0.3em; bottom: 0.3em; background: rgba(20, 20, 26, 0.92); color: #fff; border: 1px solid rgba(255, 255, 255, 0.3); font-family: var(--font-num); }
 #lesson .card .tut-pt.changed { color: #8fe0b0; border-color: #8fe0b0; }
 #lesson .card .tut-twin { top: 0.3em; right: 0.3em; min-width: 1.3em; text-align: center; background: var(--text); color: var(--bg); font-family: var(--font-num); }

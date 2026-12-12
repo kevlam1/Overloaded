@@ -141,7 +141,13 @@ const CELL = 16; // px: one cell of the plane at a zoom of 1 (the table page's P
 const yours = makeCardNodes({ onSelect: (uid, event) => clickCard(uid, event), onMenu: (uid, at) => menuFor(uid, at) });
 const theirs = makeCardNodes({ onSelect: (uid, event) => clickTheirs(uid, event) });
 const stackNodes = makeCardNodes({ readOnly: true });
-const handView = mountHand({ container: $('hand'), restHidden: () => 0.5, costOf: (uid) => (state ? locate(state, uid)?.card.m ?? '' : '') });
+// How much of a hand card rests below the window. Hovering raises the hand by that share of a card plus 2.8rem (the room for the "Hand" line under it,
+// src/hand-view.js), so with small cards (a short window) a half-lowered card jumped out from under the pointer and a click hit nothing. The share is the most
+// that still leaves the card under a pointer 3rem below its resting top, and at most half, the table's default.
+const remPx = () => parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+const handCardHeight = () => $('hand').clientHeight - 2.8 * remPx();
+const handRest = () => { const card = handCardHeight(); return card > 0 ? Math.max(0, Math.min(0.5, 1 - (5.8 * remPx()) / card)) : 0.5; };
+const handView = mountHand({ container: $('hand'), restHidden: handRest, costOf: (uid) => (state ? locate(state, uid)?.card.m ?? '' : '') });
 const piles = Object.fromEntries([['library', 'Library'], ['graveyard', 'Graveyard'], ['exile', 'Exile']].map(([zone, label]) => [zone, mountPileStack($(`pile-${zone}`), { zone, label })]));
 const phaseStrip = mountPhaseStrip({ root: $('phase-strip'), onPick: () => {} });
 const playersPanel = mountPlayersPanel({ root: $('players-panel'), store });
@@ -351,10 +357,9 @@ function fitCamera() {
   const viewport = $('my-board');
   const board = $('battlefield');
   const view = viewport.getBoundingClientRect();
-  // the room the resting hand takes at the bottom: half a hand card (hand-view rests it half lowered) and the cost line over it. A hand card is as tall as the
+  // the room the resting hand takes at the bottom: the part of a hand card above the window's edge (handRest) and the cost line over it. A hand card is as tall as the
   // hand's box less 2.8rem (style.css), and the box keeps its size, so the room is the same with no cards and the camera never moves during a lesson.
-  const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
-  const handRoom = Math.max(60, ($('hand').clientHeight - 2.8 * rem) * 0.5 + 1.8 * rem);
+  const handRoom = Math.max(60, handCardHeight() * (1 - handRest()) + 1.8 * remPx());
   const w = viewport.clientWidth - 16;
   const h = Math.max(200, view.height - handRoom - 8);
   const planeW = PLANE.cols * CELL; const planeH = PLANE.rows * CELL;
@@ -392,6 +397,9 @@ function renderTurn() {
   const inner = Boolean(PHASE_OF[state.step]);
   $('turn-step').textContent = inner ? STEP_WORDS[state.step] : '';
   $('turn-step').hidden = !inner;
+  // (a narrow window hides the strip and shows this instead: the phase, and the step inside it)
+  const phaseName = PHASES[at]?.name ?? '';
+  $('turn-step').dataset.phase = inner ? `${phaseName} · ${STEP_WORDS[state.step]}` : phaseName;
 }
 
 function renderPlayers() {
@@ -417,7 +425,7 @@ function renderAssign() {
   box.hidden = needs.length === 0;
   box.replaceChildren();
   const need = needs[0];
-  if (!need) return;
+  if (!need) { delete box.dataset.shown; return; }
   box.append(make('p', 'tut-assign-title', `Divide ${need.n}'s ${need.power} damage`));
   const inputs = [];
   const total = make('p', 'tut-assign-total');
@@ -447,6 +455,8 @@ function renderAssign() {
   go.addEventListener('click', () => tryAct({ kind: 'assign', ref: need.uid, to: read() }, go));
   update();
   box.append(total, go);
+  // (in a short window the coach scrolls: bring the panel and its button into view, so a player sees it without knowing to scroll)
+  if (box.dataset.shown !== need.uid) { box.dataset.shown = need.uid; requestAnimationFrame(() => go.scrollIntoView({ block: 'nearest' })); }
 }
 
 function renderQuiz() {
@@ -503,6 +513,7 @@ function renderLesson() {
   const quiz = lesson.kind === 'quiz';
   const locked = lesson.kind === 'locked';
   $('lesson-title').textContent = lesson.title;
+  $('coach-title').textContent = lesson.title; // (shown in place of the top bar's title in a narrow window)
   $('lesson-kind').textContent = KIND_WORDS[lesson.kind];
   $('lesson-kind').className = `tut-kind tut-kind-${lesson.kind}`;
   for (const who of ['you', 'opp']) { built.pills[who].textContent = String(state[who].life); built.pills[who].classList.toggle('low', state[who].life <= 5); }
@@ -532,7 +543,9 @@ function renderLesson() {
   renderQuiz();
   renderAssign();
   const result = $('result');
+  const resultWasHidden = result.hidden;
   result.hidden = !state.done && !state.failed;
+  if (resultWasHidden && !result.hidden) requestAnimationFrame(() => result.scrollIntoView({ block: 'nearest' })); // (the same in a short window)
   result.classList.toggle('failed', Boolean(state.failed));
   $('result-title').textContent = state.done ? 'Lesson done' : 'Try again: press Reset';
   setRich($('result-explain'), state.done ? lesson.explain : (lesson.hints?.[0] ?? ''));
