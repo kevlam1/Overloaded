@@ -144,6 +144,7 @@ const suites = [
   { name: 'tutorial: every lesson plays through, locked steps refuse other moves', cmd: node, args: ['scripts/test-tutorial-lessons.mjs'] },
   { name: 'tutorial: lesson cards match the card list', cmd: node, args: ['scripts/test-tutorial-cards.mjs'] },
   { name: 'tutorial: lesson addresses and the /tutorial rewrites', cmd: node, args: ['scripts/test-tutorial-routes.mjs'] },
+  { name: 'tutorial: each lesson\'s table holds what it puts down', cmd: node, args: ['scripts/test-tutorial-table.mjs'] },
 ];
 if (!quick) {
   suites.push({ name: 'the /logs/ page in headless Chrome', cmd: node, args: ['scripts/check-logs-page.mjs'] });

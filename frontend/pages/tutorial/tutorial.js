@@ -6,9 +6,9 @@
 // Every click becomes an action ({ kind: 'tap', ref }) that goes through the runner's gate (shared/tutorial/runner.mjs allowed), so a guided
 // lesson refuses everything but its next step and says why. Progress is kept in the browser under overloaded.tutorialDone.
 import { LESSONS, CATEGORIES, lessonById, lessonsIn } from '../../../shared/tutorial/lessons/index.mjs';
-import { start, act, allowed, expected, progress, locate, statsNow, STEP_WORDS } from '../../../shared/tutorial/runner.mjs';
+import { start, act, allowed, expected, progress, locate, statsNow, STEP_WORDS, battlefield } from '../../../shared/tutorial/runner.mjs';
 import { choicesFor, assignNeeds, twinNumber } from '../../../shared/tutorial/choices.mjs';
-import { isCreature, isLand } from '../../../shared/tutorial/combat.mjs';
+import { isCreature, isLand, has } from '../../../shared/tutorial/combat.mjs';
 import { DONE_KEY, readDone, writeDone, markDone } from '../../../shared/tutorial/progress.mjs';
 import { lessonFromPath, lessonPath } from '../../../shared/tutorial/route.mjs';
 import { imageUrl } from '../../../shared/card-image.mjs';
@@ -24,6 +24,8 @@ import { mountPileStack } from '../../src/pile-stack.js';
 import { mountPhaseStrip } from '../../src/phase-strip.js';
 import { mountPlayersPanel } from '../../src/players-panel.js';
 import { createToolDocks } from '../../src/tool-dock.js';
+import { mountBoardDrag } from '../../src/board-drag.js';
+import { tableUse, PILES } from '../../../shared/tutorial/table-use.mjs';
 import '../../src/tooltip.js';
 
 const $ = (id) => document.getElementById(id);
@@ -154,7 +156,8 @@ const playersPanel = mountPlayersPanel({ root: $('players-panel'), store });
 const toolDocks = createToolDocks({ elements: { players: $('players-panel'), history: $('coach'), stack: $('stack-window'), bar: document.querySelector('#lesson .actions-panel') }, stackWindow: { pin: () => {} }, store, key: 'overloaded.tutorialDocks' });
 
 // What a card button shows: only the fields the card drawing reads (the tutorial's own fields, such as eo, mean other things there).
-const view = (card) => ({ uid: card.uid, i: card.i, n: card.n, t: card.t, m: card.m, tapped: card.tapped === true, sick: card.sick === true && isCreature(card) });
+// SICK only when the creature really can't attack yet: a creature with haste (its own or given by another card) shows none, as on the table (shared/zones.mjs, entersSick; Kevin, 2026-12-11: the Raging Goblin had haste and showed SICK).
+const view = (card) => ({ uid: card.uid, i: card.i, n: card.n, t: card.t, m: card.m, tapped: card.tapped === true, sick: card.sick === true && isCreature(card) && !(state && has(card, 'haste', battlefield(state))) });
 
 function refuse(reason, element) {
   const line = $('coach-refused');
@@ -199,6 +202,18 @@ function clickCard(uid, event) {
   const box = element?.getBoundingClientRect();
   menuFor(uid, { x: box ? box.left + box.width / 2 : 200, y: box ? box.top + box.height / 3 : 200, element });
 }
+// A card of the hand dragged onto the table (Kevin, 2026-12-11: 'i also can't drag cards from my hand like i normally can in shared view'): the same as clicking it, except that
+// in a drill a card with several things to do is played or cast (its Play or Cast line), and only casts with a choice still open the menu, at the drop.
+// Cards already on the battlefield stay where the lesson puts them, so dragging one does nothing.
+function dropFromHand(uid, at) {
+  if (!lesson || state.done || locate(state, uid)?.zone !== 'hand') return;
+  if (lesson.kind === 'locked' || lesson.kind === 'quiz') { clickCard(uid); return; }
+  const plays = choicesFor(state, uid).filter((option) => option.action.kind === 'play' || option.action.kind === 'cast');
+  if (plays.length === 1) { tryAct(plays[0].action, cardButton(uid)); return; }
+  if (!plays.length) { clickCard(uid); return; }
+  const card = locate(state, uid)?.card;
+  openCardMenu({ title: card?.n ?? 'Card', items: plays.map((option, index) => ({ id: String(index), label: option.label })), x: at.x, y: at.y, onPick: (id) => tryAct(plays[Number(id)].action, cardButton(uid)) });
+}
 function menuFor(uid, { x, y, element }) {
   const options = choicesFor(state, uid);
   if (!options.length) return;
@@ -240,24 +255,35 @@ function decorate(button, card) {
 // that fit it showed tiny cards, and one that came closer cut the homes and piles off. A lesson draws the same pieces (homes, pile columns, life pills, the
 // opponent's layer) on a plane of its own size, and the camera shows ALL of it. No lesson puts more than 4 cards in a line (checked 2026-12-11), so a home
 // holds two lines of 4 places. Cells are the plane's (0-based col, row) and 16 px each at a zoom of 1, as on the table page.
-const PILE_W = 15; // a pile column: the four piles in two by two
-const LINE_PLACES = 4; // places in a line of a home
+// Each lesson gets a table its own size (Kevin, 2026-12-11, log entry 538: one Forest was a small card among eight empty boxes): shared/tutorial/table-use.mjs
+// says how many cards each side can put in a line and which piles the lesson uses. Both homes are as wide as the widest line (3 to 4 places), a home has
+// one line when its side has only lands or only other permanents, and a pile column shows only the piles in use, two to a row.
+const PILE_W = 15; // a pile column: two piles side by side (the life pill above it needs this width too)
+const LINE_PLACES = 4; // the most places in a line of a home
+// the fewest places in a line: 2 in a wide board, so the table still reads as one, and 1 in a tall one (a narrow window), where width is what runs out
+const minPlaces = () => { const board = $('my-board'); return board && board.clientHeight > board.clientWidth ? 1 : 2; };
 const GAP = 2; // cells between places; each place is CARD_ROWS wide, so a card turned sideways when tapped still fits in it
-const HOME_W = LINE_PLACES * (CARD_ROWS + GAP) + 4;
-const HOME_H = 1 + CARD_ROWS + GAP + CARD_ROWS + 1; // two lines of cards
+const LINE_H = CARD_ROWS + GAP; // one line of a home
 const COMMONS = 5; // rows between the homes, for the life pills and an attacker stepping out
 const STEP_OUT = 4; // rows an attacker moves toward the middle
-const PLANE = (() => {
+const PILE_AREA = { exile: 'exile', command: 'cmd', library: 'library', graveyard: 'graveyard' }; // (the grid areas of game-shell.css)
+function planeFor(use) {
+  const places = Math.max(minPlaces(), ...['you', 'opp'].flatMap((who) => [use[who].lands, use[who].others]));
+  const homeW = places * (CARD_ROWS + GAP) + 4;
+  const lines = (who) => Math.max(use[who].lands && use[who].others ? 2 : 1, Math.ceil(use[who].piles.length / 2));
+  const homeH = (who) => 2 + lines(who) * LINE_H - GAP;
   const homeX = 1 + PILE_W + 1;
-  const oppY = 1; const youY = oppY + HOME_H + COMMONS;
+  const oppY = 1; const youY = oppY + homeH('opp') + COMMONS;
   return {
-    cols: homeX + HOME_W + 1 + PILE_W + 1,
-    rows: youY + HOME_H + 1,
-    commons: { y: oppY + HOME_H, h: COMMONS },
-    opp: { home: { x: homeX, y: oppY, w: HOME_W, h: HOME_H }, piles: { x: 1, y: oppY, w: PILE_W, h: HOME_H } },
-    you: { home: { x: homeX, y: youY, w: HOME_W, h: HOME_H }, piles: { x: homeX + HOME_W + 1, y: youY, w: PILE_W, h: HOME_H } },
+    minPlaces: minPlaces(),
+    cols: homeX + homeW + 1 + PILE_W + 1,
+    rows: youY + homeH('you') + 1,
+    commons: { y: oppY + homeH('opp'), h: COMMONS },
+    opp: { lines: lines('opp'), piles: use.opp.piles, home: { x: homeX, y: oppY, w: homeW, h: homeH('opp') }, pileBox: { x: 1, y: oppY, w: PILE_W, h: homeH('opp') } },
+    you: { lines: lines('you'), piles: use.you.piles, home: { x: homeX, y: youY, w: homeW, h: homeH('you') }, pileBox: { x: homeX + homeW + 1, y: youY, w: PILE_W, h: homeH('you') } },
   };
-})();
+}
+let PLANE = null;
 const FACING = { you: 0, opp: 2 }; // the opponent sits across the table: their cards face them, as in the Shared view
 
 // Each player's other permanents in a line toward the middle of the table and lands in a line behind, centered in the home.
@@ -274,7 +300,8 @@ function planeCells(who) {
   const toMiddle = who === 'you' ? -1 : 1; // (your home is at the bottom: the middle of the table is up)
   const nearRow = who === 'you' ? home.y + 1 : home.y + home.h - 1 - CARD_ROWS;
   const farRow = nearRow - toMiddle * (CARD_ROWS + GAP);
-  const cells = new Map([...linePlaces(others, nearRow, home), ...linePlaces(lands, farRow, home)]);
+  // (a home of one line holds a side that has only lands or only other permanents: they go in it)
+  const cells = PLANE[who].lines === 1 ? new Map(linePlaces(field, nearRow, home)) : new Map([...linePlaces(others, nearRow, home), ...linePlaces(lands, farRow, home)]);
   for (const card of others) if (state.combat?.attacks[card.uid]) { const cell = cells.get(card.uid); cells.set(card.uid, { ...cell, row: cell.row + toMiddle * STEP_OUT }); }
   return cells;
 }
@@ -284,17 +311,13 @@ let built = null;
 const area = (element, box) => { element.style.gridColumn = `${box.x + 1} / span ${box.w}`; element.style.gridRow = `${box.y + 1} / span ${box.h}`; };
 function buildPlane() {
   const board = $('battlefield');
-  board.style.setProperty('--cols', String(PLANE.cols));
-  board.style.setProperty('--rows', String(PLANE.rows));
   board.dataset.facing = '0';
   const homes = make('div', 'plane-homes plane-keep');
   homes.setAttribute('aria-hidden', 'true');
   const commons = make('div', 'plane-commons');
-  area(commons, { x: 0, y: PLANE.commons.y, w: PLANE.cols, h: PLANE.commons.h });
   const frames = {};
   for (const who of ['you', 'opp']) {
     const frame = make('div', `plane-home${who === 'you' ? ' mine' : ''}`);
-    area(frame, PLANE[who].home);
     frame.style.setProperty('--seat-color', COLOR[who]);
     frame.dataset.facing = String(FACING[who]);
     frame.dataset.name = NAME[who];
@@ -308,17 +331,16 @@ function buildPlane() {
   // the life pills: in the strip between the homes, each beside its player's piles, and upright for both (a turned "20" reads as "0Z")
   const centre = make('div', 'plane-centre plane-keep');
   const pills = {};
+  const pillBoxes = {};
   for (const who of ['you', 'opp']) {
     const pill = make('div', `plane-pill tut-pill${who === 'you' ? ' mine' : ''}`);
+    pillBoxes[who] = pill;
     const lifeBox = make('span', 'plane-pill-lifebox');
     const number = make('span', 'plane-pill-life num');
     number.id = `${who}-life`;
     lifeBox.append(number);
     pill.append(make('span', 'plate-dot'), make('span', 'tut-pill-name', NAME[who]), lifeBox);
     pill.style.setProperty('--seat-color', COLOR[who]);
-    const piles = PLANE[who].piles;
-    pill.style.left = `${((piles.x + piles.w / 2) / PLANE.cols) * 100}%`;
-    pill.style.top = `${((PLANE.commons.y + PLANE.commons.h / 2) / PLANE.rows) * 100}%`;
     pill.dataset.name = NAME[who];
     pill.title = `${NAME[who]}: life`;
     centre.append(pill);
@@ -329,7 +351,6 @@ function buildPlane() {
   for (const who of ['you', 'opp']) {
     const wrap = make('div', `plane-piles plane-keep${who === 'you' ? ' mine' : ''}`);
     if (who === 'opp') wrap.dataset.owner = 'opp';
-    area(wrap, PLANE[who].piles);
     wrap.dataset.facing = '0'; // (upright: their labels and counts are read by you)
     wraps[who] = wrap;
   }
@@ -349,8 +370,42 @@ function buildPlane() {
   board.prepend(homes);
   homes.after(layer);
   board.append(wraps.you, wraps.opp, centre);
-  built = { layer, pills, frames, oppPiles };
+  built = { layer, pills, frames, oppPiles, commons, pillBoxes, wraps, oppZones };
 }
+
+// Sizes and places the plane's pieces for a lesson (planeFor), and shows only the piles it uses: each side's piles two to a row, the rest left out.
+function applyPlane(use) {
+  PLANE = planeFor(use);
+  const board = $('battlefield');
+  board.style.setProperty('--cols', String(PLANE.cols));
+  board.style.setProperty('--rows', String(PLANE.rows));
+  area(built.commons, { x: 0, y: PLANE.commons.y, w: PLANE.cols, h: PLANE.commons.h });
+  for (const who of ['you', 'opp']) {
+    const { home, pileBox, piles } = PLANE[who];
+    area(built.frames[who], home);
+    area(built.wraps[who], pileBox);
+    built.pillBoxes[who].style.left = `${((pileBox.x + pileBox.w / 2) / PLANE.cols) * 100}%`;
+    built.pillBoxes[who].style.top = `${((PLANE.commons.y + PLANE.commons.h / 2) / PLANE.rows) * 100}%`;
+    const grid = who === 'you' ? $('piles-section') : built.oppZones;
+    const areas = piles.map((zone) => PILE_AREA[zone]);
+    const rows = [];
+    for (let at = 0; at < areas.length; at += 2) rows.push(`"${areas[at]} ${areas[at + 1] ?? '.'}"`);
+    grid.style.gridTemplateAreas = rows.join(' ') || 'none';
+    const pieces = who === 'you'
+      ? [...grid.querySelectorAll('.pile-slot')].map((slot) => [slot, slot.querySelector('[data-zone]')?.dataset.zone]).concat([[$('command-zone'), 'command']])
+      : [...grid.querySelectorAll('.opp-pile')].map((button) => [button, button.dataset.zone]).concat([[grid.querySelector('.opp-command-zone'), 'command']]);
+    for (const [element, zone] of pieces) element.classList.toggle('tut-unused', !piles.includes(zone));
+  }
+}
+// A pile the plan left out that now holds a card (a drill played another way) comes back, so a card never goes somewhere unseen.
+function showNewPiles() {
+  let grew = false;
+  for (const who of ['you', 'opp']) for (const zone of PILES) {
+    if (state[who][zone].length && !planUse[who].piles.includes(zone)) { planUse[who].piles = PILES.filter((z) => z === zone || planUse[who].piles.includes(z)); grew = true; }
+  }
+  if (grew) { applyPlane(planUse); fitCamera(); }
+}
+let planUse = null;
 
 // The camera stays put (there is no pan or zoom in a lesson): the whole small table, as large as fits above the resting hand, centered.
 function fitCamera() {
@@ -494,6 +549,7 @@ function renderStack() {
 }
 
 function renderPiles() {
+  showNewPiles();
   for (const zone of ['library', 'graveyard', 'exile']) {
     const cards = state.you[zone];
     piles[zone].update({ count: cards.length, top: zone === 'library' ? null : cards[cards.length - 1] ?? null });
@@ -540,6 +596,9 @@ function renderLesson() {
   dots.hidden = !locked;
   const say = state.done ? 'Done!' : state.failed ? 'Not this time.' : locked ? lesson.steps[state.at].say : quiz ? lesson.teaches : state.said ? `${state.said} ${lesson.teaches}` : lesson.teaches;
   setRich($('coach-say'), say);
+  // what the lesson is about, under a guided lesson's step (a drill or a quiz already says it as its step)
+  $('coach-teaches').hidden = !locked || state.done;
+  if (locked) setRich($('coach-teaches'), lesson.teaches);
   renderQuiz();
   renderAssign();
   const result = $('result');
@@ -578,6 +637,9 @@ function openLesson(id) {
   $('picker').hidden = true;
   $('lesson').hidden = false;
   if (!built) buildPlane();
+  planUse = tableUse(lesson, { cap: LINE_PLACES });
+  applyPlane(planUse);
+  document.querySelector('.tut-rules').open = matchMedia('(min-width: 1000px)').matches; // (the rail has room for the rules beside the table; a narrow window keeps them folded)
   toolDocks.layout('focus');
   for (const nodes of [yours, theirs, stackNodes]) nodes.clear();
   for (const element of [...$('battlefield').querySelectorAll(':scope > .card'), ...built.layer.children, ...$('hand').children, ...$('command').children, ...$('stack-cards').children]) element.remove();
@@ -601,6 +663,11 @@ function go(id, { push = true } = {}) {
   window.scrollTo(0, 0);
 }
 
+// Dragging a card of the hand onto the table (src/board-drag.js, as on the table pages). Only the hand starts a drag: a press anywhere else is a plain click.
+let pressInHand = false; let dropAt = { x: 200, y: 200 };
+document.addEventListener('pointerdown', (event) => { pressInHand = Boolean(event.target.closest?.('#hand > .card')); }, true);
+document.addEventListener('pointerup', (event) => { dropAt = { x: event.clientX, y: event.clientY }; }, true);
+mountBoardDrag({ board: () => $('battlefield'), hand: () => $('hand'), isEnabled: () => pressInHand && Boolean(lesson) && !state?.done, onDrop: ({ uid, from }) => { if (from === 'hand') dropFromHand(uid, dropAt); } });
 $('do-next').addEventListener('click', (event) => tryAct({ kind: 'next' }, event.currentTarget));
 $('do-pass').addEventListener('click', (event) => tryAct({ kind: 'pass' }, event.currentTarget));
 $('do-draw').addEventListener('click', (event) => tryAct({ kind: 'draw' }, event.currentTarget));
@@ -617,7 +684,11 @@ document.addEventListener('keydown', (event) => {
   if (want && want.kind !== 'assign') { event.preventDefault(); tryAct(want, document.querySelector('.tut-target')); }
 });
 window.addEventListener('popstate', () => go(lessonFromPath(location.pathname), { push: false }));
-window.addEventListener('resize', () => { if (lesson) { handView.arrange(); fitCamera(); } });
+window.addEventListener('resize', () => {
+  if (!lesson) return;
+  if (PLANE && PLANE.minPlaces !== minPlaces()) { applyPlane(planUse); renderLesson(); } // (the board turned from wide to tall or back: the homes change width)
+  handView.arrange(); fitCamera();
+});
 mountCardHover(document);
 
 // a test hook: the browser check reads the state (never used by the page itself)

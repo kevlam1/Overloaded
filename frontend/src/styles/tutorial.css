@@ -72,6 +72,8 @@ body.tut-in-lesson .plane-life-step { display: none !important; }
 
 /* a lesson's small table (tutorial.js PLANE): each pile column is a two by two block beside its home, and the life pills are placed by their middle */
 body.playing.seats.tut-in-lesson .plane-piles :is(.piles-section, .opp-zones) { grid-template-areas: "exile cmd" "library graveyard"; column-gap: 16px; row-gap: 22px; }
+/* a pile the lesson never uses is left out (tutorial.js applyPlane sets each side's grid from the piles in use) */
+body.tut-in-lesson .plane-piles .tut-unused { display: none !important; }
 body.tut-in-lesson .plane-pill.tut-pill { translate: -50% -50%; rotate: none; white-space: nowrap; }
 .tut-pill-name { color: var(--muted); font-size: 18px; font-weight: 700; }
 
@@ -92,8 +94,14 @@ body.playing.tutorial #hand > .card .hand-cost { visibility: visible; }
 /* (the rail clips what doesn't fit: the coach takes the height that is left and scrolls, so Players and your buttons always show) */
 body.tut-in-lesson .tool-dock[data-dock="rail"] > #coach { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
 body.tut-in-lesson .tool-dock[data-dock="rail"] > #coach > * { flex: none; }
+/* (no resize grip on the coach: it already takes the height that is left, and the grip along its bottom edge covered Deal damage or a quiz answer scrolled there; the flow check found it, 2026-12-11) */
+body.tut-in-lesson #coach > .dock-resize { display: none; }
 body.tut-in-lesson .tool-dock[data-dock="rail"] > #stack-window { flex: none; max-height: 42%; overflow-y: auto; } /* (it doesn't shrink: only the coach scrolls when room runs short) */
 body.tut-in-lesson .tool-dock[data-dock="rail"] > :is(#players-panel, .actions-panel) { flex: none; }
+/* no Players panel in a lesson: the life pills show both totals and the top bar whose turn it is (Kevin, 2026-12-11: the totals showed twice) */
+body.tut-in-lesson .tool-dock[data-dock="rail"] > #players-panel { display: none; }
+.tut-teaches { margin: 0; color: var(--muted); font-size: 0.9rem; }
+.tut-teaches[hidden] { display: none; }
 .tut-progress { margin: 0; color: var(--muted); font-size: 0.72rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
 .tut-progress-dots { display: flex; gap: 4px; }
 .tut-progress-dots[hidden] { display: none; }

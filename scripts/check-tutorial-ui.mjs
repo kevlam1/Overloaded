@@ -102,6 +102,40 @@ try {
   await ev("document.getElementById('back').click()");
   await sleep(300);
   check('All lessons returns to the picker', (await shown('picker')) && (await ev('location.pathname')) === '/tutorial');
+
+  // a hand card dragged onto the table with the mouse (Kevin, 2026-12-11: 'i also can't drag cards from my hand like i normally can in shared view')
+  const drag = async (uid) => {
+    const from = JSON.parse(await ev(`(() => { const r = document.querySelector('#hand > .card[data-uid="${uid}"]').getBoundingClientRect(); return JSON.stringify({ x: r.left + r.width / 2, y: Math.min(r.top + 20, innerHeight - 4) }); })()`));
+    const to = JSON.parse(await ev("(() => { const r = document.getElementById('battlefield').getBoundingClientRect(); return JSON.stringify({ x: r.left + r.width / 2, y: r.top + r.height / 2 }); })()"));
+    await browser.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: from.x, y: from.y });
+    await browser.send('Input.dispatchMouseEvent', { type: 'mousePressed', x: from.x, y: from.y, button: 'left', buttons: 1, clickCount: 1 });
+    for (let i = 1; i <= 8; i++) { await browser.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: from.x + (to.x - from.x) * i / 8, y: from.y + (to.y - from.y) * i / 8, button: 'left', buttons: 1 }); await sleep(20); }
+    await browser.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: to.x, y: to.y, button: 'left', buttons: 0, clickCount: 1 });
+    await sleep(300);
+  };
+  const zoneOf = (uid) => ev(`['hand', 'battlefield', 'graveyard'].find((zone) => window.__tutorial.state.you[zone].some((card) => card.uid === '${uid}')) ?? 'stack'`);
+
+  // a guided lesson: dragging Raging Goblin casts it, and its haste means no SICK badge (Kevin, 2026-12-11: it had haste and showed SICK)
+  await browser.goto(`${BASE}/tutorial/kw-haste`);
+  await lessonOpen('kw-haste');
+  await ev("document.querySelector('.tut-target')?.click()"); // Tap the Mountain
+  await sleep(200);
+  await drag('goblin');
+  check('dragging a hand card onto the table casts it', (await zoneOf('goblin')) !== 'hand', await zoneOf('goblin'));
+  for (let i = 0; i < 4 && (await zoneOf('goblin')) !== 'battlefield'; i++) { await ev("document.querySelector('.tut-target')?.click()"); await sleep(200); } // resolve it
+  check('a creature with haste shows no SICK', await ev(`window.__tutorial.state.you.battlefield.find((card) => card.uid === 'goblin')?.sick === true && !document.querySelector('#battlefield .card[data-uid="goblin"] .badge-sick')`),
+    await ev(`JSON.stringify({ sick: window.__tutorial.state.you.battlefield.find((card) => card.uid === 'goblin')?.sick, badge: Boolean(document.querySelector('#battlefield .card[data-uid="goblin"] .badge-sick')) })`));
+
+  // a drill: dragging Shock casts it, or opens a menu of its casts at the drop
+  await browser.goto(`${BASE}/tutorial/kw-hexproof`);
+  await lessonOpen('kw-hexproof');
+  await ev("document.querySelector('#battlefield .card[data-uid=\"mountain\"]').click()");
+  await sleep(200);
+  await ev("[...document.querySelectorAll('.card-menu [role=\"menuitem\"]')].find((item) => /^Tap/.test(item.textContent.trim()))?.click()");
+  await sleep(200);
+  await drag('shock');
+  const lines = JSON.parse(await ev("JSON.stringify([...document.querySelectorAll('.card-menu [role=\"menuitem\"]')].map((item) => item.textContent.replace(/\\s+/g, ' ').trim()))"));
+  check('in a drill, dragging a spell casts it or offers only its casts', (await zoneOf('shock')) !== 'hand' || (lines.length > 0 && lines.every((line) => /^Cast/.test(line))), JSON.stringify({ zone: await zoneOf('shock'), lines }));
 } catch (error) {
   console.log(`FAIL  the check crashed: ${error.stack ?? error}`);
   failures.push('crash');

@@ -18,6 +18,8 @@ const arg = (name, fallback) => { const at = process.argv.indexOf(name); return 
 const SIZES = arg('--sizes', '1366x768').split(',').map((size) => { const [w, h, zoom = 1] = size.split('x').map(Number); return { w, h, zoom }; });
 const ONLY = arg('--only', null);
 const SHOTS = arg('--shots', null);
+const CHAIN = process.argv.includes('--chain'); // reach each lesson by its Next lesson button, as a player does, instead of loading its page
+const MOTION = process.argv.includes('--motion'); // animations on (the default run asks for reduced motion)
 const lessons = LESSONS.filter((lesson) => !ONLY || lesson.id === ONLY);
 let checks = 0;
 const failures = [];
@@ -41,7 +43,7 @@ try {
     const where = `${w}x${h}${zoom !== 1 ? `x${zoom}` : ''}`;
     const browser = await openBrowser(`tutorial-flow-${w}x${h}`, { width: w, height: h });
     await browser.send('Emulation.setDeviceMetricsOverride', { width: Math.round(w / zoom), height: Math.round(h / zoom), deviceScaleFactor: zoom, mobile: false });
-    await browser.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+    if (!MOTION) await browser.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
     await browser.fakeImages('https://cards.scryfall.io/*', art);
     const ev = (expression) => browser.eval(expression);
     const pageState = async () => JSON.parse(await ev('JSON.stringify(window.__tutorial.state)'));
@@ -56,7 +58,9 @@ try {
       const bad = await ev(`(() => { const board = document.getElementById('my-board').getBoundingClientRect(); const out = [];
         for (const e of document.querySelectorAll('#battlefield > .card, .plane-layer > .card, .plane-pill, #battlefield .pile-slot, #battlefield .opp-pile, .plane-home')) {
           const r = e.getBoundingClientRect(); if (r.width && (r.left < board.left - 1 || r.right > board.right + 1 || r.top < board.top - 1 || r.bottom > board.bottom + 1)) out.push(String(e.className).split(' ')[0]); }
-        for (const id of ['do-draw', 'do-pass', 'do-next']) { const r = document.getElementById(id).getBoundingClientRect(); if (!r.width || r.left < 0 || r.top < 0 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1) out.push('#' + id); }
+        for (const id of ['do-draw', 'do-pass', 'do-next']) { const r = document.getElementById(id).getBoundingClientRect(); if (!r.width || r.left < 0 || r.top < 0 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1) { out.push('#' + id); continue; }
+          // both ends of the button must show: inside the window is not enough, the rail clips what sticks out of it (Kevin, 2026-12-11: Draw was cut off by the rail's edge)
+          for (const x of [r.left + 3, r.right - 3]) { const hit = document.elementFromPoint(x, r.top + r.height / 2); if (!hit || !document.getElementById(id).contains(hit)) { out.push('#' + id + ' hidden at its ' + (x < r.left + r.width / 2 ? 'left' : 'right') + ' end'); break; } } }
         return out; })()`);
       check(`${label}: the table and the buttons fit on screen`, bad.length === 0, bad.join(', '));
       if (camera !== undefined) check(`${label}: the camera did not move`, (await ev("document.getElementById('battlefield').style.transform")) === camera);
@@ -64,9 +68,9 @@ try {
 
     for (const lesson of lessons) {
       const name = `${where} ${lesson.id}`;
-      await browser.goto(`${BASE}/tutorial/${lesson.id}`);
+      if (CHAIN && lesson !== lessons[0]) await press(`${name}: Next lesson`, "document.getElementById('next-lesson')"); else await browser.goto(`${BASE}/tutorial/${lesson.id}`);
       await waitFor(async () => (await ev(`window.__tutorial?.lesson === '${lesson.id}'`)) || null, 15000, 50);
-      await sleep(150);
+      await sleep(MOTION ? 700 : 150);
       const camera = await ev("document.getElementById('battlefield').style.transform");
       await screenOk(`${name} at the start`);
       check(`${name}: the coach says what to do`, (await ev("document.getElementById('coach-say').textContent.trim().length")) > 0);
