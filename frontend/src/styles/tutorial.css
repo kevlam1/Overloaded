@@ -194,16 +194,34 @@ body.tut-in-lesson .tool-dock[data-dock="rail"] > #players-panel { display: none
 /* ---------- a spell floating over the table (Kevin, 2026-12-12: "while im targeting i'd rather have the card look like its floating and waiting for me to choose a target")
    The spells on the stack and the one being aimed (tutorial.js renderFloat), beside the opponent's home. Lifted: a deep shadow, a glow in the caster's colour, and a slow drift
    up and down; the spell being aimed is lifted more. Older spells sit a step back and up-left. Still when the system asks for reduced motion. ---------- */
-.tut-float { position: absolute; z-index: 30; translate: -50% -50%; aspect-ratio: 244 / 340; pointer-events: none; }
+/* the stack over the table (Kevin, 2026-12-12: the stack "is a bit confusing ... how compressed it is"): the front card is the box, its heading under it (the history panel can cover the top); each older spell sits --step higher
+   behind it, so its name bar shows, and the whole group stays centred on its spot (the box moves down half of what the older cards add). */
+.tut-float { position: absolute; z-index: 30; translate: -50% calc(-50% + (var(--n, 1) - 1) * var(--step, 30%) / 2); aspect-ratio: 244 / 340; pointer-events: none; }
 .tut-float[hidden] { display: none; }
-.tut-float-card { position: absolute; inset: 0; border-radius: 4.5% / 3.2%; translate: calc(var(--i, 0) * -26%) calc(var(--i, 0) * -10%); filter: brightness(calc(1 - var(--i, 0) * 0.18)); box-shadow: 0 18px 34px rgb(0 0 0 / 0.6), 0 0 0 2px var(--seat-color, var(--gold)), 0 0 22px 4px color-mix(in srgb, var(--seat-color, var(--gold)) 45%, transparent); pointer-events: none; }
+.tut-stack-head { position: absolute; left: 50%; top: calc(100% + 8px); translate: -50% 0; display: flex; flex-direction: column; align-items: center; gap: 1px; white-space: nowrap; pointer-events: none; }
+.tut-stack-head[hidden] { display: none; }
+.tut-stack-head b { font-size: 0.8rem; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text); }
+.tut-stack-head span { font-size: 0.75rem; color: var(--text); opacity: 0.75; }
+.tut-float-card { position: absolute; inset: 0; border-radius: 4.5% / 3.2%; translate: 0 calc(var(--i, 0) * -1 * var(--step, 30%)); filter: brightness(calc(1 - var(--i, 0) * 0.22)); box-shadow: 0 18px 34px rgb(0 0 0 / 0.6), 0 0 0 2px var(--seat-color, var(--gold)), 0 0 22px 2px color-mix(in srgb, var(--seat-color, var(--gold)) 45%, transparent); }
 .tut-float-card img { display: block; width: 100%; height: 100%; border-radius: inherit; object-fit: cover; }
+.tut-float-strip { position: absolute; left: 0; right: 0; top: 0; height: var(--step, 30%); }
+/* the number: which spell resolves first (1), in its caster's colour, just left of the card's name bar */
+.tut-float-num { position: absolute; right: calc(100% + 6px); top: 50%; translate: 0 -50%; display: grid; place-items: center; width: 1.6rem; height: 1.6rem; border-radius: 50%; background: var(--seat-color, var(--gold)); color: #111; font-weight: 800; font-size: 0.9rem; box-shadow: 0 2px 8px rgb(0 0 0 / 0.5); }
+.tut-float-num[hidden] { display: none; }
 .tut-float-card.aiming { box-shadow: 0 30px 46px rgb(0 0 0 / 0.7), 0 0 0 3px var(--seat-color, var(--gold)), 0 0 34px 8px color-mix(in srgb, var(--seat-color, var(--gold)) 60%, transparent); }
-body.target-aiming .tut-float-card:not(.aiming) { pointer-events: auto; cursor: crosshair; } /* (a spell on the stack is Counterspell's target) */
-.tut-float-card.target-hover { box-shadow: 0 18px 34px rgb(0 0 0 / 0.6), 0 0 0 3px #fff, 0 0 28px 6px rgb(255 255 255 / 0.5); }
+body.target-aiming .tut-float-card:not(.aiming, .leaving) { pointer-events: auto; cursor: crosshair; } /* (a spell on the stack is Counterspell's target) */
+.tut-float-card.target-hover { filter: none; box-shadow: 0 18px 34px rgb(0 0 0 / 0.6), 0 0 0 3px #fff, 0 0 28px 6px rgb(255 255 255 / 0.5); }
+.tut-float-card.leaving { pointer-events: none; }
+.tut-float-card.leaving .tut-float-num { display: none; }
 @media (prefers-reduced-motion: no-preference) {
-  .tut-float-card { animation: tut-float-drift 2.8s ease-in-out infinite; }
+  .tut-float-card { transition: translate 0.28s ease, filter 0.28s ease; animation: tut-float-drift 2.8s ease-in-out infinite; }
   .tut-float-card.aiming { animation: tut-float-lift 0.22s ease-out, tut-float-drift 2.2s ease-in-out 0.22s infinite; }
+  .tut-float-card.resolved { animation: tut-float-resolve 0.55s ease-in forwards; }
+  .tut-float-card.fizzled { animation: tut-float-fizzle 0.55s ease-in forwards; }
 }
 @keyframes tut-float-drift { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3.5%); } }
 @keyframes tut-float-lift { from { opacity: 0.4; transform: translateY(12%) scale(0.86); } }
+@keyframes tut-float-resolve { 0% { transform: scale(1); opacity: 1; } 35% { transform: scale(1.08); opacity: 1; filter: brightness(1.35); } 100% { transform: scale(1.14) translateY(-6%); opacity: 0; filter: brightness(1.6); } }
+@keyframes tut-float-fizzle { 0% { transform: none; opacity: 1; } 30% { filter: grayscale(1) brightness(0.8); } 100% { transform: translateY(14%) scale(0.82) rotate(-6deg); opacity: 0; filter: grayscale(1) brightness(0.5); } }
+/* the stack window in the side panel showed the same spells squeezed small; in a lesson the stack over the table replaces it (Kevin chose this, 2026-12-12) */
+body.tut-in-lesson #stack-window { display: none !important; }

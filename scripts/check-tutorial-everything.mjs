@@ -41,7 +41,7 @@ const PAGE_PROBLEMS = `(() => {
   if (aimed.length > 1 || (aimed.length && !window.__tutorial.aiming)) problems.push('floating as aimed: ' + aimed.join() + (window.__tutorial.aiming ? '' : ' with no aim'));
   const inHand = s.you.hand.filter((card) => !aimed.includes(card.uid));
   if (ids('#hand > .card') !== want(inHand)) problems.push('hand on the page ' + ids('#hand > .card') + ' but the lesson has ' + want(inHand));
-  const floating = [...document.querySelectorAll('.tut-float-card:not(.aiming)')].map((card) => card.dataset.uid).sort().join();
+  const floating = [...document.querySelectorAll('.tut-float-card:not(.aiming, .leaving)')].map((card) => card.dataset.uid).sort().join();
   if (floating !== s.stack.map((item) => item.card.uid).sort().join()) problems.push('floating spells ' + floating + ' but the stack has ' + s.stack.map((item) => item.card.uid).sort().join());
   if (ids('#battlefield > .card') !== want(s.you.battlefield)) problems.push('your battlefield on the page ' + ids('#battlefield > .card') + ' but the lesson has ' + want(s.you.battlefield));
   if (ids('.plane-layer > .card') !== want(s.opp.battlefield)) problems.push('their battlefield on the page ' + ids('.plane-layer > .card') + ' but the lesson has ' + want(s.opp.battlefield));

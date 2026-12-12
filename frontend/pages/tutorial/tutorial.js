@@ -656,8 +656,8 @@ let stackIdOf = new Map(); // a spell's uid to its copy's id in the stack window
 function cardEl(owner, name) {
   const uid = aliasBack.get(name);
   if (!uid) return null;
-  const floating = built?.float.querySelector(`.tut-float-card[data-uid="${CSS.escape(uid)}"]`);
-  if (floating) return floating; // (a spell on the stack or being aimed: its floating card)
+  const floating = built?.float.querySelector(`.tut-float-card[data-uid="${CSS.escape(uid)}"]:not(.leaving)`);
+  if (floating) return floatAnchor(floating); // (a spell on the stack or being aimed: its floating card, or the strip that shows of it)
   if (stackIdOf.has(uid)) return document.querySelector(`#stack-window .card[data-uid="stack-${stackIdOf.get(uid)}"]`); // (a spell: its copy in the stack window)
   return owner === 'you' ? document.querySelector(`#battlefield > .card[data-uid="${CSS.escape(uid)}"]`) : built?.layer.querySelector(`.card[data-uid="${CSS.escape(uid)}"]`) ?? null;
 }
@@ -698,34 +698,62 @@ let aimingUid = null; // the spell being aimed: it floats over the table instead
 const FLOAT_COLS = 10; // a floating card's width in cells, larger than a table card (CARD_COLS 7): it is lifted off the table
 // The floating cards (Kevin, 2026-12-12: "while im targeting i'd rather have the card look like its floating and waiting for me to choose a target"): every spell on the stack,
 // the oldest at the back, and the one being aimed in front, lifted and glowing in its caster's colour. Arrows start from them.
+// The stack over the table (Kevin, 2026-12-12: "the stack is a bit confusing too especially how it looks and how compressed it is"; he chose "tutorial first"): the spells on the
+// stack and the one being aimed float beside the opponent's home, the newest in front and each older one a step up behind it, so every name shows. Each spell on the stack has a
+// number in its caster's colour (1 resolves first) and its arrow leaves from its own visible strip. A spell that resolves lifts away; one that is countered or has no target
+// greys and falls (still under reduced motion: it just goes). The cards are kept and moved, not redrawn, so the rest slide forward. The side panel is hidden in a lesson.
+const FLOAT_STEP = 30; // (how far up each older spell sits: percent of a card's height, so its name bar shows)
 function renderFloat() {
   const box = built?.float;
   if (!box || !state) return;
-  const items = [...state.stack].reverse().map((item) => ({ card: item.card, by: item.by, aiming: false }));
+  const items = [...state.stack].reverse().map((item) => ({ card: item.card, by: item.by, aiming: false })); // (oldest first, the top of the stack last)
   const aimed = aimingUid && locate(state, aimingUid)?.card;
   if (aimed) items.push({ card: aimed, by: 'you', aiming: true });
-  const key = items.map((item) => `${item.card.uid}${item.aiming ? '*' : ''}`).join(' ');
+  const onStack = state.stack.length;
   box.hidden = items.length === 0;
-  if (box.dataset.shown === key) return;
-  box.dataset.shown = key;
-  box.replaceChildren(...items.map((item, index) => {
-    const card = make('div', `tut-float-card${item.aiming ? ' aiming' : ''}`);
-    card.dataset.uid = item.card.uid;
+  box.style.setProperty('--n', String(items.length));
+  box.style.setProperty('--step', `${FLOAT_STEP}%`);
+  let head = box.querySelector('.tut-stack-head');
+  if (!head) { head = make('div', 'tut-stack-head'); head.append(make('b', '', 'The stack'), make('span', '', '1 resolves first')); box.prepend(head); }
+  head.hidden = onStack === 0;
+  const kept = new Map([...box.querySelectorAll('.tut-float-card:not(.leaving)')].map((card) => [card.dataset.uid, card]));
+  const fizzled = / is countered\.| has no legal target\./.test(state.said ?? '');
+  for (const [uid, card] of kept) {
+    if (items.some((item) => item.card.uid === uid)) continue;
+    const resolved = !locate(state, uid) || locate(state, uid).zone !== 'hand'; // (back in the hand: an aim was cancelled; anywhere else: it left the stack)
+    if (!resolved || !matchMedia('(prefers-reduced-motion: no-preference)').matches) { card.remove(); continue; }
+    card.classList.add('leaving', fizzled ? 'fizzled' : 'resolved');
+    setTimeout(() => card.remove(), 600);
+  }
+  items.forEach((item, index) => {
+    let card = kept.get(item.card.uid);
+    if (!card) {
+      card = make('div', 'tut-float-card');
+      card.dataset.uid = item.card.uid;
+      const picture = make('img');
+      picture.src = imageUrl(item.card.i, 'normal'); picture.alt = item.card.n; picture.width = 244; picture.height = 340;
+      const strip = make('div', 'tut-float-strip'); // (the part of the card that shows behind a newer one: its arrow leaves from here)
+      strip.append(make('span', 'tut-float-num'));
+      card.append(picture, strip);
+      card.title = item.card.n;
+      box.append(card);
+    }
+    const depth = items.length - 1 - index; // (0 in front; each older one a step up)
+    card.classList.toggle('aiming', item.aiming);
     card.dataset.by = item.by;
     card.style.setProperty('--seat-color', COLOR[item.by]);
-    card.style.setProperty('--i', String(items.length - 1 - index)); // (0 in front; each older one a step back)
+    card.style.setProperty('--i', String(depth));
     card.style.zIndex = String(index + 1);
-    const picture = make('img');
-    picture.src = imageUrl(item.card.i, 'normal'); picture.alt = item.card.n; picture.width = 244; picture.height = 340;
-    card.append(picture);
-    card.title = item.card.n;
-    return card;
-  }));
+    card.querySelector('.tut-float-num').textContent = item.aiming ? '' : String(onStack - index); // (the newest spell on the stack is 1: it resolves first)
+    card.querySelector('.tut-float-num').hidden = item.aiming;
+  });
 }
+// The element an arrow leaves from (or points at) for a floating spell: the front card itself, or the strip that shows of one behind it.
+const floatAnchor = (card) => (card && card.style.getPropertyValue('--i') !== '0' ? card.querySelector('.tut-float-strip') ?? card : card);
 const isAimed = (option) => option.action.kind === 'cast' && Boolean(option.action.target);
 let aimGlow = null;
 function aimTargetAt(element) {
-  const floating = element.closest?.('.tut-float-card');
+  const floating = element.closest?.('.tut-float-card:not(.leaving)');
   if (floating) { // (a spell on the stack, floating: Counterspell's target. Not the spell being aimed)
     const item = state.stack.find((each) => each.card.uid === floating.dataset.uid);
     return item ? { target: { owner: item.by, card: aliasOf(item.card.uid) }, element: floating } : null;

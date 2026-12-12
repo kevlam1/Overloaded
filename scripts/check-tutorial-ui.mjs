@@ -184,6 +184,16 @@ try {
   // the table's pieces in a lesson (Kevin, 2026-12-11: "you aren't using the many features the shared tables have like targeting arrows, attacking arrows")
   // (does the highlighted step: a spell with a target starts the arrow, and the glowing target is clicked)
   const follow = async (times) => { for (let i = 0; i < times; i++) { await ev("document.querySelector('.tut-target')?.click()"); await sleep(200); if (await aiming()) await clickEl("document.querySelector('.tut-aim-target')"); await sleep(200); } };
+  // the stack over the table (Kevin, 2026-12-12: the stack "is a bit confusing too especially how it looks and how compressed it is"; he chose "tutorial first")
+  await browser.goto(`${BASE}/tutorial/stack-lifo`);
+  await lessonOpen('stack-lifo');
+  await follow(2); // (a Forest tapped, Giant Growth cast in response to their Shock)
+  const numbers = () => ev("JSON.stringify([...document.querySelectorAll('.tut-float-card:not(.leaving)')].map((card) => card.dataset.uid + ' ' + card.querySelector('.tut-float-num').textContent))");
+  check('each spell on the stack shows its number: the newest is 1', (await numbers()) === JSON.stringify(['shock 2', 'growth 1']), await numbers());
+  check('the stack over the table has its heading', (await ev("document.querySelector('.tut-stack-head:not([hidden])')?.textContent")) === 'The stack1 resolves first');
+  check('a lesson hides the side panel\'s squeezed stack', (await ev("document.getElementById('stack-window').getBoundingClientRect().height")) === 0);
+  await follow(1); // (Resolve: Giant Growth)
+  check('a resolved spell leaves the stack and the next one becomes 1', (await numbers()) === JSON.stringify(['shock 1']), await numbers());
   await browser.goto(`${BASE}/tutorial/trick-blocked-stays-blocked`);
   await lessonOpen('trick-blocked-stays-blocked');
   await follow(1); // (a Mountain tapped)
