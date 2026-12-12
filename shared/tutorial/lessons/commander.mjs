@@ -25,7 +25,7 @@ export const LESSONS = [
     steps: [
       { say: 'Tap your Plains for {W}.', expect: { kind: 'tap', ref: 'plains' } },
       { say: 'Cast Isamaru from the command zone.', expect: { kind: 'cast', ref: 'isamaru' } },
-      { say: 'Pass: Isamaru resolves.', expect: { kind: 'pass' } },
+      { say: 'Resolve Isamaru.', expect: { kind: 'pass' } },
     ],
     hints: ['Isamaru costs {W}.'],
     explain: 'Your commander starts the game in the command zone, and you can cast it from there like a card in hand. It arrives summoning sick, so it attacks next turn.',

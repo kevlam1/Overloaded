@@ -32,7 +32,7 @@ const inHand = (state, uid) => state.you.hand.some((card) => card.uid === uid);
 export const LESSONS = [
   {
     id: 'kw-flying', category: 'keywords', level: 1, kind: 'drill',
-    title: 'Flying and reach', teaches: 'Only flying or reach can block a flyer.',
+    title: 'Flying and reach', aim: 'Destroy their Wind Drake.', teaches: 'Only flying or reach can block a flyer.',
     rules: [
       { cr: '702.9b', quote: 'A creature with flying can’t be blocked except by creatures with flying and/or reach.' },
       { cr: '702.17a', quote: 'Reach is a static ability.' },
@@ -185,7 +185,7 @@ export const LESSONS = [
     steps: [
       { say: 'Tap the Mountain for {R}.', expect: { kind: 'tap', ref: 'mountain' } },
       { say: 'Cast Raging Goblin.', expect: { kind: 'cast', ref: 'goblin' } },
-      { say: 'Pass: it resolves.', expect: { kind: 'pass' } },
+      { say: 'Click Resolve.', expect: { kind: 'pass' } },
       { say: 'Next: on to Attackers.', expect: NEXT, then: [NEXT] },
       { say: 'Haste: attack right away.', expect: { kind: 'attack', ref: 'goblin' }, then: nexts(2) },
     ],
@@ -195,7 +195,7 @@ export const LESSONS = [
   },
   {
     id: 'kw-menace', category: 'keywords', level: 1, kind: 'drill',
-    title: 'Menace', teaches: 'It takes two or more blockers.',
+    title: 'Menace', aim: 'Destroy their Boggart Brute.', teaches: 'It takes two or more blockers.',
     rules: [
       { cr: '702.111b', quote: 'A creature with menace can’t be blocked except by two or more creatures.' },
     ],
@@ -225,7 +225,7 @@ export const LESSONS = [
     steps: [
       { say: 'Tap the Mountain for {R}.', expect: { kind: 'tap', ref: 'mountain' } },
       { say: 'Shock the Darksteel Myr.', expect: { kind: 'cast', ref: 'shock', target: 'myr' } },
-      { say: 'Pass: 2 damage, it lives.', expect: { kind: 'pass' } },
+      { say: 'Resolve: 2 damage, it lives.', expect: { kind: 'pass' } },
     ],
     hints: ['Damage won’t do it.'],
     explain: 'Shock dealt 2 damage to a 0/1, more than enough to kill it, but indestructible means damage and “destroy” effects don’t. Exile, sacrifice or toughness 0 still work.',
@@ -233,7 +233,7 @@ export const LESSONS = [
   },
   {
     id: 'kw-hexproof', category: 'keywords', level: 1, kind: 'drill',
-    title: 'Hexproof', teaches: 'Your foes’ spells can’t target it.',
+    title: 'Hexproof', aim: 'Destroy one of their creatures.', teaches: 'Your foes’ spells can’t target it.',
     rules: [
       { cr: '702.11b', quote: '“Hexproof” on a permanent means “This permanent can’t be the target of spells or abilities your opponents control.”' },
     ],

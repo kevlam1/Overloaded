@@ -36,6 +36,8 @@ for (const lesson of LESSONS) {
   ok(`${name}: a solution`, Array.isArray(lesson.solution) && lesson.solution.length > 0);
   if (lesson.kind === 'locked') ok(`${name}: locked steps say a few words and expect an action`, Array.isArray(lesson.steps) && lesson.steps.length > 0 && lesson.steps.every((step) => step.say.length <= SHORT && step.expect?.kind), JSON.stringify(lesson.steps?.map((step) => step.say)));
   if (lesson.kind === 'drill') ok(`${name}: a drill has a goal`, typeof lesson.goal === 'function');
+  if (lesson.kind === 'locked') ok(`${name}: no step names a button the page lacks`, lesson.steps.every((step) => !/\bPass\b/.test(step.say)), lesson.steps.map((step) => step.say).join(' / ')); // (Kevin, 2026-12-11, new players: the button is Resolve, there is no Pass)
+  if (lesson.kind === 'drill') ok(`${name}: a drill says its goal in a few words`, typeof lesson.aim === 'string' && lesson.aim.length > 0 && lesson.aim.length <= SHORT, String(lesson.aim)); // (Kevin, 2026-12-11: the goal was never said)
   if (lesson.kind === 'quiz') ok(`${name}: a quiz has a short question, choices and the right answer`, lesson.question?.length <= 60 && Array.isArray(lesson.choices) && lesson.choices.length >= 2 && lesson.choices.every((choice) => choice.length <= SHORT) && Number.isInteger(lesson.answer) && lesson.answer >= 0 && lesson.answer < lesson.choices.length);
 
   // setup

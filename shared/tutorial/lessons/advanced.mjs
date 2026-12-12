@@ -32,7 +32,7 @@ const inHand = (state, uid) => state.you.hand.some((card) => card.uid === uid);
 export const LESSONS = [
   {
     id: 'trick-deathtouch-trample', category: 'advanced', level: 2, kind: 'drill',
-    title: 'Deathtouch + trample', teaches: 'With deathtouch, 1 damage is lethal.',
+    title: 'Deathtouch + trample', aim: 'Kill the Hill Giant and deal them 5.', teaches: 'With deathtouch, 1 damage is lethal.',
     rules: [
       { cr: '702.2c', quote: 'Any nonzero amount of combat damage assigned to a creature by a source with deathtouch is considered to be lethal damage' },
       { cr: '702.19b', quote: 'Once all those blocking creatures are assigned lethal damage, any excess damage is assigned as its controller chooses' },
@@ -69,7 +69,7 @@ export const LESSONS = [
   },
   {
     id: 'trick-divide-damage', category: 'advanced', level: 2, kind: 'drill',
-    title: 'Divide damage freely', teaches: 'Split damage among blockers any way you like.',
+    title: 'Divide damage freely', aim: 'Destroy both Hill Giants.', teaches: 'Split damage among blockers any way you like.',
     rules: [
       { cr: '510.1c', quote: 'If two or more creatures are blocking it, it assigns its combat damage to those creatures divided as its controller chooses among them.' },
       { cr: '120.6', quote: 'Damage marked on a creature remains until the cleanup step' },
@@ -116,10 +116,10 @@ export const LESSONS = [
     steps: [
       { say: 'Tap a Mountain.', expect: { kind: 'tap', ref: 'mountain-1' } },
       { say: 'Shock the Bears.', expect: { kind: 'cast', ref: 'shock-1', target: 'bears' } },
-      { say: 'Pass: Shock resolves.', expect: { kind: 'pass' } },
+      { say: 'Resolve the Shock.', expect: { kind: 'pass' } },
       { say: 'Tap the other Mountain.', expect: { kind: 'tap', ref: 'mountain-2' } },
       { say: 'Shock the Goblin Piker.', expect: { kind: 'cast', ref: 'shock-2', target: 'piker' } },
-      { say: 'Pass: Shock resolves.', expect: { kind: 'pass' } },
+      { say: 'Resolve the Shock.', expect: { kind: 'pass' } },
       { say: 'Next: combat damage.', expect: { kind: 'next' } },
     ],
     hints: ['Blocked stays blocked.'],
@@ -131,7 +131,7 @@ export const LESSONS = [
   },
   {
     id: 'trick-trample-indestructible', category: 'advanced', level: 2, kind: 'drill',
-    title: 'Trample over indestructible', teaches: 'Lethal damage counts, even if it can’t die.',
+    title: 'Trample over indestructible', aim: 'Deal them 5 damage.', teaches: 'Lethal damage counts, even if it can’t die.',
     rules: [
       { cr: '702.19b', quote: 'Once all those blocking creatures are assigned lethal damage, any excess damage is assigned as its controller chooses' },
       { cr: '702.12b', quote: 'A permanent with indestructible can’t be destroyed. Such permanents aren’t destroyed by lethal damage' },
@@ -169,7 +169,7 @@ export const LESSONS = [
   },
   {
     id: 'trick-edict', category: 'advanced', level: 2, kind: 'drill',
-    title: 'Edict vs hexproof', teaches: 'Sacrifice gets past hexproof and indestructible.',
+    title: 'Edict vs hexproof', aim: 'Get rid of Blor the Impervious.', teaches: 'Sacrifice gets past hexproof and indestructible.',
     rules: [
       { cr: '701.21a', quote: 'Sacrificing a permanent doesn’t destroy it, so regeneration or other effects that replace destruction can’t affect this action.' },
       { cr: '702.11b', quote: 'This permanent can’t be the target of spells or abilities your opponents control.' },
@@ -190,7 +190,7 @@ export const LESSONS = [
   },
   {
     id: 'trick-indestructible-answers', category: 'advanced', level: 2, kind: 'drill',
-    title: 'Answers to indestructible', teaches: 'Shrink it to 0 toughness, or exile it.',
+    title: 'Answers to indestructible', aim: 'Remove both of their creatures.', teaches: 'Shrink it to 0 toughness, or exile it.',
     rules: [
       { cr: '704.5f', quote: 'If a creature has toughness 0 or less, it’s put into its owner’s graveyard.' },
       { cr: '702.12b', quote: 'Such permanents aren’t destroyed by lethal damage, and they ignore the state-based action that checks for lethal damage' },
