@@ -17,6 +17,8 @@ import { changeParts, counterChips, marksSentence, markToast, shortNumber, stats
 import { effectWords } from '../../shared/end-of-turn.mjs';
 import { counterIcon, counterLabel } from '../../shared/counter-catalog.mjs';
 import { hourglassIcon } from './hourglass.js';
+import { cardFrame, fillFrame } from './card-frame.js';
+import { frameLook } from '../../shared/card-frame.mjs';
 
 function make(tag, className, content) {
   const element = document.createElement(tag);
@@ -278,7 +280,10 @@ export function makeCardNodes({ onSelect = () => {}, isSelected = () => false, r
       } else {
         button.classList.add('noimage');
       }
-      face.append(make('span', 'fallback', card.n));
+      // the card drawn without its picture (name, cost, type, power/toughness on a frame in its colour: card-frame.js), UNDER the picture, so a picture that is slow or
+      // can't load still leaves a readable card (Kevin, 2026-12-12, when Scryfall's picture server was down). A note keeps its own text (.fallback).
+      if (isNotepad(card)) face.append(make('span', 'fallback', card.n));
+      else face.append(cardFrame(frameLook(card, side, printedStats(card)))); // (after the picture: page code reads a card's first child and its img as the picture)
       button.append(face);
       if (readOnly) {
         button.disabled = true;
@@ -340,6 +345,10 @@ export function makeCardNodes({ onSelect = () => {}, isSelected = () => false, r
     // your own face-down card: Alt shows you the real card (card-hover.js reads data-real); another player's never has it (2026-12-03 feedback)
     if (!readOnly && card.faceDown === true) button.dataset.real = imageUrl(card.p ?? card.i, 'normal', card.turned === true ? 'back' : 'front') ?? ''; else delete button.dataset.real;
     const printed = printedStats(card);
+    // the frame under the picture follows the face that shows (turned over, face down) and the printed stats
+    const frame = button.querySelector(':scope > .face > .card-frame');
+    const frameKey = `${sideShown(card)}|${card.n}|${printed ?? ''}`;
+    if (frame && frame.dataset.key !== frameKey) { fillFrame(frame, frameLook(card, sideShown(card), printed)); frame.dataset.key = frameKey; }
     const marks = marksSentence(card, printed);
     button.setAttribute('aria-label', `${readOnly && card.faceDown ? 'A face-down card' : card.n}${card.faceDown ? ', face down' : ''}${card.foil ? ', foil' : ''}${card.phased ? ', phased out' : ''}${card.xd ? ', exiled face down' : ''}${card.turned && (!card.tok || card.b === 1) ? ', turned over' : ''}${card.tapped ? ', tapped' : ''}${card.noUntap ? ", doesn't untap" : ''}${card.sick ? ', summoning sick' : ''}${card.eo ? `, until end of turn: ${effectWords(card.eo).join(', ')}` : ''}${marks ? `. ${marks}` : ''}`);
     updateBadges(button, card, Boolean(onBadge) && !readOnly, isCopy(card), isBearer(card));

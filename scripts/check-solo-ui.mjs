@@ -144,9 +144,10 @@ try {
   check('a picture loaded (the stand-in is 146 by 204), sends no referrer and loads lazily', picture.w === 146 && picture.h === 204 && picture.referrer === 'no-referrer' && picture.lazy === 'lazy', JSON.stringify(picture));
   check('every card is a button with its name for a screen reader', (await ev(`Array.from(document.querySelectorAll('.card')).every((b) => b.tagName === 'BUTTON' && b.getAttribute('aria-label'))`)));
 
-  // ---- a picture that will not load shows the name ----
+  // ---- the frame under each picture (Kevin, 2026-12-12, when Scryfall's picture server was down): covered by a picture that loads, shown when it can't ----
+  check('a loaded picture covers the card\'s frame exactly, above it', (await ev(`(() => { const c = document.querySelector('#hand .card'); const i = c.querySelector('img'); const f = c.querySelector('.card-frame'); if (!i || !f) return false; const a = i.getBoundingClientRect(); const b = f.getBoundingClientRect(); return i.naturalWidth > 0 && getComputedStyle(i).display !== 'none' && Number(getComputedStyle(i).zIndex) > Number(getComputedStyle(f).zIndex) && Math.abs(a.width - b.width) < 1 && Math.abs(a.height - b.height) < 1 && Math.abs(a.left - b.left) < 1 && Math.abs(a.top - b.top) < 1; })()`)));
   await ev(`document.querySelector('#hand .card img').dispatchEvent(new Event('error'))`);
-  check('a picture that fails to load shows the card name instead', (await ev(`(() => { const c = document.querySelector('#hand .card'); const f = c.querySelector('.fallback'); return c.classList.contains('noimage') && getComputedStyle(f).display !== 'none' && getComputedStyle(c.querySelector('img')).display === 'none' && f.textContent.length > 0; })()`)));
+  check('a picture that fails to load shows the card on its frame: name, cost and type', (await ev(`(() => { const c = document.querySelector('#hand .card'); const f = c.querySelector('.card-frame'); const name = f?.querySelector('.frame-name'); if (!name) return false; return c.classList.contains('noimage') && getComputedStyle(f).display !== 'none' && getComputedStyle(c.querySelector('img')).display === 'none' && name.textContent.length > 0 && c.getAttribute('aria-label').startsWith(name.textContent) && Boolean(f.querySelector('.frame-type')); })()`)));
 
   // ---- drawing, turns and life ----
   await press('draw');
@@ -508,7 +509,7 @@ try {
   failIds.add(idOf('Sol Ring'));
   await open(PRINTING_JSON);
   await sleep(700);
-  const noArt = await ev(`(() => { const b = Array.from(document.querySelectorAll('#hand .card')).find((x) => /Sol Ring/.test(x.getAttribute('aria-label') || x.textContent)); return { noimage: b.classList.contains('noimage'), shown: getComputedStyle(b.querySelector('.fallback')).display !== 'none' }; })()`);
+  const noArt = await ev(`(() => { const b = Array.from(document.querySelectorAll('#hand .card')).find((x) => /Sol Ring/.test(x.getAttribute('aria-label') || x.textContent)); return { noimage: b.classList.contains('noimage'), shown: Boolean(b.querySelector('.card-frame')) && getComputedStyle(b.querySelector('.card-frame')).display !== 'none' && b.querySelector('.frame-name')?.textContent === 'Sol Ring' }; })()`);
   check('when neither picture exists the card shows its name', noArt.noimage && noArt.shown, JSON.stringify(noArt));
   failIds.clear();
 
@@ -545,7 +546,7 @@ try {
   for (let n = 0; n < 70 && !(await handNames()).some((x) => /Hostile/.test(x)); n++) await press('draw');
   const idx = (await handNames()).findIndex((x) => /Hostile/.test(x));
   if (idx >= 0) { await clickCard('#hand .card', idx); await clickAction('To battlefield'); }
-  const injected = await ev(`({ pwned: typeof window.__pwned, strange: document.querySelectorAll('img[onerror]').length, fallback: Array.from(document.querySelectorAll('.fallback')).some((f) => f.textContent.includes('<img')), other: document.querySelectorAll('#battlefield .card[data-kind="other"]').length })`);
+  const injected = await ev(`({ pwned: typeof window.__pwned, strange: document.querySelectorAll('img[onerror]').length, fallback: Array.from(document.querySelectorAll('.frame-name')).some((f) => f.textContent.includes('<img')), other: document.querySelectorAll('#battlefield .card[data-kind="other"]').length })`);
   check('a card whose name is markup is shown as text and never runs', idx >= 0 && injected.pwned === 'undefined' && injected.strange === 0 && injected.fallback, JSON.stringify({ ...injected, idx, onBoard: await count('#battlefield .card'), kinds: await ev(`Array.from(document.querySelectorAll('#battlefield .card')).map((c) => c.dataset.kind + '|' + c.className + '|' + (c.getAttribute('aria-label') || '').slice(0, 40))`), line: await $text('selected-line') }));
   check('a card the list does not know still plays, in the other permanents row', injected.other === 1);
 

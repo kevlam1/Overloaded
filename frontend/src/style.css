@@ -230,6 +230,28 @@ main.table { max-width: 80rem; }
 .card .fallback { display: none; height: 100%; padding: 0.4rem; align-items: center; justify-content: center; text-align: center; font-size: 0.8rem; overflow-wrap: anywhere; }
 .card.noimage img { display: none; }
 .card.noimage .fallback { display: flex; }
+/* the card without its picture (Kevin, 2026-12-12, when Scryfall's picture server was down): a frame in the card's colour with its name and cost, a big faint colour symbol
+   where the art goes, and its type and power/toughness. It sits UNDER the picture (the picture is drawn above it), so it shows while a picture loads or when it can't,
+   and a picture that loads covers it. Its sizes follow the card's width (cqw), so it fits the table, the hand and the bigger windows alike. */
+.card .face:has(> .card-frame) { position: relative; } /* (no container here: it would make the face ignore its picture's width, and a card as wide as its picture, in the library window, shrank) */
+.card.tapped .face:has(> .card-frame) { position: absolute; }
+.card .face > img { position: relative; z-index: 1; }
+.card-frame { --frame: #a9adb3; --frame-dark: #4b4e52; position: absolute; inset: 0; z-index: 0; container-type: size; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; row-gap: 2%; padding: 4.5%; box-sizing: border-box; border-radius: inherit; background: #151515; box-shadow: inset 0 0 0 2px var(--frame); color: #f2f2f2; line-height: 1.15; text-align: left; pointer-events: none; overflow: hidden; }
+.frame-W { --frame: #e9e2c8; --frame-dark: #8c8670; } .frame-U { --frame: #4f8fd6; --frame-dark: #24476e; } .frame-B { --frame: #9a86a8; --frame-dark: #3e3346; }
+.frame-R { --frame: #e0604a; --frame-dark: #6e2a20; } .frame-G { --frame: #4fae6a; --frame-dark: #23502f; } .frame-multi { --frame: #d4b357; --frame-dark: #6b5622; }
+.frame-C { --frame: #a9adb3; --frame-dark: #4b4e52; } .frame-land { --frame: #b08e68; --frame-dark: #54402a; }
+.frame-top, .frame-type { font-size: 9cqw; display: flex; align-items: center; justify-content: space-between; gap: 2cqw; min-width: 0; padding: 2.5cqw 4cqw; border-radius: 2cqw; background: linear-gradient(var(--frame-dark), color-mix(in srgb, var(--frame-dark) 70%, #000)); }
+.frame-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
+.frame-cost { flex: none; display: inline-flex; gap: 0.6cqw; }
+.frame-pip { width: 9cqw; height: 9cqw; background: center / contain no-repeat; }
+.frame-art { display: grid; place-items: center; min-height: 0; border-radius: 2cqw; background: radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--frame) 28%, #1a1a1a), #121212 75%); }
+.frame-mark { width: 42cqw; height: 42cqw; max-height: 90%; background: center / contain no-repeat; opacity: 0.35; }
+.frame-type { font-size: 7.4cqw; }
+.frame-type-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.frame-pt { flex: none; padding: 0 2.5cqw; border-radius: 1.5cqw; background: #151515; box-shadow: inset 0 0 0 1px var(--frame); font-weight: 800; }
+.card-frame.frame-back { grid-template-rows: 1fr; box-shadow: inset 0 0 0 2px #3a3a3a; } /* (face down and its sleeve not in yet: a plain back, never the card) */
+.card-frame.frame-back .frame-art { background: repeating-linear-gradient(45deg, #1d1d1d 0 4cqw, #232323 4cqw 8cqw); }
+
 .card.tapped { width: 9.25rem; }
 .card.tapped .face { position: absolute; top: 50%; left: 50%; width: 6.6rem; height: 9.25rem; transform: translate(-50%, -50%) rotate(90deg); }
 .card.selected { border-color: transparent; box-shadow: 0 0 0 1px color-mix(in srgb, var(--ring) 80%, transparent), 0 0 0.45rem color-mix(in srgb, var(--ring) 35%, transparent); } /* a thin line and a faint glow: it is easy to find without shouting */

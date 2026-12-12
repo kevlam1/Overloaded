@@ -35,6 +35,8 @@ import { mountManaPool, POOL_COLORS } from '../../src/mana-pool.js';
 import { cardPlace, cardExit, cardExitsShown, MAX_EXITS, commanderBurst } from '../../src/vfx.js';
 import { play, playYourTurn, playVictory } from '../../src/sound.js';
 import { soundsFor, MAX_SOUNDS } from '../../../shared/tutorial/sounds.mjs';
+import { cardFrame } from '../../src/card-frame.js';
+import { frameLook } from '../../../shared/card-frame.mjs';
 import { flyDraw } from '../../src/card-fly.js';
 import { showLife } from '../../../shared/life-moves.mjs';
 import { cardExits } from '../../../shared/card-exits.mjs';
@@ -734,7 +736,8 @@ function renderFloat() {
       picture.src = imageUrl(item.card.i, 'normal'); picture.alt = item.card.n; picture.width = 244; picture.height = 340;
       const strip = make('div', 'tut-float-strip'); // (the part of the card that shows behind a newer one: its arrow leaves from here)
       strip.append(make('span', 'tut-float-num'));
-      card.append(picture, strip);
+      picture.addEventListener('error', () => { picture.style.visibility = 'hidden'; }); // (the frame under it shows the card: Scryfall's pictures were down on 2026-12-12)
+      card.append(picture, cardFrame(frameLook(item.card)), strip);
       card.title = item.card.n;
       box.append(card);
     }
