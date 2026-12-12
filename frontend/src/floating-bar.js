@@ -14,7 +14,7 @@ const SVG_NS = 'http://www.w3.org/2000/svg';
 // flush: docked to an edge it touches the edge (no gap), and the style sheet drops the border and the rounding on that side (data-dock says which edge), like the stack window.
 // clickThrough: the grip is also a button (the whole top of the history bar): a press that moves less than 5 px is a click and is left alone, and a drag does not end in a click.
 // byBody: a press on the bar itself, anywhere but on one of its buttons or fields, moves it too (the table's control bar in the Shared view has no grip, Kevin 2026-11-28).
-// room: a function giving the pixels kept free at the right of the window ({ right }), so the bar stays out of them (the player column of the table's Sidebar view). Call relayout() after it changes.
+// room: a function giving the pixels kept free at the right and the bottom of the window ({ right, bottom }; the tutorial keeps its coach free below a narrow board), so the bar stays out of them (the player column of the table's Sidebar view). Call relayout() after it changes.
 // defaultPlace: a place, or a function giving one: while the player has never moved the bar it is asked again at every relayout (the mana pool has another spot in four-player Grid view).
 // Returns { reset(), place(), relayout() }.
 export function mountFloatingBar({ bar, grip, store, key = 'overloaded.actionBar', defaultPlace = DEFAULT_PLACE, growDown = false, flush = false, clickThrough = false, byBody = false, room = null, docking = null }) { // docking: src/tool-dock.js dockingFor(name), or null
@@ -35,7 +35,7 @@ export function mountFloatingBar({ bar, grip, store, key = 'overloaded.actionBar
   cornerSvg.append(cornerShape); cornerHint.append(cornerSvg);
   host.append(snapHint, centerHint, cornerHint);
 
-  const size = () => ({ width: Math.max(0, window.innerWidth - Math.max(0, room?.()?.right ?? 0)), height: window.innerHeight, barWidth: bar.offsetWidth, barHeight: bar.offsetHeight }); // (the room it moves in: the window, less what room() keeps free)
+  const size = () => ({ width: Math.max(0, window.innerWidth - Math.max(0, room?.()?.right ?? 0)), height: Math.max(0, window.innerHeight - Math.max(0, room?.()?.bottom ?? 0)), barWidth: bar.offsetWidth, barHeight: bar.offsetHeight }); // (the room it moves in: the window, less what room() keeps free)
   let lastPut = null; // where the bar was last put (not where it is now: it may still be gliding there)
   const put = (pixels) => { lastPut = pixels; bar.style.left = `${pixels.left}px`; bar.style.top = `${pixels.top}px`; bar.style.translate = 'none'; };
   const pixelsFor = (p) => {

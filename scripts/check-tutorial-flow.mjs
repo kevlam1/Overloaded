@@ -53,7 +53,9 @@ try {
       await sleep(60);
     };
     // a click as a player makes it: only on something on screen and on top
-    const press = async (label, selectorJs) => { const at = await seen(selectorJs); if (!check(`${label}: can be clicked`, !at.why, at.why)) return false; await mouse(at); return true; };
+    // (with motion on, a drawn card is hidden while its copy flies out of the library, about half a second: look again for up to 1.5 s, as a player waits for it to land)
+    const settled = async (selectorJs) => { let at = await seen(selectorJs); for (let i = 0; MOTION && at.why && i < 15; i++) { await sleep(100); at = await seen(selectorJs); } return at; };
+    const press = async (label, selectorJs) => { const at = await settled(selectorJs); if (!check(`${label}: can be clicked`, !at.why, at.why)) return false; await mouse(at); return true; };
     const screenOk = async (label, camera) => {
       const bad = await ev(`(() => { const board = document.getElementById('my-board').getBoundingClientRect(); const out = [];
         for (const e of document.querySelectorAll('#battlefield > .card, .plane-layer > .card, .plane-pill, #battlefield .pile-slot, #battlefield .opp-pile, .plane-home')) {

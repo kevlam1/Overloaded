@@ -8,10 +8,11 @@
 import { LESSONS, CATEGORIES, lessonById, lessonsIn } from '../../../shared/tutorial/lessons/index.mjs';
 import { start, act, allowed, expected, progress, locate, statsNow, STEP_WORDS, battlefield } from '../../../shared/tutorial/runner.mjs';
 import { choicesFor, assignNeeds, twinNumber } from '../../../shared/tutorial/choices.mjs';
-import { isCreature, isLand, has } from '../../../shared/tutorial/combat.mjs';
+import { isCreature, isLand, has, attachedTo } from '../../../shared/tutorial/combat.mjs';
+import { cardNotes } from '../../../shared/card-notes.mjs';
 import { DONE_KEY, readDone, writeDone, markDone } from '../../../shared/tutorial/progress.mjs';
 import { lessonFromPath, lessonPath } from '../../../shared/tutorial/route.mjs';
-import { imageUrl } from '../../../shared/card-image.mjs';
+import { imageUrl, cardBackUrl } from '../../../shared/card-image.mjs';
 import { CARD_COLS, CARD_ROWS } from '../../../shared/board-grid.mjs';
 import { PHASES } from '../../../shared/phase.mjs';
 import { makeCardNodes } from '../../src/card-nodes.js';
@@ -26,6 +27,22 @@ import { mountPlayersPanel } from '../../src/players-panel.js';
 import { createToolDocks } from '../../src/tool-dock.js';
 import { mountBoardDrag } from '../../src/board-drag.js';
 import { tableUse, PILES } from '../../../shared/tutorial/table-use.mjs';
+import { mountTargetArrows } from '../../src/target-arrows.js';
+import { mountCombatLanes } from '../../src/combat-lanes.js';
+import { mountStackWindow } from '../../src/stack-window.js';
+import { emptyStack, addCard } from '../../../shared/stack.mjs';
+import { mountManaPool, POOL_COLORS } from '../../src/mana-pool.js';
+import { cardPlace, cardExit, cardExitsShown, MAX_EXITS } from '../../src/vfx.js';
+import { play } from '../../src/sound.js';
+import { flyDraw } from '../../src/card-fly.js';
+import { showLife } from '../../../shared/life-moves.mjs';
+import { cardExits } from '../../../shared/card-exits.mjs';
+import { openCardDetails } from '../../src/card-details.js';
+import { makeRulesLoader } from '../../src/card-rules.js';
+import { makeRulingsLoader } from '../../src/card-rulings.js';
+import { mountHistoryBar } from '../../src/history-bar.js';
+import { writePlace, MARGIN } from '../../../shared/bar-place.mjs';
+import { keybinds } from '../../src/keybinds.js';
 import '../../src/tooltip.js';
 
 const $ = (id) => document.getElementById(id);
@@ -34,7 +51,8 @@ const store = makeSafeStore();
 const ids = LESSONS.map((lesson) => lesson.id);
 let done = readDone(store.get(DONE_KEY), ids);
 const KIND_WORDS = { locked: 'Guided', drill: 'Drill', quiz: 'Quiz' };
-const KIND_TIPS = { locked: 'Follow the highlight', drill: 'Your way: reach the goal', quiz: 'Pick an answer' };
+const KIND_TIPS = { locked: 'Follow the highlight', drill: 'Goal', quiz: 'Pick an answer' };
+const FIRST_TIP = 'Click a card to see its moves.'; // (a drill, before the first move: Kevin, 2026-12-11, "from a new players point of view" the goal was never said)
 
 // ---- text with mana symbols: "Tap for {G}" shows the green mana symbol ----
 const SYMBOL = /(\{[^{}]{1,4}\})/;
@@ -140,9 +158,15 @@ const SEAT = { you: '1', opp: '2' };
 const COLOR = { you: 'var(--seat-1)', opp: 'var(--seat-2)' };
 const NAME = { you: 'You', opp: 'Opponent' };
 const CELL = 16; // px: one cell of the plane at a zoom of 1 (the table page's PLANE_CELL_PX)
-const yours = makeCardNodes({ onSelect: (uid, event) => clickCard(uid, event), onMenu: (uid, at) => menuFor(uid, at) });
-const theirs = makeCardNodes({ onSelect: (uid, event) => clickTheirs(uid, event) });
-const stackNodes = makeCardNodes({ readOnly: true });
+const yours = makeCardNodes({ onSelect: (uid, event) => clickCard(uid, event), onMenu: (uid, at) => menuFor(uid, { ...at, details: true }) });
+const theirs = makeCardNodes({ onSelect: (uid, event) => clickTheirs(uid, event), onMenu: (uid, at) => showDetails(uid, at.element) });
+// A card's rules and rulings in the table's details window (src/card-details.js): Details on a right-click menu, or a right-click on a card with nothing to do (theirs)
+const rulesLoader = makeRulesLoader();
+const rulingsLoader = makeRulingsLoader();
+function showDetails(uid, element = null) {
+  const card = locate(state, uid)?.card;
+  if (card) openCardDetails({ card: view(card), info: view(card), loader: rulesLoader, rulingsLoader, returnFocus: element ?? null });
+}
 // How much of a hand card rests below the window. Hovering raises the hand by that share of a card plus 2.8rem (the room for the "Hand" line under it,
 // src/hand-view.js), so with small cards (a short window) a half-lowered card jumped out from under the pointer and a click hit nothing. The share is the most
 // that still leaves the card under a pointer 3rem below its resting top, and at most half, the table's default.
@@ -162,6 +186,7 @@ const view = (card) => ({ uid: card.uid, i: card.i, n: card.n, t: card.t, m: car
 function refuse(reason, element) {
   const line = $('coach-refused');
   setRich(line, reason);
+  historyBar?.note(reason, { error: true });
   line.classList.remove('shake');
   void line.offsetWidth; // (starts the shake again)
   line.classList.add('shake');
@@ -172,11 +197,33 @@ function tryAct(action, element = null) {
   closeCardMenu();
   const check = allowed(state, action, lesson);
   if (!check.ok) { refuse(check.reason, element); return false; }
-  state = act(state, action, lesson);
+  const before = state;
+  const after = act(before, action, lesson);
+  const exits = exitsBetween(before, after); // (where the cards that leave are now: read before the move is drawn)
+  state = after;
   $('coach-refused').replaceChildren();
   if (state.done && !done.includes(lesson.id)) { done = markDone(done, lesson.id); store.set(DONE_KEY, writeDone(done)); }
   renderLesson();
+  showEffects(before, state, exits);
   return true;
+}
+
+// The table's effects for a move (src/vfx.js, src/sound.js, src/card-fly.js): a card that dies or is exiled leaves a ghost that flies to its pile, a drawn card flies out of the
+// library with the draw sound, a tap clicks. The life flash comes from showLife in renderLesson. All of it is off under reduced motion or with Effects off, as on the table.
+const pileButton = (who, zone) => (who === 'you' ? $(`pile-${zone}`) : built?.wraps.opp.querySelector(`.opp-pile[data-zone="${zone}"]`) ?? null);
+function exitsBetween(before, after) {
+  return ['you', 'opp'].flatMap((who) => cardExits(before[who], after[who]).slice(0, MAX_EXITS).map((exit) => ({ ...exit, place: cardPlace(cardEl(who, aliasOf(exit.uid))), pile: exit.to === 'gone' ? null : pileButton(who, exit.to) })));
+}
+function showEffects(before, after, exits) {
+  for (const exit of exits) cardExit(exit.place, exit);
+  cardExitsShown(exits);
+  const had = new Set(before.you.hand.map((card) => card.uid));
+  const drawn = after.you.hand.filter((card) => !had.has(card.uid) && before.you.library.some((each) => each.uid === card.uid));
+  if (drawn.length) play('draw');
+  for (const card of drawn) flyDraw(cardButton(card.uid), $('pile-library'), cardBackUrl('small'));
+  const tapped = (side) => new Map(battlefield(side).map((card) => [card.uid, Boolean(card.tapped)]));
+  const was = tapped(before); const now = tapped(after);
+  if ([...now].some(([uid, on]) => was.has(uid) && was.get(uid) !== on)) play('tap');
 }
 
 const sameAction = (a, b) => Boolean(a && b) && JSON.stringify(a) === JSON.stringify({ ...b, ...a }) && Object.keys(b).every((key) => JSON.stringify(a[key]) === JSON.stringify(b[key]));
@@ -214,11 +261,13 @@ function dropFromHand(uid, at) {
   const card = locate(state, uid)?.card;
   openCardMenu({ title: card?.n ?? 'Card', items: plays.map((option, index) => ({ id: String(index), label: option.label })), x: at.x, y: at.y, onPick: (id) => tryAct(plays[Number(id)].action, cardButton(uid)) });
 }
-function menuFor(uid, { x, y, element }) {
+function menuFor(uid, { x, y, element, details = false }) {
   const options = choicesFor(state, uid);
-  if (!options.length) return;
+  if (!options.length) { if (details) showDetails(uid, element); return; }
   const card = locate(state, uid)?.card;
-  openCardMenu({ title: card?.n ?? 'Card', items: options.map((option, index) => ({ id: String(index), label: option.label })), x, y, returnFocus: element, onPick: (id) => tryAct(options[Number(id)].action, element) });
+  const items = options.map((option, index) => ({ id: String(index), label: option.label }));
+  if (details) items.push({ id: 'details', label: 'Details' }); // (a right-click, as on the table: the card's rules)
+  openCardMenu({ title: card?.n ?? 'Card', items, x, y, returnFocus: element, onPick: (id) => (id === 'details' ? showDetails(uid, element) : tryAct(options[Number(id)].action, element)) });
   for (const item of document.querySelectorAll('.card-menu [role="menuitem"]')) if (SYMBOL.test(item.textContent)) setRich(item, item.textContent); // (mana symbols in "Tap for {G}")
 }
 function clickTheirs(uid, event) {
@@ -228,7 +277,7 @@ function clickTheirs(uid, event) {
   else refuse('That is their card. Target it from your spell.', element);
 }
 
-// Extra marks the card drawing doesn't have: power and toughness now, damage, attacking or blocking, what an Equipment is on, a number for twins.
+// Extra marks the card drawing doesn't have: power and toughness now, damage, what an Equipment is on, a number for twins.
 function decorate(button, card) {
   for (const old of button.querySelectorAll(':scope > .tut-mark')) old.remove();
   const add = (className, text) => { const mark = make('span', `tut-mark ${className}`, text); button.append(mark); return mark; };
@@ -241,12 +290,7 @@ function decorate(button, card) {
   if (card.dm) add('tut-dmg', `${card.dm} damage`);
   const twin = onField ? twinNumber(state, card.uid) : 0;
   if (twin) add('tut-twin', String(twin)); // (two cards with one name: the menus and the damage panel say "Hill Giant 2")
-  const attacking = Boolean(state.combat?.attacks[card.uid]) && onField;
-  button.classList.toggle('tut-attacking', attacking);
-  if (attacking) add('tut-role tut-attacking-tag', 'Attacking');
-  const blocking = state.combat?.blocks[card.uid];
-  button.classList.toggle('tut-blocking', Boolean(blocking) && onField);
-  if (blocking && onField) add('tut-role tut-blocking-tag', Object.keys(state.combat.attacks).length > 1 ? `Blocks ${locate(state, blocking)?.card.n ?? ''}` : 'Blocking');
+  // (attacking and blocking are drawn by the combat lanes and Block arrows, as on the table: src/combat-lanes.js gives the cards .attacking and .blocking)
   if (card.att) add('tut-att', `On ${locate(state, card.att)?.card.n ?? ''}`);
 }
 
@@ -463,14 +507,49 @@ function renderPlayers() {
   playersPanel.update([row('opp'), row('you')]);
 }
 
+// The table's mana box (src/mana-pool.js), showing the lesson engine's pool: mana a tap adds glows as on the table, and a click on a symbol is put back, since the engine's
+// pool is what pays for a spell. It keeps its fold and place in a store of its own, so a lesson never changes where the box sits on the real table.
+// (open on a wide screen; folded in a narrow one, where open it covers the coach)
+const lessonStore = (() => { const kept = new Map([['overloaded.manaFolded', matchMedia('(min-width: 1000px)').matches ? '0' : '1']]); return { get: (key) => kept.get(key) ?? null, set: (key, value) => kept.set(key, String(value)), remove: (key) => kept.delete(key) }; })();
+// (it moves only over the board: the rail on the right of a wide window and the coach below a narrow one are kept free)
+const dockRoom = () => { const dock = document.querySelector('.tool-dock[data-dock="rail"]'); if (!dock || !document.body.classList.contains('tut-in-lesson')) return { right: 0, bottom: 0 }; const box = dock.getBoundingClientRect(); const below = box.top > window.innerHeight / 2; return { right: below ? 0 : box.width, bottom: below ? box.height : 0 }; };
+const manaBox = mountManaPool({ parent: $('lesson'), store: lessonStore, room: dockRoom });
+let syncingPool = false;
 function renderPool() {
-  const box = $('you-pool');
-  box.replaceChildren();
-  const pool = state.you.pool ?? {};
-  const symbols = Object.entries(pool).filter(([, n]) => n > 0).flatMap(([color, n]) => Array.from({ length: n }, () => `{${color}}`)).join('');
-  if (symbols) box.append(manaNode(symbols)); else box.append(make('span', 'tut-pool-empty num', '0'));
-  $('tut-mana').classList.toggle('has-mana', Boolean(symbols));
+  if (!state) return;
+  const want = state.you.pool ?? {};
+  const have = manaBox.pool();
+  const more = {}; const less = {};
+  for (const color of POOL_COLORS) { const gap = (want[color] ?? 0) - (have[color] ?? 0); if (gap > 0) more[color] = gap; else if (gap < 0) less[color] = -gap; }
+  syncingPool = true;
+  manaBox.take(less); manaBox.add(more);
+  syncingPool = false;
 }
+// The table's Game history bar (src/history-bar.js) in place of the coach's old "What happened" list: the lesson's moves, each with the turn it was made on, and the lesson's
+// refusals in its Messages tab. Its lines may hold mana symbols ({R}), drawn as on the rest of the page.
+const historyRoot = document.createElement('section');
+historyRoot.id = 'history-bar'; historyRoot.className = 'history-panel'; historyRoot.setAttribute('aria-label', 'Game history');
+$('lesson').append(historyRoot);
+let historyBar = null; // (made when the first lesson opens, placed by placeHistory: the floating bar reads its place once, when it is made)
+// Where it starts: the top right corner of the board, just under the top bar, which is empty in every lesson (the bar's own place, a little lower, covered the
+// opponent's second card in a narrow window). Worked out when the first lesson has opened and the rail or the coach is in place.
+function makeHistoryBar() {
+  if (historyBar) return;
+  const room = dockRoom();
+  const free = window.innerHeight - room.bottom - 40 - 2 * MARGIN; // (40: about the folded bar's height)
+  const top = ($('game-bar')?.getBoundingClientRect().bottom ?? 0) + 6;
+  lessonStore.set('tutorial.historyBar', writePlace({ dock: 'right', fx: 1, fy: free > 0 ? Math.min(1, Math.max(0, (top - MARGIN) / free)) : 0 }));
+  historyBar = mountHistoryBar({ root: historyRoot, store: lessonStore, key: 'tutorial.historyBar', room: dockRoom });
+}
+let historyLines = []; // { turn, text }, one for each line of state.log
+function renderHistory() {
+  if (state.log.length < historyLines.length || state.log.slice(0, historyLines.length).some((text, index) => text !== historyLines[index].text)) historyLines = []; // (a new lesson, or Reset)
+  for (const text of state.log.slice(historyLines.length)) historyLines.push({ turn: state.turn, text });
+  historyBar?.set(historyLines.map((line) => ({ ...line, mine: true })));
+  for (const text of historyRoot.querySelectorAll('.history-row .history-text')) if (SYMBOL_IN.test(text.textContent)) setRich(text, text.textContent);
+}
+const SYMBOL_IN = /\{[^}]+\}/;
+manaBox.listen(() => { if (!syncingPool && lesson) queueMicrotask(renderPool); });
 
 function renderAssign() {
   const box = $('assign');
@@ -534,19 +613,57 @@ function renderQuiz() {
   });
 }
 
+// ---- the table's stack window, target arrows and combat lanes (Kevin, 2026-12-11: "you aren't using the many features the shared tables have like targeting arrows, attacking arrows") ----
+// They draw what the lesson's engine holds: its stack (item 0 on top, 405.2), each spell's target, the attacks and the blocks. The table's modules name cards 'c12' and players by id
+// (shared/target-arrows.mjs); a lesson's cards are named 'bears' or 'goblin', so each gets a stand-in 'cN' here, and cardEl turns it back into the card on the page.
+const alias = new Map(); const aliasBack = new Map();
+const aliasOf = (uid) => { if (!alias.has(uid)) { const name = `c${alias.size + 1}`; alias.set(uid, name); aliasBack.set(name, uid); } return alias.get(uid); };
+let stackIdOf = new Map(); // a spell's uid to its copy's id in the stack window ('s1' is the bottom)
+function cardEl(owner, name) {
+  const uid = aliasBack.get(name);
+  if (!uid) return null;
+  if (stackIdOf.has(uid)) return document.querySelector(`#stack-window .card[data-uid="stack-${stackIdOf.get(uid)}"]`); // (a spell: its copy in the stack window)
+  return owner === 'you' ? document.querySelector(`#battlefield > .card[data-uid="${CSS.escape(uid)}"]`) : built?.layer.querySelector(`.card[data-uid="${CSS.escape(uid)}"]`) ?? null;
+}
+const playerEl = (owner) => built?.pillBoxes[owner] ?? null;
+const ref = (target) => (target === 'you' || target === 'opp' ? target : `${locate(state, target)?.who ?? 'opp'}:${aliasOf(target)}`);
+// every spell's target (a Target arrow from its copy in the stack window) and every block (a dashed Block arrow from the blocker to the attacker it blocks)
+function arrowsNow() {
+  if (!state) return [];
+  const list = state.stack.filter((item) => item.target).map((item, index) => ({ owner: item.by, slot: `a${index}`, f: aliasOf(item.card.uid), t: ref(item.target), k: 't' }));
+  for (const [blocker, attacker] of Object.entries(state.combat?.blocks ?? {})) {
+    const found = locate(state, blocker);
+    if (found?.zone === 'battlefield') list.push({ owner: found.who, slot: `a${list.length}`, f: aliasOf(blocker), t: ref(attacker), k: 'b' });
+  }
+  return list;
+}
+// one lane for each player attacked: the attacking cards and whom they attack
+function lanesNow() {
+  const lanes = new Map();
+  for (const [uid, defender] of Object.entries(state?.combat?.attacks ?? {})) {
+    const found = locate(state, uid);
+    if (found?.zone !== 'battlefield') continue;
+    if (!lanes.has(defender)) lanes.set(defender, { owner: found.who, target: { owner: defender }, text: defender, cards: [] });
+    lanes.get(defender).cards.push(aliasOf(uid));
+  }
+  return [...lanes.values()];
+}
+const blocksNow = () => arrowsNow().filter((arrow) => arrow.k === 'b').map(({ owner, f, t }) => ({ owner, f, t }));
+const powerOf = (owner, name) => { const uid = aliasBack.get(name); return uid && locate(state, uid)?.zone === 'battlefield' ? statsNow(state, uid).power : null; };
+const colorOf = (owner) => COLOR[owner] ?? 'var(--accent)';
+const targetArrows = mountTargetArrows({ arrows: arrowsNow, cardEl, playerEl, colorOf, targetAt: () => null, onAim: () => {}, onRemove: () => {}, me: () => 'you' });
+const combatLanes = mountCombatLanes({ lanes: lanesNow, cardEl, playerEl, colorOf, powerOf, blocks: blocksNow });
+// the stack window shows the lesson's stack; a change made in it (a drag, Remove) is put back at once, since the lesson's engine decides what is on the stack
+const stackWindow = mountStackWindow({ root: $('stack-window'), say: (text, isError) => { if (isError) refuse(text); }, realCardSelector: '.battlefield .card[data-uid]', onChange: () => renderStack() });
+stackWindow.pin(true);
 function renderStack() {
   const items = state.stack; // (item 0 is the top of the stack, 405.2: the runner puts a new spell first)
-  const box = $('stack-cards');
-  stackNodes.place(box, items.map((item) => view(item.card)));
-  box.classList.toggle('is-empty', items.length === 0);
-  items.forEach((item, index) => {
-    const button = stackNodes.nodeFor(view(item.card));
-    button.classList.add('tut-stack-card');
-    for (const old of button.querySelectorAll(':scope > .tut-mark')) old.remove();
-    const target = item.target ? (item.target === 'opp' ? 'Opponent' : item.target === 'you' ? 'You' : locate(state, item.target)?.card.n ?? 'gone') : '';
-    button.append(make('span', 'tut-mark tut-stack-tag', `${index === 0 ? 'Top' : `${index + 1}`}${target ? ` → ${target}` : ''}${item.by === 'opp' ? ' (theirs)' : ''}`));
-  });
+  let stack = emptyStack();
+  stackIdOf = new Map();
+  for (const item of [...items].reverse()) { stackIdOf.set(item.card.uid, `s${stack.next}`); stack = addCard(stack, { ...view(item.card), uid: aliasOf(item.card.uid) }); }
+  stackWindow.replace(stack);
 }
+function renderArrows() { targetArrows.sync(); combatLanes.sync(); }
 
 function renderPiles() {
   showNewPiles();
@@ -572,7 +689,7 @@ function renderLesson() {
   $('coach-title').textContent = lesson.title; // (shown in place of the top bar's title in a narrow window)
   $('lesson-kind').textContent = KIND_WORDS[lesson.kind];
   $('lesson-kind').className = `tut-kind tut-kind-${lesson.kind}`;
-  for (const who of ['you', 'opp']) { built.pills[who].textContent = String(state[who].life); built.pills[who].classList.toggle('low', state[who].life <= 5); }
+  for (const who of ['you', 'opp']) { showLife(built.pills[who], state[who].life); built.pills[who].classList.toggle('low', state[who].life <= 5); }
   renderPool();
   // the battlefield: your cards are the plane's own children, the opponent's are in their layer (table.js renderPlane)
   yours.place($('battlefield'), state.you.battlefield.map(view), { battlefield: true, cells: planeCells('you'), sharp: 'large' });
@@ -585,6 +702,7 @@ function renderLesson() {
   handView.arrange();
   renderPiles();
   renderStack();
+  renderArrows();
   renderTurn();
   renderPlayers();
   fitCamera();
@@ -594,11 +712,12 @@ function renderLesson() {
   const dots = $('coach-dots');
   dots.replaceChildren(...(locked ? lesson.steps.map((_, index) => make('span', index < state.at || state.done ? 'on' : index === state.at ? 'now' : '')) : []));
   dots.hidden = !locked;
-  const say = state.done ? 'Done!' : state.failed ? 'Not this time.' : locked ? lesson.steps[state.at].say : quiz ? lesson.teaches : state.said ? `${state.said} ${lesson.teaches}` : lesson.teaches;
+  const say = state.done ? 'Done!' : state.failed ? 'Not this time.' : locked ? lesson.steps[state.at].say : quiz ? lesson.teaches : lesson.aim;
   setRich($('coach-say'), say);
   // what the lesson is about, under a guided lesson's step (a drill or a quiz already says it as its step)
-  $('coach-teaches').hidden = !locked || state.done;
-  if (locked) setRich($('coach-teaches'), lesson.teaches);
+  // (a drill: its goal is the step, and what it teaches goes under it, with how to start until the first move)
+  $('coach-teaches').hidden = quiz || state.done;
+  if (!quiz) setRich($('coach-teaches'), lesson.kind === 'drill' && state.log.length === 0 && !state.failed ? `${lesson.teaches} ${FIRST_TIP}` : lesson.teaches);
   renderQuiz();
   renderAssign();
   const result = $('result');
@@ -616,8 +735,9 @@ function renderLesson() {
   $('hint-text').hidden = hintsShown === 0 || state.done;
   setRich($('hint-text'), (lesson.hints ?? []).slice(0, hintsShown).join(' '));
   $('rules').replaceChildren(...lesson.rules.map((rule) => { const item = make('li'); item.append(make('strong', '', rule.cr), rich(` ${rule.quote}`)); return item; }));
-  $('log').replaceChildren(...state.log.map((line) => { const item = make('li'); item.append(rich(line)); return item; }));
+  renderHistory();
   for (const id of ['do-draw', 'do-pass', 'do-next']) $(id).disabled = quiz || state.done;
+  $('do-draw').disabled ||= !(state.active === 'you' && state.step === 'draw' && !state.drawn); // (504.1: you draw once, in your draw step; shared/tutorial/runner.mjs refuses any other draw)
   $('do-pass').disabled ||= state.stack.length === 0 && !(locked && expected(state, lesson)?.kind === 'pass');
   document.body.classList.toggle('tut-quiz-on', quiz);
   highlight();
@@ -637,14 +757,17 @@ function openLesson(id) {
   $('picker').hidden = true;
   $('lesson').hidden = false;
   if (!built) buildPlane();
+  for (const who of ["you", "opp"]) built.pills[who].dataset.exact = ""; // (a new lesson sets the life totals: no flash from the last lesson's)
   planUse = tableUse(lesson, { cap: LINE_PLACES });
   applyPlane(planUse);
   document.querySelector('.tut-rules').open = matchMedia('(min-width: 1000px)').matches; // (the rail has room for the rules beside the table; a narrow window keeps them folded)
   toolDocks.layout('focus');
-  for (const nodes of [yours, theirs, stackNodes]) nodes.clear();
-  for (const element of [...$('battlefield').querySelectorAll(':scope > .card'), ...built.layer.children, ...$('hand').children, ...$('command').children, ...$('stack-cards').children]) element.remove();
+  makeHistoryBar();
+  for (const nodes of [yours, theirs]) nodes.clear();
+  for (const element of [...$('battlefield').querySelectorAll(':scope > .card'), ...built.layer.children, ...$('hand').children, ...$('command').children]) element.remove();
   document.title = `Overloaded: ${lesson.title}`;
   renderLesson();
+  requestAnimationFrame(() => manaBox.bar.relayout?.()); // (the coach is in place now: the mana box keeps out of it)
 }
 function showPicker() {
   lesson = null;
@@ -667,7 +790,22 @@ function go(id, { push = true } = {}) {
 let pressInHand = false; let dropAt = { x: 200, y: 200 };
 document.addEventListener('pointerdown', (event) => { pressInHand = Boolean(event.target.closest?.('#hand > .card')); }, true);
 document.addEventListener('pointerup', (event) => { dropAt = { x: event.clientX, y: event.clientY }; }, true);
-mountBoardDrag({ board: () => $('battlefield'), hand: () => $('hand'), isEnabled: () => pressInHand && Boolean(lesson) && !state?.done, onDrop: ({ uid, from }) => { if (from === 'hand') dropFromHand(uid, dropAt); } });
+// (let go over the hand: the card takes its new place there, as on the table. Without onReorderHand it was left where it was let go, over the battlefield: Kevin, 2026-12-11)
+mountBoardDrag({ board: () => $('battlefield'), hand: () => $('hand-section'), isEnabled: () => pressInHand && Boolean(lesson) && !state?.done, onDrop: ({ uid, from }) => { if (from === 'hand') dropFromHand(uid, dropAt); },
+  onHandOver: (over) => handView.carry(over), onReorderHand: reorderInHand, handZone: () => handView.zone(), handHit: (x, y) => handView.over(x, y) });
+// The order of your hand is yours to choose; it changes nothing in the lesson.
+function reorderInHand({ uid, x, picture }) {
+  const hand = state?.you.hand ?? [];
+  const from = hand.findIndex((card) => card.uid === uid);
+  if (from < 0) { handView.arrange(); return; }
+  const to = Math.max(0, Math.min(hand.length - 1, handView.holeFor(uid, x)));
+  handView.noteDrop(uid, picture);
+  if (to === from) { handView.arrange(); return; }
+  const next = hand.filter((card) => card.uid !== uid);
+  next.splice(to, 0, hand[from]);
+  state = { ...state, you: { ...state.you, hand: next } };
+  renderLesson();
+}
 $('do-next').addEventListener('click', (event) => tryAct({ kind: 'next' }, event.currentTarget));
 $('do-pass').addEventListener('click', (event) => tryAct({ kind: 'pass' }, event.currentTarget));
 $('do-draw').addEventListener('click', (event) => tryAct({ kind: 'draw' }, event.currentTarget));
@@ -683,15 +821,51 @@ document.addEventListener('keydown', (event) => {
   const want = expected(state, lesson);
   if (want && want.kind !== 'assign') { event.preventDefault(); tryAct(want, document.querySelector('.tut-target')); }
 });
+// The table's keys (src/keybinds.js, the player's own choices in Settings > Keybinds; Kevin, 2026-12-11: "my keybinds for tap/untap dont work"): tap or untap and view act on the
+// card under the pointer, attack on the creature under it, draw and next step as their buttons. Each goes through tryAct, so a guided lesson refuses a key as it refuses a click.
+let pointerAt = null;
+document.addEventListener('pointermove', (event) => { pointerAt = { x: event.clientX, y: event.clientY }; }, { passive: true });
+const cardAtPointer = () => (pointerAt ? document.elementFromPoint(pointerAt.x, pointerAt.y)?.closest('#battlefield > .card, .plane-layer > .card, #hand > .card') ?? null : null);
+function keyOnCard(uid, kinds, element) {
+  const options = choicesFor(state, uid).filter((option) => kinds.includes(option.action.kind));
+  if (options.length === 1) { tryAct(options[0].action, element); return; }
+  if (options.length > 1) { const box = element.getBoundingClientRect(); menuFor(uid, { x: box.left + box.width / 2, y: box.top + box.height / 3, element }); return; } // (a land that makes more than one color: pick it)
+  const want = lesson.kind === 'locked' ? expected(state, lesson) : null;
+  if (want && want.ref === uid && kinds.includes(want.kind)) { tryAct(want, element); return; }
+  refuse(lesson.kind === 'locked' && want ? lesson.steps[state.at].say : 'Not now.', element);
+}
+document.addEventListener('keydown', (event) => {
+  if (!lesson || event.repeat || event.target.closest?.('input, select, textarea, [contenteditable]')) return;
+  const action = keybinds.match('table', event);
+  if (!action) return;
+  const press = (id) => { const button = $(id); if (!button.disabled) { event.preventDefault(); button.click(); } };
+  if (action === 'draw') { press('do-draw'); return; }
+  if (action === 'nextPhase') { press('do-next'); return; }
+  const card = cardAtPointer();
+  if (!card) return;
+  const uid = card.dataset.uid;
+  if (action === 'view') { event.preventDefault(); showDetails(uid, card); return; }
+  if (state.done || lesson.kind === 'quiz' || locate(state, uid)?.who !== 'you' || locate(state, uid)?.zone !== 'battlefield') return;
+  if (action === 'tap') { event.preventDefault(); keyOnCard(uid, ['tap', 'untap'], card); return; }
+  if (action === 'attack') { event.preventDefault(); keyOnCard(uid, ['attack'], card); }
+});
 window.addEventListener('popstate', () => go(lessonFromPath(location.pathname), { push: false }));
 window.addEventListener('resize', () => {
   if (!lesson) return;
   if (PLANE && PLANE.minPlaces !== minPlaces()) { applyPlane(planUse); renderLesson(); } // (the board turned from wide to tall or back: the homes change width)
   handView.arrange(); fitCamera();
 });
-mountCardHover(document);
+// The card preview with the table's notes (Kevin, 2026-12-11: "the hexproof card has no tooltip info"): what each keyword means and whether it is summoning sick, from
+// shared/card-notes.mjs as on the table. The keywords are the card's own and those its Equipment gives it (Basilisk Collar).
+mountCardHover(document, { notesFor: (button) => {
+  const found = button.dataset.uid && state ? locate(state, button.dataset.uid) : null;
+  if (!found) return null;
+  const k = [...(found.card.k ?? []), ...attachedTo(found.card, battlefield(state)).flatMap((gear) => gear.grant.k ?? [])];
+  return cardNotes({ ...view(found.card), k: [...new Set(k)] });
+} });
 
 // a test hook: the browser check reads the state (never used by the page itself)
-window.__tutorial = { get state() { return state; }, get lesson() { return lesson?.id ?? null; } };
+// (load: puts a saved moment of the open lesson back, for scripts/check-tutorial-everything.mjs, which tries every move from one moment)
+window.__tutorial = { get state() { return state; }, get lesson() { return lesson?.id ?? null; }, load(next) { closeCardMenu(); document.querySelector(".details-close")?.click(); state = JSON.parse(JSON.stringify(next)); $("coach-refused").replaceChildren(); renderLesson(); } };
 
 go(lessonFromPath(location.pathname), { push: false });

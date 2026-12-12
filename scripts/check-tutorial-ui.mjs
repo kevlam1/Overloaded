@@ -136,6 +136,52 @@ try {
   await drag('shock');
   const lines = JSON.parse(await ev("JSON.stringify([...document.querySelectorAll('.card-menu [role=\"menuitem\"]')].map((item) => item.textContent.replace(/\\s+/g, ' ').trim()))"));
   check('in a drill, dragging a spell casts it or offers only its casts', (await zoneOf('shock')) !== 'hand' || (lines.length > 0 && lines.every((line) => /^Cast/.test(line))), JSON.stringify({ zone: await zoneOf('shock'), lines }));
+
+  // the table's pieces in a lesson (Kevin, 2026-12-11: "you aren't using the many features the shared tables have like targeting arrows, attacking arrows")
+  const follow = async (times) => { for (let i = 0; i < times; i++) { await ev("document.querySelector('.tut-target')?.click()"); await sleep(200); await ev("document.querySelector('.card-menu [role=\"menuitem\"].tut-target')?.click()"); await sleep(200); } };
+  const count = (selector) => ev(`document.querySelectorAll('${selector}').length`);
+  await browser.goto(`${BASE}/tutorial/trick-blocked-stays-blocked`);
+  await lessonOpen('trick-blocked-stays-blocked');
+  await follow(2); // (two attackers are blocked, and Shock is cast at a blocker)
+  await sleep(300);
+  check('each attacker draws a combat lane', (await count('svg.combat-lanes g[data-card]')) === (await ev('Object.keys(window.__tutorial.state.combat.attacks).length')) && (await count('svg.combat-lanes g[data-card]')) > 0);
+  check('each block draws a Block arrow', (await count('svg.target-arrows g[data-kind="b"]')) === (await ev('Object.keys(window.__tutorial.state.combat.blocks).length')) && (await count('svg.target-arrows g[data-kind="b"]')) > 0);
+  check('a spell on the stack draws a Target arrow', (await count('svg.target-arrows g[data-kind="t"]')) === 1 && (await ev('window.__tutorial.state.stack.length')) === 1);
+  check('the stack window shows the lesson stack', (await count('#stack-window .stack-item.stack-card')) === (await ev('window.__tutorial.state.stack.length')));
+  check('the history bar lists each move', (await count('#history-bar .history-row')) === (await ev('window.__tutorial.state.log.length')) && (await count('#history-bar .history-row')) > 0);
+  await ev("(() => { const card = document.querySelector('.plane-layer .card[data-uid]'); const box = card.getBoundingClientRect(); card.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: box.left + 10, clientY: box.top + 10 })); })()");
+  await sleep(300);
+  check('a right-click on their card opens its details', (await count('.details-window')) === 1);
+  await browser.goto(`${BASE}/tutorial/basics-tap-mana`);
+  await lessonOpen('basics-tap-mana');
+  await follow(1); // (tap the Mountain)
+  check('tapping a land puts its mana in the mana box', (await ev("document.querySelector('#mana-pool .mana-total').textContent")) === '1' && (await ev('window.__tutorial.state.you.pool.R')) === 1);
+
+  // the table's keys (Kevin, 2026-12-11: "my keybinds for tap/untap dont work"): the defaults E, V and D, with the pointer over the card
+  const press = async (letter) => { for (const type of ['keyDown', 'keyUp']) await browser.send('Input.dispatchKeyEvent', { type, key: letter, code: `Key${letter.toUpperCase()}`, text: type === 'keyDown' ? letter : undefined, windowsVirtualKeyCode: letter.toUpperCase().charCodeAt(0) }); await sleep(250); };
+  const hover = async (uid) => { const p = JSON.parse(await ev(`(() => { const r = document.querySelector('#battlefield > .card[data-uid="${uid}"]').getBoundingClientRect(); return JSON.stringify({ x: r.left + r.width / 2, y: r.top + r.height / 2 }); })()`)); await browser.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: p.x, y: p.y }); await sleep(150); };
+  await browser.goto(`${BASE}/tutorial/kw-hexproof`);
+  await lessonOpen('kw-hexproof');
+  await hover('mountain');
+  await press('e');
+  check('E taps the land under the pointer', await ev("window.__tutorial.state.you.battlefield.find((card) => card.uid === 'mountain').tapped === true"));
+  await press('v');
+  check('V opens the details of the card under the pointer', (await count('.details-window')) === 1);
+  // a drill says its goal, and the card preview explains keywords (Kevin, 2026-12-11: "i dont know what to do or what the goal is"; "the hexproof card has no tooltip info")
+  await browser.goto(`${BASE}/tutorial/kw-hexproof`);
+  await lessonOpen('kw-hexproof');
+  check('a drill opens with its goal', (await ev("document.getElementById('coach-say').textContent")) === 'Destroy one of their creatures.');
+  const scout = JSON.parse(await ev("(() => { const r = document.querySelector('.plane-layer .card[data-uid=\"scout\"]').getBoundingClientRect(); return JSON.stringify({ x: r.left + r.width / 2, y: r.top + r.height / 2 }); })()"));
+  await browser.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: scout.x, y: scout.y });
+  await sleep(150);
+  await browser.send('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: 'Alt', code: 'AltLeft', windowsVirtualKeyCode: 18, modifiers: 1 });
+  await sleep(500);
+  check('the card preview explains Hexproof', await ev("[...document.querySelectorAll('.card-hover-notes .hover-note')].some((note) => /^Hexproof/.test(note.textContent))"));
+  await browser.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Alt', code: 'AltLeft', windowsVirtualKeyCode: 18 });
+  await browser.goto(`${BASE}/tutorial/table-draw-tap`);
+  await lessonOpen('table-draw-tap');
+  await press('d');
+  check('D draws in the draw step', await ev('window.__tutorial.state.you.hand.length === 1'));
 } catch (error) {
   console.log(`FAIL  the check crashed: ${error.stack ?? error}`);
   failures.push('crash');

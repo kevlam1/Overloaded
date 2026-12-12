@@ -83,7 +83,6 @@
             </section>
           </section>
         </div>
-        <div id="tut-mana" class="tut-mana" aria-label="Your mana"><span class="tut-mana-label">Mana</span><span id="you-pool" class="tut-pool"></span></div>
 
         <!-- the rail (src/tool-dock.js): Players, the coach, the stack, your buttons -->
         <section id="players-panel" class="players-panel" aria-label="Players"></section>
@@ -110,12 +109,9 @@
             <button id="reset" type="button" class="secondary">Reset</button>
           </div>
           <details class="tut-rules"><summary>The rules</summary><ul id="rules"></ul></details>
-          <details class="tut-log"><summary>What happened</summary><ol id="log"></ol></details>
         </section>
-        <aside id="stack-window" class="tut-stack" aria-label="The stack">
-          <h2 class="tut-rail-head">The stack</h2>
-          <div id="stack-cards" class="tut-stack-cards" data-empty="Empty"></div>
-        </aside>
+        <!-- the table's stack window (src/stack-window.js), pinned open: the page shows the lesson's stack in it after every move -->
+        <aside id="stack-window" class="stack-window" data-open="false"></aside>
         <section class="actions-panel" aria-label="Your actions">
           <div class="actions" role="group" aria-label="Actions">
             <button id="do-draw" type="button" title="Draw"><svg class="act-icon" width="18" height="18" viewBox="0 0 18 18" fill="currentColor" aria-hidden="true"><path d="M5 1.5h8A1.5 1.5 0 0 1 14.5 3v12a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 15V3A1.5 1.5 0 0 1 5 1.5Zm0 1.5v12h8V3Zm4 1.8 3.2 3.4H10V12H8V7.9H5.8Z"/></svg><span class="act-label">Draw</span></button>

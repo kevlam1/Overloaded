@@ -77,14 +77,6 @@ body.tut-in-lesson .plane-piles .tut-unused { display: none !important; }
 body.tut-in-lesson .plane-pill.tut-pill { translate: -50% -50%; rotate: none; white-space: nowrap; }
 .tut-pill-name { color: var(--muted); font-size: 18px; font-weight: 700; }
 
-/* your mana, at the bottom left like the table's Mana piece */
-.tut-mana { position: fixed; left: 16px; bottom: calc(var(--tut-dock-h, 0px) + 16px); z-index: 15; display: flex; align-items: center; gap: 0.5rem; min-height: 2.6rem; padding: 0.3rem 0.7rem; border: 1px solid var(--line); border-radius: 0.8rem; background: var(--glass, var(--surface-2)); box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3); }
-.tut-lesson[hidden] .tut-mana { display: none; }
-.tut-mana.has-mana { border-color: color-mix(in srgb, var(--gold) 60%, var(--line)); }
-.tut-mana-label { color: var(--muted); font-size: 0.75rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
-.tut-pool { display: inline-flex; align-items: center; }
-.tut-pool .cost img, .tut-pool .cost .pip { width: 1.4rem; height: 1.4rem; }
-.tut-pool-empty { color: var(--text); font-size: 0.95rem; }
 
 /* your hand: the table's fan, with the mana cost on each card */
 body.playing.tutorial #hand > .card .hand-cost { visibility: visible; }
@@ -98,6 +90,15 @@ body.tut-in-lesson .tool-dock[data-dock="rail"] > #coach > * { flex: none; }
 body.tut-in-lesson #coach > .dock-resize { display: none; }
 body.tut-in-lesson .tool-dock[data-dock="rail"] > #stack-window { flex: none; max-height: 42%; overflow-y: auto; } /* (it doesn't shrink: only the coach scrolls when room runs short) */
 body.tut-in-lesson .tool-dock[data-dock="rail"] > :is(#players-panel, .actions-panel) { flex: none; }
+/* the table's stack window (src/stack-window.js) shows the lesson's stack: its editing tools are the table's, so a lesson hides them (Resolve is the lesson's own button), and its cards take no clicks */
+body.tut-in-lesson #stack-window :is(.stack-buttons, .stack-hint, .stack-tab) { display: none !important; }
+body.tut-in-lesson #stack-window .stack-item { pointer-events: none; }
+body.tut-in-lesson #stack-window .stack-empty { font-size: 0; }
+body.tut-in-lesson #stack-window .stack-empty::after { content: "Empty"; font-size: 0.85rem; }
+/* no drop outline or snap guides while a card is carried (Kevin's video, 2026-12-11: the table slid while he dragged Shock): src/board-drag.js places them on the real table's
+   112 by 50 cells, and on a lesson's smaller board (62 by 31 in Hexproof) one past its edge made the grid add columns and rows, which shrank and moved both homes.
+   A lesson needs no cell: any drop on the table plays the card. Not displayed, they take no place in the grid. */
+body.tut-in-lesson #battlefield > :is(.cell-highlight, .snap-guide) { display: none !important; }
 /* no Players panel in a lesson: the life pills show both totals and the top bar whose turn it is (Kevin, 2026-12-11: the totals showed twice) */
 body.tut-in-lesson .tool-dock[data-dock="rail"] > #players-panel { display: none; }
 .tut-teaches { margin: 0; color: var(--muted); font-size: 0.9rem; }
@@ -135,16 +136,10 @@ body.tut-in-lesson .tool-dock[data-dock="rail"] > #players-panel { display: none
 .tut-result-explain { margin: 0 0 0.6rem; line-height: 1.45; }
 .tut-hint { margin: 0; padding: 0.5rem 0.7rem; border-left: 3px solid var(--gold); background: var(--surface-1); font-size: 0.9rem; }
 .tut-coach-buttons { display: flex; gap: 0.4rem; }
-.tut-rules, .tut-log { padding: 6px 10px; border: 1px solid var(--line); border-radius: 0.6rem; background: var(--surface-2); font-size: 0.88rem; }
-.tut-rules ul, .tut-log ol { margin: 0.5rem 0 0; padding-left: 1.1rem; font-size: 0.84rem; line-height: 1.4; }
+.tut-rules { padding: 6px 10px; border: 1px solid var(--line); border-radius: 0.6rem; background: var(--surface-2); font-size: 0.88rem; }
+.tut-rules ul { margin: 0.5rem 0 0; padding-left: 1.1rem; font-size: 0.84rem; line-height: 1.4; }
 .tut-rules li { margin-bottom: 0.4rem; }
 .tut-rules strong { margin-right: 0.2rem; color: var(--gold); font-family: var(--font-num); }
-#lesson .tut-stack { margin: 0; padding: 10px 14px; border-top: 1px solid var(--line); }
-.tut-rail-head { margin: 0; color: var(--muted); font-size: 0.75rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
-.tut-stack-cards { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; margin-top: 8px; }
-.tut-stack-cards.is-empty::before { content: attr(data-empty); color: var(--muted); font-size: 0.85rem; }
-#lesson .tut-stack-cards > .card { width: 100px; height: 140px; }
-#lesson .card .tut-stack-tag { bottom: -0.6rem; left: 50%; translate: -50% 0; background: var(--surface-0); color: var(--text); border: 1px solid var(--line); }
 
 /* ---------- a narrow window (Kevin, 2026-12-11: a window about 410 px wide left the board 140 px and pushed the buttons out of the rail, which never goes below 264 px) ----------
    Below 1000 px the rail becomes a panel along the bottom: the coach on the left, the stack and your buttons on the right. Players is hidden (the life pills show both totals). */
@@ -156,7 +151,6 @@ body.tut-in-lesson .tool-dock[data-dock="rail"] > #players-panel { display: none
   body.playing.seats.tut-in-lesson .tool-dock[data-dock="rail"] > #coach { grid-area: coach; min-height: 0; border-top: 0; }
   body.playing.seats.tut-in-lesson .tool-dock[data-dock="rail"] > #stack-window { grid-area: stack; min-height: 0; max-height: none; border-top: 0; border-left: 1px solid var(--line); }
   body.playing.seats.tut-in-lesson .tool-dock[data-dock="rail"] > .actions-panel { grid-area: bar; border-left: 1px solid var(--line); }
-  #lesson .tut-stack-cards > .card { width: 72px; height: 101px; }
   /* the top bar: the current phase and step as one chip in place of the strip, and the title moves to the coach */
   body.tut-in-lesson #phase-strip, body.tut-in-lesson .topbar-slot { display: none !important; }
   body.tut-in-lesson #turn-step, body.tut-in-lesson #turn-step[hidden] { display: inline-block; }
@@ -176,12 +170,7 @@ body.tut-in-lesson .tool-dock[data-dock="rail"] > #players-panel { display: none
 #lesson .card .tut-pt.changed { color: #8fe0b0; border-color: #8fe0b0; }
 #lesson .card .tut-twin { top: 0.3em; right: 0.3em; min-width: 1.3em; text-align: center; background: var(--text); color: var(--bg); font-family: var(--font-num); }
 #lesson .card .tut-dmg { left: 0.3em; bottom: 0.3em; background: #a3241a; color: #fff; }
-#lesson .card .tut-role { top: -0.7em; left: 50%; translate: -50% 0; color: #1a1408; }
-#lesson .card .tut-attacking-tag { background: var(--gold); }
-#lesson .card .tut-blocking-tag { background: #4fb3a5; }
 #lesson .card .tut-att { bottom: 0.35em; left: 50%; translate: -50% 0; background: rgba(20, 20, 26, 0.92); color: #fff; }
-#lesson .card.tut-attacking .face { box-shadow: 0 0 0 calc(2px / var(--zoom, 1)) var(--gold), 0 0 calc(18px / var(--zoom, 1)) color-mix(in srgb, var(--gold) 55%, transparent); }
-#lesson .card.tut-blocking .face { box-shadow: 0 0 0 calc(2px / var(--zoom, 1)) #4fb3a5, 0 0 calc(16px / var(--zoom, 1)) rgba(79, 179, 165, 0.5); }
 .plane-layer[data-facing="2"] > .card .tut-mark { rotate: 180deg; } /* (the opponent's cards face them: their marks are turned back so you can read them) */
 
 /* ---------- the highlight on the one allowed card or button, and a refused click ---------- */
