@@ -11646,7 +11646,28 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - Claude wrote the eight goal lines; I'll review them.
 - Claude's mistakes: it said it had brought the shared table's features over but missed the card preview's notes and the drill goals. It told me it had reproduced the hand-drag bug when its screenshot only showed a raised hand under the pointer, and its first "fix" didn't touch the real cause. Its first versions of the new check passed when they shouldn't have: the drags never started, its first broken copy didn't really restore the old bug, and it measured the hand while it was still moving. It also broke the page for one run with a `//` comment in the middle of a one-line function.
 
+## 540. The hidden Draw button: the built site's CSS was not the CSS we wrote (2026-12-12)
+
+**What I asked for**
+- I sent a screenshot of the tutorial's rail: step 1 said "Draw: click Draw or your Library." but the Draw button wasn't there and Resolve was cut in half. "claude i dont know if you're messing with me or not. this is the third time that i am asking you to fix this and i honestly dont know what to do anymore". It happened even in lessons I had never opened.
+
+**What changed**
+- Claude couldn't reproduce it at first, so it gave me two read-only snippets to paste in my browser's console. The second showed the button panel had `translate: -50%`, which moved it left by half its width (158 px), so Draw sat outside the rail.
+- The cause: Vite's CSS minifier (Lightning CSS) treats `translate` as part of `transform` when one rule sets both, and drops it. Our rule for docked tools set both, so on the built site the docked button panel kept the floating bar's "center me" shift. The dev server doesn't minify, so every check Claude ran there passed.
+- The fix: `translate: none !important` has a rule of its own (`.tool-dock > .tool-docked:where(*)` in `game-shell.css`, which matches the same panels with the same strength).
+- A new test, `scripts/test-css-build.mjs`, runs every CSS rule that sets `translate`, `rotate` or `scale` through the same minifier and fails if one is lost (133 checks).
+- The same rule docks the button panel on the solo and shared tables, so a docked panel there was very likely shifted too on the live site.
+
+**What I checked**
+- With my 13 saved settings at 1920 by 1080 on the built site, the old rule put the panel at exactly my numbers (1442 to 1761, Draw at 1454). With the fix it sits in the rail in three lessons (1601 to 1920), and Claude looked at a screenshot with Draw, Resolve and Next step showing.
+- The new test fails with the old rule put back and passes with the fix. All 136 unit suites and 33 tutorial page checks pass.
+- Not checked: the solo and shared tables on the built site (they need a game started first), and my own browser. I still need to look after the deploy.
+
+**Decisions**
+- Claude's mistakes: it ran every page check against the dev server and never against the build that I actually use, so it kept reporting things as working while I could see they weren't. It also couldn't find my two earlier requests about this in its session notes, so it may have lost them when the conversation was summarized.
+
 ## Where AI misread me, or I had to correct course
+- (2026-12-12, entry 540) The Draw button was hidden on the built site, and every check Claude ran passed because they all used the dev server, where the CSS isn't minified. I had to send console readings from my own browser before it found the cause.
 - (2026-12-11, entry 539) Claude said the tutorial now used the shared table's features, and I still found the card preview with no keyword info and drills with no stated goal. It also said it had reproduced my hand-drag bug when it hadn't: its screenshot showed a raised hand, and the real cause (the drop outline growing the board's grid mid-drag) only came out after I sent a video. Its checks only looked after the drop, so they couldn't have caught it.
 - (2026-12-08, entry 476) Claude first put the sleeve and playmat picker where it couldn't be seen without scrolling, and only the screenshot showed it. Three of its shell commands went wrong on quoting: one lost the backslashes in a test, one matched nothing, and one put backticks in a double-quoted string, which my rules say never to do, so the shell silently emptied a line of a check (a syntax check passed it; Claude saw it when the line was printed back). Its first tests of the limits compared the module with itself. Its first version of a live step reused names already in the file, which a syntax check caught.
 - (2026-12-08, entry 475) Claude's entry 469 said `npm run test:live` would show that the console didn't match the rules file until I pasted. It couldn't: `check-live-rules.mjs` had no batch 5 checks. Claude found this after the paste and added 29. Its quick chat (entry 472) sent the screen reader line through the dice banner, so every chat showed twice, and its check never looked for a banner. Its combat words (entry 474) counted blocked attackers. Three of its live check steps failed for the check's own reasons: two read the page before it was ready, and one right-clicked a card's edge thinking it was empty. Entries 471 and 474 changed what a right click on a card offers without running the lobby and deck live check, which still expected the old menus; the full run found it.
