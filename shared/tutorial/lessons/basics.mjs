@@ -57,7 +57,7 @@ export const LESSONS = [
       { say: 'Next: Main 1.', expect: NEXT },
       { say: 'Next: Begin combat.', expect: NEXT },
       { say: 'Next: Attackers.', expect: NEXT },
-      { say: 'No attackers: next, End combat.', expect: NEXT },
+      { say: 'No attackers. Next: End combat.', expect: NEXT },
       { say: 'Next: Main 2.', expect: NEXT },
       { say: 'Next: End.', expect: NEXT },
       { say: 'Next: Cleanup.', expect: NEXT },
@@ -78,7 +78,7 @@ export const LESSONS = [
     setup: { step: 'main2', you: { hand: [{ ref: 'forest', name: 'Forest' }, { ref: 'mountain', name: 'Mountain' }], library: ['Forest'] }, opp: { library: ['Forest'] } }, // (a card each to draw: drawing from an empty library loses, 704.5b)
     steps: [
       { say: 'Play the Forest.', expect: { kind: 'play', ref: 'forest' } },
-      { say: 'One per turn: next, end turn.', expect: NEXT, then: nexts(15) },
+      { say: 'One land a turn. Next: end it.', expect: NEXT, then: nexts(15) },
       { say: 'New turn: play the Mountain.', expect: { kind: 'play', ref: 'mountain' } },
     ],
     hints: ['Lands don’t use the stack.'],

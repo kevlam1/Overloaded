@@ -28,7 +28,7 @@ export const LESSONS = [
       opening: [{ kind: 'tap', ref: 'mountain' }, { kind: 'cast', ref: 'shock', target: 'bears' }],
     },
     steps: [
-      { say: 'Shock is coming! Tap your Forest.', expect: { kind: 'tap', ref: 'forest' } },
+      { say: 'They Shock your Bears! Tap your Forest.', expect: { kind: 'tap', ref: 'forest' } },
       { say: 'Respond: Giant Growth on Bears.', expect: { kind: 'cast', ref: 'growth', target: 'bears' } },
       { say: 'Pass: Giant Growth resolves first.', expect: { kind: 'pass' } },
       { say: 'Pass: now Shock resolves.', expect: { kind: 'pass' } },
