@@ -142,7 +142,11 @@ export function mountTargetArrows({ arrows, cardEl, playerEl, colorOf, targetAt,
       // the mouseup and click of this press must not also act on the table (a tap, a pick): eaten once, for a moment
       const eat = (later) => { later.preventDefault(); later.stopImmediatePropagation(); };
       for (const type of ['pointerup', 'mouseup', 'click', 'dblclick', 'contextmenu']) window.addEventListener(type, eat, { capture: true, once: true });
-      setTimeout(() => { for (const type of ['pointerup', 'mouseup', 'click', 'dblclick', 'contextmenu']) window.removeEventListener(type, eat, true); }, 500);
+      const uneat = () => { for (const type of ['pointerup', 'mouseup', 'click', 'dblclick', 'contextmenu']) window.removeEventListener(type, eat, true); };
+      setTimeout(uneat, 500);
+      // ...and no longer once a new press starts: when the aim redraws what was pressed (a spell on the stack, Counterspell), that press's click never comes, and a click on
+      // Resolve right after was eaten in its place (Kevin's tutorial, 2026-12-12). (Added during this press: it does not hear this one.)
+      window.addEventListener('pointerdown', uneat, { capture: true, once: true });
       if (found) onAim({ from, kind, target: found.target });
     };
     const swallow = (event) => { if (draft === mine) { event.preventDefault(); event.stopImmediatePropagation(); } };
