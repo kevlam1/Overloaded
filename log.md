@@ -11707,6 +11707,28 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - In a narrow window the fixed table makes cards small (38 px wide). Phones are on hold, so I left it.
 - Claude described from memory how big card games float a spell while it is aimed; it didn't look at any of them this session.
 
+## 543. Tutorial sounds and a clearer stack (2026-12-12)
+
+**What I asked for**
+- "add sound effects to the tutorial in every possible scenario you can think of that would work well. the stack is a bit confusing too especially how it looks and how compressed it is which would 100% confuse new players since the stack is one of the most unique and difficult things to learn and understand as a new player. having a poor ui for that makes it worse"
+- Claude asked whether to redesign the tutorial's stack, the real table's stack panel, or both. I picked the tutorial first.
+
+**What changed**
+- Sounds: casting, a spell resolving, a spell fizzling (countered, or its target gone), damage, a creature dying, gaining life, attacking, blocking or equipping, playing a land, lifting a spell to aim it, a refused move, a step moving on, my turn starting, a commander entering (the table's commander effect), and finishing a lesson (the victory sound). Draw and tap were there already. A move with several sounds plays what I did first, then what it caused, a moment apart, and the victory sound comes after them.
+- Ten of the sounds are new. Claude made them with a small script that builds them from tones and noise, so there is no licence question. The others are the site's own files. They follow the Game sounds slider and Sound off in Settings.
+- The stack: the floating spells are now the stack. The newest spell is in front, and each older one sits higher behind it so its name shows. Each has a number in its caster's colour (1 resolves first), with "The stack / 1 resolves first" under them. An older spell's arrow leaves from the part of it that shows. When a spell resolves it brightens and lifts away and the next one slides forward; a countered spell greys out and falls. The squeezed stack panel on the right is hidden in lessons.
+
+**What I checked**
+- A new Node suite plays every lesson's solution and checks one sound per kind of move (20 checks). It failed on broken copies without the fizzle, the heal and the commander sound. Running the sound script twice wrote the same bytes, and every file has the same average loudness with its peak far from clipping.
+- 7 new page checks (50 in all): three that the lift, the refusal and the cast sounds really start, and four for the stack (the numbers, the heading, the hidden panel, the next spell becoming 1). All seven failed on broken copies.
+- The click-through check passed in all 42 lessons at two window sizes (2,182 checks). The try-everything check passed 536 tries in five stack and targeting lessons, and the build's CSS check passed. All 137 unit suites pass.
+- Claude looked at screenshots of the stack while aiming, with two spells, and mid-resolve, at 1872 and 1366 wide. That is how it found the Game History panel covering the stack's heading at 1366 and moved the heading under the cards. The card pictures didn't load in its test browser, so it saw outlines where the art goes.
+- Not checked: how the sounds actually sound in my browser (Claude can't hear them), and the real table's stack panel, which didn't change.
+
+**Decisions**
+- The real table's stack panel stays as it is for now. It is the next step if the tutorial's version works.
+- A refused move plays the soft "poke" sound. If it gets annoying while new players click around, it is one line to remove.
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-12, entry 540) The Draw button was hidden on the built site, and every check Claude ran passed because they all used the dev server, where the CSS isn't minified. I had to send console readings from my own browser before it found the cause.
 - (2026-12-11, entry 539) Claude said the tutorial now used the shared table's features, and I still found the card preview with no keyword info and drills with no stated goal. It also said it had reproduced my hand-drag bug when it hadn't: its screenshot showed a raised hand, and the real cause (the drop outline growing the board's grid mid-drag) only came out after I sent a video. Its checks only looked after the drop, so they couldn't have caught it.

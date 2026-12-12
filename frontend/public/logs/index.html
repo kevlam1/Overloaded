@@ -13,8 +13,8 @@
 <header class="top">
   <div class="wrap">
     <p class="crumb"><a href="/">Overloaded</a> / build log</p>
-    <h1>Build log <span class="version">Version 0.542</span></h1>
-    <p class="lede">542 entries, Oct 25 to Dec 12, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
+    <h1>Build log <span class="version">Version 0.543</span></h1>
+    <p class="lede">543 entries, Oct 25 to Dec 12, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
   </div>
 </header>
 
@@ -27,7 +27,7 @@
 <a class="week-link" href="#week-2" data-target="week-2"><span class="wl-name">Week 2</span><span class="wl-range">Nov 16 to Nov 22</span><span class="wl-count">56</span></a>
 <a class="week-link" href="#week-3" data-target="week-3"><span class="wl-name">Week 3</span><span class="wl-range">Nov 23 to Nov 29</span><span class="wl-count">60</span></a>
 <a class="week-link" href="#week-4" data-target="week-4"><span class="wl-name">Week 4</span><span class="wl-range">Nov 30 to Dec 6</span><span class="wl-count">117</span></a>
-<a class="week-link" href="#week-5" data-target="week-5"><span class="wl-name">Week 5</span><span class="wl-range">Dec 7 to Dec 13</span><span class="wl-count">96</span></a>
+<a class="week-link" href="#week-5" data-target="week-5"><span class="wl-name">Week 5</span><span class="wl-range">Dec 7 to Dec 13</span><span class="wl-count">97</span></a>
 <a class="week-link" href="#reflection" data-target="reflection"><span class="wl-name">Reflection</span><span class="wl-range">misreads and decisions</span></a>
 <a class="week-link" href="#feedback" data-target="feedback"><span class="wl-name">Feedback</span><span class="wl-range">180 things friends asked for</span></a>
 <a class="week-link" href="#todo" data-target="todo"><span class="wl-name">To-do list</span><span class="wl-range">40 open, 122 done</span></a>
@@ -7611,7 +7611,7 @@
 </div>
 </section>
 <section class="week collapsed" id="week-5" aria-labelledby="week-5-title">
-<h2 class="week-head" id="week-5-title"><button type="button" aria-expanded="false" aria-controls="week-5-days"><span class="wname">Week 5</span><span class="range">Dec 7 to Dec 13</span><span class="week-count">96 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
+<h2 class="week-head" id="week-5-title"><button type="button" aria-expanded="false" aria-controls="week-5-days"><span class="wname">Week 5</span><span class="range">Dec 7 to Dec 13</span><span class="week-count">97 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
 <div class="days" id="week-5-days">
 <div class="day">
 <h3 class="day-title">Monday 7 December <span class="day-count">16</span></h3>
@@ -9148,7 +9148,7 @@
 </div>
 </div>
 <div class="day">
-<h3 class="day-title">Saturday 12 December <span class="day-count">3</span></h3>
+<h3 class="day-title">Saturday 12 December <span class="day-count">4</span></h3>
 <div class="entries">
 <article class="entry" id="entry-540" data-n="540">
   <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-540-body">
@@ -9199,6 +9199,23 @@
 <ul><li>3 new page checks (43 in all): the aimed spell floats out of my hand, a cast spell floats until it resolves, and two lessons whose old tables differed now have the same table and card size. Both floating checks failed on a copy without the floating cards. The table check failed with the old sizing after Claude switched to a lesson whose old table really was a different size (its first pick happened to be the same size either way).</li><li>The click-through check passed in all 42 lessons at two window sizes (2,182 checks), aiming every spell, including Counterspell at a floating spell. The try-everything check passed 500 tries in four targeting lessons and now compares the floating cards with the stack after every try. All 136 unit suites pass.</li><li>Claude looked at screenshots of aiming, a cast spell, two spells on the stack, and the narrow window.</li><li>Not checked: the full try-everything run on all lessons, and how it feels with real motion (screenshots are still).</li></ul>
 <p class="sub"><strong>Decisions</strong></p>
 <ul><li>In a narrow window the fixed table makes cards small (38 px wide). Phones are on hold, so I left it.</li><li>Claude described from memory how big card games float a spell while it is aimed; it didn't look at any of them this session.</li></ul>
+  </div></div></div>
+</article>
+<article class="entry" id="entry-543" data-n="543">
+  <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-543-body">
+    <span class="num">543</span>
+    <span class="head-text"><span class="title">Tutorial sounds and a clearer stack</span><span class="sum">&quot;add sound effects to the tutorial in every possible scenario you can think of that would work well.</span></span>
+    <span class="caret" aria-hidden="true"></span>
+  </button></h4>
+  <div class="body" id="entry-543-body"><div class="body-in"><div class="body-pad">
+<p class="sub"><strong>What I asked for</strong></p>
+<ul><li>&quot;add sound effects to the tutorial in every possible scenario you can think of that would work well. the stack is a bit confusing too especially how it looks and how compressed it is which would 100% confuse new players since the stack is one of the most unique and difficult things to learn and understand as a new player. having a poor ui for that makes it worse&quot;</li><li>Claude asked whether to redesign the tutorial's stack, the real table's stack panel, or both. I picked the tutorial first.</li></ul>
+<p class="sub"><strong>What changed</strong></p>
+<ul><li>Sounds: casting, a spell resolving, a spell fizzling (countered, or its target gone), damage, a creature dying, gaining life, attacking, blocking or equipping, playing a land, lifting a spell to aim it, a refused move, a step moving on, my turn starting, a commander entering (the table's commander effect), and finishing a lesson (the victory sound). Draw and tap were there already. A move with several sounds plays what I did first, then what it caused, a moment apart, and the victory sound comes after them.</li><li>Ten of the sounds are new. Claude made them with a small script that builds them from tones and noise, so there is no licence question. The others are the site's own files. They follow the Game sounds slider and Sound off in Settings.</li><li>The stack: the floating spells are now the stack. The newest spell is in front, and each older one sits higher behind it so its name shows. Each has a number in its caster's colour (1 resolves first), with &quot;The stack / 1 resolves first&quot; under them. An older spell's arrow leaves from the part of it that shows. When a spell resolves it brightens and lifts away and the next one slides forward; a countered spell greys out and falls. The squeezed stack panel on the right is hidden in lessons.</li></ul>
+<p class="sub"><strong>What I checked</strong></p>
+<ul><li>A new Node suite plays every lesson's solution and checks one sound per kind of move (20 checks). It failed on broken copies without the fizzle, the heal and the commander sound. Running the sound script twice wrote the same bytes, and every file has the same average loudness with its peak far from clipping.</li><li>7 new page checks (50 in all): three that the lift, the refusal and the cast sounds really start, and four for the stack (the numbers, the heading, the hidden panel, the next spell becoming 1). All seven failed on broken copies.</li><li>The click-through check passed in all 42 lessons at two window sizes (2,182 checks). The try-everything check passed 536 tries in five stack and targeting lessons, and the build's CSS check passed. All 137 unit suites pass.</li><li>Claude looked at screenshots of the stack while aiming, with two spells, and mid-resolve, at 1872 and 1366 wide. That is how it found the Game History panel covering the stack's heading at 1366 and moved the heading under the cards. The card pictures didn't load in its test browser, so it saw outlines where the art goes.</li><li>Not checked: how the sounds actually sound in my browser (Claude can't hear them), and the real table's stack panel, which didn't change.</li></ul>
+<p class="sub"><strong>Decisions</strong></p>
+<ul><li>The real table's stack panel stays as it is for now. It is the next step if the tutorial's version works.</li><li>A refused move plays the soft &quot;poke&quot; sound. If it gets annoying while new players click around, it is one line to remove.</li></ul>
   </div></div></div>
 </article>
 </div>
