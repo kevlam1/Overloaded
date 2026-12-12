@@ -339,6 +339,7 @@ export async function buildFromFiles(oraclePath, defaultPath, rulingsPath = null
   const names = new Map(); // the oracle id of each kept card to its name in the list, for the printing files
   const rulesByName = new Map(); // the rules of each kept card (shared/card-rules.mjs), for the details window
   const ranked = []; // the commander candidates, for `cr` (markTopCommanders)
+  const digitalPicks = new Set(); // the entries whose Oracle Cards printing is an online one (an Arena or MTGO picture): they get a paper picture below
   for await (const record of readJsonLines(oraclePath)) {
     counts.oracleRecords++;
     keepTracker(record);
@@ -350,6 +351,7 @@ export async function buildFromFiles(oraclePath, defaultPath, rulingsPath = null
     list.push(entry);
     if (rankedCommander(record)) ranked.push([record.edhrec_rank, entry]);
     names.set(id, record.name);
+    if (record.digital === true) digitalPicks.add(entry);
     rulesByName.set(record.name, entryFromRecord(record));
   }
   markTopCommanders(ranked);
@@ -359,6 +361,11 @@ export async function buildFromFiles(oraclePath, defaultPath, rulingsPath = null
   const printingFiles = printings.printingFiles(names);
   Object.assign(counts, { printingSets: Object.keys(printingFiles).length, printingsKept: countPrintings(printingFiles).printings });
   const prints = printings.cardPrints(names);
+  // A card whose chosen printing is online only (Raging Goblin from Arena, Acid Rain from MTGO: 1,061 cards on 2026-12-11, log entry 538) shows its
+  // first paper printing instead: the newest English one, which the printing picker also lists first. A card with no paper printing keeps its own.
+  counts.paperPictures = 0;
+  for (const entry of digitalPicks) { const first = prints.cards[entry.n]?.[0]; if (first) { entry.i = first[2]; counts.paperPictures++; } }
+  list.sort(byNameThenId);
   Object.assign(counts, { printsCards: Object.keys(prints.cards).length, printsRows: Object.values(prints.cards).reduce((sum, rows) => sum + rows.length, 0) });
   const rules = { cards: Object.fromEntries(list.filter((entry, at) => at === 0 || list[at - 1].n !== entry.n).map((entry) => [entry.n, rulesByName.get(entry.n)])) }; // (in the order of the list, a name once)
   if ([...trackerRules.keys()].some((name) => !Object.hasOwn(rules.cards, name))) { // (merged into their places: the files are in name order, which validateRules checks)

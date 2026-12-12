@@ -338,7 +338,7 @@ try {
     same('without a rulings file there are none (and the list is the same)', [(await buildFromFiles(oracleFile, defaultFile)).rulings, withRulings.list], [null, built]);
   }
   same('files in, the same list as from memory', list, built);
-  same('the counts describe every step', counts, { printings: 6, oracleRecords: 9, notCandidates: 3, onlineOnly: 1, noPrintingsKept: 1, kept: 5, withAlternateNames: 0, printingSets: 0, printingsKept: 0, printsCards: 0, printsRows: 0, rulesCards: 5, tokens: 0, tokenLinks: 0 });
+  same('the counts describe every step', counts, { printings: 6, oracleRecords: 9, notCandidates: 3, onlineOnly: 1, noPrintingsKept: 1, kept: 5, withAlternateNames: 0, printingSets: 0, printingsKept: 0, paperPictures: 0, printsCards: 0, printsRows: 0, rulesCards: 5, tokens: 0, tokenLinks: 0 });
 
   // The same files with two printings that carry another title, one of them in Japanese: read from files, they reach the list.
   const titledFile = gz('titled.jsonl.gz', [
@@ -398,6 +398,19 @@ try {
     const tagFile = gz('tag.jsonl.gz', [tagged('1', 701, { promo_types: ['surgefoil'] }), tagged('2', 702, { promo_types: ['boosterfun'] }), tagged('3', 703, { promo_types: ['serialized', 'doublerainbow'] }), printed('Sol Ring', 'cmm', '410', 501)]);
     const built = await buildFromFiles(oracleFile, tagFile);
     same('a special foil adds its letter after the digit (the first tag in priority order wins); an untagged nonfoil-and-foil printing has no suffix', built.printingFiles.tag, { 1: printingValue(uuid(701), 'Sol Ring', '3s'), 2: printingValue(uuid(702), 'Sol Ring'), 3: printingValue(uuid(703), 'Sol Ring', '3i') }); }
+  // a card whose Oracle Cards printing is online only (Raging Goblin from Arena, 2026-12-11, log entry 538) shows its newest English paper printing instead
+  { const oracle = gz('digital-oracle.jsonl.gz', [record('Arena Pick', { digital: true }), record('No Paper Picture', { digital: true }), record('Paper Pick')].map((r) => JSON.stringify(r)));
+    const paper = (n, id, released, over = {}) => JSON.stringify({ oracle_id: `o-${n}`, name: n, digital: false, layout: 'normal', set_type: 'expansion', set: 'pap', collector_number: String(id), id: uuid(id), released_at: released, lang: 'en', ...over });
+    const printingsFile = gz('digital-printings.jsonl.gz', [
+      paper('Arena Pick', 801, '2001-01-01'), paper('Arena Pick', 802, '2019-01-01'), paper('Arena Pick', 803, '2024-01-01', { lang: 'ja' }), paper('Arena Pick', 804, '2025-01-01', { digital: true }),
+      paper('No Paper Picture', 805, '2010-01-01', { image_status: 'placeholder' }), // paper, so the card stays, but no picture to show
+      paper('Paper Pick', 806, '2024-01-01'),
+    ]);
+    const built = await buildFromFiles(oracle, printingsFile);
+    const pictureOf = (name) => built.list.find((entry) => entry.n === name)?.i;
+    same('an online-only pick shows the newest English paper printing (not a newer Japanese or digital one)', pictureOf('Arena Pick'), uuid(802));
+    same('with no paper picture it keeps its own, and a paper pick is never changed', [pictureOf('No Paper Picture'), pictureOf('Paper Pick')], [record('No Paper Picture').id, record('Paper Pick').id]);
+    same('the count says how many pictures were swapped', built.counts.paperPictures, 1); }
 } finally {
   rmSync(dir, { recursive: true, force: true });
 }
