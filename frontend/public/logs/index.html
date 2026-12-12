@@ -13,8 +13,8 @@
 <header class="top">
   <div class="wrap">
     <p class="crumb"><a href="/">Overloaded</a> / build log</p>
-    <h1>Build log <span class="version">Version 0.543</span></h1>
-    <p class="lede">543 entries, Oct 25 to Dec 12, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
+    <h1>Build log <span class="version">Version 0.544</span></h1>
+    <p class="lede">544 entries, Oct 25 to Dec 12, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
   </div>
 </header>
 
@@ -27,7 +27,7 @@
 <a class="week-link" href="#week-2" data-target="week-2"><span class="wl-name">Week 2</span><span class="wl-range">Nov 16 to Nov 22</span><span class="wl-count">56</span></a>
 <a class="week-link" href="#week-3" data-target="week-3"><span class="wl-name">Week 3</span><span class="wl-range">Nov 23 to Nov 29</span><span class="wl-count">60</span></a>
 <a class="week-link" href="#week-4" data-target="week-4"><span class="wl-name">Week 4</span><span class="wl-range">Nov 30 to Dec 6</span><span class="wl-count">117</span></a>
-<a class="week-link" href="#week-5" data-target="week-5"><span class="wl-name">Week 5</span><span class="wl-range">Dec 7 to Dec 13</span><span class="wl-count">97</span></a>
+<a class="week-link" href="#week-5" data-target="week-5"><span class="wl-name">Week 5</span><span class="wl-range">Dec 7 to Dec 13</span><span class="wl-count">98</span></a>
 <a class="week-link" href="#reflection" data-target="reflection"><span class="wl-name">Reflection</span><span class="wl-range">misreads and decisions</span></a>
 <a class="week-link" href="#feedback" data-target="feedback"><span class="wl-name">Feedback</span><span class="wl-range">180 things friends asked for</span></a>
 <a class="week-link" href="#todo" data-target="todo"><span class="wl-name">To-do list</span><span class="wl-range">40 open, 122 done</span></a>
@@ -7611,7 +7611,7 @@
 </div>
 </section>
 <section class="week collapsed" id="week-5" aria-labelledby="week-5-title">
-<h2 class="week-head" id="week-5-title"><button type="button" aria-expanded="false" aria-controls="week-5-days"><span class="wname">Week 5</span><span class="range">Dec 7 to Dec 13</span><span class="week-count">97 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
+<h2 class="week-head" id="week-5-title"><button type="button" aria-expanded="false" aria-controls="week-5-days"><span class="wname">Week 5</span><span class="range">Dec 7 to Dec 13</span><span class="week-count">98 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
 <div class="days" id="week-5-days">
 <div class="day">
 <h3 class="day-title">Monday 7 December <span class="day-count">16</span></h3>
@@ -9148,7 +9148,7 @@
 </div>
 </div>
 <div class="day">
-<h3 class="day-title">Saturday 12 December <span class="day-count">4</span></h3>
+<h3 class="day-title">Saturday 12 December <span class="day-count">5</span></h3>
 <div class="entries">
 <article class="entry" id="entry-540" data-n="540">
   <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-540-body">
@@ -9216,6 +9216,23 @@
 <ul><li>A new Node suite plays every lesson's solution and checks one sound per kind of move (20 checks). It failed on broken copies without the fizzle, the heal and the commander sound. Running the sound script twice wrote the same bytes, and every file has the same average loudness with its peak far from clipping.</li><li>7 new page checks (50 in all): three that the lift, the refusal and the cast sounds really start, and four for the stack (the numbers, the heading, the hidden panel, the next spell becoming 1). All seven failed on broken copies.</li><li>The click-through check passed in all 42 lessons at two window sizes (2,182 checks). The try-everything check passed 536 tries in five stack and targeting lessons, and the build's CSS check passed. All 137 unit suites pass.</li><li>Claude looked at screenshots of the stack while aiming, with two spells, and mid-resolve, at 1872 and 1366 wide. That is how it found the Game History panel covering the stack's heading at 1366 and moved the heading under the cards. The card pictures didn't load in its test browser, so it saw outlines where the art goes. Claude's mistake: it reported that and moved on without asking why. I then saw grey cards everywhere and thought the change had broken something. When Claude did check, our image addresses hadn't changed, Scryfall's API and card-back server answered, and its picture server (<code>cards.scryfall.io</code>) timed out on every connection. I saw the pictures were down on Scryfall's own site too, so it was their outage, not our code.</li><li>Not checked: how the sounds actually sound in my browser (Claude can't hear them), and the real table's stack panel, which didn't change.</li></ul>
 <p class="sub"><strong>Decisions</strong></p>
 <ul><li>The real table's stack panel stays as it is for now. It is the next step if the tutorial's version works.</li><li>A refused move plays the soft &quot;poke&quot; sound. If it gets annoying while new players click around, it is one line to remove.</li></ul>
+  </div></div></div>
+</article>
+<article class="entry" id="entry-544" data-n="544">
+  <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-544-body">
+    <span class="num">544</span>
+    <span class="head-text"><span class="title">Cards stay readable when the pictures are down</span><span class="sum">After the tutorial changes I sent screenshots of grey cards everywhere and a broken home page picture: &quot;you must've messed something up&quot;.</span></span>
+    <span class="caret" aria-hidden="true"></span>
+  </button></h4>
+  <div class="body" id="entry-544-body"><div class="body-in"><div class="body-pad">
+<p class="sub"><strong>What I asked for</strong></p>
+<ul><li>After the tutorial changes I sent screenshots of grey cards everywhere and a broken home page picture: &quot;you must've messed something up&quot;. Claude checked and found Scryfall's picture server wasn't answering, and I saw the pictures were down on Scryfall's own site too.</li><li>&quot;do we at least have the card text saved somewhere? i assume the art are just links that we have saved&quot;. Yes: names, costs, types and stats are in our card list, the rules text is in our own rules files, and the art is only a link to Scryfall.</li><li>&quot;should me an example of what cards would look like if art is down&quot;. Claude made a mockup from our real data, and I said &quot;that looks really good&quot;.</li><li>&quot;how would you know if scryfall's card art is down and this appears? what if this appears instead when card art still works?&quot; Claude's answer was to draw the frame under every picture, so nothing has to guess whether Scryfall is down. I said continue.</li></ul>
+<p class="sub"><strong>What changed</strong></p>
+<ul><li>Every card now has a frame under its picture: name and mana cost at the top, a faint symbol of its colour where the art goes, and its type and power/toughness at the bottom, framed in its colour (gold for two colours or more). When the picture loads it covers the frame. When the picture is slow or can't load, the frame is what you see, so a game stays readable. A face-down card's frame is a plain back, so it never gives away the card.</li><li>It's on the table and in the hand (solo, online and the tutorial), on the tutorial's floating spells, and on the home page's commander card (name only there).</li></ul>
+<p class="sub"><strong>What I checked</strong></p>
+<ul><li>15 Node checks on what the frame shows (colours from the cost, lands, hybrid mana, face-down, turned cards). The face-down one failed on a copy that showed the card's name.</li><li>2 new solo page checks: a loaded picture covers the frame exactly, and a failed one shows the frame's name and type. Three older checks now look at the frame. On a copy without the frame, 4 checks failed. All 478 solo checks, all 50 tutorial checks and all 68 lobby checks pass, as do the unit suites and the build's CSS check.</li><li>Claude took screenshots with every picture request held open, like the outage: the home page, a solo game with gold, green, blue, red and white cards, and a lesson with the stack. By then Scryfall's pictures were back, so it also saw real art covering the frames in a lesson.</li><li>Not checked: an online game with two players, and the smaller windows that draw their own pictures (library peek, reveal, the order window). Those still show a blank when a picture fails.</li></ul>
+<p class="sub"><strong>Decisions</strong></p>
+<ul><li>No outage detection: the frame is always under the picture. While a picture loads you may see the frame for a moment instead of a grey card.</li><li>Claude made two mistakes on the way. The first frame used <code>&lt;img&gt;</code> for its mana symbols, which broke 10 solo checks because page code looks for a card's picture with the first <code>&lt;img&gt;</code>. Then it shrank the cards in the library window, because a size setting was on the card instead of on the frame. The checks caught both. A third slip, a class it added to the home page card that collapsed the frame to a thin strip, only showed in a screenshot. A fourth: in the tutorial's stack, the picture now sat above the strip that Counterspell's target is clicked on, and the full test run caught the lesson failing at 1366 wide. All four were fixed before this entry, and the click-through check then passed all 42 lessons at two sizes (2,182 checks).</li></ul>
   </div></div></div>
 </article>
 </div>

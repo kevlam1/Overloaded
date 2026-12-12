@@ -11729,6 +11729,28 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - The real table's stack panel stays as it is for now. It is the next step if the tutorial's version works.
 - A refused move plays the soft "poke" sound. If it gets annoying while new players click around, it is one line to remove.
 
+## 544. Cards stay readable when the pictures are down (2026-12-12)
+
+**What I asked for**
+- After the tutorial changes I sent screenshots of grey cards everywhere and a broken home page picture: "you must've messed something up". Claude checked and found Scryfall's picture server wasn't answering, and I saw the pictures were down on Scryfall's own site too.
+- "do we at least have the card text saved somewhere? i assume the art are just links that we have saved". Yes: names, costs, types and stats are in our card list, the rules text is in our own rules files, and the art is only a link to Scryfall.
+- "should me an example of what cards would look like if art is down". Claude made a mockup from our real data, and I said "that looks really good".
+- "how would you know if scryfall's card art is down and this appears? what if this appears instead when card art still works?" Claude's answer was to draw the frame under every picture, so nothing has to guess whether Scryfall is down. I said continue.
+
+**What changed**
+- Every card now has a frame under its picture: name and mana cost at the top, a faint symbol of its colour where the art goes, and its type and power/toughness at the bottom, framed in its colour (gold for two colours or more). When the picture loads it covers the frame. When the picture is slow or can't load, the frame is what you see, so a game stays readable. A face-down card's frame is a plain back, so it never gives away the card.
+- It's on the table and in the hand (solo, online and the tutorial), on the tutorial's floating spells, and on the home page's commander card (name only there).
+
+**What I checked**
+- 15 Node checks on what the frame shows (colours from the cost, lands, hybrid mana, face-down, turned cards). The face-down one failed on a copy that showed the card's name.
+- 2 new solo page checks: a loaded picture covers the frame exactly, and a failed one shows the frame's name and type. Three older checks now look at the frame. On a copy without the frame, 4 checks failed. All 478 solo checks, all 50 tutorial checks and all 68 lobby checks pass, as do the unit suites and the build's CSS check.
+- Claude took screenshots with every picture request held open, like the outage: the home page, a solo game with gold, green, blue, red and white cards, and a lesson with the stack. By then Scryfall's pictures were back, so it also saw real art covering the frames in a lesson.
+- Not checked: an online game with two players, and the smaller windows that draw their own pictures (library peek, reveal, the order window). Those still show a blank when a picture fails.
+
+**Decisions**
+- No outage detection: the frame is always under the picture. While a picture loads you may see the frame for a moment instead of a grey card.
+- Claude made two mistakes on the way. The first frame used `<img>` for its mana symbols, which broke 10 solo checks because page code looks for a card's picture with the first `<img>`. Then it shrank the cards in the library window, because a size setting was on the card instead of on the frame. The checks caught both. A third slip, a class it added to the home page card that collapsed the frame to a thin strip, only showed in a screenshot. A fourth: in the tutorial's stack, the picture now sat above the strip that Counterspell's target is clicked on, and the full test run caught the lesson failing at 1366 wide. All four were fixed before this entry, and the click-through check then passed all 42 lessons at two sizes (2,182 checks).
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-12, entry 540) The Draw button was hidden on the built site, and every check Claude ran passed because they all used the dev server, where the CSS isn't minified. I had to send console readings from my own browser before it found the cause.
 - (2026-12-11, entry 539) Claude said the tutorial now used the shared table's features, and I still found the card preview with no keyword info and drills with no stated goal. It also said it had reproduced my hand-drag bug when it hadn't: its screenshot showed a raised hand, and the real cause (the drop outline growing the board's grid mid-drag) only came out after I sent a video. Its checks only looked after the drop, so they couldn't have caught it.
