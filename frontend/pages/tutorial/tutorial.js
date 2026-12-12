@@ -1,8 +1,8 @@
 // The tutorial page (/tutorial and /tutorial/<lesson-id>; docs/tutorial-plan.md, log entries 532 to 534). The picker lists every lesson by
 // group; a lesson opens on the multiplayer table's Shared view (the same elements and classes as frontend/pages/table/index.html, drawn by
 // src/styles/game-shell.css): you and a practice opponent on one plane, each with a home, a pile column and a life pill, your hand in the
-// real fan (src/hand-view.js), and the rail on the right (src/tool-dock.js) with Players, the coach, the stack and your buttons. The camera
-// stays put: it fits the cards in play. Mana written {G} in any lesson text is drawn as the mana symbol.
+// real fan (src/hand-view.js), and the rail on the right (src/tool-dock.js) with Players, the coach, the stack and your buttons. The table is
+// sized for a lesson and the camera stays put, showing all of it. Mana written {G} in any lesson text is drawn as the mana symbol.
 // Every click becomes an action ({ kind: 'tap', ref }) that goes through the runner's gate (shared/tutorial/runner.mjs allowed), so a guided
 // lesson refuses everything but its next step and says why. Progress is kept in the browser under overloaded.tutorialDone.
 import { LESSONS, CATEGORIES, lessonById, lessonsIn } from '../../../shared/tutorial/lessons/index.mjs';
@@ -12,7 +12,6 @@ import { isCreature, isLand } from '../../../shared/tutorial/combat.mjs';
 import { DONE_KEY, readDone, writeDone, markDone } from '../../../shared/tutorial/progress.mjs';
 import { lessonFromPath, lessonPath } from '../../../shared/tutorial/route.mjs';
 import { imageUrl } from '../../../shared/card-image.mjs';
-import { homeOf, pilesOf, facingOf, PLANE_COLS, PLANE_ROWS, HOME_COLS } from '../../../shared/plane.mjs';
 import { CARD_COLS, CARD_ROWS } from '../../../shared/board-grid.mjs';
 import { PHASES } from '../../../shared/phase.mjs';
 import { makeCardNodes } from '../../src/card-nodes.js';
@@ -135,7 +134,6 @@ function renderPicker() {
 let lesson = null;
 let state = null;
 let hintsShown = 0;
-const SEATS = ['1', '2'];
 const SEAT = { you: '1', opp: '2' };
 const COLOR = { you: 'var(--seat-1)', opp: 'var(--seat-2)' };
 const NAME = { you: 'You', opp: 'Opponent' };
@@ -143,7 +141,7 @@ const CELL = 16; // px: one cell of the plane at a zoom of 1 (the table page's P
 const yours = makeCardNodes({ onSelect: (uid, event) => clickCard(uid, event), onMenu: (uid, at) => menuFor(uid, at) });
 const theirs = makeCardNodes({ onSelect: (uid, event) => clickTheirs(uid, event) });
 const stackNodes = makeCardNodes({ readOnly: true });
-const handView = mountHand({ container: $('hand'), restHidden: () => 0, costOf: (uid) => (state ? locate(state, uid)?.card.m ?? '' : '') });
+const handView = mountHand({ container: $('hand'), restHidden: () => 0.5, costOf: (uid) => (state ? locate(state, uid)?.card.m ?? '' : '') });
 const piles = Object.fromEntries([['library', 'Library'], ['graveyard', 'Graveyard'], ['exile', 'Exile']].map(([zone, label]) => [zone, mountPileStack($(`pile-${zone}`), { zone, label })]));
 const phaseStrip = mountPhaseStrip({ root: $('phase-strip'), onPick: () => {} });
 const playersPanel = mountPlayersPanel({ root: $('players-panel'), store });
@@ -231,83 +229,102 @@ function decorate(button, card) {
   if (card.att) add('tut-att', `On ${locate(state, card.att)?.card.n ?? ''}`);
 }
 
-// ---- the plane: where each card lies ----
-// Each player's cards in two lines in their home, as a player would lay them out: lands at their own edge, creatures and other permanents toward
-// the middle of the table. An attacker steps out toward the middle. Cells are the plane's (0-based col, row), like table.js's.
-// The lines end at the right of the homes, by your piles, so the fixed camera can come close (a home is 112 cells wide; a lesson has a few cards).
-const GAP = 2; // cells between places (each place is CARD_ROWS wide, so a card turned sideways when tapped still fits in it)
-const LINE_END = 4; // cells left free at the right of a home
+// ---- the plane: a lesson's own small table ----
+// The table page's plane is sized for four players (homes of 112 by 50 cells, 30 rows between them), far too big for a lesson with a few cards: a camera
+// that fit it showed tiny cards, and one that came closer cut the homes and piles off. A lesson draws the same pieces (homes, pile columns, life pills, the
+// opponent's layer) on a plane of its own size, and the camera shows ALL of it. No lesson puts more than 4 cards in a line (checked 2026-12-11), so a home
+// holds two lines of 4 places. Cells are the plane's (0-based col, row) and 16 px each at a zoom of 1, as on the table page.
+const PILE_W = 15; // a pile column: the four piles in two by two
+const LINE_PLACES = 4; // places in a line of a home
+const GAP = 2; // cells between places; each place is CARD_ROWS wide, so a card turned sideways when tapped still fits in it
+const HOME_W = LINE_PLACES * (CARD_ROWS + GAP) + 4;
+const HOME_H = 1 + CARD_ROWS + GAP + CARD_ROWS + 1; // two lines of cards
+const COMMONS = 5; // rows between the homes, for the life pills and an attacker stepping out
+const STEP_OUT = 4; // rows an attacker moves toward the middle
+const PLANE = (() => {
+  const homeX = 1 + PILE_W + 1;
+  const oppY = 1; const youY = oppY + HOME_H + COMMONS;
+  return {
+    cols: homeX + HOME_W + 1 + PILE_W + 1,
+    rows: youY + HOME_H + 1,
+    commons: { y: oppY + HOME_H, h: COMMONS },
+    opp: { home: { x: homeX, y: oppY, w: HOME_W, h: HOME_H }, piles: { x: 1, y: oppY, w: PILE_W, h: HOME_H } },
+    you: { home: { x: homeX, y: youY, w: HOME_W, h: HOME_H }, piles: { x: homeX + HOME_W + 1, y: youY, w: PILE_W, h: HOME_H } },
+  };
+})();
+const FACING = { you: 0, opp: 2 }; // the opponent sits across the table: their cards face them, as in the Shared view
+
+// Each player's other permanents in a line toward the middle of the table and lands in a line behind, centered in the home.
 function linePlaces(cards, y, home) {
   const width = cards.length * CARD_ROWS + Math.max(0, cards.length - 1) * GAP;
-  const x0 = Math.max(home.x, home.x + HOME_COLS - LINE_END - width);
+  const x0 = home.x + Math.max(0, Math.floor((home.w - width) / 2));
   return cards.map((card, index) => [card.uid, { col: x0 + index * (CARD_ROWS + GAP) + Math.floor((CARD_ROWS - CARD_COLS) / 2), row: y }]);
 }
 function planeCells(who) {
-  const home = homeOf(SEAT[who], SEATS);
+  const { home } = PLANE[who];
   const field = state[who].battlefield;
   const lands = field.filter(isLand);
   const others = field.filter((card) => !isLand(card));
   const toMiddle = who === 'you' ? -1 : 1; // (your home is at the bottom: the middle of the table is up)
-  const nearRow = who === 'you' ? home.y + 2 : home.y + home.h - 2 - CARD_ROWS;
-  const farRow = nearRow - toMiddle * (CARD_ROWS + 3);
+  const nearRow = who === 'you' ? home.y + 1 : home.y + home.h - 1 - CARD_ROWS;
+  const farRow = nearRow - toMiddle * (CARD_ROWS + GAP);
   const cells = new Map([...linePlaces(others, nearRow, home), ...linePlaces(lands, farRow, home)]);
-  for (const card of others) if (state.combat?.attacks[card.uid]) { const cell = cells.get(card.uid); cells.set(card.uid, { ...cell, row: cell.row + toMiddle * 6 }); }
+  for (const card of others) if (state.combat?.attacks[card.uid]) { const cell = cells.get(card.uid); cells.set(card.uid, { ...cell, row: cell.row + toMiddle * STEP_OUT }); }
   return cells;
 }
 
-// The homes, the commons, the life pills and the opponent's layer, built as table.js renderPlane builds them.
+// The homes, the commons, the life pills, the pile columns and the opponent's layer, built as table.js renderPlane builds them.
 let built = null;
+const area = (element, box) => { element.style.gridColumn = `${box.x + 1} / span ${box.w}`; element.style.gridRow = `${box.y + 1} / span ${box.h}`; };
 function buildPlane() {
   const board = $('battlefield');
-  board.style.setProperty('--cols', String(PLANE_COLS));
-  board.style.setProperty('--rows', String(PLANE_ROWS));
-  board.dataset.facing = String(facingOf(SEAT.you, SEATS));
+  board.style.setProperty('--cols', String(PLANE.cols));
+  board.style.setProperty('--rows', String(PLANE.rows));
+  board.dataset.facing = '0';
   const homes = make('div', 'plane-homes plane-keep');
   homes.setAttribute('aria-hidden', 'true');
   const commons = make('div', 'plane-commons');
-  commons.style.gridRow = '51 / span 30'; commons.style.gridColumn = '1 / -1';
+  area(commons, { x: 0, y: PLANE.commons.y, w: PLANE.cols, h: PLANE.commons.h });
   const frames = {};
   for (const who of ['you', 'opp']) {
-    const home = homeOf(SEAT[who], SEATS);
     const frame = make('div', `plane-home${who === 'you' ? ' mine' : ''}`);
-    frame.style.gridColumn = `${home.x + 1} / span ${home.w}`; frame.style.gridRow = `${home.y + 1} / span ${home.h}`;
+    area(frame, PLANE[who].home);
     frame.style.setProperty('--seat-color', COLOR[who]);
-    frame.dataset.facing = String(facingOf(SEAT[who], SEATS));
+    frame.dataset.facing = String(FACING[who]);
     frame.dataset.name = NAME[who];
-    frame.append(make('div', 'plane-hand'));
     frames[who] = frame;
   }
   homes.append(commons, frames.you, frames.opp);
   const layer = make('div', 'plane-layer battlefield plane-keep');
   layer.dataset.owner = 'opp';
-  layer.dataset.facing = String(facingOf(SEAT.opp, SEATS));
+  layer.dataset.facing = String(FACING.opp);
   layer.style.setProperty('--seat-color', COLOR.opp);
+  // the life pills: in the strip between the homes, each beside its player's piles, and upright for both (a turned "20" reads as "0Z")
   const centre = make('div', 'plane-centre plane-keep');
   const pills = {};
   for (const who of ['you', 'opp']) {
-    const pill = make('div', `plane-pill${who === 'you' ? ' mine' : ''}`);
+    const pill = make('div', `plane-pill tut-pill${who === 'you' ? ' mine' : ''}`);
     const lifeBox = make('span', 'plane-pill-lifebox');
     const number = make('span', 'plane-pill-life num');
     number.id = `${who}-life`;
     lifeBox.append(number);
-    pill.append(make('span', 'plate-dot'), lifeBox);
+    pill.append(make('span', 'plate-dot'), make('span', 'tut-pill-name', NAME[who]), lifeBox);
     pill.style.setProperty('--seat-color', COLOR[who]);
-    pill.dataset.side = who === 'you' ? 'bottom-middle' : 'top-middle';
-    pill.dataset.facing = String(facingOf(SEAT[who], SEATS));
+    const piles = PLANE[who].piles;
+    pill.style.left = `${((piles.x + piles.w / 2) / PLANE.cols) * 100}%`;
+    pill.style.top = `${((PLANE.commons.y + PLANE.commons.h / 2) / PLANE.rows) * 100}%`;
     pill.dataset.name = NAME[who];
-    pill.title = NAME[who];
+    pill.title = `${NAME[who]}: life`;
     centre.append(pill);
     pills[who] = number;
   }
   // your piles in your pile column (the same elements as off the plane), and the opponent's in theirs
   const wraps = {};
   for (const who of ['you', 'opp']) {
-    const box = pilesOf(SEAT[who], SEATS);
     const wrap = make('div', `plane-piles plane-keep${who === 'you' ? ' mine' : ''}`);
     if (who === 'opp') wrap.dataset.owner = 'opp';
-    wrap.style.gridColumn = `${box.x + 1} / span ${box.w}`; wrap.style.gridRow = `${box.y + 1} / span ${box.h}`;
-    wrap.dataset.facing = String(facingOf(SEAT[who], SEATS));
-    wrap.dataset.near = 'left';
+    area(wrap, PLANE[who].piles);
+    wrap.dataset.facing = '0'; // (upright: their labels and counts are read by you)
     wraps[who] = wrap;
   }
   wraps.you.append($('piles-section'));
@@ -329,35 +346,24 @@ function buildPlane() {
   built = { layer, pills, frames, oppPiles };
 }
 
-// The camera stays put (there is no pan or zoom in a lesson): it fits what the lesson uses, which is the cards in play, your two lines even when
-// empty and the life pills, above the resting hand (your piles show when there is room; the Draw button draws too). A lesson has a few cards, so they come out much larger than the whole table would.
-const MIN_COLS = 56; // the narrowest view, in cells (about eight cards across)
+// The camera stays put (there is no pan or zoom in a lesson): the whole small table, as large as fits above the resting hand, centered.
 function fitCamera() {
   const viewport = $('my-board');
   const board = $('battlefield');
-  const youHome = homeOf(SEAT.you, SEATS);
-  const box = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity };
-  const add = (part) => { if (!part) return; box.x0 = Math.min(box.x0, part.x0); box.y0 = Math.min(box.y0, part.y0); box.x1 = Math.max(box.x1, part.x1); box.y1 = Math.max(box.y1, part.y1); };
-  for (const who of ['you', 'opp']) for (const cell of planeCells(who).values()) add({ x0: cell.col, y0: cell.row, x1: cell.col + CARD_ROWS, y1: cell.row + CARD_ROWS });
-  add({ x0: youHome.x + HOME_COLS - LINE_END - 3 * CARD_ROWS, y0: youHome.y, x1: youHome.x + HOME_COLS, y1: youHome.y + 2 * CARD_ROWS + 7 }); // (your lines, even empty)
-  add({ x0: box.x1, y0: PLANE_ROWS / 2 - 8, x1: box.x1, y1: PLANE_ROWS / 2 + 8 }); // (the rows of the life pills; fitCamera moves them over the cards)
-  const pad = 3;
-  let { x0: left, y0: top, x1: right, y1: bottom } = box;
-  left -= pad; top -= pad; right += pad; bottom += pad;
-  if (right - left < MIN_COLS) left = right - MIN_COLS;
-  // the hand's cards rest over the bottom of the board: fit above them
   const view = viewport.getBoundingClientRect();
-  const handTops = [...$('hand').children].map((card) => card.getBoundingClientRect().top).filter((top) => top > view.top);
-  const w = viewport.clientWidth;
-  const h = Math.max(200, (handTops.length ? Math.min(...handTops) : view.bottom - 28) - view.top - 8);
-  const scale = Math.min(w / ((right - left) * CELL), h / ((bottom - top) * CELL), 1.6);
-  const x = (w - (right - left) * CELL * scale) / 2 - left * CELL * scale;
-  const y = (h - (bottom - top) * CELL * scale) / 2 - top * CELL * scale;
+  // the room the resting hand takes at the bottom: half a hand card (hand-view rests it half lowered) and the cost line over it. A hand card is as tall as the
+  // hand's box less 2.8rem (style.css), and the box keeps its size, so the room is the same with no cards and the camera never moves during a lesson.
+  const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+  const handRoom = Math.max(60, ($('hand').clientHeight - 2.8 * rem) * 0.5 + 1.8 * rem);
+  const w = viewport.clientWidth - 16;
+  const h = Math.max(200, view.height - handRoom - 8);
+  const planeW = PLANE.cols * CELL; const planeH = PLANE.rows * CELL;
+  const scale = Math.min(w / planeW, h / planeH, 1.5);
+  const x = (viewport.clientWidth - planeW * scale) / 2;
+  const y = 4 + (h - planeH * scale) / 2;
   board.style.transformOrigin = '0 0';
   board.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px) scale(${scale})`;
   board.style.setProperty('--zoom', String(scale));
-  // the life pills sit over the cards, not at the middle of the whole table, which is off to the side in a lesson
-  for (const pill of board.querySelectorAll('.plane-pill')) pill.style.left = `${(((left + right) / 2) / PLANE_COLS) * 100}%`;
 }
 
 function highlight() {
@@ -486,10 +492,6 @@ function renderPiles() {
     built.oppPiles[zone].update({ count: theirsNow.length, top: zone === 'library' ? null : theirsNow[theirsNow.length - 1] ?? null });
   }
   yours.place($('command'), state.you.command.map(view));
-  // their hand: face down at their edge of the table, with its count (table.js renderPlane)
-  const backs = built.frames.opp.querySelector('.plane-hand');
-  const count = state.opp.hand.length;
-  backs.replaceChildren(...Array.from({ length: Math.min(count, 15) }, () => make('span', 'plane-back')), ...(count ? [make('span', 'plane-hand-count num', String(count))] : []));
 }
 
 function nextLessonId() {

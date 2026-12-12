@@ -70,6 +70,11 @@ body.tut-in-lesson .site-header { display: none; }
 body.tut-in-lesson #my-board, body.tut-in-lesson #my-board.can-pan { cursor: default; }
 body.tut-in-lesson .plane-life-step { display: none !important; }
 
+/* a lesson's small table (tutorial.js PLANE): each pile column is a two by two block beside its home, and the life pills are placed by their middle */
+body.playing.seats.tut-in-lesson .plane-piles :is(.piles-section, .opp-zones) { grid-template-areas: "exile cmd" "library graveyard"; column-gap: 16px; row-gap: 22px; }
+body.tut-in-lesson .plane-pill.tut-pill { translate: -50% -50%; rotate: none; white-space: nowrap; }
+.tut-pill-name { color: var(--muted); font-size: 18px; font-weight: 700; }
+
 /* your mana, at the bottom left like the table's Mana piece */
 .tut-mana { position: fixed; left: 16px; bottom: 16px; z-index: 15; display: flex; align-items: center; gap: 0.5rem; min-height: 2.6rem; padding: 0.3rem 0.7rem; border: 1px solid var(--line); border-radius: 0.8rem; background: var(--glass, var(--surface-2)); box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3); }
 .tut-lesson[hidden] .tut-mana { display: none; }
@@ -84,6 +89,11 @@ body.playing.tutorial #hand > .card .hand-cost { visibility: visible; }
 
 /* ---------- the rail: the coach and the stack (src/tool-dock.js puts them between Players and your buttons) ---------- */
 #lesson .tut-coach { display: flex; flex-direction: column; gap: 0.55rem; margin: 0; padding: 14px; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: linear-gradient(180deg, color-mix(in srgb, var(--gold) 7%, transparent), transparent 70%); overflow-y: auto; }
+/* (the rail clips what doesn't fit: the coach takes the height that is left and scrolls, so Players and your buttons always show) */
+body.tut-in-lesson .tool-dock[data-dock="rail"] > #coach { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+body.tut-in-lesson .tool-dock[data-dock="rail"] > #coach > * { flex: none; }
+body.tut-in-lesson .tool-dock[data-dock="rail"] > #stack-window { flex: none; max-height: 42%; overflow-y: auto; } /* (it doesn't shrink: only the coach scrolls when room runs short) */
+body.tut-in-lesson .tool-dock[data-dock="rail"] > :is(#players-panel, .actions-panel) { flex: none; }
 .tut-progress { margin: 0; color: var(--muted); font-size: 0.72rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
 .tut-progress-dots { display: flex; gap: 4px; }
 .tut-progress-dots[hidden] { display: none; }
@@ -101,8 +111,11 @@ body.playing.tutorial #hand > .card .hand-cost { visibility: visible; }
 .tut-choice.right { border-color: var(--ok); color: var(--ok); }
 .tut-assign { display: flex; flex-direction: column; gap: 0.5rem; padding: 0.75rem; border: 1px solid var(--gold); border-radius: 0.6rem; background: var(--surface-1); }
 .tut-assign-title { margin: 0; font-weight: 700; }
-.tut-assign-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 0.5rem; font-size: 0.9rem; }
-.tut-lethal { color: var(--muted); font-size: 0.76rem; }
+.tut-assign-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "name stepper" "lethal stepper"; align-items: center; column-gap: 0.5rem; font-size: 0.9rem; } /* (the name and "Lethal" stacked: side by side they ran into each other in a narrow rail) */
+.tut-assign-name { grid-area: name; }
+.tut-assign-row .tut-stepper { grid-area: stepper; }
+.tut-lethal { grid-area: lethal; color: var(--muted); font-size: 0.76rem; }
+.tut-lethal:empty { display: none; }
 .tut-stepper { display: flex; align-items: center; gap: 3px; }
 .tut-stepper button { min-height: 0; width: 28px; height: 30px; padding: 0; }
 .tut-stepper input { width: 3rem; height: 30px; text-align: center; font-family: var(--font-num); }
