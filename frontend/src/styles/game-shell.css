@@ -85,7 +85,10 @@ body.playing:is(.solo, .seats) #spotlight { top: calc(var(--bar-h) + 8px); right
 body.playing:is(.solo, .seats) .tool-dock { position: fixed; z-index: 11; /* (under a floating tool, z-index 12, so a grip is never hidden by the rail) */ display: flex; flex-direction: column; min-height: 0; padding: 0; box-sizing: border-box; }
 body.playing:is(.solo, .seats) .tool-dock[hidden] { display: none; }
 body.playing:is(.solo, .seats) .tool-dock[data-dock="rail"] { top: var(--bar-h); right: 0; bottom: 0; width: var(--rail-w); overflow: clip; /* (clip, not hidden: a hidden box can still be scrolled by the page, which moved the history header when a long list opened, Kevin 2026-12-02) */ border-left: 1px solid var(--line); background: var(--surface-1); }
-.tool-dock > .tool-docked { position: relative !important; inset: auto !important; left: auto !important; top: auto !important; translate: none !important; transform: none !important; margin: 0 !important; flex: none; width: auto; max-width: none !important; box-sizing: border-box; transition: none; }
+/* (translate is reset in a rule of its own, below: the build's minifier, Lightning CSS, folds translate into transform when one rule has both and drops it, so on the built site a docked
+   action bar kept the floating bar's translate: -50% and sat half outside the rail, hiding Draw; Kevin, 2026-12-12. :where(*) adds no specificity; scripts/test-css-build.mjs checks it.) */
+.tool-dock > .tool-docked:where(*) { translate: none !important; }
+.tool-dock > .tool-docked { position: relative !important; inset: auto !important; left: auto !important; top: auto !important; transform: none !important; margin: 0 !important; flex: none; width: auto; max-width: none !important; box-sizing: border-box; transition: none; }
 body.playing:is(.solo, .seats) .tool-dock > .tool-docked { width: 100%; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: transparent; backdrop-filter: none; box-shadow: none; }
 body.playing:is(.solo, .seats) .tool-dock > .tool-docked:last-child { border-bottom: 0; }
 .dock-drop-line { position: absolute; z-index: 2; left: 8px; right: 8px; height: 3px; border-radius: 2px; background: var(--gold); box-shadow: 0 0 8px var(--gold); pointer-events: none; }
