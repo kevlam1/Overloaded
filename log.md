@@ -11571,6 +11571,54 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - The hand problem in short windows is also on the real table pages. I only fixed it in the tutorial and added it to the to-do list.
 - Claude's mistakes: its earlier checks only covered windows 1280 px and wider, so they said all was well while my window was broken. In the first run of the new check, two failures were bugs in the check itself (it waited for a menu that a guided lesson doesn't open, and it compared a quiz against the state from before the wrong answer); both were fixed in the check, not the page.
 
+## 537. Haste, dragging from the hand, and a grip that covered buttons in the tutorial (2026-12-11)
+
+**What I asked for**
+- I told Claude that the Raging Goblin had haste and still showed SICK, that Draw was cut off by the edge of the rail, and: "i also can't drag cards from my hand like i normally can in shared view". The session stopped partway, and I asked Claude to pick it back up.
+
+**What changed**
+- A creature with haste, its own or given by another card, no longer shows SICK in the tutorial, the same as on the table.
+- I can drag a card from my hand onto the table. In a guided lesson it does what clicking it does. In a drill it plays the land or casts the spell at once, and if there is more than one way to cast it, a menu of only those ways opens where I let go.
+- The flow check now also makes sure both ends of Draw, Resolve and Next step show, not only that they are inside the window. It can also reach each lesson through its Next lesson button, and run with animations on.
+- Running the flow check at more window sizes found a new problem: the little resize grip along the bottom of the coach sat over the Deal damage button or a quiz answer when the coach scrolled them there (at 408, 999 and 1024 px wide). The coach already fills the space that is left, so the grip is gone from the tutorial. The table pages keep theirs.
+
+**What I checked**
+- The tutorial page check drags Raging Goblin and Shock with real mouse moves and checks that the Goblin is sick to the rules engine but shows no SICK: 21 checks pass. With the haste rule taken out it failed, and with dragging turned off two checks failed.
+- Claude looked at a screenshot of the Goblin on the table after it was cast: no SICK badge.
+- The flow check, which plays all 42 lessons by clicking, passed at my window size (490 px at 120% zoom) and 1366 px with the Next lesson buttons and animations on: 2,218 checks. A run at nine sizes found the grip problem above. The run after the fix passed every lesson at 408 px, then crashed, because Claude was rewriting the lesson files while it ran. The full nine-size run is in entry 538.
+- The quick suites (133) and the build pass.
+- Not checked: the Draw button in my own window (the check covers it, but I haven't looked again), real phones (touch, and no dragging there).
+
+**Decisions**
+- Dragging a card already on the table does nothing in the tutorial, because the lesson decides where cards go.
+- Claude's mistakes: entry 536's run at nine sizes passed, but its sizes were never written down, so I can't tell whether it missed the grip or never tried a size where it showed. This time the sizes are listed: 408x900, 490x955 at 120%, 999x700, 1001x700, 1024x768 at 125%, 1280x720 at 125%, 1366x768, 1920x1080 and 2560x1440.
+
+## 538. The Arena picture, a table sized for each lesson, and the first lesson redone (2026-12-11)
+
+**What I asked for**
+- I sent a screenshot of "Draw, tap, untap" and asked Claude to review it honestly. It listed eight problems, mostly the layout. Then I wrote: "you have to consider more than what you may think is 'okay'. i asked before if you're reusing the card arts from our existing list or you're using a new redundant one. like for the summoning sickness lesson you're still using mtg arena art for the goblin". After Claude's plan: "you should also fix the things you listed".
+
+**What changed**
+- The Arena art came from our own card list, not only the tutorial. Scryfall's one-printing-per-card file had picked an online-only printing for 1,061 of our 34,261 cards (Raging Goblin from Arena, Acid Rain from MTGO). Those cards now show their newest English paper printing, on every page. The list was rebuilt once for this (format 21).
+- The tutorial no longer types card ids by hand. Its 38 cards are written from the card list by a script, and a test fails if they fall out of date.
+- "Draw, tap, untap" starts in the draw step of turn 3 instead of Main 1 (whoever goes first doesn't draw on turn 1). It ends by passing the turn, so the Forest untaps by itself in my next untap step, instead of having me untap it by hand, which its own explanation said not to do. The first step now says "Draw: click Draw or your Library."
+- Each lesson gets a table its own size: homes as wide as that lesson needs, one line when a side only has lands or only creatures, and only the piles it uses, so no empty CMD or Exile boxes. The Forest in the first lesson is now about 230 px tall in my window, instead of about 130, and about 90 px in my narrow window, instead of about 40.
+- In a lesson the Players panel is gone (the life pills show both totals), a guided lesson shows what it teaches under the step, and The rules are open when the window is wide.
+
+**What I checked**
+- Claude printed the raw Scryfall records before deciding: Raging Goblin's picture was from "Arena New Player Experience Cards", `digital: true`, and three others were MTGO-only. After the rebuild, 0 cards show a picture that isn't one of their paper printings.
+- New or changed tests, each also run against a copy broken on purpose (all failed as they should): the card list (258 checks), the tutorial cards (78), and a new one that plays every lesson's solution and checks that no table is too small for what it puts down (46; the broken copy failed 25 lessons).
+- Claude looked at screenshots of four lessons at my window size and the first lesson in my narrow window.
+- The tutorial page check (21) passes. The flow check, which plays all 42 lessons by clicking, passed at all nine sizes: the first five in one run, which then crashed because Claude touched a lesson file while it ran, and the other four in a second run (4,288 checks).
+- Not checked: the other 1,061 cards' new pictures one by one (I only spot-checked three), and real phones.
+- Not fixed: a deck I saved before today keeps its old pictures, because the table draws a saved card from the id saved with it (`shared/card-lookup.mjs`, on purpose since 2026-10-29). Newly imported decks, the samples and precons (saved by name) and the tutorial get the paper pictures.
+
+**Decisions**
+- The tutorial's card file is generated and committed instead of the page loading the whole 4.8 MB card list.
+- A drill sizes its table from every card a side owns, because the player can play it another way; a guided lesson only allows its own steps, so it is sized from what its solution does.
+- I kept the real card back, which was my decision on 2026-11-06.
+- Claude's mistakes: when I asked for an honest review it judged only the layout and missed the art, and earlier it said the tutorial reused the list's art without saying the ids were hand-typed copies. While moving the fields out of the lesson files, its pattern also removed Basilisk Collar's granted keywords; its own comparison caught that before any test ran. It used a constant in a lesson file before defining it, and it started a nine-size browser check while it was still editing the files that check serves, which crashed that run. One shell command broke my rule against backticks in a double-quoted string; it failed before writing anything.
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-08, entry 476) Claude first put the sleeve and playmat picker where it couldn't be seen without scrolling, and only the screenshot showed it. Three of its shell commands went wrong on quoting: one lost the backslashes in a test, one matched nothing, and one put backticks in a double-quoted string, which my rules say never to do, so the shell silently emptied a line of a check (a syntax check passed it; Claude saw it when the line was printed back). Its first tests of the limits compared the module with itself. Its first version of a live step reused names already in the file, which a syntax check caught.
 - (2026-12-08, entry 475) Claude's entry 469 said `npm run test:live` would show that the console didn't match the rules file until I pasted. It couldn't: `check-live-rules.mjs` had no batch 5 checks. Claude found this after the paste and added 29. Its quick chat (entry 472) sent the screen reader line through the dice banner, so every chat showed twice, and its check never looked for a banner. Its combat words (entry 474) counted blocked attackers. Three of its live check steps failed for the check's own reasons: two read the page before it was ready, and one right-clicked a card's edge thinking it was empty. Entries 471 and 474 changed what a right click on a card offers without running the lobby and deck live check, which still expected the old menus; the full run found it.
