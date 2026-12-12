@@ -190,3 +190,20 @@ body.tut-in-lesson .tool-dock[data-dock="rail"] > #players-panel { display: none
 }
 @keyframes tut-pulse { 0%, 100% { outline-color: var(--gold); } 50% { outline-color: #ffe7a6; } }
 @keyframes tut-shake { 0%, 100% { translate: 0 0; } 25% { translate: -4px 0; } 75% { translate: 4px 0; } }
+
+/* ---------- a spell floating over the table (Kevin, 2026-12-12: "while im targeting i'd rather have the card look like its floating and waiting for me to choose a target")
+   The spells on the stack and the one being aimed (tutorial.js renderFloat), beside the opponent's home. Lifted: a deep shadow, a glow in the caster's colour, and a slow drift
+   up and down; the spell being aimed is lifted more. Older spells sit a step back and up-left. Still when the system asks for reduced motion. ---------- */
+.tut-float { position: absolute; z-index: 30; translate: -50% -50%; aspect-ratio: 244 / 340; pointer-events: none; }
+.tut-float[hidden] { display: none; }
+.tut-float-card { position: absolute; inset: 0; border-radius: 4.5% / 3.2%; translate: calc(var(--i, 0) * -26%) calc(var(--i, 0) * -10%); filter: brightness(calc(1 - var(--i, 0) * 0.18)); box-shadow: 0 18px 34px rgb(0 0 0 / 0.6), 0 0 0 2px var(--seat-color, var(--gold)), 0 0 22px 4px color-mix(in srgb, var(--seat-color, var(--gold)) 45%, transparent); pointer-events: none; }
+.tut-float-card img { display: block; width: 100%; height: 100%; border-radius: inherit; object-fit: cover; }
+.tut-float-card.aiming { box-shadow: 0 30px 46px rgb(0 0 0 / 0.7), 0 0 0 3px var(--seat-color, var(--gold)), 0 0 34px 8px color-mix(in srgb, var(--seat-color, var(--gold)) 60%, transparent); }
+body.target-aiming .tut-float-card:not(.aiming) { pointer-events: auto; cursor: crosshair; } /* (a spell on the stack is Counterspell's target) */
+.tut-float-card.target-hover { box-shadow: 0 18px 34px rgb(0 0 0 / 0.6), 0 0 0 3px #fff, 0 0 28px 6px rgb(255 255 255 / 0.5); }
+@media (prefers-reduced-motion: no-preference) {
+  .tut-float-card { animation: tut-float-drift 2.8s ease-in-out infinite; }
+  .tut-float-card.aiming { animation: tut-float-lift 0.22s ease-out, tut-float-drift 2.2s ease-in-out 0.22s infinite; }
+}
+@keyframes tut-float-drift { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3.5%); } }
+@keyframes tut-float-lift { from { opacity: 0.4; transform: translateY(12%) scale(0.86); } }

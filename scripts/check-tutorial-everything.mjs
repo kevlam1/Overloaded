@@ -36,7 +36,13 @@ const PAGE_PROBLEMS = `(() => {
   const s = window.__tutorial.state; const problems = [];
   const ids = (selector) => [...document.querySelectorAll(selector)].map((card) => card.dataset.uid).sort().join();
   const want = (cards) => cards.map((card) => card.uid).sort().join();
-  if (ids('#hand > .card') !== want(s.you.hand)) problems.push('hand on the page ' + ids('#hand > .card') + ' but the lesson has ' + want(s.you.hand));
+  // (a spell being aimed floats over the table instead of sitting in the hand, Kevin 2026-12-12: the hand shows the rest, and the float shows it and every spell on the stack)
+  const aimed = [...document.querySelectorAll('.tut-float-card.aiming')].map((card) => card.dataset.uid);
+  if (aimed.length > 1 || (aimed.length && !window.__tutorial.aiming)) problems.push('floating as aimed: ' + aimed.join() + (window.__tutorial.aiming ? '' : ' with no aim'));
+  const inHand = s.you.hand.filter((card) => !aimed.includes(card.uid));
+  if (ids('#hand > .card') !== want(inHand)) problems.push('hand on the page ' + ids('#hand > .card') + ' but the lesson has ' + want(inHand));
+  const floating = [...document.querySelectorAll('.tut-float-card:not(.aiming)')].map((card) => card.dataset.uid).sort().join();
+  if (floating !== s.stack.map((item) => item.card.uid).sort().join()) problems.push('floating spells ' + floating + ' but the stack has ' + s.stack.map((item) => item.card.uid).sort().join());
   if (ids('#battlefield > .card') !== want(s.you.battlefield)) problems.push('your battlefield on the page ' + ids('#battlefield > .card') + ' but the lesson has ' + want(s.you.battlefield));
   if (ids('.plane-layer > .card') !== want(s.opp.battlefield)) problems.push('their battlefield on the page ' + ids('.plane-layer > .card') + ' but the lesson has ' + want(s.opp.battlefield));
   if (document.querySelectorAll('#stack-window .stack-item.stack-card').length !== s.stack.length) problems.push('the stack window shows ' + document.querySelectorAll('#stack-window .stack-item.stack-card').length + ' of ' + s.stack.length);

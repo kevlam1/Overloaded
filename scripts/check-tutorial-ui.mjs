@@ -135,6 +135,7 @@ try {
     await sleep(300);
   };
   const aiming = () => ev('window.__tutorial.aiming');
+  const count = (selector) => ev(`document.querySelectorAll('${selector}').length`);
   const stackSize = () => ev('window.__tutorial.state.stack.length');
 
   // a drill: dragging Shock starts the target arrow (Kevin, 2026-12-12: "allow players to at least do drag targetting"; it used to be cast at a target the page picked)
@@ -146,11 +147,19 @@ try {
   await sleep(200);
   await drag('shock');
   check('dragging a spell with a target starts the arrow, and casts nothing', (await aiming()) && (await stackSize()) === 0 && (await zoneOf('shock')) === 'hand');
+  check('the spell being aimed floats over the table, out of the hand', (await count('.tut-float-card.aiming[data-uid="shock"]')) === 1 && (await count('#hand > .card[data-uid="shock"]')) === 0); // (Kevin, 2026-12-12: "look like its floating and waiting for me to choose a target")
   await clickEl("document.querySelector('.plane-layer .card[data-uid=\"scout\"]')");
   check('aiming at a hexproof creature is refused', !(await aiming()) && (await stackSize()) === 0 && /hexproof/i.test(await ev("document.getElementById('coach-refused').textContent")));
   await clickEl("document.querySelector('#hand > .card[data-uid=\"shock\"]')");
   await clickEl("document.querySelector('.plane-layer .card[data-uid=\"piker\"]')");
+  check('a cast spell floats over the table until it resolves', (await count('.tut-float-card[data-uid="shock"]:not(.aiming)')) === 1);
   check('aiming at a legal creature casts the spell at it', JSON.stringify(await ev("JSON.stringify(window.__tutorial.state.stack.map((item) => item.target))")) === JSON.stringify(JSON.stringify(['piker'])));
+  // one table for every lesson (Kevin, 2026-12-12: "the table looks so different every lesson. i'd rather the table look consistent")
+  const tableSize = () => ev("JSON.stringify([document.getElementById('battlefield').getBoundingClientRect(), document.querySelector('#battlefield > .card, .plane-layer > .card').getBoundingClientRect()].map((r, i) => (i ? [Math.min(r.width, r.height), Math.max(r.width, r.height)] : [r.width, r.height]).map(Math.round)))"); // (a card's two sides in either order: a tapped card is turned)
+  const hexproofTable = await tableSize();
+  await browser.goto(`${BASE}/tutorial/basics-whole-turn`); // (a lesson whose own-sized table was taller: two lines on your side, one on theirs)
+  await lessonOpen('basics-whole-turn');
+  check('every lesson has the same table and card size', (await tableSize()) === hexproofTable, `${hexproofTable} vs ${await tableSize()}`);
   // the menu offers one Cast line, not one per target
   await browser.goto(`${BASE}/tutorial/kw-hexproof`);
   await lessonOpen('kw-hexproof');
@@ -169,7 +178,6 @@ try {
   // the table's pieces in a lesson (Kevin, 2026-12-11: "you aren't using the many features the shared tables have like targeting arrows, attacking arrows")
   // (does the highlighted step: a spell with a target starts the arrow, and the glowing target is clicked)
   const follow = async (times) => { for (let i = 0; i < times; i++) { await ev("document.querySelector('.tut-target')?.click()"); await sleep(200); if (await aiming()) await clickEl("document.querySelector('.tut-aim-target')"); await sleep(200); } };
-  const count = (selector) => ev(`document.querySelectorAll('${selector}').length`);
   await browser.goto(`${BASE}/tutorial/trick-blocked-stays-blocked`);
   await lessonOpen('trick-blocked-stays-blocked');
   await follow(1); // (a Mountain tapped)
