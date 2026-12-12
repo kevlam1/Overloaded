@@ -145,6 +145,7 @@ const suites = [
   { name: 'tutorial: lesson cards match the card list', cmd: node, args: ['scripts/test-tutorial-cards.mjs'] },
   { name: 'tutorial: lesson addresses and the /tutorial rewrites', cmd: node, args: ['scripts/test-tutorial-routes.mjs'] },
   { name: 'tutorial: each lesson\'s table holds what it puts down', cmd: node, args: ['scripts/test-tutorial-table.mjs'] },
+  { name: 'tutorial: menus offer only real moves, and drawing is once in the draw step', cmd: node, args: ['scripts/test-tutorial-choices.mjs'] },
 ];
 if (!quick) {
   suites.push({ name: 'the /logs/ page in headless Chrome', cmd: node, args: ['scripts/check-logs-page.mjs'] });

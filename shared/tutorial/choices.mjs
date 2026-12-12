@@ -56,17 +56,17 @@ export function choicesFor(state, uid) {
     }
   }
   if (zone === 'battlefield') {
-    if (card.tapped) { if (state.id === 'table-draw-tap') out.push({ label: 'Untap', action: { kind: 'untap', ref: uid } }); } // (only in the lesson that teaches it: elsewhere it was free mana)
-    else if (Array.isArray(card.mn) && card.mn.length > 1) for (const mana of card.mn) out.push({ label: `Tap for ${manaWords(mana)}`, action: { kind: 'tap', ref: uid, mana } });
-    else out.push({ label: Array.isArray(card.mn) ? `Tap for ${manaWords(card.mn[0])}` : 'Tap', action: { kind: 'tap', ref: uid } });
+    // (no Untap: permanents untap in their controller's untap step, 502.3; the draw lesson once had one, and it stayed after the lesson stopped using it)
+    if (card.tapped) { /* nothing to tap */ } else if (Array.isArray(card.mn) && card.mn.length > 1) for (const mana of card.mn) out.push({ label: `Tap for ${manaWords(mana)}`, action: { kind: 'tap', ref: uid, mana } });
+    else if (Array.isArray(card.mn)) out.push({ label: `Tap for ${manaWords(card.mn[0])}`, action: { kind: 'tap', ref: uid } }); // (no bare Tap: tapping a card that makes no mana is not a move of the game; attacking taps by itself, 508.1f)
     if (isCreature(card)) {
       if (state.step === 'attackers' && state.active === 'you') out.push({ label: 'Attack', action: { kind: 'attack', ref: uid } });
       if (state.step === 'blockers' && state.active !== 'you') {
         for (const attacker of Object.keys(state.combat?.attacks ?? {})) out.push({ label: `Block ${targetName(state, attacker)}`, action: { kind: 'block', ref: uid, on: attacker } });
       }
     }
-    if (card.grant) for (const body of state.you.battlefield.filter(isCreature)) out.push({ label: `Equip ${body.n}`, action: { kind: 'equip', ref: uid, on: body.uid } });
-    out.push({ label: 'Sacrifice', action: { kind: 'sacrifice', ref: uid } });
+    if (card.grant) for (const body of state.you.battlefield.filter((each) => isCreature(each) && each.uid !== card.att)) out.push({ label: `Equip ${body.n}`, action: { kind: 'equip', ref: uid, on: body.uid } });
+    // (no free Sacrifice: a player sacrifices only when a cost or an effect says so, 701.21a; it was offered on every permanent, Kevin 2026-12-11)
   }
   return out;
 }

@@ -78,10 +78,12 @@ function put(state, card, zone, { top = true } = {}) {
 // ---- the actions ----
 // Each takes a copy of the state and changes it, or throws a refusal with a few words. by: whose action it is ('you' unless the dummy's).
 const ACTIONS = {
-  draw(state, { by }) {
+  draw(state, { by }) { // 504.1: once, in your own draw step (Next into the draw step draws by itself; a lesson that starts in the draw step lets you do it)
+    if (state.active !== by || state.step !== 'draw' || state.drawn) fail('You draw once, in your draw step.');
     const card = state[by].library.shift();
     if (!card) fail('Your library is empty.');
     state[by].hand.push(card);
+    state.drawn = true;
     return `Drew ${card.n}.`;
   },
   play(state, { by, ref }) { // 305.1, 305.2, 116.2a: one land in your main phase, stack empty; a special action, no stack
@@ -300,6 +302,7 @@ function advance(state) {
   state.step = to;
   if (to === 'draw' && !state.skipDraw) { const top = state[state.active].library.shift(); if (top) state[state.active].hand.push(top); else state.lost = state.active; } // 504.1; drawing from an empty library loses (704.5b)
   if (to === 'draw') state.skipDraw = false;
+  state.drawn = to === 'draw'; // (the draw of this step is done, or skipped on the first turn)
   if (to === 'first-damage') { state.combat.fs = inCombat(state).filter((card) => strikesIn(card, 'first', null, battlefield(state))).map((card) => card.uid); return combatDamage(state, 'first'); }
   if (to === 'damage') return combatDamage(state, state.combat?.fs ? 'regular' : 'only');
   if (to === 'main2') state.combat = null;
