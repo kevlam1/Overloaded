@@ -28,6 +28,10 @@ export const SOUND_GAIN = { draw: 0.389, shuffle: 0.38, tap: 0.237, playerjoin: 
   yourturn1: 0.1862, yourturn2: 0.1023, yourturn3: 0.302, victory1: 0.1, victory2: 0.1035 };
 export const SOUND_PEAK_DB = { draw: -0.5, shuffle: -5.7, tap: -6.1, playerjoin: -4.1, ding: -8.8, tick: -23.6, poke: -3.1, 'commander-boom': -3, 'commander-piano': -0.1, 'commander-smash': -3.9,
   yourturn1: -6.9, yourturn2: -3.5, yourturn3: -15.3, victory1: -5.1, victory2: -3.8 };
+// The tutorial's sounds (Kevin, 2026-12-12: "add sound effects to the tutorial in every possible scenario you can think of that would work well"): synthesized by
+// scripts/make-tutorial-sfx.mjs at the shared average level (-39.6 dBFS over the whole file), so each has a gain of 1, like the tick; the peaks are what it printed. All are game sounds.
+export const TUTORIAL_SOUNDS = { 'tut-lift': -30.5, 'tut-cast': -28.8, 'tut-resolve': -26.2, 'tut-fizzle': -26.0, 'tut-hit': -27.4, 'tut-die': -27.8, 'tut-heal': -29.9, 'tut-attack': -28.0, 'tut-block': -24.7, 'tut-land': -28.4 };
+for (const [name, peak] of Object.entries(TUTORIAL_SOUNDS)) { SOUND_FILES[name] = `/sfx/${name}.wav`; SOUND_GAIN[name] = 1; SOUND_PEAK_DB[name] = peak; }
 
 const cleanVolume = (value) => (typeof value === 'number' && Number.isFinite(value) ? Math.round(Math.min(1, Math.max(0, value)) * 100) / 100 : DEFAULT_SOUND.volume);
 

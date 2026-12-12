@@ -32,8 +32,9 @@ import { mountCombatLanes } from '../../src/combat-lanes.js';
 import { mountStackWindow } from '../../src/stack-window.js';
 import { emptyStack, addCard } from '../../../shared/stack.mjs';
 import { mountManaPool, POOL_COLORS } from '../../src/mana-pool.js';
-import { cardPlace, cardExit, cardExitsShown, MAX_EXITS } from '../../src/vfx.js';
-import { play } from '../../src/sound.js';
+import { cardPlace, cardExit, cardExitsShown, MAX_EXITS, commanderBurst } from '../../src/vfx.js';
+import { play, playYourTurn, playVictory } from '../../src/sound.js';
+import { soundsFor, MAX_SOUNDS } from '../../../shared/tutorial/sounds.mjs';
 import { flyDraw } from '../../src/card-fly.js';
 import { showLife } from '../../../shared/life-moves.mjs';
 import { cardExits } from '../../../shared/card-exits.mjs';
@@ -192,6 +193,7 @@ function refuse(reason, element) {
   void line.offsetWidth; // (starts the shake again)
   line.classList.add('shake');
   if (element) { element.classList.remove('tut-no'); void element.offsetWidth; element.classList.add('tut-no'); }
+  play('poke'); // (a soft no: that move isn't allowed here)
 }
 
 function tryAct(action, element = null) {
@@ -220,12 +222,26 @@ function showEffects(before, after, exits) {
   cardExitsShown(exits);
   const had = new Set(before.you.hand.map((card) => card.uid));
   const drawn = after.you.hand.filter((card) => !had.has(card.uid) && before.you.library.some((each) => each.uid === card.uid));
-  if (drawn.length) play('draw');
   for (const card of drawn) flyDraw(cardButton(card.uid), $('pile-library'), cardBackUrl('small'));
-  const tapped = (side) => new Map(battlefield(side).map((card) => [card.uid, Boolean(card.tapped)]));
-  const was = tapped(before); const now = tapped(after);
-  if ([...now].some(([uid, on]) => was.has(uid) && was.get(uid) !== on)) play('tap');
+  playMoveSounds(soundsFor(before, after, commanders));
 }
+
+// The move's sounds (shared/tutorial/sounds.mjs, Kevin 2026-12-12: sound effects "in every possible scenario"): at most MAX_SOUNDS, a moment apart so each is heard, and the
+// lesson's victory sound after them. A commander entering plays the table's commander effect (its sound and burst, as Settings choose). Sound off in Settings means none.
+let commanders = new Set(); // (the uids that start in a command zone: set when a lesson opens)
+const soundTimers = [];
+function playMoveSounds(names) {
+  const playOne = (name) => {
+    if (name === 'victory') playVictory();
+    else if (name === 'yourturn') playYourTurn();
+    else if (name === 'commander') { const uid = [...commanders].find((each) => battlefield(state).some((card) => card.uid === each)); commanderBurst(uid ? cardEl(locate(state, uid)?.who ?? 'you', aliasOf(uid)) : null, { color: COLOR[locate(state, uid ?? '')?.who ?? 'you'] }); }
+    else play(name);
+  };
+  const moves = names.filter((name) => name !== 'victory').slice(0, MAX_SOUNDS);
+  moves.forEach((name, at) => (at ? soundTimers.push(setTimeout(() => playOne(name), at * 130)) : playOne(name)));
+  if (names.includes('victory')) soundTimers.push(setTimeout(() => playOne('victory'), moves.length ? 650 : 0));
+}
+const stopSounds = () => { for (const timer of soundTimers.splice(0)) clearTimeout(timer); };
 
 const sameAction = (a, b) => Boolean(a && b) && JSON.stringify(a) === JSON.stringify({ ...b, ...a }) && Object.keys(b).every((key) => JSON.stringify(a[key]) === JSON.stringify(b[key]));
 const cardButton = (uid) => document.querySelector(`#lesson .card[data-uid="${CSS.escape(uid)}"]:not(.tut-stack-card)`);
@@ -745,6 +761,7 @@ function startAim(uid) {
   endAim();
   aimingUid = uid; // (the card leaves the hand and floats over the table: renderFloat)
   renderLesson();
+  play('tut-lift');
   const box = cardEl('you', aliasOf(uid))?.getBoundingClientRect();
   targetArrows.start(aliasOf(uid), 't', box ? box.left + box.width / 2 : innerWidth / 2, box ? box.top + box.height / 2 : innerHeight / 2);
   setRich($('coach-refused'), AIM_NOTE);
@@ -854,6 +871,8 @@ function openLesson(id) {
   lesson = lessonById(id);
   if (!lesson) { showPicker(); $('picker-count').textContent = 'No such lesson.'; return; }
   state = start(lesson);
+  stopSounds();
+  commanders = new Set(['you', 'opp'].flatMap((who) => state[who].command.map((card) => card.uid)));
   hintsShown = 0;
   $('coach-refused').replaceChildren();
   closeCardMenu();

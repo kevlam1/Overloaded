@@ -141,17 +141,23 @@ try {
   // a drill: dragging Shock starts the target arrow (Kevin, 2026-12-12: "allow players to at least do drag targetting"; it used to be cast at a target the page picked)
   await browser.goto(`${BASE}/tutorial/kw-hexproof`);
   await lessonOpen('kw-hexproof');
+  // the sounds the page starts, by file name (Kevin, 2026-12-12: sound effects "in every possible scenario"; which move makes which sound: test-tutorial-sounds)
+  await ev("window.__heard = []; const realPlay = HTMLMediaElement.prototype.play; HTMLMediaElement.prototype.play = function () { window.__heard.push(this.src.split('/').pop()); return realPlay.call(this); }");
+  const heard = async (file) => { const list = await ev('JSON.stringify(window.__heard.splice(0))'); return JSON.parse(list).includes(file) || list; };
   await ev("document.querySelector('#battlefield .card[data-uid=\"mountain\"]').click()");
   await sleep(200);
   await ev("[...document.querySelectorAll('.card-menu [role=\"menuitem\"]')].find((item) => /^Tap/.test(item.textContent.trim()))?.click()");
   await sleep(200);
   await drag('shock');
+  check('lifting a spell to aim it plays the lift sound', (await heard('tut-lift.wav')) === true);
   check('dragging a spell with a target starts the arrow, and casts nothing', (await aiming()) && (await stackSize()) === 0 && (await zoneOf('shock')) === 'hand');
   check('the spell being aimed floats over the table, out of the hand', (await count('.tut-float-card.aiming[data-uid="shock"]')) === 1 && (await count('#hand > .card[data-uid="shock"]')) === 0); // (Kevin, 2026-12-12: "look like its floating and waiting for me to choose a target")
   await clickEl("document.querySelector('.plane-layer .card[data-uid=\"scout\"]')");
+  check('a refused move plays the soft no', (await heard('negative.wav')) === true);
   check('aiming at a hexproof creature is refused', !(await aiming()) && (await stackSize()) === 0 && /hexproof/i.test(await ev("document.getElementById('coach-refused').textContent")));
   await clickEl("document.querySelector('#hand > .card[data-uid=\"shock\"]')");
   await clickEl("document.querySelector('.plane-layer .card[data-uid=\"piker\"]')");
+  check('casting the spell plays the cast sound', (await heard('tut-cast.wav')) === true);
   check('a cast spell floats over the table until it resolves', (await count('.tut-float-card[data-uid="shock"]:not(.aiming)')) === 1);
   check('aiming at a legal creature casts the spell at it', JSON.stringify(await ev("JSON.stringify(window.__tutorial.state.stack.map((item) => item.target))")) === JSON.stringify(JSON.stringify(['piker'])));
   // one table for every lesson (Kevin, 2026-12-12: "the table looks so different every lesson. i'd rather the table look consistent")
