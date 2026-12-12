@@ -11687,6 +11687,26 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - Blocking and Equip still use menus. If aiming works for players, they can get arrows next.
 - Claude's mistakes: its first version didn't clear the note when I pressed Esc (the arrow code swallows the key), the target's glow was hidden under a blocker's outline, and a Counterspell target couldn't be clicked because the stack's cards ignored the mouse. Its checks and screenshots caught all three before it reported back.
 
+## 542. Floating spells and one table for every lesson (2026-12-12)
+
+**What I asked for**
+- I sent a screenshot of a cast Shock whose arrow looped in from the stack panel on the right: "this is very broken but the idea is almost there. i'd rather be able to target while the card is out on the battlefield. another issue is how the table looks so different every lesson. i'd rather the table look consistent. while im targeting i'd rather have the card look like its floating and waiting for me to choose a target. look at other triple A card games that already exist on the market"
+- Claude asked two questions first. I said yes to its reading: the spell floats over the table while I aim it AND while it waits on the stack, with the arrow always from the floating card, and Esc puts it back in my hand. For the table I picked "same size, fewer boxes", even though two lessons ago I had asked for a table sized to each lesson.
+
+**What changed**
+- When I cast a spell with a target, it leaves my hand and floats, bigger than a table card, beside the opponent's home. It's lifted with a deep shadow, glows in my colour, and drifts slowly up and down (still if my system asks for less motion). The arrow starts from it. After I pick a target it stays floating with its arrow until it resolves. Their spells float there too, in their colour, and an older spell sits a step behind a newer one.
+- Every lesson now has the same table: both homes four places wide with two lines, so cards are the same size everywhere, and Library and Graveyard always in the same spots. Exile and Command appear only in lessons that use them, in spots where they move nothing else.
+
+**What I checked**
+- 3 new page checks (43 in all): the aimed spell floats out of my hand, a cast spell floats until it resolves, and two lessons whose old tables differed now have the same table and card size. Both floating checks failed on a copy without the floating cards. The table check failed with the old sizing after Claude switched to a lesson whose old table really was a different size (its first pick happened to be the same size either way).
+- The click-through check passed in all 42 lessons at two window sizes (2,182 checks), aiming every spell, including Counterspell at a floating spell. The try-everything check passed 500 tries in four targeting lessons and now compares the floating cards with the stack after every try. All 136 unit suites pass.
+- Claude looked at screenshots of aiming, a cast spell, two spells on the stack, and the narrow window.
+- Not checked: the full try-everything run on all lessons, and how it feels with real motion (screenshots are still).
+
+**Decisions**
+- In a narrow window the fixed table makes cards small (38 px wide). Phones are on hold, so I left it.
+- Claude described from memory how big card games float a spell while it is aimed; it didn't look at any of them this session.
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-12, entry 540) The Draw button was hidden on the built site, and every check Claude ran passed because they all used the dev server, where the CSS isn't minified. I had to send console readings from my own browser before it found the cause.
 - (2026-12-11, entry 539) Claude said the tutorial now used the shared table's features, and I still found the card preview with no keyword info and drills with no stated goal. It also said it had reproduced my hand-drag bug when it hadn't: its screenshot showed a raised hand, and the real cause (the drop outline growing the board's grid mid-drag) only came out after I sent a video. Its checks only looked after the drop, so they couldn't have caught it.
