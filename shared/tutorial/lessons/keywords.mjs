@@ -1,27 +1,27 @@
 // Keyword lessons: one short drill per keyword, before the Advanced lessons combine them (docs/tutorial-plan.md, category 4). Lesson format:
-// shared/tutorial/runner.mjs. Card fields i, t, m, k, pt, mn are copied from the card list (scripts/test-tutorial-cards.mjs compares them); spell
+// shared/tutorial/runner.mjs. Card fields i, t, m, k, pt, mn come from the card list (shared/tutorial/card-data.mjs); spell
 // says what the card does in the tutorial. A card that another lesson file also uses must be described exactly the same way there.
 
 export const CARDS = {
-  Forest: { i: '2e781bfd-f8cb-4d20-b977-4359f3a21311', t: 'Basic Land — Forest', m: '', k: [], mn: ['G'] },
-  Mountain: { i: '85177bd7-6c50-48da-b692-ae5fe7bd357c', t: 'Basic Land — Mountain', m: '', k: [], mn: ['R'] },
-  'Grizzly Bears': { i: '409f9b88-f03e-40b6-9883-68c14c37c0de', t: 'Creature — Bear', m: '{1}{G}', k: [], pt: '2/2' },
-  'Hill Giant': { i: '14c2be6a-9ca6-4d3a-8dd0-db4ea40799f8', t: 'Creature — Giant', m: '{3}{R}', k: [], pt: '3/3' },
-  'Gray Ogre': { i: '11bf2cc0-799f-4eb8-b338-ed7543f469e7', t: 'Creature — Ogre', m: '{2}{R}', k: [], pt: '2/2' },
-  'Goblin Piker': { i: '083ec3e7-950c-4e9d-aba5-02ed13d723f0', t: 'Creature — Goblin Warrior', m: '{1}{R}', k: [], pt: '2/1' },
-  'Wind Drake': { i: '5e227a63-abea-494e-9d66-6ff0a3da14ca', t: 'Creature — Drake', m: '{2}{U}', k: ['Flying'], pt: '2/2' },
-  'Giant Spider': { i: '213c9202-b6f4-43ab-b57f-b97a1da5e263', t: 'Creature — Spider', m: '{3}{G}', k: ['Reach'], pt: '2/4' },
-  'Colossal Dreadmaw': { i: 'bee08d2f-e875-473c-adc6-8dc286792ab5', t: 'Creature — Dinosaur', m: '{4}{G}{G}', k: ['Trample'], pt: '6/6' },
-  'Typhoid Rats': { i: '6c37f680-770b-4d0e-8bf7-44ba3449d419', t: 'Creature — Rat', m: '{B}', k: ['Deathtouch'], pt: '1/1' },
-  'Child of Night': { i: '3887af00-a87d-4396-b82b-38b88c084e8e', t: 'Creature — Vampire', m: '{1}{B}', k: ['Lifelink'], pt: '2/1' },
-  'Youthful Knight': { i: '3d1a3fec-39de-4223-9da2-22749a58cd62', t: 'Creature — Human Knight', m: '{1}{W}', k: ['First strike'], pt: '2/1' },
-  'Fencing Ace': { i: '1ddc3ccf-797d-45b2-a791-83d22481920c', t: 'Creature — Human Soldier', m: '{1}{W}', k: ['Double strike'], pt: '1/1' },
-  'Vigilant Baloth': { i: '34ad8e5d-0c26-4588-8161-b22197715d63', t: 'Creature — Beast', m: '{3}{G}{G}', k: ['Vigilance'], pt: '5/5' },
-  'Raging Goblin': { i: '3480927c-10da-4817-9954-10aea2bc7100', t: 'Creature — Goblin Berserker', m: '{R}', k: ['Haste'], pt: '1/1' },
-  'Boggart Brute': { i: '9d0b52b3-2845-449c-a3af-fa471724b7ef', t: 'Creature — Goblin Warrior', m: '{2}{R}', k: ['Menace'], pt: '3/2' },
-  'Darksteel Myr': { i: '0f5712cf-c6a9-4a2e-90db-8ca17c621724', t: 'Artifact Creature — Myr', m: '{3}', k: ['Indestructible'], pt: '0/1' },
-  'Gladecover Scout': { i: 'e112d77d-f019-4709-b31a-b02952df0e35', t: 'Creature — Elf Scout', m: '{G}', k: ['Hexproof'], pt: '1/1' },
-  Shock: { i: 'b23900fb-efe9-43ab-9f67-4545dd01fb9c', t: 'Instant', m: '{R}', k: [], spell: { speed: 'instant', target: 'any', effect: { damage: 2 } } },
+  Forest: {},
+  Mountain: {},
+  'Grizzly Bears': {},
+  'Hill Giant': {},
+  'Gray Ogre': {},
+  'Goblin Piker': {},
+  'Wind Drake': {},
+  'Giant Spider': {},
+  'Colossal Dreadmaw': {},
+  'Typhoid Rats': {},
+  'Child of Night': {},
+  'Youthful Knight': {},
+  'Fencing Ace': {},
+  'Vigilant Baloth': {},
+  'Raging Goblin': {},
+  'Boggart Brute': {},
+  'Darksteel Myr': {},
+  'Gladecover Scout': {},
+  Shock: { spell: { speed: 'instant', target: 'any', effect: { damage: 2 } } },
 };
 
 const NEXT = { kind: 'next' };

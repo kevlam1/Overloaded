@@ -1,9 +1,9 @@
-// Commander lessons (docs/tutorial-plan.md, category 6; 40 life). Lesson format: shared/tutorial/runner.mjs. Card fields i, t, m, k, pt, mn are
-// copied from the card list (scripts/test-tutorial-cards.mjs compares them).
+// Commander lessons (docs/tutorial-plan.md, category 6; 40 life). Lesson format: shared/tutorial/runner.mjs. Card fields i, t, m, k, pt, mn
+// come from the card list (shared/tutorial/card-data.mjs).
 
 export const CARDS = {
-  Plains: { i: '09ac862f-0a51-44dd-b86f-9412b8218b13', t: 'Basic Land — Plains', m: '', k: [], mn: ['W'] },
-  'Isamaru, Hound of Konda': { i: '6afead32-3542-44c4-82d6-b6a81beb9f90', t: 'Legendary Creature — Dog', m: '{W}', k: [], pt: '2/2' },
+  Plains: {},
+  'Isamaru, Hound of Konda': {},
 };
 
 const commanderBoard = {

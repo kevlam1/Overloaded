@@ -1,15 +1,15 @@
-// Stack and timing lessons (docs/tutorial-plan.md, category 3). Lesson format: shared/tutorial/runner.mjs. Card fields i, t, m, k, pt, mn are
-// copied from the card list (scripts/test-tutorial-cards.mjs compares them); spell says what the card does in the tutorial.
+// Stack and timing lessons (docs/tutorial-plan.md, category 3). Lesson format: shared/tutorial/runner.mjs. Card fields i, t, m, k, pt, mn
+// come from the card list (shared/tutorial/card-data.mjs); spell says what the card does in the tutorial.
 
 export const CARDS = {
-  Forest: { i: '2e781bfd-f8cb-4d20-b977-4359f3a21311', t: 'Basic Land — Forest', m: '', k: [], mn: ['G'] },
-  Mountain: { i: '85177bd7-6c50-48da-b692-ae5fe7bd357c', t: 'Basic Land — Mountain', m: '', k: [], mn: ['R'] },
-  Island: { i: '1335d293-3dd2-4f13-bd2c-22181f4528ee', t: 'Basic Land — Island', m: '', k: [], mn: ['U'] },
-  'Grizzly Bears': { i: '409f9b88-f03e-40b6-9883-68c14c37c0de', t: 'Creature — Bear', m: '{1}{G}', k: [], pt: '2/2' },
-  'Hill Giant': { i: '14c2be6a-9ca6-4d3a-8dd0-db4ea40799f8', t: 'Creature — Giant', m: '{3}{R}', k: [], pt: '3/3' },
-  Shock: { i: 'b23900fb-efe9-43ab-9f67-4545dd01fb9c', t: 'Instant', m: '{R}', k: [], spell: { speed: 'instant', target: 'any', effect: { damage: 2 } } },
-  'Giant Growth': { i: 'fd1f95bf-48ea-455a-8a6c-0249b11c8900', t: 'Instant', m: '{G}', k: [], spell: { speed: 'instant', target: 'creature', effect: { pump: [3, 3] } } },
-  Counterspell: { i: '4f616706-ec97-4923-bb1e-11a69fbaa1f8', t: 'Instant', m: '{U}{U}', k: [], spell: { speed: 'instant', target: 'spell', effect: { counter: true } } },
+  Forest: {},
+  Mountain: {},
+  Island: {},
+  'Grizzly Bears': {},
+  'Hill Giant': {},
+  Shock: { spell: { speed: 'instant', target: 'any', effect: { damage: 2 } } },
+  'Giant Growth': { spell: { speed: 'instant', target: 'creature', effect: { pump: [3, 3] } } },
+  Counterspell: { spell: { speed: 'instant', target: 'spell', effect: { counter: true } } },
 };
 
 export const LESSONS = [

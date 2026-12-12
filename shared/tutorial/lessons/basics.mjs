@@ -1,26 +1,28 @@
 // Basics lessons (docs/tutorial-plan.md, categories 0 "Using the table" and 1 "Basics"). Lesson format: shared/tutorial/runner.mjs. Card
-// fields i, t, m, k, pt, mn are copied from the card list (scripts/test-tutorial-cards.mjs compares them); spell and grant say what the card
+// fields i, t, m, k, pt, mn come from the card list (shared/tutorial/card-data.mjs, written by scripts/make-tutorial-cards.mjs); spell and grant say what the card
 // does in the tutorial. A card that another lesson file also uses must be described exactly the same way there.
 
 export const CARDS = {
-  Forest: { i: '2e781bfd-f8cb-4d20-b977-4359f3a21311', t: 'Basic Land — Forest', m: '', k: [], mn: ['G'] },
-  Mountain: { i: '85177bd7-6c50-48da-b692-ae5fe7bd357c', t: 'Basic Land — Mountain', m: '', k: [], mn: ['R'] },
-  'Grizzly Bears': { i: '409f9b88-f03e-40b6-9883-68c14c37c0de', t: 'Creature — Bear', m: '{1}{G}', k: [], pt: '2/2' },
-  'Llanowar Elves': { i: '6a0b230b-d391-4998-a3f7-7b158a0ec2cd', t: 'Creature — Elf Druid', m: '{G}', k: [], pt: '1/1', mn: ['G'] },
-  'Raging Goblin': { i: '3480927c-10da-4817-9954-10aea2bc7100', t: 'Creature — Goblin Berserker', m: '{R}', k: ['Haste'], pt: '1/1' },
-  'Wall of Stone': { i: '718da336-ad97-41a6-86bd-4f124e2cc716', t: 'Creature — Wall', m: '{1}{R}{R}', k: ['Defender'], pt: '0/8' },
-  'Hill Giant': { i: '14c2be6a-9ca6-4d3a-8dd0-db4ea40799f8', t: 'Creature — Giant', m: '{3}{R}', k: [], pt: '3/3' },
-  'Gray Ogre': { i: '11bf2cc0-799f-4eb8-b338-ed7543f469e7', t: 'Creature — Ogre', m: '{2}{R}', k: [], pt: '2/2' },
-  'Goblin Piker': { i: '083ec3e7-950c-4e9d-aba5-02ed13d723f0', t: 'Creature — Goblin Warrior', m: '{1}{R}', k: [], pt: '2/1' },
-  Shock: { i: 'b23900fb-efe9-43ab-9f67-4545dd01fb9c', t: 'Instant', m: '{R}', k: [], spell: { speed: 'instant', target: 'any', effect: { damage: 2 } } },
-  'Volcanic Hammer': { i: '9db3f454-4aeb-4e48-b961-bea760ea8ddf', t: 'Sorcery', m: '{1}{R}', k: [], spell: { speed: 'sorcery', target: 'any', effect: { damage: 3 } } },
-  'Sol Ring': { i: 'fc817e07-c1f3-469f-9cf7-0945dea7400f', t: 'Artifact', m: '{1}', k: [], mn: ['CC'] },
-  'Mind Stone': { i: '091600ae-6578-4353-8e0f-d170f555bcd0', t: 'Artifact', m: '{2}', k: [], mn: ['C'] },
+  Forest: {},
+  Mountain: {},
+  'Grizzly Bears': {},
+  'Llanowar Elves': {},
+  'Raging Goblin': {},
+  'Wall of Stone': {},
+  'Hill Giant': {},
+  'Gray Ogre': {},
+  'Goblin Piker': {},
+  Shock: { spell: { speed: 'instant', target: 'any', effect: { damage: 2 } } },
+  'Volcanic Hammer': { spell: { speed: 'sorcery', target: 'any', effect: { damage: 3 } } },
+  'Sol Ring': {},
+  'Mind Stone': {},
 };
 
 // The dummy's "next" presses, n of them: they walk the rest of a turn without the player clicking through every step.
 const nexts = (n) => Array.from({ length: n }, () => ({ kind: 'next' }));
 const NEXT = { kind: 'next' };
+// From the player's Next in Main 1 to their next untap step: the rest of their turn and the whole of the dummy's, each step a Next (counted with the engine, 2026-12-11).
+const END_TO_YOUR_UNTAP = 16;
 
 export const LESSONS = [
   // ---- 0. Using the table ----
@@ -32,15 +34,18 @@ export const LESSONS = [
       { cr: '701.26a', quote: 'To tap a permanent, turn it sideways from an upright position. Only untapped permanents can be tapped.' },
       { cr: '701.26b', quote: 'To untap a permanent, rotate it back to the upright position from a sideways position.' },
     ],
-    setup: { step: 'main1', you: { battlefield: [{ ref: 'forest', name: 'Forest' }], library: [{ ref: 'bears', name: 'Grizzly Bears' }] } },
+    // (Kevin, 2026-12-11: it used to start in Main 1 while saying "Draw a card", and end by untapping by hand, which the explanation said not to do.
+    // Now it starts in the draw step of turn 3, as the first player skips the draw of turn 1 (103.8a), and the Forest untaps on its own in the next untap step.)
+    setup: { turn: 3, step: 'draw', you: { battlefield: [{ ref: 'forest', name: 'Forest' }], library: [{ ref: 'bears', name: 'Grizzly Bears' }] }, opp: { library: ['Forest'] } },
     steps: [
-      { say: 'Draw a card.', expect: { kind: 'draw' } },
+      { say: 'Draw: click Draw or your Library.', expect: { kind: 'draw' } },
+      { say: 'Next: Main 1.', expect: NEXT },
       { say: 'Tap the Forest.', expect: { kind: 'tap', ref: 'forest' } },
-      { say: 'Untap the Forest.', expect: { kind: 'untap', ref: 'forest' } },
+      { say: 'End your turn: Next step.', expect: NEXT, then: nexts(END_TO_YOUR_UNTAP) },
     ],
     hints: ['Tapped means turned sideways.'],
-    explain: 'Drawing takes the top card of your library. Tapping turns a card sideways to use it, here for {G}. Your cards untap on their own at the start of your turn; untap by hand only to fix a mistake.',
-    solution: [{ kind: 'draw' }, { kind: 'tap', ref: 'forest' }, { kind: 'untap', ref: 'forest' }],
+    explain: 'You draw in your draw step. Tapping turns a card sideways to use it, here for {G}. At the start of your next turn, in the untap step, your cards untap on their own.',
+    solution: [{ kind: 'draw' }, NEXT, { kind: 'tap', ref: 'forest' }, NEXT],
   },
   {
     id: 'table-steps', category: 'table', level: 1, kind: 'locked',

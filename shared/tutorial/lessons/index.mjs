@@ -6,6 +6,7 @@ import * as stack from './stack.mjs';
 import * as keywords from './keywords.mjs';
 import * as advanced from './advanced.mjs';
 import * as commander from './commander.mjs';
+import { CARD_DATA } from '../card-data.mjs';
 
 export const CATEGORIES = [
   { id: 'table', title: 'Using the table', blurb: 'Draw, tap, steps.' },
@@ -20,6 +21,8 @@ export const CATEGORIES = [
 
 const FILES = [basics, stack, keywords, advanced, commander];
 
+// Each lesson file names its cards and adds only what the tutorial needs (spell, grant); the picture, type, cost, keywords, power and
+// toughness and mana come from the card list, through shared/tutorial/card-data.mjs (written by scripts/make-tutorial-cards.mjs).
 function mergeCards(files) {
   const out = {};
   for (const file of files) for (const [name, card] of Object.entries(file.CARDS ?? {})) {
@@ -28,7 +31,9 @@ function mergeCards(files) {
   }
   return out;
 }
-export const CARDS = mergeCards(FILES);
+const EXTRAS = mergeCards(FILES);
+export const LESSON_CARD_NAMES = Object.keys(EXTRAS);
+export const CARDS = Object.fromEntries(LESSON_CARD_NAMES.map((name) => [name, { ...(CARD_DATA[name] ?? {}), ...EXTRAS[name] }]));
 const order = (lesson) => CATEGORIES.findIndex((category) => category.id === lesson.category);
 export const LESSONS = FILES.flatMap((file) => file.LESSONS).map((lesson) => ({ ...lesson, cards: CARDS })).sort((a, b) => order(a) - order(b));
 export const lessonById = (id) => LESSONS.find((lesson) => lesson.id === id) ?? null;
