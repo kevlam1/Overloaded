@@ -11666,6 +11666,27 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 **Decisions**
 - Claude's mistakes: it ran every page check against the dev server and never against the build that I actually use, so it kept reporting things as working while I could see they weren't. It also couldn't find my two earlier requests about this in its session notes, so it may have lost them when the conversation was summarized.
 
+## 541. Aiming spells with the targeting arrow in the tutorial (2026-12-12)
+
+**What I asked for**
+- "allow players to at least do drag targetting so they know or get an idea of what to do. if the game does too many things automatically i'll overstimulate them and confuse them"
+- Claude said how it read this before building: a spell that needs a target is aimed with the table's targeting arrow instead of being cast at a target the game picked, the menu's "Cast at ..." lines become one Cast line, and blocking and Equip keep their menus for now.
+
+**What changed**
+- In every lesson, Cast on Shock, Giant Growth, Counterspell or Disfigure draws the table's dotted targeting arrow from the card. It follows the mouse, and I click the creature, player or spell I want. In a guided lesson, clicking the highlighted Shock no longer fires it by itself; I aim it, and the step's target glows gold. Dragging the spell from my hand starts the arrow too.
+- A gold note says "Click a target. Esc cancels." Esc or a right-click cancels. Aiming at the hexproof Scout is refused with the reason, as before.
+- A spell on the stack can be clicked as a target (Counterspell).
+- A fix in the shared arrow code, which the real table uses too: after an aim it ignored the next click for half a second, and when the aim redrew what I clicked (the stack), my next click on Resolve was lost. It now stops ignoring as soon as I press again.
+
+**What I checked**
+- 8 new page checks (40 in all), one per action: dragging or clicking starts the arrow and casts nothing, the step's target glows, aiming at the Scout is refused, a legal target casts, the menu has one Cast line, Cast starts the arrow, Esc cancels. All 8 failed on a copy that casts without aiming.
+- The click-through check now aims every targeted spell by clicking its target: 1,091 checks passed in all 42 lessons at 1872 by 952. The try-everything check passed 480 tries in the three lessons with the most targets. All 136 unit suites pass.
+- Not checked: the real table's arrows after the shared fix (those checks need live Firebase accounts), and the narrow window.
+
+**Decisions**
+- Blocking and Equip still use menus. If aiming works for players, they can get arrows next.
+- Claude's mistakes: its first version didn't clear the note when I pressed Esc (the arrow code swallows the key), the target's glow was hidden under a blocker's outline, and a Counterspell target couldn't be clicked because the stack's cards ignored the mouse. Its checks and screenshots caught all three before it reported back.
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-12, entry 540) The Draw button was hidden on the built site, and every check Claude ran passed because they all used the dev server, where the CSS isn't minified. I had to send console readings from my own browser before it found the cause.
 - (2026-12-11, entry 539) Claude said the tutorial now used the shared table's features, and I still found the card preview with no keyword info and drills with no stated goal. It also said it had reproduced my hand-drag bug when it hadn't: its screenshot showed a raised hand, and the real cause (the drop outline growing the board's grid mid-drag) only came out after I sent a video. Its checks only looked after the drop, so they couldn't have caught it.
