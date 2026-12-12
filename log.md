@@ -11546,6 +11546,31 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - The opponent's face-down hand isn't drawn on the table any more (it fell off the edge); Players shows how many cards they hold.
 - Claude's mistakes: entry 534 was committed after Claude judged screenshots as fine where the cards were small and the areas and piles were cut off at the edges. Its own check only asked whether the highlighted card was visible, not whether the table fit. The new run checks that the whole table fits.
 
+## 536. The tutorial in a narrow window, and every lesson played by clicking (2026-12-11)
+
+**What I asked for**
+- I sent a screenshot of the tutorial in my window: the board was an empty strip, and the Draw and Resolve buttons were cut off at the edge of the right column. "ui is still quite broken, do more in-depth checking and testing of both ui and lesson contents and flow"
+
+**What changed**
+- My window was narrow, about 410 px at 120% zoom. The right column never gets narrower than 264 px, so it took most of the window. Now, below 1000 px, the coach, the stack and the buttons move to a panel along the bottom, and the table gets the whole width. The top bar shows the current step as one chip ("Combat · Blockers") instead of the whole strip, and the lesson title moves to the top of the coach.
+- In a short window the hand used to jump out from under the pointer: hovering raised it by more than the bit of card I was pointing at, so a click hit the "Hand" line instead. Small hand cards now rest less lowered, so they stay under the pointer.
+- When the damage panel or the Done panel appears, the coach scrolls to show it, so I don't have to know to scroll.
+- The hand no longer slides under the Mana box in a narrow window, and the marks on cards (3/3, Blocking, the 1 and 2 on twins) no longer cover each other on a very small table.
+- Three lesson steps reworded: "No attackers. Next: End combat.", "One land a turn. Next: end it." and "They Shock your Bears! Tap your Forest." (it said "Shock is coming!" without saying whose).
+- A new check, `check-tutorial-flow`, plays every lesson by clicking, as a player would, and is part of `npm test`.
+
+**What I checked**
+- The new check plays all 42 lessons with real mouse clicks: the card and then its menu line, the buttons, the damage panel, and a wrong quiz answer before the right one. After each click, the game on the page has to match exactly what the rules engine does for that step. It also checks that the highlight is on the right thing, that what gets clicked is on screen and not covered, that the buttons are on screen, that the table fits in the board and the camera doesn't move, and that each lesson ends with Done and a Next lesson. It ran at nine window sizes, from my 410 px window to 2560 px, including zoomed ones: 9,612 checks passed. With the card menu broken on purpose, it failed.
+- Claude read all 42 lessons against the rules and confirmed all 38 lesson cards are in the real card list, Blor the Impervious included.
+- Claude looked at screenshots with real card pictures in my window size and a short zoomed one: the damage panel, the 8-card hand, and the first step of "Draw, tap, untap".
+- The tutorial page check (18), the quick suites (133) and the build pass.
+- Not checked: real phones (touch), and I haven't clicked through it myself yet.
+
+**Decisions**
+- Phone and narrow widths were on hold for the project, but the tutorial now covers narrow windows because I use it in one. Touch is still not done.
+- The hand problem in short windows is also on the real table pages. I only fixed it in the tutorial and added it to the to-do list.
+- Claude's mistakes: its earlier checks only covered windows 1280 px and wider, so they said all was well while my window was broken. In the first run of the new check, two failures were bugs in the check itself (it waited for a menu that a guided lesson doesn't open, and it compared a quiz against the state from before the wrong answer); both were fixed in the check, not the page.
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-08, entry 476) Claude first put the sleeve and playmat picker where it couldn't be seen without scrolling, and only the screenshot showed it. Three of its shell commands went wrong on quoting: one lost the backslashes in a test, one matched nothing, and one put backticks in a double-quoted string, which my rules say never to do, so the shell silently emptied a line of a check (a syntax check passed it; Claude saw it when the line was printed back). Its first tests of the limits compared the module with itself. Its first version of a live step reused names already in the file, which a syntax check caught.
 - (2026-12-08, entry 475) Claude's entry 469 said `npm run test:live` would show that the console didn't match the rules file until I pasted. It couldn't: `check-live-rules.mjs` had no batch 5 checks. Claude found this after the paste and added 29. Its quick chat (entry 472) sent the screen reader line through the dice banner, so every chat showed twice, and its check never looked for a banner. Its combat words (entry 474) counted blocked attackers. Three of its live check steps failed for the check's own reasons: two read the page before it was ready, and one right-clicked a card's edge thinking it was empty. Entries 471 and 474 changed what a right click on a card offers without running the lobby and deck live check, which still expected the old menus; the full run found it.
