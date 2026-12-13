@@ -22,6 +22,19 @@ const FIREBASE_SETTINGS = {
 
 const page = (path) => fileURLToPath(new URL(path, import.meta.url));
 
+// the page addresses Vercel rewrites (vercel.json), for the dev and preview servers
+function rewrite(request, _response, next) {
+  const url = request.url ?? '';
+  const withCode = /^\/(table|lobby)\/[^/?#]+\/?(\?|#|$)/.exec(url);
+  const plain = /^\/(deck|solo)?\/?(\?|#|$)/.exec(url);
+  const tutorial = /^\/tutorial(\/[^/?#]+)?\/?(\?|#|$)/.test(url); // (log entry 532: the page reads the lesson from its own address)
+  if (/^\/logs\/?(\?|#|$)/.test(url)) request.url = '/logs/index.html';
+  else if (tutorial) request.url = `/pages/tutorial/index.html${url.slice(url.search(/[?#]/) === -1 ? url.length : url.search(/[?#]/))}`;
+  else if (withCode) request.url = `/pages/${withCode[1]}/index.html`;
+  else if (plain) request.url = `/pages/${plain[1] ?? 'lobby'}/index.html${url.slice(url.search(/[?#]/) === -1 ? url.length : url.search(/[?#]/))}`;
+  next();
+}
+
 export default defineConfig(({ command, mode }) => {
   // The empty prefix reads every name, including variables set in the environment (Vercel); only the five above are used.
   const env = loadEnv(mode, process.cwd(), '');
@@ -60,19 +73,9 @@ export default defineConfig(({ command, mode }) => {
     }, {
       // On Vercel /, /deck, /solo, /logs, /table/CODE, /lobby/CODE, /tutorial and /tutorial/LESSON are rewritten to their pages (vercel.json); the dev server needs the same rules.
       name: 'overloaded-dev-rewrites',
-      configureServer(server) {
-        server.middlewares.use((request, _response, next) => {
-          const url = request.url ?? '';
-          const withCode = /^\/(table|lobby)\/[^/?#]+\/?(\?|#|$)/.exec(url);
-          const plain = /^\/(deck|solo)?\/?(\?|#|$)/.exec(url);
-          const tutorial = /^\/tutorial(\/[^/?#]+)?\/?(\?|#|$)/.test(url); // (log entry 532: the page reads the lesson from its own address)
-          if (/^\/logs\/?(\?|#|$)/.test(url)) request.url = '/logs/index.html';
-          else if (tutorial) request.url = `/pages/tutorial/index.html${url.slice(url.search(/[?#]/) === -1 ? url.length : url.search(/[?#]/))}`;
-          else if (withCode) request.url = `/pages/${withCode[1]}/index.html`;
-          else if (plain) request.url = `/pages/${plain[1] ?? 'lobby'}/index.html${url.slice(url.search(/[?#]/) === -1 ? url.length : url.search(/[?#]/))}`;
-          next();
-        });
-      },
+      configureServer(server) { server.middlewares.use(rewrite); },
+      // (the preview server, which serves the built site, needs the same rules: demo/make-video.mjs records it)
+      configurePreviewServer(server) { server.middlewares.use(rewrite); },
     }],
   };
 });

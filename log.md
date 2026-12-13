@@ -11877,6 +11877,24 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - Claude's mistakes: it took nine recording runs. Two runs hung on a recorder that took screenshots in a tight loop, and one cutoff command buffered its output and showed nothing. Claude also blamed Chrome's clock and then frames arriving late, before finding its own bug: it gave every frame at least a thirtieth of a second, which stretched busy scenes by up to 64% so their endings were cut off. Two earlier cuts showed "Lesson done" over an unfinished lesson because of it.
 - Still rough: the Krenko card picture is blank for a moment on the deck page while it loads.
 
+## 551. The demo video, version 2 (2026-12-13)
+
+**What I asked for**
+- Version 1 was "not bad, could be better". I wanted calm piano music, less choppiness, the mulligan screen (it got cut), better caption wording, cards played in a nicer way, and a deck import that didn't look laggy. I had ChatGPT write a shot-by-shot brief from a prompt Claude drafted, and picked all of its option A captions.
+
+**What changed**
+- `demo/make-video.mjs` now records the built site (it runs `npm run build` and Vite's preview server) instead of the dev server, which was the cause of the choppy, laggy look. `vite.config.js` gives the preview server the same page addresses as the dev server.
+- The video follows the brief: title, home page, deck paste and match, create a table, friends join by code, decks and Ready, start, the opening hand with one mulligan and a keep, cards dragged from the hand with a visible pointer, all four boards in the Shared view, passing the turn, the four screens side by side, the tutorial, a three-cut recap and an end card.
+- Eased camera zooms, crossfades between sections, and a calm piano track (`demo/calm-piano-background.mp3`, open source) at about -21 LUFS with fades.
+
+**What I checked**
+- ffprobe says 98.5 seconds, inside 60 to 120; the music measured -20.5 LUFS. Claude looked at frames from every scene.
+
+**Decisions**
+- 30 frames a second, not the brief's 60: the browser capture doesn't give more, so 60 wouldn't look smoother.
+- The grid of four screens stayed in, with the brief's option B line "Hands stay hidden from other players", because it shows exactly that.
+- Claude's mistakes: the first version 2 run waited for every card picture on the deck page, but they only load when scrolled to, so it ran out a 12-second wait and the "Each entry resolves to a card" caption never showed. Its opening-hand zoom cropped the outer cards and the played cards were too small. All three were fixed in the second run.
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-12, entry 540) The Draw button was hidden on the built site, and every check Claude ran passed because they all used the dev server, where the CSS isn't minified. I had to send console readings from my own browser before it found the cause.
 - (2026-12-11, entry 539) Claude said the tutorial now used the shared table's features, and I still found the card preview with no keyword info and drills with no stated goal. It also said it had reproduced my hand-drag bug when it hadn't: its screenshot showed a raised hand, and the real cause (the drop outline growing the board's grid mid-drag) only came out after I sent a video. Its checks only looked after the drop, so they couldn't have caught it.
