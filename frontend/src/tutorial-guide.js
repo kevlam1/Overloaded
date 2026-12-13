@@ -81,9 +81,12 @@ export function mountGuide({ root = document.body, onClose = () => {}, area = ()
         // the line: from the bubble's edge that faces the target to the ring's edge, bowed a little to one side
         const from = side === 'above' ? [x + b.width / 2, y + b.height] : side === 'below' ? [x + b.width / 2, y] : side === 'left' ? [x + b.width, y + b.height / 2] : [x, y + b.height / 2];
         const cx = box.left + box.width / 2; const cy = box.top + box.height / 2;
-        const ang = Math.atan2(from[1] - cy, from[0] - cx);
-        const reach = Math.min(box.width, box.height) / 2 + pad + 2;
-        const to = [cx + Math.cos(ang) * Math.min(reach * 1.25, Math.hypot(box.width, box.height) / 2 + pad), cy + Math.sin(ang) * Math.min(reach * 1.25, Math.hypot(box.width, box.height) / 2 + pad)];
+        // the tip stops on the ring's outline, where the line from the target's middle toward the bubble leaves it, so it never covers the target's words
+        // (Kevin, 2026-12-12, on "Next: Trample" and "Deal damage": "i like the arrows, dont remove them, just reposition it so it doesnt cover text")
+        const dx = from[0] - cx; const dy = from[1] - cy;
+        const halfW = box.width / 2 + pad + 3; const halfH = box.height / 2 + pad + 3;
+        const scale = 1 / Math.max(Math.abs(dx) / halfW, Math.abs(dy) / halfH, 1e-6);
+        const to = [cx + dx * Math.min(scale, 1), cy + dy * Math.min(scale, 1)];
         const mid = [(from[0] + to[0]) / 2, (from[1] + to[1]) / 2];
         const len = Math.hypot(to[0] - from[0], to[1] - from[1]) || 1;
         const bow = Math.min(40, len * 0.25);

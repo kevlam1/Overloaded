@@ -33,7 +33,9 @@ import { mountStackWindow } from '../../src/stack-window.js';
 import { emptyStack, addCard } from '../../../shared/stack.mjs';
 import { mountManaPool, POOL_COLORS } from '../../src/mana-pool.js';
 import { cardPlace, cardExit, cardExitsShown, MAX_EXITS, commanderBurst } from '../../src/vfx.js';
-import { play, playYourTurn, playVictory, mountSoundSettings } from '../../src/sound.js';
+import { play, playYourTurn, mountSoundSettings } from '../../src/sound.js';
+// a finished lesson always plays the second victory sound (Kevin, 2026-12-12: "only use victory2 sfx for tutorial"); the table picks one of the two at random
+const TUTORIAL_VICTORY = 'victory2';
 import { soundsFor, MAX_SOUNDS } from '../../../shared/tutorial/sounds.mjs';
 import { cardFrame } from '../../src/card-frame.js';
 import { mountGuide } from '../../src/tutorial-guide.js';
@@ -47,6 +49,7 @@ import { makeRulingsLoader } from '../../src/card-rulings.js';
 import { mountHistoryBar } from '../../src/history-bar.js';
 import { writePlace, MARGIN } from '../../../shared/bar-place.mjs';
 import { keybinds } from '../../src/keybinds.js';
+import { isMacPlatform, platformText } from '../../../shared/platform-keys.mjs';
 import '../../src/tooltip.js';
 
 const $ = (id) => document.getElementById(id);
@@ -236,7 +239,7 @@ let commanders = new Set(); // (the uids that start in a command zone: set when 
 const soundTimers = [];
 function playMoveSounds(names) {
   const playOne = (name) => {
-    if (name === 'victory') playVictory();
+    if (name === 'victory') play(TUTORIAL_VICTORY);
     else if (name === 'yourturn') playYourTurn();
     else if (name === 'commander') { const uid = [...commanders].find((each) => battlefield(state).some((card) => card.uid === each)); commanderBurst(uid ? cardEl(locate(state, uid)?.who ?? 'you', aliasOf(uid)) : null, { color: COLOR[locate(state, uid ?? '')?.who ?? 'you'] }); }
     else play(name);
@@ -713,6 +716,30 @@ let guideOn = settingsStore.get(GUIDE_KEY) !== 'off';
 $('guide-on').checked = guideOn;
 $('guide-on').addEventListener('change', () => { guideOn = $('guide-on').checked; settingsStore.set(GUIDE_KEY, guideOn ? 'on' : 'off'); if (guideOn) guideOff = false; updateGuide(); });
 mountAltModeSetting($('tut-alt-mode'));
+// The key hints at the foot of the side panel: the player's own keys (Settings > Keybinds on the table), Alt first, as Option on a Mac; on or off in Settings
+const KEYS_KEY = 'overloaded.tutorial.keys';
+const mac = isMacPlatform(globalThis.navigator);
+function renderKeyHints() {
+  const toggle = settingsStore.get('overloaded.altMode') === 'toggle';
+  const keyOf = (id) => keybinds.labels(id).filter(Boolean)[0] ?? '';
+  const lines = [
+    [platformText(toggle ? 'Alt (press)' : 'Alt (hold)', mac), 'See a card big'],
+    ['Right-click', 'A card’s moves'],
+    ['Enter', 'Do the step'],
+    [keyOf('tap'), 'Tap a card'],
+    [keyOf('attack'), 'Attack with it'],
+    [keyOf('nextPhase'), 'Next step'],
+    [keyOf('view'), 'Card details'],
+  ].filter(([key]) => key);
+  $('key-list').replaceChildren(...lines.flatMap(([key, words]) => { const term = make('dt'); term.append(make('kbd', '', key)); return [term, make('dd', '', words)]; }));
+}
+const keysOn = () => settingsStore.get(KEYS_KEY) !== 'off';
+$('keys-on').checked = keysOn();
+$('key-hints').hidden = !keysOn();
+$('keys-on').addEventListener('change', () => { settingsStore.set(KEYS_KEY, $('keys-on').checked ? 'on' : 'off'); $('key-hints').hidden = !$('keys-on').checked; });
+$('alt-mode-pick')?.addEventListener('change', renderKeyHints);
+keybinds.onChange(renderKeyHints);
+renderKeyHints();
 mountSoundSettings($('tut-sound'), { simple: true });
 function updateGuide() {
   if (!lesson || !state || guideOff || !guideOn) { guide.hide(); return; }

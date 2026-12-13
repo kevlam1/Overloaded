@@ -11810,6 +11810,30 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 **Decisions**
 - Claude read "toggle preview option" as the existing Hold or Toggle choice for the big card picture, since the picture only shows with Alt.
 
+## 548. The line's tip, one victory sound, key hints and plainer art (2026-12-12)
+
+**What I asked for**
+- On two screenshots where the guide line's dot sat on a button's words: "i like the arrows, dont remove them, just reposition it so it doesnt cover text you feel me?"
+- "only use victory2 sfx for tutorial"
+- "have simple keybind hints in the bottom corner somewhere or something so new players both either this site or the game can use. most important is alt to see the card. consider adding a tutorial on using the site's features (shared table view is the flagship)"
+- "consider using art from foundations or a more normal set. like for shock i dont want the marvel universes beyond art but perhaps m21 or either strixhaven sets."
+
+**What changed**
+- The guide line now stops at the edge of the glowing ring instead of inside wide buttons.
+- A finished lesson always plays the second victory sound.
+- A small Keys box at the bottom of the side panel: Alt to see a card big first, then right-click, Enter, and the keys for tap, attack, next step and card details. It shows my own keys if I changed them, Option instead of Alt on a Mac, and it can be turned off in Settings.
+- The lesson cards now use Foundations, M21 or Strixhaven art when the card is in those sets, then older core sets, and never a crossover set like Marvel or Star Trek. Shock is M21's now, and Giant Growth and the basic lands are Foundations'.
+
+**What I checked**
+- Claude looked at screenshots at 1872x952 and 1366x768: the line ends outside the next-lesson button, the keys sit in the corner, and the new art shows.
+- 5 new tutorial page checks (66 in all). Two of them first passed on broken copies: the line check measured a card, which the old line already cleared, and the keys check ran after a setting change that drew the keys anyway. Claude moved both and they now fail on broken copies. The victory check failed when the page played victory1.
+- The card test fails on the old card file (Marvel Shock), and passes now.
+- Every lesson clicked through at both sizes (2,716 checks), and the unit suites, CSS and source checks pass.
+
+**Decisions**
+- When a finished lesson's panel is long, the Keys box scrolls out of sight at 1366x768.
+- The tour of the site's own features isn't built yet.
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-12, entry 540) The Draw button was hidden on the built site, and every check Claude ran passed because they all used the dev server, where the CSS isn't minified. I had to send console readings from my own browser before it found the cause.
 - (2026-12-11, entry 539) Claude said the tutorial now used the shared table's features, and I still found the card preview with no keyword info and drills with no stated goal. It also said it had reproduced my hand-drag bug when it hadn't: its screenshot showed a raised hand, and the real cause (the drop outline growing the board's grid mid-drag) only came out after I sent a video. Its checks only looked after the drop, so they couldn't have caught it.

@@ -5,13 +5,41 @@
 // Run from the repo root: node scripts/make-tutorial-cards.mjs [--check]   (--check writes nothing and fails when the file is out of date)
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { LESSON_CARD_NAMES } from '../shared/tutorial/lessons/index.mjs';
+import { shardOf, printingsOf } from '../shared/card-prints.mjs';
 
 export const LIST = 'frontend/public/data/cards.json';
 export const OUT = 'shared/tutorial/card-data.mjs';
 const FIELDS = ['i', 't', 'm', 'k', 'pt', 'mn'];
 
+// Which printing's picture a lesson card shows (Kevin, 2026-12-12: "consider using art from foundations or a more normal set. like for shock i dont want the marvel universes
+// beyond art but perhaps m21 or either strixhaven sets"): the first of these sets that has the card (its regular numbered printing, not a foil-only one), else the card
+// list's own pick unless it is from a crossover set, else the newest printing that isn't. The printings come from the card list build's /data/prints files.
+export const PREFERRED_SETS = ['fdn', 'm21', 'stx', 'sta', 'j25', 'm20', 'm19', 'dom', 'm25', 'a25', '10e', 'm10', 'm11', 'm12', 'm13', 'm14', 'm15', 'ori'];
+export const CROSSOVER = /Marvel|Spider-Man|Star Trek|Final Fantasy|Lord of the Rings|Middle-earth|Warhammer|Doctor Who|Fallout|Assassin|Avatar|Transformers|Jurassic|Secret Lair|Stranger Things|Walking Dead|Godzilla|Street Fighter|Fortnite|Hatsune|Universes Beyond/i;
+export const PRINTS_DIR = 'frontend/public/data/prints';
+// { rowsOf(name), setName(code) } from the local printings files, or null when they aren't built
+export function localPrints(dir = PRINTS_DIR) {
+  if (!existsSync(`${dir}/sets.json`)) return null;
+  const sets = JSON.parse(readFileSync(`${dir}/sets.json`, 'utf8'));
+  return {
+    rowsOf: (name) => { const file = `${dir}/${shardOf(name)}.json`; return existsSync(file) ? printingsOf(JSON.parse(readFileSync(file, 'utf8')), name) : []; },
+    setName: (code) => (Array.isArray(sets[code]) ? sets[code][0] : ''),
+  };
+}
+export function pictureFor(name, listId, prints) {
+  if (!prints) return listId;
+  const rows = prints.rowsOf(name).filter((row) => !row.foilOnly && /^\d+$/.test(row.number));
+  for (const set of PREFERRED_SETS) {
+    const inSet = rows.filter((row) => row.set === set).sort((a, b) => Number(a.number) - Number(b.number));
+    if (inSet.length) return inSet[0].id;
+  }
+  const plain = rows.filter((row) => !CROSSOVER.test(prints.setName(row.set)));
+  if (plain.some((row) => row.id === listId) || !plain.length) return listId;
+  return plain[0].id;
+}
+
 // The file's text for a card list (an array of entries): the lesson cards in name order, each with the fields above in that order.
-export function cardDataText(list, names = LESSON_CARD_NAMES) {
+export function cardDataText(list, names = LESSON_CARD_NAMES, prints = null) {
   const byName = new Map();
   for (const card of list) if (!byName.has(card.n)) byName.set(card.n, card);
   const missing = names.filter((name) => !byName.has(name));
@@ -19,6 +47,7 @@ export function cardDataText(list, names = LESSON_CARD_NAMES) {
   const lines = [...names].sort().map((name) => {
     const card = byName.get(name);
     const fields = Object.fromEntries(FIELDS.filter((field) => card[field] !== undefined).map((field) => [field, card[field]]));
+    fields.i = pictureFor(name, card.i, prints);
     return `  ${JSON.stringify(name)}: ${JSON.stringify(fields)},`;
   });
   return [
@@ -33,7 +62,9 @@ export function cardDataText(list, names = LESSON_CARD_NAMES) {
 
 if (process.argv[1]?.endsWith('make-tutorial-cards.mjs')) { // (run as a script, not imported by the test)
   if (!existsSync(LIST)) { console.error(`No card list at ${LIST}. Run \`npm run cards\` first.`); process.exit(1); }
-  const text = cardDataText(JSON.parse(readFileSync(LIST, 'utf8')));
+  const prints = localPrints();
+  if (!prints) console.warn(`No printings at ${PRINTS_DIR}: the card list's own pictures are used (run \`npm run cards\`).`);
+  const text = cardDataText(JSON.parse(readFileSync(LIST, 'utf8')), LESSON_CARD_NAMES, prints);
   const now = existsSync(OUT) ? readFileSync(OUT, 'utf8').replace(/\r\n/g, '\n') : '';
   if (process.argv.includes('--check')) {
     if (now !== text) { console.error(`${OUT} is out of date with the card list: run node scripts/make-tutorial-cards.mjs`); process.exit(1); }

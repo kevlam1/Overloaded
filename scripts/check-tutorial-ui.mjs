@@ -197,6 +197,7 @@ try {
   await sleep(300);
   seen = JSON.parse(await guideNow());
   check('the guide moves on with the lesson', seen && seen.chip === 'Step 2 of 5', JSON.stringify(seen));
+
   await clickEl("document.querySelector('.guide-close')");
   check('its close button hides it', Boolean(seen) && (await guideNow()) === 'null'); // (seen: it was showing just before)
   await browser.goto(`${BASE}/tutorial/kw-menace`);
@@ -209,7 +210,19 @@ try {
   await follow(3);
   await sleep(300);
   seen = JSON.parse(await guideNow());
+  // the line's tip stays outside the wide button it points at, so it never covers its words (Kevin, 2026-12-12, on "Next: Trample" and "Deal damage")
+  const tipInside = await ev("(() => { const tip = document.querySelector('.guide-tip'); const t = document.getElementById('next-lesson').getBoundingClientRect(); const x = Number(tip.getAttribute('cx')); const y = Number(tip.getAttribute('cy')); return x > t.left && x < t.right && y > t.top && y < t.bottom; })()");
+  check('the guide line ends outside the button it points at', tipInside === false, String(tipInside));
   check('a finished lesson\'s guide says done and points at the next lesson', seen && seen.tone === 'done' && /Lesson done/.test(seen.text) && (await ev("(() => { const r = document.querySelector('.guide-ring').getBoundingClientRect(); const n = document.getElementById('next-lesson').getBoundingClientRect(); return n.width > 0 && r.left <= n.left && r.right >= n.right; })()")), JSON.stringify(seen));
+
+  // a finished lesson plays victory2, never victory1 (Kevin, 2026-12-12: "only use victory2 sfx for tutorial")
+  await browser.goto(`${BASE}/tutorial/basics-play-land`);
+  await lessonOpen('basics-play-land');
+  await ev("window.__heard = []; const realPlay = HTMLMediaElement.prototype.play; HTMLMediaElement.prototype.play = function () { window.__heard.push(this.src.split('/').pop()); return realPlay.call(this); }");
+  await follow(3);
+  await sleep(1200);
+  const won = JSON.parse(await ev('JSON.stringify(window.__heard)'));
+  check('a finished lesson plays victory2 only', won.includes('victory2.mp3') && !won.includes('victory1.mp3'), JSON.stringify(won));
 
   // Settings (Kevin, 2026-12-12: "Add settings to tutorial for things like toggle preview option etc, simple ones are fine")
   await browser.goto(`${BASE}/tutorial/basics-tap-mana`);
@@ -233,6 +246,19 @@ try {
   await clickEl("document.getElementById('sound-on')");
   check('Settings: Sound off is saved for the table too', (await ev("JSON.parse(localStorage.getItem('overloaded.sound') ?? '{}').on")) === false, await ev("localStorage.getItem('overloaded.sound')"));
   await clickEl("document.getElementById('sound-on')");
+
+  // the key hints (Kevin, 2026-12-12: "simple keybind hints in the bottom corner ... most important is alt to see the card")
+  await browser.goto(`${BASE}/tutorial/basics-tap-mana`);
+  await lessonOpen('basics-tap-mana');
+  const keyLines = JSON.parse(await ev("JSON.stringify([...document.querySelectorAll('#key-list dt')].map((term) => term.textContent + ' ' + term.nextElementSibling.textContent))"));
+  check('key hints: Alt to see a card first, then the table\'s own keys', /^Alt \(hold\) See a card big$/.test(keyLines[0] ?? '') && keyLines.includes('E Tap a card') && (await ev("!document.getElementById('key-hints').hidden")), JSON.stringify(keyLines));
+  await ev("document.getElementById('tut-settings').open = true");
+  await clickEl("document.getElementById('keys-on')");
+  await browser.goto(`${BASE}/tutorial/basics-tap-mana`);
+  await lessonOpen('basics-tap-mana');
+  check('Settings: Key hints off hides them, after a reload too', await ev("document.getElementById('key-hints').hidden"));
+  await ev("document.getElementById('tut-settings').open = true");
+  await clickEl("document.getElementById('keys-on')");
 
   // a spell you can't pay for stays in the hand and says why, before any arrow (combat-win-this-turn, 2026-12-12)
   await browser.goto(`${BASE}/tutorial/combat-win-this-turn`);

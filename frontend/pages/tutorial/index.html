@@ -114,10 +114,13 @@
           <details id="tut-settings" class="tut-rules tut-settings"><summary>Settings</summary>
             <div class="tut-settings-body">
               <label><input type="checkbox" id="guide-on"> Guide bubble</label>
+              <label><input type="checkbox" id="keys-on"> Key hints</label>
               <div id="tut-alt-mode"></div>
               <div id="tut-sound"></div>
             </div>
           </details>
+          <!-- the key hints (Kevin, 2026-12-12: "have simple keybind hints in the bottom corner ... most important is alt to see the card"); tutorial.js fills them with the player's own keys -->
+          <div id="key-hints" class="tut-keys" role="note" aria-label="Keys"><p class="tut-keys-title">Keys</p><dl id="key-list"></dl></div>
         </section>
         <!-- the table's stack window (src/stack-window.js), pinned open: the page shows the lesson's stack in it after every move -->
         <aside id="stack-window" class="stack-window" data-open="false"></aside>

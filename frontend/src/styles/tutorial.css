@@ -275,3 +275,12 @@ body.tut-in-lesson #stack-window { display: none !important; }
 .tut-settings-body select { max-width: 100%; }
 .tut-settings-body input[type="checkbox"] { flex: none; width: 16px; height: 16px; min-width: 0; margin: 0; accent-color: var(--gold); }
 .tut-settings-body label:has(> input[type="checkbox"]) { flex-wrap: nowrap; }
+
+/* The key hints (tutorial.js renderKeyHints; Kevin, 2026-12-12): at the foot of the side panel, a key cap and a few words per line, Alt first */
+#lesson .tut-keys { margin-top: auto; padding: 8px 10px; border: 1px solid var(--line); border-radius: 0.6rem; background: var(--surface-2); font-size: 0.8rem; }
+#lesson .tut-keys[hidden] { display: none; }
+.tut-keys-title { margin: 0 0 6px; color: var(--muted, #a49c88); font-size: 0.7rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; }
+.tut-keys dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; align-items: center; margin: 0; }
+.tut-keys dt { margin: 0; white-space: nowrap; }
+.tut-keys dd { margin: 0; color: var(--text, #e9e2c8); }
+.tut-keys kbd { display: inline-block; min-width: 1.6em; padding: 1px 6px; border: 1px solid color-mix(in srgb, var(--gold) 55%, var(--line)); border-bottom-width: 2px; border-radius: 5px; background: color-mix(in srgb, var(--gold) 10%, transparent); color: var(--gold); font: 700 0.74rem/1.4 var(--font-num, inherit); text-align: center; }

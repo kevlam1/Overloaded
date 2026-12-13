@@ -5,7 +5,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { CARDS, LESSON_CARD_NAMES } from '../shared/tutorial/lessons/index.mjs';
 import { CARD_DATA } from '../shared/tutorial/card-data.mjs';
-import { cardDataText, LIST, OUT } from './make-tutorial-cards.mjs';
+import { cardDataText, LIST, OUT, localPrints, CROSSOVER } from './make-tutorial-cards.mjs';
 
 let checks = 0;
 const failures = [];
@@ -17,7 +17,14 @@ check('the generated file has no card that no lesson uses', Object.keys(CARD_DAT
 
 if (existsSync(LIST)) {
   const list = JSON.parse(readFileSync(LIST, 'utf8'));
-  check(`${OUT} is what the card list gives (run node scripts/make-tutorial-cards.mjs)`, readFileSync(OUT, 'utf8').replace(/\r\n/g, '\n') === cardDataText(list));
+  const prints = localPrints();
+  check(`${OUT} is what the card list gives (run node scripts/make-tutorial-cards.mjs)`, readFileSync(OUT, 'utf8').replace(/\r\n/g, '\n') === cardDataText(list, undefined, prints));
+  if (prints) { // (Kevin, 2026-12-12: no crossover art in lessons; Shock from M21)
+    const setOf = (name) => prints.rowsOf(name).find((row) => row.id === CARD_DATA[name].i)?.set;
+    const crossover = Object.keys(CARD_DATA).filter((name) => CROSSOVER.test(prints.setName(setOf(name) ?? '')));
+    check('no lesson card shows a crossover set\'s picture', crossover.length === 0, crossover.join(', '));
+    check('Shock is Core Set 2021\'s, Giant Growth and the Forest Foundations\'', setOf('Shock') === 'm21' && setOf('Giant Growth') === 'fdn' && setOf('Forest') === 'fdn', [setOf('Shock'), setOf('Giant Growth'), setOf('Forest')].join());
+  }
   // the picture is a paper printing (prints.json lists only those): Raging Goblin's was Arena's until 2026-12-11 (log entry 538)
   const PRINTS = '.vercel/cache/overloaded/prints.json';
   if (existsSync(PRINTS)) {
