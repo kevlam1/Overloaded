@@ -124,6 +124,7 @@ Kevin: "in the future i plan on adding a rules engine for things like triggers o
 - [ ] **Phones and tablets (on hold since 2026-10-28).** Desktop only for now. Later: phone-width and dark-mode screenshots, a real-phone test, touch versions of the hover features, and a long-press menu.
 
 ## Dropped or parked
+- [ ] **A tour of the site's own features, the Shared view first (held off by Kevin 2026-12-12, log entry 548: "the site-features tour can be held off for now").** Claude's proposal: a "Show me around" button on the solo table that walks the tutorial's guide bubble through about six real controls; lessons for them would need new engine actions first. Also not built: lessons on moving cards by hand, life and counter buttons, and tokens (log entry 546).
 - Dropped: the week-by-week schedule and the progress cards for Weeks 6 to 9 (only progress checks, and the portfolio card is updated), the old test plan (the checks exist), Cloud Functions for cleanup (paid plan), and the "round icon" from my screen recording (its meaning was never shown).
 - Parked as polish: marking `placeholder` and `lowres` printings (575 and 6,754 of them), preferring a paper high-resolution printing for a title carried by several printings, and matching translated names.
 
