@@ -13,8 +13,8 @@
 <header class="top">
   <div class="wrap">
     <p class="crumb"><a href="/">Overloaded</a> / build log</p>
-    <h1>Build log <span class="version">Version 0.549</span></h1>
-    <p class="lede">549 entries, Oct 25 to Dec 12, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
+    <h1>Build log <span class="version">Version 0.550</span></h1>
+    <p class="lede">550 entries, Oct 25 to Dec 12, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
   </div>
 </header>
 
@@ -27,7 +27,7 @@
 <a class="week-link" href="#week-2" data-target="week-2"><span class="wl-name">Week 2</span><span class="wl-range">Nov 16 to Nov 22</span><span class="wl-count">56</span></a>
 <a class="week-link" href="#week-3" data-target="week-3"><span class="wl-name">Week 3</span><span class="wl-range">Nov 23 to Nov 29</span><span class="wl-count">60</span></a>
 <a class="week-link" href="#week-4" data-target="week-4"><span class="wl-name">Week 4</span><span class="wl-range">Nov 30 to Dec 6</span><span class="wl-count">117</span></a>
-<a class="week-link" href="#week-5" data-target="week-5"><span class="wl-name">Week 5</span><span class="wl-range">Dec 7 to Dec 13</span><span class="wl-count">103</span></a>
+<a class="week-link" href="#week-5" data-target="week-5"><span class="wl-name">Week 5</span><span class="wl-range">Dec 7 to Dec 13</span><span class="wl-count">104</span></a>
 <a class="week-link" href="#reflection" data-target="reflection"><span class="wl-name">Reflection</span><span class="wl-range">misreads and decisions</span></a>
 <a class="week-link" href="#feedback" data-target="feedback"><span class="wl-name">Feedback</span><span class="wl-range">180 things friends asked for</span></a>
 <a class="week-link" href="#todo" data-target="todo"><span class="wl-name">To-do list</span><span class="wl-range">41 open, 122 done</span></a>
@@ -7611,7 +7611,7 @@
 </div>
 </section>
 <section class="week collapsed" id="week-5" aria-labelledby="week-5-title">
-<h2 class="week-head" id="week-5-title"><button type="button" aria-expanded="false" aria-controls="week-5-days"><span class="wname">Week 5</span><span class="range">Dec 7 to Dec 13</span><span class="week-count">103 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
+<h2 class="week-head" id="week-5-title"><button type="button" aria-expanded="false" aria-controls="week-5-days"><span class="wname">Week 5</span><span class="range">Dec 7 to Dec 13</span><span class="week-count">104 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
 <div class="days" id="week-5-days">
 <div class="day">
 <h3 class="day-title">Monday 7 December <span class="day-count">16</span></h3>
@@ -9148,7 +9148,7 @@
 </div>
 </div>
 <div class="day">
-<h3 class="day-title">Saturday 12 December <span class="day-count">10</span></h3>
+<h3 class="day-title">Saturday 12 December <span class="day-count">11</span></h3>
 <div class="entries">
 <article class="entry" id="entry-540" data-n="540">
   <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-540-body">
@@ -9318,6 +9318,23 @@
 <ul><li>Claude looked at screenshots at 1872x952 and 1366x768: the ring on a resting and a hovered Forest, the Keys box, the arrow from Shock, and the Your turn banner on the first click of A whole turn.</li><li>6 new tutorial page checks (72 in all) and 4 new arrow unit checks (33 in all). Each failed on a broken copy with its fix taken out: no banner, the old ring, a ring that doesn't turn, the old arrow, the crosshair back on the pill, the old key words, the old badge, and the damage tag back on the P/T.</li><li>Three of those checks first proved less than their names said, and Claude fixed them. The arrow check read the end of the invisible centre line (which already stopped at the pill) instead of the crosshair. The &quot;turned as it is&quot; ring check ran on a resting hand card, which isn't tilted (cards only fan out under the pointer), so the tilt is now checked on the hovered card. And the 3/1 check passed while the damage tag covered the 3/1, so it now also checks that the two don't overlap.</li><li>The arrow unit test printed &quot;All passed&quot; even with failures (its exit line came before the new checks); Claude moved it to the end.</li><li>The unit suites (138), the solo table check (478, since the arrows are shared), every lesson clicked through at both sizes (2,716), CSS and source checks all pass.</li><li>Claude's mistakes: a shell command with ${...} in double quotes (the shell refused it, nothing changed), two edits that missed because of mixed line endings (nothing changed), putting the opponent's banner over their pile column instead of their board at first, and a screenshot script that got stuck aiming before Claude switched it to real mouse presses.</li></ul>
 <p class="sub"><strong>Decisions</strong></p>
 <ul><li>The arrow change is an option only the tutorial turns on, so the live tables keep the arrows my friends already know.</li><li>The red toughness is only in the tutorial for now. The live tables still show damage their own way.</li></ul>
+  </div></div></div>
+</article>
+<article class="entry" id="entry-550" data-n="550">
+  <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-550-body">
+    <span class="num">550</span>
+    <span class="head-text"><span class="title">The demo video</span><span class="sum">The course posted the demo video assignment (a 1 to 2 minute video made by Claude Code, from a script in a demo/ folder, with captions, checked with ffprobe).</span></span>
+    <span class="caret" aria-hidden="true"></span>
+  </button></h4>
+  <div class="body" id="entry-550-body"><div class="body-in"><div class="body-pad">
+<p class="sub"><strong>What I asked for</strong></p>
+<ul><li>The course posted the demo video assignment (a 1 to 2 minute video made by Claude Code, from a script in a <code>demo/</code> folder, with captions, checked with ffprobe). I asked for &quot;a high quality animated or recorded 1.5-2 minute video&quot;, and for four players &quot;since thats what commander is about&quot;.</li></ul>
+<p class="sub"><strong>What changed</strong></p>
+<ul><li><code>demo/make-video.mjs</code> records the real site in headless Chrome on my machine: pasting the Krenko list on the deck page, a four-player Commander lobby (Ava, Ben, Cam and Dee, three of them on precons), the Shared view with everyone playing cards and the host passing the turn, all four screens side by side, and the tutorial's Shock lesson to &quot;Lesson done&quot;. ffmpeg adds a title card, an end card with the URL and the fan content line, and a caption on every scene, and joins it into <code>demo/overloaded-demo.mp4</code>.</li><li>Every caption and hold time is in one list at the top of the script, so a change is one edit and a rerun. Run it with <code>node --env-file=.env demo/make-video.mjs</code>.</li><li>I installed FFmpeg 9.1 with winget for this (free).</li></ul>
+<p class="sub"><strong>What I checked</strong></p>
+<ul><li>ffprobe says the video is 86.7 seconds, inside 60 to 120. Claude looked at frames from every part of it.</li><li>The table it makes is deleted at the end, and the four test players reuse kept profiles, so a rerun makes no new accounts.</li></ul>
+<p class="sub"><strong>Decisions</strong></p>
+<ul><li>A recording of the real site with captions, not an animation, and no narration or music, to fit what was left of my weekly limit.</li><li>Claude's mistakes: it took nine recording runs. Two runs hung on a recorder that took screenshots in a tight loop, and one cutoff command buffered its output and showed nothing. Claude also blamed Chrome's clock and then frames arriving late, before finding its own bug: it gave every frame at least a thirtieth of a second, which stretched busy scenes by up to 64% so their endings were cut off. Two earlier cuts showed &quot;Lesson done&quot; over an unfinished lesson because of it.</li><li>Still rough: the Krenko card picture is blank for a moment on the deck page while it loads.</li></ul>
   </div></div></div>
 </article>
 </div>

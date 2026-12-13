@@ -11858,6 +11858,25 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 **Decisions**
 - The arrow change is an option only the tutorial turns on, so the live tables keep the arrows my friends already know.
 - The red toughness is only in the tutorial for now. The live tables still show damage their own way.
+## 550. The demo video (2026-12-12)
+
+**What I asked for**
+- The course posted the demo video assignment (a 1 to 2 minute video made by Claude Code, from a script in a `demo/` folder, with captions, checked with ffprobe). I asked for "a high quality animated or recorded 1.5-2 minute video", and for four players "since thats what commander is about".
+
+**What changed**
+- `demo/make-video.mjs` records the real site in headless Chrome on my machine: pasting the Krenko list on the deck page, a four-player Commander lobby (Ava, Ben, Cam and Dee, three of them on precons), the Shared view with everyone playing cards and the host passing the turn, all four screens side by side, and the tutorial's Shock lesson to "Lesson done". ffmpeg adds a title card, an end card with the URL and the fan content line, and a caption on every scene, and joins it into `demo/overloaded-demo.mp4`.
+- Every caption and hold time is in one list at the top of the script, so a change is one edit and a rerun. Run it with `node --env-file=.env demo/make-video.mjs`.
+- I installed FFmpeg 9.1 with winget for this (free).
+
+**What I checked**
+- ffprobe says the video is 86.7 seconds, inside 60 to 120. Claude looked at frames from every part of it.
+- The table it makes is deleted at the end, and the four test players reuse kept profiles, so a rerun makes no new accounts.
+
+**Decisions**
+- A recording of the real site with captions, not an animation, and no narration or music, to fit what was left of my weekly limit.
+- Claude's mistakes: it took nine recording runs. Two runs hung on a recorder that took screenshots in a tight loop, and one cutoff command buffered its output and showed nothing. Claude also blamed Chrome's clock and then frames arriving late, before finding its own bug: it gave every frame at least a thirtieth of a second, which stretched busy scenes by up to 64% so their endings were cut off. Two earlier cuts showed "Lesson done" over an unfinished lesson because of it.
+- Still rough: the Krenko card picture is blank for a moment on the deck page while it loads.
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-12, entry 540) The Draw button was hidden on the built site, and every check Claude ran passed because they all used the dev server, where the CSS isn't minified. I had to send console readings from my own browser before it found the cause.
 - (2026-12-11, entry 539) Claude said the tutorial now used the shared table's features, and I still found the card preview with no keyword info and drills with no stated goal. It also said it had reproduced my hand-drag bug when it hadn't: its screenshot showed a raised hand, and the real cause (the drop outline growing the board's grid mid-drag) only came out after I sent a video. Its checks only looked after the drop, so they couldn't have caught it.
