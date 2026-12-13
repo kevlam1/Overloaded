@@ -11895,6 +11895,20 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - The grid of four screens stayed in, with the brief's option B line "Hands stay hidden from other players", because it shows exactly that.
 - Claude's mistakes: the first version 2 run waited for every card picture on the deck page, but they only load when scrolled to, so it ran out a 12-second wait and the "Each entry resolves to a card" caption never showed. Its opening-hand zoom cropped the outer cards and the played cards were too small. All three were fixed in the second run.
 
+## 552. The tutorial's target ring on the pill (2026-12-13)
+
+**What I asked for**
+- "in tutorial the targeting pointing looks better but i'd rather it center on the center of the pill with the pill being highlighted to show its being targeted. do the same for other relevant lessons"
+
+**What changed**
+- In the tutorial, an arrow at a player now ends with its ring on the middle of their life pill (in entry 549 it sat just outside), and the pill glows in the arrow's colour while it is targeted. Every lesson uses the same arrows, so all lessons that target a player get it. The live tables are unchanged.
+
+**What I checked**
+- The arrow unit test (33) checks the ring is on the pill's middle, and the tutorial page checks (73) check that and that the pill lights up. Claude looked at a screenshot of a Shock aimed at the opponent. Claude did not run broken copies for the two new checks.
+
+**Decisions**
+- The ring now covers part of the word "Opponent"; that's what centring it means, and the glow makes the target clear.
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-12, entry 540) The Draw button was hidden on the built site, and every check Claude ran passed because they all used the dev server, where the CSS isn't minified. I had to send console readings from my own browser before it found the cause.
 - (2026-12-11, entry 539) Claude said the tutorial now used the shared table's features, and I still found the card preview with no keyword info and drills with no stated goal. It also said it had reproduced my hand-drag bug when it hadn't: its screenshot showed a raised hand, and the real cause (the drop outline growing the board's grid mid-drag) only came out after I sent a video. Its checks only looked after the drop, so they couldn't have caught it.

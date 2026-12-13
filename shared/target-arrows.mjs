@@ -72,17 +72,18 @@ export const cardScale = (box) => (isBox(box) ? Math.min(1.1, Math.max(0.35, box
 // hit: the stretch of the line a right click can land on, { skip, length } in pixels along it: outside the card it comes from and outside endBox (the target card's box when
 // it points at a card's middle), so a press on either card's middle still picks up the card (2026-12-09: the whole line was the hit, and covered both middles).
 // tidy (the tutorial, Kevin 2026-12-12: "targeting arrow needs to be fixed still", on a dotted arc from the middle of a floating spell's art across the whole table to a crosshair
-// on the word "Opponent"): the line starts at the card's edge, bows at most TIDY_BOW pixels however far it goes, and at a player the ring sits just outside their pill.
+// on the word "Opponent"): the line starts at the card's edge and bows at most TIDY_BOW pixels however far it goes. At a player the ring sits on the middle of their pill
+// (Kevin, 2026-12-13: "i'd rather it center on the center of the pill with the pill being highlighted"; for a day it sat just outside the pill).
 // Off by default: the tables draw as before.
 export const TIDY_BOW = 48;
 export function ribbonPath(fromBox, to, { kind = 't', phase = 0, bend = 0.22, size = 1, endBox = null, tidy = false } = {}) {
-  const curve = curveOf(fromBox, to, bend, tidy ? { ringGap: (DOTS.ring + DOTS.ringWidth) * (0.4 + 0.6 * size) + 4 } : null);
+  const curve = curveOf(fromBox, to, bend, tidy);
   if (!curve) return null;
   const { a, c, b } = curve;
   const points = Array.from({ length: 49 }, (_, i) => { const t = i / 48; const v = 1 - t; return { x: v * v * a.x + 2 * v * t * c.x + t * t * b.x, y: v * v * a.y + 2 * v * t * c.y + t * t * b.y }; });
   const line = `M ${r1(a.x)} ${r1(a.y)} Q ${r1(c.x)} ${r1(c.y)} ${r1(b.x)} ${r1(b.y)}`;
   const hit = hitOf(points, fromBox, isBox(endBox) ? endBox : null);
-  if (kind === 't') { const dots = dotsOf(points, isBox(to) && !tidy ? mid(to) : b, { phase, size, line }); return dots && { ...dots, hit }; }
+  if (kind === 't') { const dots = dotsOf(points, isBox(to) ? mid(to) : b, { phase, size, line }); return dots && { ...dots, hit }; }
   const ribbon = ribbonOf(points, { kind: kind === 'b' ? 'plates' : 'solid', phase, size, dims: kind === 'b' ? BLOCK : null });
   return ribbon && { line, hit, ...ribbon };
 }
@@ -136,12 +137,12 @@ function edgeToward(box, p, gap = 0) {
   const s = Math.min(sx, sy, 1);
   return { x: c.x + dx * s, y: c.y + dy * s };
 }
-function curveOf(fromBox, to, bend, tidy = null) {
+function curveOf(fromBox, to, bend, tidy = false) {
   if (!isBox(fromBox)) return null;
   let a = mid(fromBox);
   let b = null;
   if (to && Number.isFinite(to.x) && Number.isFinite(to.y)) b = { x: to.x, y: to.y };
-  else if (isBox(to)) b = edgeToward(to, a, tidy ? tidy.ringGap : 4); // stop at the target's edge, along the line to its middle (tidy: far enough out for the ring)
+  else if (isBox(to)) b = edgeToward(to, a, 4); // stop at the target's edge, along the line to its middle
   if (!b) return null;
   if (tidy) a = edgeToward(fromBox, b);
   const dx = b.x - a.x; const dy = b.y - a.y;

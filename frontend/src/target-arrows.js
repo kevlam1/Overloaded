@@ -31,6 +31,7 @@ export function mountTargetArrows({ arrows, cardEl, playerEl, colorOf, targetAt,
   let draft = null; // { from, kind, x, y, line, head, onEnd }
   let marked = null;
   let frameId = 0;
+  let lit = new Set(); // (tidy: the players an arrow points at, their pill lit in the arrow's colour)
 
   // a card being dragged is hidden and a copy of it follows the pointer: the arrow's end that is on that card follows the copy (Kevin, 2026-12-06: "moving a card with an arrow should
   // have whatever relevant end or start of the arrow to move with it"). Your own card's copy is .drag-ghost (src/board-drag.js), another player's .plane-ghost (src/plane-drag.js).
@@ -56,6 +57,12 @@ export function mountTargetArrows({ arrows, cardEl, playerEl, colorOf, targetAt,
     const keep = list.map((arrow) => { const target = readTarget(arrow.t); return target && !target.card ? around(playerEl(target.owner), 24) : null; }).filter(Boolean);
     if (draft) keep.push({ left: draft.x - 26, top: draft.y - 26, right: draft.x + 26, bottom: draft.y + 26 }, ...[around(marked, 24)].filter(Boolean));
     const covers = mask.update(now, keep);
+    if (tidy) {
+      const next = new Map(list.map((arrow) => { const target = readTarget(arrow.t); return target && !target.card ? [playerEl(target.owner), colorOf(arrow.owner)] : null; }).filter((pair) => pair?.[0]));
+      for (const element of lit) if (!next.has(element)) element.classList.remove('arrow-targeted');
+      for (const [element, color] of next) { element.classList.add('arrow-targeted'); element.style.setProperty('--target-color', color); }
+      lit = new Set(next.keys());
+    }
     for (const arrow of list) {
       const parts = drawn.get(`${arrow.owner}/${arrow.slot}`);
       if (parts) { const from = boxOf(cardEl(arrow.owner, arrow.f)); const target = readTarget(arrow.t); place(parts, ribbonPath(from, endOf(arrow.t), { kind: arrow.k, phase, size: cardScale(from), endBox: target?.card ? boxOf(cardEl(target.owner, target.card)) : null, tidy }), covers); }

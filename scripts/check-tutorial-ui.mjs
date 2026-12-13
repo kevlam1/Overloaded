@@ -256,13 +256,14 @@ try {
   check('the ring follows the hovered card as it lifts and tilts (the hand fans out under the pointer)', fit && fit.off <= 2 && fit.turn < 0.5, JSON.stringify(fit));
   await browser.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 5, y: 5 });
 
-  // the tutorial's target arrow starts at the spell's edge and ends beside the player, not on their name (Kevin, 2026-12-12: "targeting arrow needs to be fixed still")
+  // the tutorial's target arrow starts at the spell's edge and its ring sits on the middle of the player's pill, which lights up (Kevin, 2026-12-13: "center on the center of the pill with the pill being highlighted")
   await browser.goto(`${BASE}/tutorial/basics-tap-mana`);
   await lessonOpen('basics-tap-mana');
   await follow(2);
   await sleep(400);
-  const arrowEnds = JSON.parse(await ev("JSON.stringify((() => { const d = document.querySelector('.target-arrow-line')?.getAttribute('d'); if (!d) return null; const n = d.match(/-?[\\d.]+/g).map(Number); const spell = document.querySelector('.tut-float-card:not(.leaving)')?.getBoundingClientRect(); const pill = document.querySelector('.tut-pill:not(.mine)')?.getBoundingClientRect(); if (!spell || !pill) return { d, spell: Boolean(spell), pill: Boolean(pill) }; const inside = (x, y, r, pad = 0) => x > r.left - pad && x < r.right + pad && y > r.top - pad && y < r.bottom + pad; return { startOnEdge: !inside(n[0], n[1], spell, -3), endOffPill: ((m) => Boolean(m) && !inside(m[0] + m[2], m[1], pill))(document.querySelector('.target-arrow-marks')?.getAttribute('d')?.match(/-?[\\d.]+/g)?.map(Number)) }; })())"));
-  check('the arrow starts at the spell\'s edge and its ring sits off the player\'s name', arrowEnds && arrowEnds.startOnEdge === true && arrowEnds.endOffPill === true, JSON.stringify(arrowEnds));
+  const arrowEnds = JSON.parse(await ev("JSON.stringify((() => { const d = document.querySelector('.target-arrow-line')?.getAttribute('d'); if (!d) return null; const n = d.match(/-?[\\d.]+/g).map(Number); const spell = document.querySelector('.tut-float-card:not(.leaving)')?.getBoundingClientRect(); const pill = document.querySelector('.tut-pill:not(.mine)')?.getBoundingClientRect(); if (!spell || !pill) return { d, spell: Boolean(spell), pill: Boolean(pill) }; const inside = (x, y, r, pad = 0) => x > r.left - pad && x < r.right + pad && y > r.top - pad && y < r.bottom + pad; return { startOnEdge: !inside(n[0], n[1], spell, -3), endOnMiddle: ((m) => Boolean(m) && Math.abs(m[0] + m[2] - (pill.left + pill.width / 2)) < 3 && Math.abs(m[1] - (pill.top + pill.height / 2)) < 3)(document.querySelector('.target-arrow-marks')?.getAttribute('d')?.match(/-?[\\d.]+/g)?.map(Number)), lit: document.querySelector('.tut-pill:not(.mine)').classList.contains('arrow-targeted') && getComputedStyle(document.querySelector('.tut-pill:not(.mine)')).boxShadow !== 'none' }; })())"));
+  check('the arrow starts at the spell\'s edge and its ring sits on the middle of the player\'s pill', arrowEnds && arrowEnds.startOnEdge === true && arrowEnds.endOnMiddle === true, JSON.stringify(arrowEnds));
+  check('the targeted player\'s pill lights up', arrowEnds?.lit === true, JSON.stringify(arrowEnds));
 
   // Settings (Kevin, 2026-12-12: "Add settings to tutorial for things like toggle preview option etc, simple ones are fine")
   await browser.goto(`${BASE}/tutorial/basics-tap-mana`);
