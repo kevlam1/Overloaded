@@ -13,8 +13,8 @@
 <header class="top">
   <div class="wrap">
     <p class="crumb"><a href="/">Overloaded</a> / build log</p>
-    <h1>Build log <span class="version">Version 0.546</span></h1>
-    <p class="lede">546 entries, Oct 25 to Dec 12, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
+    <h1>Build log <span class="version">Version 0.547</span></h1>
+    <p class="lede">547 entries, Oct 25 to Dec 12, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
   </div>
 </header>
 
@@ -27,7 +27,7 @@
 <a class="week-link" href="#week-2" data-target="week-2"><span class="wl-name">Week 2</span><span class="wl-range">Nov 16 to Nov 22</span><span class="wl-count">56</span></a>
 <a class="week-link" href="#week-3" data-target="week-3"><span class="wl-name">Week 3</span><span class="wl-range">Nov 23 to Nov 29</span><span class="wl-count">60</span></a>
 <a class="week-link" href="#week-4" data-target="week-4"><span class="wl-name">Week 4</span><span class="wl-range">Nov 30 to Dec 6</span><span class="wl-count">117</span></a>
-<a class="week-link" href="#week-5" data-target="week-5"><span class="wl-name">Week 5</span><span class="wl-range">Dec 7 to Dec 13</span><span class="wl-count">100</span></a>
+<a class="week-link" href="#week-5" data-target="week-5"><span class="wl-name">Week 5</span><span class="wl-range">Dec 7 to Dec 13</span><span class="wl-count">101</span></a>
 <a class="week-link" href="#reflection" data-target="reflection"><span class="wl-name">Reflection</span><span class="wl-range">misreads and decisions</span></a>
 <a class="week-link" href="#feedback" data-target="feedback"><span class="wl-name">Feedback</span><span class="wl-range">180 things friends asked for</span></a>
 <a class="week-link" href="#todo" data-target="todo"><span class="wl-name">To-do list</span><span class="wl-range">40 open, 122 done</span></a>
@@ -7611,7 +7611,7 @@
 </div>
 </section>
 <section class="week collapsed" id="week-5" aria-labelledby="week-5-title">
-<h2 class="week-head" id="week-5-title"><button type="button" aria-expanded="false" aria-controls="week-5-days"><span class="wname">Week 5</span><span class="range">Dec 7 to Dec 13</span><span class="week-count">100 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
+<h2 class="week-head" id="week-5-title"><button type="button" aria-expanded="false" aria-controls="week-5-days"><span class="wname">Week 5</span><span class="range">Dec 7 to Dec 13</span><span class="week-count">101 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
 <div class="days" id="week-5-days">
 <div class="day">
 <h3 class="day-title">Monday 7 December <span class="day-count">16</span></h3>
@@ -9148,7 +9148,7 @@
 </div>
 </div>
 <div class="day">
-<h3 class="day-title">Saturday 12 December <span class="day-count">7</span></h3>
+<h3 class="day-title">Saturday 12 December <span class="day-count">8</span></h3>
 <div class="entries">
 <article class="entry" id="entry-540" data-n="540">
   <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-540-body">
@@ -9267,6 +9267,23 @@
 <ul><li>Claude downloaded the official rules text and quoted every new rule from it. Its first quote for haste was reworded from memory; it caught that against the text and fixed it.</li><li>The lesson test (1,545 checks over 55 lessons) passes, and fails the capstone on a copy with the old win rule. Claude also played every new lesson's solution and the obvious wrong moves and read what happened: the chump blocker dies and I live at 5, both double-blockers die with the Giant, the tapped Giant's block is refused, and the Bears are 5/5 in Main 1 and 2/2 the next turn.</li><li>Every lesson clicked through at both sizes (2,716 checks) and the 55 tutorial page checks pass. Claude looked at screenshots of the lesson list, the capstone, the prowess quiz and the pumped Bears.</li></ul>
 <p class="sub"><strong>Decisions</strong></p>
 <ul><li>Not built: lessons on moving cards by hand, life and counter buttons, and tokens. The lesson menu only offers real game moves, so each needs new engine actions and buttons first. Prowess, commander damage and mulligans are quizzes for the same kind of reason: the engine has no triggers, no commander damage count and no mulligan.</li><li>Claude's first until-end-of-turn lesson put the dummy's seven Next presses in the solution as if I made them; the lesson test caught it.</li><li>The check that tries every move found that in a drill, clicking Giant Growth with no mana lifted it out to aim, and it was refused only after you picked a target. Now a spell you can't pay for stays in your hand and says &quot;Not enough mana.&quot; right away. A hexproof target is still refused after aiming, because that drill teaches it. Two older page checks aimed Shock without tapping first, so they now tap the Mountain first.</li><li>That check also flagged hands of two spells: while you aim one, the other slides to the middle of the hand. The page was right (Escape puts both back), but the check read a half-done aim as cards moving for nothing. Now it presses Escape before it compares.</li></ul>
+  </div></div></div>
+</article>
+<article class="entry" id="entry-547" data-n="547">
+  <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-547-body">
+    <span class="num">547</span>
+    <span class="head-text"><span class="title">Settings in the tutorial</span><span class="sum">&quot;Add settings to tutorial for things like toggle preview option etc, simple ones are fine&quot;</span></span>
+    <span class="caret" aria-hidden="true"></span>
+  </button></h4>
+  <div class="body" id="entry-547-body"><div class="body-in"><div class="body-pad">
+<p class="sub"><strong>What I asked for</strong></p>
+<ul><li>&quot;Add settings to tutorial for things like toggle preview option etc, simple ones are fine&quot;</li></ul>
+<p class="sub"><strong>What changed</strong></p>
+<ul><li>A Settings section under The rules in each lesson, with three things:<ul><li>Guide bubble on or off. It stays off for every lesson until I turn it back on.</li><li>Big card picture: Hold to preview, or Press to turn on and off. It's the table's setting, so changing it in one place changes both.</li><li>Sound on or off and Volume, also shared with the table. The table's extra sliders are left out here.</li></ul></li></ul>
+<p class="sub"><strong>What I checked</strong></p>
+<ul><li>Claude looked at the panel in a screenshot. The first version had huge checkboxes on their own lines, one blue and one gold, so it fixed their size and colour.</li><li>6 new tutorial page checks (62 in all). 3 of them failed on a copy that ignored the guide setting and showed the full sound control.</li><li>The unit suites, the 478 solo table checks (which use the same sound control), the CSS and source checks, and every lesson clicked through at 1366x768 all pass.</li></ul>
+<p class="sub"><strong>Decisions</strong></p>
+<ul><li>Claude read &quot;toggle preview option&quot; as the existing Hold or Toggle choice for the big card picture, since the picture only shows with Alt.</li></ul>
   </div></div></div>
 </article>
 </div>

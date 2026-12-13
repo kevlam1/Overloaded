@@ -18,7 +18,7 @@ import { PHASES } from '../../../shared/phase.mjs';
 import { makeCardNodes } from '../../src/card-nodes.js';
 import { openCardMenu, closeCardMenu } from '../../src/card-menu.js';
 import { makeSafeStore } from '../../src/safe-store.js';
-import { mountCardHover } from '../../src/card-hover.js';
+import { mountCardHover, mountAltModeSetting } from '../../src/card-hover.js';
 import { mountHand } from '../../src/hand-view.js';
 import { manaNode } from '../../src/mana-pips.js';
 import { mountPileStack } from '../../src/pile-stack.js';
@@ -33,7 +33,7 @@ import { mountStackWindow } from '../../src/stack-window.js';
 import { emptyStack, addCard } from '../../../shared/stack.mjs';
 import { mountManaPool, POOL_COLORS } from '../../src/mana-pool.js';
 import { cardPlace, cardExit, cardExitsShown, MAX_EXITS, commanderBurst } from '../../src/vfx.js';
-import { play, playYourTurn, playVictory } from '../../src/sound.js';
+import { play, playYourTurn, playVictory, mountSoundSettings } from '../../src/sound.js';
 import { soundsFor, MAX_SOUNDS } from '../../../shared/tutorial/sounds.mjs';
 import { cardFrame } from '../../src/card-frame.js';
 import { mountGuide } from '../../src/tutorial-guide.js';
@@ -706,8 +706,16 @@ const AIM_NOTE = 'Click a target. Esc cancels.';
 const guide = mountGuide({ onClose: () => { guideOff = true; }, area: () => { const rail = document.querySelector('.tool-dock[data-dock="rail"]')?.getBoundingClientRect(); return rail && rail.width > 0 && rail.left > innerWidth / 2 ? { left: 0, top: 0, right: rail.left, bottom: innerHeight } : null; } }); // (left of the side panel)
 let guideOff = false;
 let cheered = false;
+// Settings: the guide bubble on or off for every lesson, kept in this browser (its x hides it for one lesson only); the big card picture and the sound use the table's controls
+const GUIDE_KEY = 'overloaded.tutorial.guide';
+const settingsStore = makeSafeStore();
+let guideOn = settingsStore.get(GUIDE_KEY) !== 'off';
+$('guide-on').checked = guideOn;
+$('guide-on').addEventListener('change', () => { guideOn = $('guide-on').checked; settingsStore.set(GUIDE_KEY, guideOn ? 'on' : 'off'); if (guideOn) guideOff = false; updateGuide(); });
+mountAltModeSetting($('tut-alt-mode'));
+mountSoundSettings($('tut-sound'), { simple: true });
 function updateGuide() {
-  if (!lesson || !state || guideOff) { guide.hide(); return; }
+  if (!lesson || !state || guideOff || !guideOn) { guide.hide(); return; }
   const locked = lesson.kind === 'locked';
   const step = progress(state, lesson);
   if (state.done) {

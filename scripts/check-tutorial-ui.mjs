@@ -211,6 +211,29 @@ try {
   seen = JSON.parse(await guideNow());
   check('a finished lesson\'s guide says done and points at the next lesson', seen && seen.tone === 'done' && /Lesson done/.test(seen.text) && (await ev("(() => { const r = document.querySelector('.guide-ring').getBoundingClientRect(); const n = document.getElementById('next-lesson').getBoundingClientRect(); return n.width > 0 && r.left <= n.left && r.right >= n.right; })()")), JSON.stringify(seen));
 
+  // Settings (Kevin, 2026-12-12: "Add settings to tutorial for things like toggle preview option etc, simple ones are fine")
+  await browser.goto(`${BASE}/tutorial/basics-tap-mana`);
+  await lessonOpen('basics-tap-mana');
+  await ev("document.getElementById('tut-settings').open = true");
+  await clickEl("document.getElementById('guide-on')");
+  await sleep(200);
+  check('Settings: Guide bubble off hides the guide', (await guideNow()) === 'null');
+  await browser.goto(`${BASE}/tutorial/basics-play-land`);
+  await lessonOpen('basics-play-land');
+  await sleep(200);
+  check('...and it stays off in the next lesson, after a reload', (await guideNow()) === 'null' && (await ev("document.getElementById('guide-on').checked")) === false);
+  await ev("document.getElementById('tut-settings').open = true");
+  await clickEl("document.getElementById('guide-on')");
+  await sleep(200);
+  check('...and on again shows it', (await guideNow()) !== 'null');
+  await ev("(() => { const pick = document.getElementById('alt-mode-pick'); pick.value = 'toggle'; pick.dispatchEvent(new Event('change')); })()");
+  check('Settings: the big card picture choice is the table\'s (Toggle saved)', (await ev("localStorage.getItem('overloaded.altMode')")) === 'toggle');
+  await ev("(() => { const pick = document.getElementById('alt-mode-pick'); pick.value = 'hold'; pick.dispatchEvent(new Event('change')); })()");
+  check('Settings: only Sound and Volume', (await ev("document.querySelectorAll('#tut-sound input').length")) === 2, String(await ev("document.querySelectorAll('#tut-sound input').length")));
+  await clickEl("document.getElementById('sound-on')");
+  check('Settings: Sound off is saved for the table too', (await ev("JSON.parse(localStorage.getItem('overloaded.sound') ?? '{}').on")) === false, await ev("localStorage.getItem('overloaded.sound')"));
+  await clickEl("document.getElementById('sound-on')");
+
   // a spell you can't pay for stays in the hand and says why, before any arrow (combat-win-this-turn, 2026-12-12)
   await browser.goto(`${BASE}/tutorial/combat-win-this-turn`);
   await lessonOpen('combat-win-this-turn');

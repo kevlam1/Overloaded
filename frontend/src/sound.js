@@ -71,7 +71,8 @@ export const playYourTurn = () => play(turnSoundFor(settings));
 export const playVictory = () => play(victorySoundFor());
 
 // Draws the settings into `host` (an empty element): a Sound checkbox and a Volume slider. Changing a setting makes no sound: the level is heard on the next draw or tap.
-export function mountSoundSettings(host) {
+// simple: only Sound and Volume (the tutorial's Settings, Kevin 2026-12-12: "simple ones are fine"); the same saved setting as the table's.
+export function mountSoundSettings(host, { simple = false } = {}) {
   if (!host) return;
   const group = document.createElement('div');
   group.className = 'sound-settings';
@@ -131,6 +132,6 @@ export function mountSoundSettings(host) {
   });
   volume.addEventListener('input', () => { settings = { ...settings, volume: Number(volume.value) / 100 }; percent.textContent = `${volume.value}%`; save(); });
 
-  group.append(onLabel, volumeLabel, ...levels.map((level) => level.label), turnLabel);
+  group.append(onLabel, volumeLabel, ...(simple ? [] : [...levels.map((level) => level.label), turnLabel]));
   host.replaceChildren(group);
 }

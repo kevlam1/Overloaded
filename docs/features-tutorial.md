@@ -2,6 +2,14 @@
 
 The plan, the reasons and the full drill catalog are in `docs/tutorial-plan.md`. This file says what is built and how to change it. Newest note first.
 
+## 2026-12-12: Settings in a lesson (log entry 547)
+- Kevin: "Add settings to tutorial for things like toggle preview option etc, simple ones are fine".
+- A folding Settings section under The rules in the side panel (`#tut-settings` in `pages/tutorial/index.html`):
+  - **Guide bubble** on or off for every lesson (`overloaded.tutorial.guide`, tutorial only; `updateGuide` checks `guideOn`). The bubble's × still hides it for one lesson only; turning the setting on again clears that.
+  - **Big card picture**: the table's own Hold or Toggle choice (`mountAltModeSetting`, `overloaded.altMode`), so it is the same in both places.
+  - **Sound** and **Volume**: the table's control with `mountSoundSettings(host, { simple: true })`, which leaves out the three level sliders and the turn sound. The same saved `overloaded.sound`.
+- Checks: 6 in `check-tutorial-ui` (62). On a copy that ignored the guide setting and drew the full sound control, 3 failed.
+
 ## 2026-12-12: thirteen more lessons (log entry 546)
 - Kevin: "do all of it haha", for the groups Claude suggested. 55 lessons now. Rule quotes are from the Comprehensive Rules effective 2026-11-06, downloaded and read 2026-12-12.
 - **Combat** (a new file, `shared/tutorial/lessons/combat.mjs`; the Combat category was already listed and hidden while empty): `combat-chump-block` (drill, 5 life against a 5/5), `combat-double-block` (drill: the dummy's default split kills both blockers), `combat-pump-after-blocks` (guided: Giant Growth after the Ogre blocks), `combat-tapped-no-block` (drill: the tapped Giant's block is refused with the engine's reason), `combat-win-this-turn` (the capstone drill: land, a haste Goblin, attack, Giant Growth, Shock, exactly 8).

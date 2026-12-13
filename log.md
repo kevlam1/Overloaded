@@ -11791,6 +11791,25 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - The check that tries every move found that in a drill, clicking Giant Growth with no mana lifted it out to aim, and it was refused only after you picked a target. Now a spell you can't pay for stays in your hand and says "Not enough mana." right away. A hexproof target is still refused after aiming, because that drill teaches it. Two older page checks aimed Shock without tapping first, so they now tap the Mountain first.
 - That check also flagged hands of two spells: while you aim one, the other slides to the middle of the hand. The page was right (Escape puts both back), but the check read a half-done aim as cards moving for nothing. Now it presses Escape before it compares.
 
+## 547. Settings in the tutorial (2026-12-12)
+
+**What I asked for**
+- "Add settings to tutorial for things like toggle preview option etc, simple ones are fine"
+
+**What changed**
+- A Settings section under The rules in each lesson, with three things:
+  - Guide bubble on or off. It stays off for every lesson until I turn it back on.
+  - Big card picture: Hold to preview, or Press to turn on and off. It's the table's setting, so changing it in one place changes both.
+  - Sound on or off and Volume, also shared with the table. The table's extra sliders are left out here.
+
+**What I checked**
+- Claude looked at the panel in a screenshot. The first version had huge checkboxes on their own lines, one blue and one gold, so it fixed their size and colour.
+- 6 new tutorial page checks (62 in all). 3 of them failed on a copy that ignored the guide setting and showed the full sound control.
+- The unit suites, the 478 solo table checks (which use the same sound control), the CSS and source checks, and every lesson clicked through at 1366x768 all pass.
+
+**Decisions**
+- Claude read "toggle preview option" as the existing Hold or Toggle choice for the big card picture, since the picture only shows with Alt.
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-12, entry 540) The Draw button was hidden on the built site, and every check Claude ran passed because they all used the dev server, where the CSS isn't minified. I had to send console readings from my own browser before it found the cause.
 - (2026-12-11, entry 539) Claude said the tutorial now used the shared table's features, and I still found the card preview with no keyword info and drills with no stated goal. It also said it had reproduced my hand-drag bug when it hadn't: its screenshot showed a raised hand, and the real cause (the drop outline growing the board's grid mid-drag) only came out after I sent a video. Its checks only looked after the drop, so they couldn't have caught it.

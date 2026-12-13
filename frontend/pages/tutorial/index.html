@@ -109,6 +109,15 @@
             <button id="reset" type="button" class="secondary">Reset</button>
           </div>
           <details class="tut-rules"><summary>The rules</summary><ul id="rules"></ul></details>
+          <!-- Settings (Kevin, 2026-12-12: "Add settings to tutorial for things like toggle preview option etc, simple ones are fine"): the big card picture and the sound are the
+               table's own settings (the same saved choice), the guide bubble is the tutorial's (tutorial.js) -->
+          <details id="tut-settings" class="tut-rules tut-settings"><summary>Settings</summary>
+            <div class="tut-settings-body">
+              <label><input type="checkbox" id="guide-on"> Guide bubble</label>
+              <div id="tut-alt-mode"></div>
+              <div id="tut-sound"></div>
+            </div>
+          </details>
         </section>
         <!-- the table's stack window (src/stack-window.js), pinned open: the page shows the lesson's stack in it after every move -->
         <aside id="stack-window" class="stack-window" data-open="false"></aside>
