@@ -11751,6 +11751,25 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - No outage detection: the frame is always under the picture. While a picture loads you may see the frame for a moment instead of a grey card.
 - Claude made two mistakes on the way. The first frame used `<img>` for its mana symbols, which broke 10 solo checks because page code looks for a card's picture with the first `<img>`. Then it shrank the cards in the library window, because a size setting was on the card instead of on the frame. The checks caught both. A third slip, a class it added to the home page card that collapsed the frame to a thin strip, only showed in a screenshot. A fourth: in the tutorial's stack, the picture now sat above the strip that Counterspell's target is clicked on, and the full test run caught the lesson failing at 1366 wide. All four were fixed before this entry, and the click-through check then passed all 42 lessons at two sizes (2,182 checks).
 
+## 545. A guide that points at what to click (2026-12-12)
+
+**What I asked for**
+- I asked Claude what else the tutorial should teach, and it suggested five groups of lessons. I said "do all of it haha. for the guide prompts, consider an interactive bubbly animated pop up on the screen or guide lines pointing the players in the right direction. the sky's the limit". Claude said the guide would come first because it improves all 42 lessons at once, and then the lessons group by group.
+
+**What changed**
+- A speech bubble now sits on the table next to whatever the step wants you to click, with a dotted line curving down to it and a glowing ring around it. It says the step's words with a small "Step 2 of 5" tag. While you aim a spell it says "Click a target" and points at the target.
+- A drill shows its goal in a teal bubble until your first move, a quiz points at the answers, and a finished lesson points at the next lesson with a burst of confetti. A wrong move makes the bubble shake. Its × hides it until the next lesson.
+- It pops in and bobs, the line flows and the ring pulses, but none of that moves with reduced motion turned on.
+
+**What I checked**
+- Claude looked at screenshots of a guided step, aiming, a drill, a quiz and a finished lesson at 1872x952 and 1366x768.
+- 5 new tutorial page checks (55 in all). With the guide switched off 4 of them failed; the fifth, the close button, passed anyway because a guide that never shows also counts as hidden, so Claude made it check the guide was showing first.
+- Every lesson clicked through at both sizes (2,182 checks), the unit suites, the CSS build check and the source check all pass.
+- Not checked: phones, and how it feels to a new player.
+
+**Decisions**
+- Claude's first version put the bubble for the quiz and the end of a lesson over the side panel's own words, and at 1366 wide its × landed on the Draw button, which the click-through check caught in 5 lessons. Now the bubble stays left of the side panel and goes to the left of anything on the right.
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-12, entry 540) The Draw button was hidden on the built site, and every check Claude ran passed because they all used the dev server, where the CSS isn't minified. I had to send console readings from my own browser before it found the cause.
 - (2026-12-11, entry 539) Claude said the tutorial now used the shared table's features, and I still found the card preview with no keyword info and drills with no stated goal. It also said it had reproduced my hand-drag bug when it hadn't: its screenshot showed a raised hand, and the real cause (the drop outline growing the board's grid mid-drag) only came out after I sent a video. Its checks only looked after the drop, so they couldn't have caught it.

@@ -184,6 +184,31 @@ try {
   // the table's pieces in a lesson (Kevin, 2026-12-11: "you aren't using the many features the shared tables have like targeting arrows, attacking arrows")
   // (does the highlighted step: a spell with a target starts the arrow, and the glowing target is clicked)
   const follow = async (times) => { for (let i = 0; i < times; i++) { await ev("document.querySelector('.tut-target')?.click()"); await sleep(200); if (await aiming()) await clickEl("document.querySelector('.tut-aim-target')"); await sleep(200); } };
+  // the guide (Kevin, 2026-12-12: "an interactive bubbly animated pop up on the screen or guide lines pointing the players in the right direction")
+  const guideNow = () => ev("JSON.stringify((() => { const layer = document.querySelector('.guide-layer'); if (!layer || layer.hidden) return null; const b = document.querySelector('.guide-bubble').getBoundingClientRect(); const ring = document.querySelector('.guide-ring'); const r = ring.getBoundingClientRect(); const t = document.querySelector('.tut-target')?.getBoundingClientRect(); return { text: document.querySelector('.guide-text').textContent, chip: document.querySelector('.guide-chip').textContent, tone: layer.dataset.tone, ringOn: !ring.hidden, ringAroundTarget: Boolean(t) && r.left <= t.left && r.top <= t.top && r.right >= t.right && r.bottom >= t.bottom, overlapsTarget: Boolean(t) && b.left < t.right && t.left < b.right && b.top < t.bottom && t.top < b.bottom }; })())");
+  await browser.goto(`${BASE}/tutorial/basics-tap-mana`);
+  await lessonOpen('basics-tap-mana');
+  await sleep(300);
+  let seen = JSON.parse(await guideNow());
+  check('a guided step shows the guide: the step\'s words, Step 1 of 5, a ring around the thing to click, the bubble beside it', seen && /Tap the Mountain/.test(seen.text) && seen.chip === 'Step 1 of 5' && seen.ringOn && seen.ringAroundTarget && !seen.overlapsTarget, JSON.stringify(seen));
+  await follow(1);
+  await sleep(300);
+  seen = JSON.parse(await guideNow());
+  check('the guide moves on with the lesson', seen && seen.chip === 'Step 2 of 5', JSON.stringify(seen));
+  await clickEl("document.querySelector('.guide-close')");
+  check('its close button hides it', Boolean(seen) && (await guideNow()) === 'null'); // (seen: it was showing just before)
+  await browser.goto(`${BASE}/tutorial/kw-menace`);
+  await lessonOpen('kw-menace');
+  await sleep(300);
+  seen = JSON.parse(await guideNow());
+  check('a drill\'s guide says its goal', seen && seen.chip === 'Goal' && seen.tone === 'goal' && /Boggart Brute/.test(seen.text), JSON.stringify(seen));
+  await browser.goto(`${BASE}/tutorial/basics-play-land`);
+  await lessonOpen('basics-play-land');
+  await follow(3);
+  await sleep(300);
+  seen = JSON.parse(await guideNow());
+  check('a finished lesson\'s guide says done and points at the next lesson', seen && seen.tone === 'done' && /Lesson done/.test(seen.text) && (await ev("(() => { const r = document.querySelector('.guide-ring').getBoundingClientRect(); const n = document.getElementById('next-lesson').getBoundingClientRect(); return n.width > 0 && r.left <= n.left && r.right >= n.right; })()")), JSON.stringify(seen));
+
   // the stack over the table (Kevin, 2026-12-12: the stack "is a bit confusing too especially how it looks and how compressed it is"; he chose "tutorial first")
   await browser.goto(`${BASE}/tutorial/stack-lifo`);
   await lessonOpen('stack-lifo');

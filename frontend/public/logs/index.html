@@ -13,8 +13,8 @@
 <header class="top">
   <div class="wrap">
     <p class="crumb"><a href="/">Overloaded</a> / build log</p>
-    <h1>Build log <span class="version">Version 0.544</span></h1>
-    <p class="lede">544 entries, Oct 25 to Dec 12, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
+    <h1>Build log <span class="version">Version 0.545</span></h1>
+    <p class="lede">545 entries, Oct 25 to Dec 12, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
   </div>
 </header>
 
@@ -27,7 +27,7 @@
 <a class="week-link" href="#week-2" data-target="week-2"><span class="wl-name">Week 2</span><span class="wl-range">Nov 16 to Nov 22</span><span class="wl-count">56</span></a>
 <a class="week-link" href="#week-3" data-target="week-3"><span class="wl-name">Week 3</span><span class="wl-range">Nov 23 to Nov 29</span><span class="wl-count">60</span></a>
 <a class="week-link" href="#week-4" data-target="week-4"><span class="wl-name">Week 4</span><span class="wl-range">Nov 30 to Dec 6</span><span class="wl-count">117</span></a>
-<a class="week-link" href="#week-5" data-target="week-5"><span class="wl-name">Week 5</span><span class="wl-range">Dec 7 to Dec 13</span><span class="wl-count">98</span></a>
+<a class="week-link" href="#week-5" data-target="week-5"><span class="wl-name">Week 5</span><span class="wl-range">Dec 7 to Dec 13</span><span class="wl-count">99</span></a>
 <a class="week-link" href="#reflection" data-target="reflection"><span class="wl-name">Reflection</span><span class="wl-range">misreads and decisions</span></a>
 <a class="week-link" href="#feedback" data-target="feedback"><span class="wl-name">Feedback</span><span class="wl-range">180 things friends asked for</span></a>
 <a class="week-link" href="#todo" data-target="todo"><span class="wl-name">To-do list</span><span class="wl-range">40 open, 122 done</span></a>
@@ -7611,7 +7611,7 @@
 </div>
 </section>
 <section class="week collapsed" id="week-5" aria-labelledby="week-5-title">
-<h2 class="week-head" id="week-5-title"><button type="button" aria-expanded="false" aria-controls="week-5-days"><span class="wname">Week 5</span><span class="range">Dec 7 to Dec 13</span><span class="week-count">98 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
+<h2 class="week-head" id="week-5-title"><button type="button" aria-expanded="false" aria-controls="week-5-days"><span class="wname">Week 5</span><span class="range">Dec 7 to Dec 13</span><span class="week-count">99 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
 <div class="days" id="week-5-days">
 <div class="day">
 <h3 class="day-title">Monday 7 December <span class="day-count">16</span></h3>
@@ -9148,7 +9148,7 @@
 </div>
 </div>
 <div class="day">
-<h3 class="day-title">Saturday 12 December <span class="day-count">5</span></h3>
+<h3 class="day-title">Saturday 12 December <span class="day-count">6</span></h3>
 <div class="entries">
 <article class="entry" id="entry-540" data-n="540">
   <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-540-body">
@@ -9233,6 +9233,23 @@
 <ul><li>15 Node checks on what the frame shows (colours from the cost, lands, hybrid mana, face-down, turned cards). The face-down one failed on a copy that showed the card's name.</li><li>2 new solo page checks: a loaded picture covers the frame exactly, and a failed one shows the frame's name and type. Three older checks now look at the frame. On a copy without the frame, 4 checks failed. All 478 solo checks, all 50 tutorial checks and all 68 lobby checks pass, as do the unit suites and the build's CSS check.</li><li>Claude took screenshots with every picture request held open, like the outage: the home page, a solo game with gold, green, blue, red and white cards, and a lesson with the stack. By then Scryfall's pictures were back, so it also saw real art covering the frames in a lesson.</li><li>Not checked: an online game with two players, and the smaller windows that draw their own pictures (library peek, reveal, the order window). Those still show a blank when a picture fails.</li></ul>
 <p class="sub"><strong>Decisions</strong></p>
 <ul><li>No outage detection: the frame is always under the picture. While a picture loads you may see the frame for a moment instead of a grey card.</li><li>Claude made two mistakes on the way. The first frame used <code>&lt;img&gt;</code> for its mana symbols, which broke 10 solo checks because page code looks for a card's picture with the first <code>&lt;img&gt;</code>. Then it shrank the cards in the library window, because a size setting was on the card instead of on the frame. The checks caught both. A third slip, a class it added to the home page card that collapsed the frame to a thin strip, only showed in a screenshot. A fourth: in the tutorial's stack, the picture now sat above the strip that Counterspell's target is clicked on, and the full test run caught the lesson failing at 1366 wide. All four were fixed before this entry, and the click-through check then passed all 42 lessons at two sizes (2,182 checks).</li></ul>
+  </div></div></div>
+</article>
+<article class="entry" id="entry-545" data-n="545">
+  <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-545-body">
+    <span class="num">545</span>
+    <span class="head-text"><span class="title">A guide that points at what to click</span><span class="sum">I asked Claude what else the tutorial should teach, and it suggested five groups of lessons.</span></span>
+    <span class="caret" aria-hidden="true"></span>
+  </button></h4>
+  <div class="body" id="entry-545-body"><div class="body-in"><div class="body-pad">
+<p class="sub"><strong>What I asked for</strong></p>
+<ul><li>I asked Claude what else the tutorial should teach, and it suggested five groups of lessons. I said &quot;do all of it haha. for the guide prompts, consider an interactive bubbly animated pop up on the screen or guide lines pointing the players in the right direction. the sky's the limit&quot;. Claude said the guide would come first because it improves all 42 lessons at once, and then the lessons group by group.</li></ul>
+<p class="sub"><strong>What changed</strong></p>
+<ul><li>A speech bubble now sits on the table next to whatever the step wants you to click, with a dotted line curving down to it and a glowing ring around it. It says the step's words with a small &quot;Step 2 of 5&quot; tag. While you aim a spell it says &quot;Click a target&quot; and points at the target.</li><li>A drill shows its goal in a teal bubble until your first move, a quiz points at the answers, and a finished lesson points at the next lesson with a burst of confetti. A wrong move makes the bubble shake. Its × hides it until the next lesson.</li><li>It pops in and bobs, the line flows and the ring pulses, but none of that moves with reduced motion turned on.</li></ul>
+<p class="sub"><strong>What I checked</strong></p>
+<ul><li>Claude looked at screenshots of a guided step, aiming, a drill, a quiz and a finished lesson at 1872x952 and 1366x768.</li><li>5 new tutorial page checks (55 in all). With the guide switched off 4 of them failed; the fifth, the close button, passed anyway because a guide that never shows also counts as hidden, so Claude made it check the guide was showing first.</li><li>Every lesson clicked through at both sizes (2,182 checks), the unit suites, the CSS build check and the source check all pass.</li><li>Not checked: phones, and how it feels to a new player.</li></ul>
+<p class="sub"><strong>Decisions</strong></p>
+<ul><li>Claude's first version put the bubble for the quiz and the end of a lesson over the side panel's own words, and at 1366 wide its × landed on the Draw button, which the click-through check caught in 5 lessons. Now the bubble stays left of the side panel and goes to the left of anything on the right.</li></ul>
   </div></div></div>
 </article>
 </div>

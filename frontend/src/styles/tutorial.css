@@ -227,3 +227,41 @@ body.target-aiming .tut-float-card:not(.aiming, .leaving) { pointer-events: auto
 @keyframes tut-float-fizzle { 0% { transform: none; opacity: 1; } 30% { filter: grayscale(1) brightness(0.8); } 100% { transform: translateY(14%) scale(0.82) rotate(-6deg); opacity: 0; filter: grayscale(1) brightness(0.5); } }
 /* the stack window in the side panel showed the same spells squeezed small; in a lesson the stack over the table replaces it (Kevin chose this, 2026-12-12) */
 body.tut-in-lesson #stack-window { display: none !important; }
+
+/* The guide (frontend/src/tutorial-guide.js; Kevin, 2026-12-12: "an interactive bubbly animated pop up on the screen or guide lines pointing the players in the right
+   direction"): a bubble beside the thing to click, a curved dotted line to it, and a pulsing ring around it. Only the bubble's close button takes clicks. */
+.guide-layer { position: fixed; inset: 0; z-index: 900; pointer-events: none; --guide: var(--gold, #e3b341); --guide-ink: #1a1408; }
+.guide-layer[hidden] { display: none; }
+.guide-layer[data-tone="goal"] { --guide: #5cc8b8; --guide-ink: #062421; }
+.guide-layer[data-tone="done"] { --guide: #6fd08c; --guide-ink: #08240f; }
+.guide-lines { position: fixed; inset: 0; width: 100%; height: 100%; overflow: visible; color: var(--guide); }
+.guide-path { stroke: var(--guide); stroke-width: 3; stroke-linecap: round; stroke-dasharray: 0.5 9; filter: drop-shadow(0 0 4px color-mix(in srgb, var(--guide) 60%, transparent)); }
+.guide-tip { filter: drop-shadow(0 0 5px var(--guide)); }
+.guide-ring { position: fixed; border-radius: 12px; box-shadow: 0 0 0 3px var(--guide), 0 0 22px 4px color-mix(in srgb, var(--guide) 55%, transparent); }
+.guide-ring[hidden] { display: none; }
+.guide-bubble { position: fixed; left: 0; top: 0; display: flex; align-items: flex-start; gap: 8px; max-width: min(320px, 80vw); padding: 12px 34px 12px 14px; border-radius: 18px;
+  background: linear-gradient(160deg, color-mix(in srgb, var(--guide) 22%, #232019), #17150f 70%); color: #fbf7ec; font-size: 0.98rem; font-weight: 650; line-height: 1.35;
+  box-shadow: 0 0 0 2px var(--guide), 0 14px 34px rgb(0 0 0 / 0.55), 0 0 30px color-mix(in srgb, var(--guide) 35%, transparent); transform-origin: 50% 100%; }
+.guide-bubble[data-side="below"] { transform-origin: 50% 0; }
+.guide-bubble[data-side="left"] { transform-origin: 100% 50%; }
+.guide-bubble[data-side="right"] { transform-origin: 0 50%; }
+.guide-chip { flex: none; margin-top: 1px; padding: 2px 8px; border-radius: 999px; background: var(--guide); color: var(--guide-ink); font-size: 0.7rem; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; white-space: nowrap; }
+.guide-chip[hidden] { display: none; }
+.guide-text { min-width: 0; }
+.guide-close { position: absolute; top: 6px; right: 6px; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: #cfc8b4; font-size: 1rem; line-height: 1; cursor: pointer; pointer-events: auto; }
+.guide-close:hover, .guide-close:focus-visible { background: rgb(255 255 255 / 0.12); color: #fff; }
+.guide-confetti { position: fixed; width: 8px; height: 12px; border-radius: 2px; translate: -50% -50%; }
+@media (prefers-reduced-motion: no-preference) {
+  .guide-bubble { transition: left 0.28s cubic-bezier(.3, 1.3, .5, 1), top 0.28s cubic-bezier(.3, 1.3, .5, 1); animation: guide-bob 3.2s ease-in-out 0.5s infinite; }
+  .guide-bubble.guide-pop { animation: guide-pop 0.48s cubic-bezier(.3, 1.6, .5, 1), guide-bob 3.2s ease-in-out 0.5s infinite; }
+  .guide-bubble.guide-shake { animation: guide-shake 0.42s ease-in-out, guide-bob 3.2s ease-in-out 0.5s infinite; }
+  .guide-path { animation: guide-flow 0.9s linear infinite; }
+  .guide-ring { animation: guide-pulse 1.4s ease-in-out infinite; }
+  .guide-confetti { animation: guide-burst 1.05s cubic-bezier(.2, .7, .3, 1) forwards; }
+}
+@keyframes guide-pop { 0% { transform: scale(0.4); opacity: 0; } 60% { transform: scale(1.08); opacity: 1; } 100% { transform: scale(1); } }
+@keyframes guide-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+@keyframes guide-shake { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-8px) rotate(-2deg); } 40% { transform: translateX(7px) rotate(1.5deg); } 60% { transform: translateX(-5px); } 80% { transform: translateX(3px); } }
+@keyframes guide-flow { to { stroke-dashoffset: -19; } }
+@keyframes guide-pulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.55; transform: scale(1.04); } }
+@keyframes guide-burst { 0% { transform: translate(0, 0) rotate(0); opacity: 1; } 100% { transform: translate(var(--dx), calc(var(--dy) + 90px)) rotate(var(--spin)); opacity: 0; } }

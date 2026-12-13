@@ -36,6 +36,7 @@ import { cardPlace, cardExit, cardExitsShown, MAX_EXITS, commanderBurst } from '
 import { play, playYourTurn, playVictory } from '../../src/sound.js';
 import { soundsFor, MAX_SOUNDS } from '../../../shared/tutorial/sounds.mjs';
 import { cardFrame } from '../../src/card-frame.js';
+import { mountGuide } from '../../src/tutorial-guide.js';
 import { frameLook } from '../../../shared/card-frame.mjs';
 import { flyDraw } from '../../src/card-fly.js';
 import { showLife } from '../../../shared/life-moves.mjs';
@@ -195,6 +196,7 @@ function refuse(reason, element) {
   void line.offsetWidth; // (starts the shake again)
   line.classList.add('shake');
   if (element) { element.classList.remove('tut-no'); void element.offsetWidth; element.classList.add('tut-no'); }
+  guide.shake();
   play('poke'); // (a soft no: that move isn't allowed here)
 }
 
@@ -696,6 +698,31 @@ const targetArrows = mountTargetArrows({ arrows: arrowsNow, cardEl, playerEl, co
 // is the step, or a drop from the hand) starts the arrow from the card, the arrow follows the pointer, and a click on a creature, a player's life pill or a spell on the stack casts it
 // there. The engine checks the target (runner.mjs targetProblem), so the hexproof Scout is refused with the reason. Esc or a right click cancels. In a guided lesson the step's target glows.
 const AIM_NOTE = 'Click a target. Esc cancels.';
+
+// The guide over the table (src/tutorial-guide.js; Kevin, 2026-12-12: "an interactive bubbly animated pop up on the screen or guide lines pointing the players in the right
+// direction"). It says what the coach panel says, where you are looking: a guided lesson's step beside the thing to click (the target while you aim), a drill's goal until
+// your first move, a quiz's "pick an answer" at the answers, and at the end "Lesson done!" at the next lesson (with confetti) or "Not this time" at Reset. Its close
+// button hides it until the next lesson opens.
+const guide = mountGuide({ onClose: () => { guideOff = true; }, area: () => { const rail = document.querySelector('.tool-dock[data-dock="rail"]')?.getBoundingClientRect(); return rail && rail.width > 0 && rail.left > innerWidth / 2 ? { left: 0, top: 0, right: rail.left, bottom: innerHeight } : null; } }); // (left of the side panel)
+let guideOff = false;
+let cheered = false;
+function updateGuide() {
+  if (!lesson || !state || guideOff) { guide.hide(); return; }
+  const locked = lesson.kind === 'locked';
+  const step = progress(state, lesson);
+  if (state.done) {
+    const next = !$('next-lesson').hidden ? $('next-lesson') : null;
+    guide.show({ text: next ? 'Lesson done! On to the next one.' : 'Lesson done!', target: next, tone: 'done' });
+    if (!cheered) { cheered = true; requestAnimationFrame(() => guide.cheer()); }
+    return;
+  }
+  if (state.failed) { guide.show({ text: 'Not this time. Press Reset to try again.', target: $('reset'), tone: 'goal' }); return; }
+  if (aimingUid || targetArrows.aiming()) { guide.show({ text: AIM_NOTE, target: document.querySelector('.tut-aim-target'), chip: locked ? `Step ${step.step} of ${step.of}` : 'Aim', tone: 'step' }); return; }
+  if (locked) { guide.show({ text: rich(lesson.steps[state.at].say), target: document.querySelector('.tut-target'), chip: `Step ${step.step} of ${step.of}`, tone: 'step' }); return; }
+  if (lesson.kind === 'quiz') { guide.show({ text: 'Pick an answer.', target: $('quiz'), chip: 'Quiz', tone: 'goal' }); return; }
+  if (state.log.length === 0) { guide.show({ text: rich(lesson.aim), target: null, chip: 'Goal', tone: 'goal' }); return; }
+  guide.hide(); // (a drill after your first move: it's up to you)
+}
 let aimingUid = null; // the spell being aimed: it floats over the table instead of sitting in the hand
 const FLOAT_COLS = 10; // a floating card's width in cells, larger than a table card (CARD_COLS 7): it is lifted off the table
 // The floating cards (Kevin, 2026-12-12: "while im targeting i'd rather have the card look like its floating and waiting for me to choose a target"): every spell on the stack,
@@ -780,6 +807,7 @@ function endAim() {
   aimGlow?.classList.remove('tut-aim-target'); aimGlow = null;
   if ($('coach-refused').textContent === AIM_NOTE) $('coach-refused').replaceChildren();
   $('coach-refused').classList.remove('tut-aim-note');
+  updateGuide();
 }
 function aimed({ from, target }) {
   endAim();
@@ -802,6 +830,7 @@ function startAim(uid) {
     aimGlow = want.target === 'you' || want.target === 'opp' ? playerEl(want.target) : cardEl(locate(state, want.target)?.who ?? 'opp', aliasOf(want.target));
     aimGlow?.classList.add('tut-aim-target');
   }
+  updateGuide();
   // (cancelled by Esc or a right click: the note and the glow go too; watched each frame, since the arrow module stops those events before any other listener hears them)
   const watch = () => (targetArrows.aiming() ? requestAnimationFrame(watch) : endAim());
   requestAnimationFrame(watch);
@@ -896,6 +925,7 @@ function renderLesson() {
   $('do-pass').disabled ||= state.stack.length === 0 && !(locked && expected(state, lesson)?.kind === 'pass');
   document.body.classList.toggle('tut-quiz-on', quiz);
   highlight();
+  updateGuide();
 }
 
 function openLesson(id) {
@@ -905,6 +935,7 @@ function openLesson(id) {
   stopSounds();
   commanders = new Set(['you', 'opp'].flatMap((who) => state[who].command.map((card) => card.uid)));
   hintsShown = 0;
+  guideOff = false; cheered = false;
   $('coach-refused').replaceChildren();
   closeCardMenu();
   // the Shared view's page flags (table.js: playing and seats, the view, two seats, the plane and the rail)
@@ -928,6 +959,7 @@ function openLesson(id) {
 }
 function showPicker() {
   lesson = null;
+  guide.hide();
   closeCardMenu();
   document.body.classList.remove('playing', 'seats', 'plane-on', 'rail-on', 'tut-in-lesson', 'tut-quiz-on');
   delete document.body.dataset.view;
