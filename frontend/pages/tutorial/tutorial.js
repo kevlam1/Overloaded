@@ -32,7 +32,7 @@ import { mountCombatLanes } from '../../src/combat-lanes.js';
 import { mountStackWindow } from '../../src/stack-window.js';
 import { emptyStack, addCard } from '../../../shared/stack.mjs';
 import { mountManaPool, POOL_COLORS } from '../../src/mana-pool.js';
-import { cardPlace, cardExit, cardExitsShown, MAX_EXITS, commanderBurst } from '../../src/vfx.js';
+import { cardPlace, cardExit, cardExitsShown, MAX_EXITS, commanderBurst, turnSweep } from '../../src/vfx.js';
 import { play, playYourTurn, mountSoundSettings } from '../../src/sound.js';
 // a finished lesson always plays the second victory sound (Kevin, 2026-12-12: "only use victory2 sfx for tutorial"); the table picks one of the two at random
 const TUTORIAL_VICTORY = 'victory2';
@@ -230,6 +230,9 @@ function showEffects(before, after, exits) {
   const had = new Set(before.you.hand.map((card) => card.uid));
   const drawn = after.you.hand.filter((card) => !had.has(card.uid) && before.you.library.some((each) => each.uid === card.uid));
   for (const card of drawn) flyDraw(cardButton(card.uid), $('pile-library'), cardBackUrl('small'));
+  // the turn passed: the tables' banner over the table, with the your-turn sound (Kevin, 2026-12-12: "for lessons like "A whole turn" consider using the "your turn" banner from
+  // the live tables; the random yourturn sfx did jumpscare me a bit since i had no idea of what to expect")
+  if (after.active !== before.active) turnSweep(after.active === 'you' ? $('my-board') : built?.frames.opp ?? $('my-board'), after.active === 'you' ? { mine: true, title: 'Your turn', line: `Turn ${after.turn}` } : { title: 'Opponent’s turn', color: colorOf('opp') });
   playMoveSounds(soundsFor(before, after, commanders));
 }
 
@@ -313,7 +316,11 @@ function decorate(button, card) {
   if (isCreature(card) && onField) {
     const now = statsNow(state, card.uid);
     const changed = card.pt && `${now.power}/${now.toughness}` !== card.pt;
-    add(`tut-pt${changed ? ' changed' : ''}`, `${now.power}/${now.toughness}`);
+    // damage shows as the toughness left, in red (Kevin, 2026-12-12: "consider dropping the P/T where it says 3/1 and the 1 side is red"; by the rules the toughness stays 3
+    // and the damage is marked on it, rule 120.6, so the "2 damage" tag stays beside it)
+    const pt = add(`tut-pt${changed ? ' changed' : ''}`, `${now.power}/`);
+    const left = make('span', card.dm ? 'tut-pt-hurt' : '', String(card.dm ? now.toughness - card.dm : now.toughness));
+    pt.append(left);
   }
   if (card.dm) add('tut-dmg', `${card.dm} damage`);
   const twin = onField ? twinNumber(state, card.uid) : 0;
@@ -694,7 +701,7 @@ function lanesNow() {
 const blocksNow = () => arrowsNow().filter((arrow) => arrow.k === 'b').map(({ owner, f, t }) => ({ owner, f, t }));
 const powerOf = (owner, name) => { const uid = aliasBack.get(name); return uid && locate(state, uid)?.zone === 'battlefield' ? statsNow(state, uid).power : null; };
 const colorOf = (owner) => COLOR[owner] ?? 'var(--accent)';
-const targetArrows = mountTargetArrows({ arrows: arrowsNow, cardEl, playerEl, colorOf, targetAt: aimTargetAt, onAim: aimed, onRemove: () => {}, me: () => 'you' });
+const targetArrows = mountTargetArrows({ arrows: arrowsNow, cardEl, playerEl, colorOf, targetAt: aimTargetAt, onAim: aimed, onRemove: () => {}, me: () => 'you', tidy: true }); // (tidy: from the card's edge, a gentle bow, the ring beside a player's pill; Kevin 2026-12-12)
 
 // Choosing a target with the table's arrow (Kevin, 2026-12-12: "allow players to at least do drag targetting so they know or get an idea of what to do. if the game does too many
 // things automatically i'll overstimulate them and confuse them"). A spell that needs a target is never cast at one the page picked: Cast (its one menu line, a click on it when it
@@ -722,14 +729,15 @@ const mac = isMacPlatform(globalThis.navigator);
 function renderKeyHints() {
   const toggle = settingsStore.get('overloaded.altMode') === 'toggle';
   const keyOf = (id) => keybinds.labels(id).filter(Boolean)[0] ?? '';
+  // (tidied, Kevin 2026-12-12: "key legend description is a bit silly, needs tidying": the key alone in its cap, plain words beside it)
   const lines = [
-    [platformText(toggle ? 'Alt (press)' : 'Alt (hold)', mac), 'See a card big'],
-    ['Right-click', 'A card’s moves'],
+    [platformText('Alt', mac), toggle ? 'Enlarge card (press)' : 'Enlarge card (hold)'],
+    ['Right-click', 'Card menu'],
     ['Enter', 'Do the step'],
-    [keyOf('tap'), 'Tap a card'],
-    [keyOf('attack'), 'Attack with it'],
+    [keyOf('tap'), 'Tap / untap'],
+    [keyOf('attack'), 'Attack'],
     [keyOf('nextPhase'), 'Next step'],
-    [keyOf('view'), 'Card details'],
+    [keyOf('view'), 'Details'],
   ].filter(([key]) => key);
   $('key-list').replaceChildren(...lines.flatMap(([key, words]) => { const term = make('dt'); term.append(make('kbd', '', key)); return [term, make('dd', '', words)]; }));
 }

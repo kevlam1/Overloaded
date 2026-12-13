@@ -11834,6 +11834,30 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - When a finished lesson's panel is long, the Keys box scrolls out of sight at 1366x768.
 - The tour of the site's own features isn't built yet.
 
+## 549. The ring fits its card, a tidier Keys box, the arrow off the name, turn banners, damage in the P/T (2026-12-12)
+
+**What I asked for**
+- On three screenshots (a ring bigger than my Forest and off to one side, the Keys box, and a target arrow from Shock whose crosshair sat on "Opponent"): "i like the blinking glow, just needs some adjustments. key legend description is a bit silly, needs tidying. targeting arrow needs to be fixed still. for lessons like "A whole turn" consider using the "your turn" banner from the live tables; the random yourturn sfx did jumpscare me a bit since i had no idea of what to expect."
+- On a screenshot of a Hill Giant with "3/3" and "2 damage": "For the "damage wears off" lesson, consider dropping the P/T where it says 3/1 and the 1 side is red. i think thats how it works in a real game too?" Claude told me that by the paper rules the toughness stays 3 and the damage is marked on the creature (rule 120.6), and that digital games show it as 3/1 in red.
+
+**What changed**
+- The glowing ring hugs the card: it takes the card's own size and tilt, and when I hover a hand card it follows the lifted copy the hand draws on top. It sits a little closer, too.
+- The Keys box: just the key in each cap, in the normal font, lined up in one column, with plainer words (Enlarge card, Card menu, Tap / untap, Attack, Details).
+- In the tutorial the target arrow starts at the spell's edge instead of over its art, curves only a little, and its crosshair sits just outside the player's life pill instead of on their name. The live tables draw arrows exactly as before.
+- When the turn passes, the tutorial shows the tables' turn banner: "Your turn" with the sound, or "Opponent's turn" over their board in their colour.
+- A damaged creature's P/T shows the toughness left, with that number in red (a 3/3 with 2 damage reads 3/1). The "2 damage" tag stays, now just above the P/T, because on a small upside-down opponent card it covered the P/T.
+
+**What I checked**
+- Claude looked at screenshots at 1872x952 and 1366x768: the ring on a resting and a hovered Forest, the Keys box, the arrow from Shock, and the Your turn banner on the first click of A whole turn.
+- 6 new tutorial page checks (72 in all) and 4 new arrow unit checks (33 in all). Each failed on a broken copy with its fix taken out: no banner, the old ring, a ring that doesn't turn, the old arrow, the crosshair back on the pill, the old key words, the old badge, and the damage tag back on the P/T.
+- Three of those checks first proved less than their names said, and Claude fixed them. The arrow check read the end of the invisible centre line (which already stopped at the pill) instead of the crosshair. The "turned as it is" ring check ran on a resting hand card, which isn't tilted (cards only fan out under the pointer), so the tilt is now checked on the hovered card. And the 3/1 check passed while the damage tag covered the 3/1, so it now also checks that the two don't overlap.
+- The arrow unit test printed "All passed" even with failures (its exit line came before the new checks); Claude moved it to the end.
+- The unit suites (138), the solo table check (478, since the arrows are shared), every lesson clicked through at both sizes (2,716), CSS and source checks all pass.
+- Claude's mistakes: a shell command with ${...} in double quotes (the shell refused it, nothing changed), two edits that missed because of mixed line endings (nothing changed), putting the opponent's banner over their pile column instead of their board at first, and a screenshot script that got stuck aiming before Claude switched it to real mouse presses.
+
+**Decisions**
+- The arrow change is an option only the tutorial turns on, so the live tables keep the arrows my friends already know.
+- The red toughness is only in the tutorial for now. The live tables still show damage their own way.
 ## Where AI misread me, or I had to correct course
 - (2026-12-12, entry 540) The Draw button was hidden on the built site, and every check Claude ran passed because they all used the dev server, where the CSS isn't minified. I had to send console readings from my own browser before it found the cause.
 - (2026-12-11, entry 539) Claude said the tutorial now used the shared table's features, and I still found the card preview with no keyword info and drills with no stated goal. It also said it had reproduced my hand-drag bug when it hadn't: its screenshot showed a raised hand, and the real cause (the drop outline growing the board's grid mid-drag) only came out after I sent a video. Its checks only looked after the drop, so they couldn't have caught it.

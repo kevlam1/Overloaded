@@ -50,5 +50,15 @@ same('a smaller size draws smaller dots, though not below 0.7 of full at half si
 const hit = ribbonPath(box, { x: 410, y: 10 }, { kind: 't', endBox: { left: 380, top: -30, width: 60, height: 80 } }).hit;
 same('a right click lands only between the cards, never on either card (so a press on a middle picks the card up)', [hit.skip >= 10 && hit.skip < 20, hit.length < ribbonPath(box, { x: 410, y: 10 }, { kind: 't' }).hit.length - 25, ribbonPath(box, { x: 410, y: 10 }, { kind: 'b' }).hit.length > 300], [true, true, true]);
 
+// tidy, the tutorial's arrows (Kevin, 2026-12-12: "targeting arrow needs to be fixed still"): from the card's edge, a small bow however far, the ring beside a player's pill
+const spell = { left: 1000, top: 0, width: 63, height: 88 }; const pill = { left: 0, top: 300, width: 180, height: 44 };
+const tidy = ribbonPath(spell, pill, { kind: 't', tidy: true });
+const [ax, ay, cx, cy, bx, by] = tidy.line.match(/-?[\d.]+/g).map(Number);
+same('tidy: the line starts on the card\'s edge, not its middle', [ax === 1000 || ay === 88, Math.abs(ax - 1031.5) > 1 || Math.abs(ay - 44) > 1], [true, true]);
+const chord = Math.hypot(bx - ax, by - ay); const bow = Math.abs((cx - (ax + bx) / 2) * (by - ay) - (cy - (ay + by) / 2) * (bx - ax)) / chord;
+same('tidy: it bows at most TIDY_BOW pixels across the whole table', bow <= 48.5, true);
+const ring = (DOTS.ring + DOTS.ringWidth);
+same('tidy: at a player the ring sits outside the pill, not on its name', tidy.centre.x - ring >= pill.left + pill.width || tidy.centre.y + ring <= pill.top, true);
+same('without tidy the ring is on the pill\'s middle, as before', ribbonPath(spell, pill, { kind: 't' }).centre, { x: 90, y: 322 });
 if (failed) { console.error(`${failed} of ${count} target arrow checks FAILED.`); process.exit(1); }
 console.log(`All ${count} target arrow checks passed.`);

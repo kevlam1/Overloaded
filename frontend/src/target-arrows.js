@@ -20,7 +20,8 @@ const svgEl = (tag, attrs = {}) => { const element = document.createElementNS(NS
 const FLOW = 38;
 const still = window.matchMedia('(prefers-reduced-motion: reduce)');
 
-export function mountTargetArrows({ arrows, cardEl, playerEl, colorOf, targetAt, onAim, onRemove, onMenu = null, me }) {
+// tidy: see shared/target-arrows.mjs ribbonPath (the tutorial passes it; the tables don't).
+export function mountTargetArrows({ arrows, cardEl, playerEl, colorOf, targetAt, onAim, onRemove, onMenu = null, me, tidy = false }) {
   const layer = svgEl('svg', { class: 'target-arrows', width: window.innerWidth, height: window.innerHeight, fill: 'none', 'aria-hidden': 'true' });
   document.body.append(layer);
   const mask = mountArrowMask(layer); // (log entry 484: the arrows go under the hand, the bars and the panels; src/arrow-mask.js)
@@ -57,9 +58,9 @@ export function mountTargetArrows({ arrows, cardEl, playerEl, colorOf, targetAt,
     const covers = mask.update(now, keep);
     for (const arrow of list) {
       const parts = drawn.get(`${arrow.owner}/${arrow.slot}`);
-      if (parts) { const from = boxOf(cardEl(arrow.owner, arrow.f)); const target = readTarget(arrow.t); place(parts, ribbonPath(from, endOf(arrow.t), { kind: arrow.k, phase, size: cardScale(from), endBox: target?.card ? boxOf(cardEl(target.owner, target.card)) : null }), covers); }
+      if (parts) { const from = boxOf(cardEl(arrow.owner, arrow.f)); const target = readTarget(arrow.t); place(parts, ribbonPath(from, endOf(arrow.t), { kind: arrow.k, phase, size: cardScale(from), endBox: target?.card ? boxOf(cardEl(target.owner, target.card)) : null, tidy }), covers); }
     }
-    if (draft) { const from = boxOf(cardEl(me(), draft.from)); place(draft, ribbonPath(from, { x: draft.x, y: draft.y }, { kind: draft.kind, phase, size: cardScale(from) }), covers); }
+    if (draft) { const from = boxOf(cardEl(me(), draft.from)); place(draft, ribbonPath(from, { x: draft.x, y: draft.y }, { kind: draft.kind, phase, size: cardScale(from), tidy }), covers); }
     if (list.length || draft) frameId = requestAnimationFrame(frame);
   }
   const schedule = () => { if (!frameId) frameId = requestAnimationFrame(frame); };

@@ -71,14 +71,18 @@ export const DOTS = { dot: 3, gap: 12, start: 9, ring: 14, ringWidth: 3, tickIn:
 export const cardScale = (box) => (isBox(box) ? Math.min(1.1, Math.max(0.35, box.width / 120)) : 1);
 // hit: the stretch of the line a right click can land on, { skip, length } in pixels along it: outside the card it comes from and outside endBox (the target card's box when
 // it points at a card's middle), so a press on either card's middle still picks up the card (2026-12-09: the whole line was the hit, and covered both middles).
-export function ribbonPath(fromBox, to, { kind = 't', phase = 0, bend = 0.22, size = 1, endBox = null } = {}) {
-  const curve = curveOf(fromBox, to, bend);
+// tidy (the tutorial, Kevin 2026-12-12: "targeting arrow needs to be fixed still", on a dotted arc from the middle of a floating spell's art across the whole table to a crosshair
+// on the word "Opponent"): the line starts at the card's edge, bows at most TIDY_BOW pixels however far it goes, and at a player the ring sits just outside their pill.
+// Off by default: the tables draw as before.
+export const TIDY_BOW = 48;
+export function ribbonPath(fromBox, to, { kind = 't', phase = 0, bend = 0.22, size = 1, endBox = null, tidy = false } = {}) {
+  const curve = curveOf(fromBox, to, bend, tidy ? { ringGap: (DOTS.ring + DOTS.ringWidth) * (0.4 + 0.6 * size) + 4 } : null);
   if (!curve) return null;
   const { a, c, b } = curve;
   const points = Array.from({ length: 49 }, (_, i) => { const t = i / 48; const v = 1 - t; return { x: v * v * a.x + 2 * v * t * c.x + t * t * b.x, y: v * v * a.y + 2 * v * t * c.y + t * t * b.y }; });
-  const line = curvePath(fromBox, to, bend).d;
+  const line = `M ${r1(a.x)} ${r1(a.y)} Q ${r1(c.x)} ${r1(c.y)} ${r1(b.x)} ${r1(b.y)}`;
   const hit = hitOf(points, fromBox, isBox(endBox) ? endBox : null);
-  if (kind === 't') { const dots = dotsOf(points, isBox(to) ? mid(to) : b, { phase, size, line }); return dots && { ...dots, hit }; }
+  if (kind === 't') { const dots = dotsOf(points, isBox(to) && !tidy ? mid(to) : b, { phase, size, line }); return dots && { ...dots, hit }; }
   const ribbon = ribbonOf(points, { kind: kind === 'b' ? 'plates' : 'solid', phase, size, dims: kind === 'b' ? BLOCK : null });
   return ribbon && { line, hit, ...ribbon };
 }
@@ -124,22 +128,26 @@ function dotsOf(points, centre, { phase, size, line }) {
   return { line, body: shapes.join(' '), marks: circle(centre, DOTS.centre * rk), origin: { x: r1(from.x), y: r1(from.y), r: r1(5 * k) }, centre: { x: r1(centre.x), y: r1(centre.y) } };
 }
 
-function curveOf(fromBox, to, bend) {
+// the point where the line from a box's middle toward p leaves the box, plus gap
+function edgeToward(box, p, gap = 0) {
+  const c = mid(box);
+  const dx = p.x - c.x; const dy = p.y - c.y;
+  const sx = dx === 0 ? Infinity : (box.width / 2 + gap) / Math.abs(dx); const sy = dy === 0 ? Infinity : (box.height / 2 + gap) / Math.abs(dy);
+  const s = Math.min(sx, sy, 1);
+  return { x: c.x + dx * s, y: c.y + dy * s };
+}
+function curveOf(fromBox, to, bend, tidy = null) {
   if (!isBox(fromBox)) return null;
-  const a = mid(fromBox);
+  let a = mid(fromBox);
   let b = null;
   if (to && Number.isFinite(to.x) && Number.isFinite(to.y)) b = { x: to.x, y: to.y };
-  else if (isBox(to)) {
-    const c = mid(to); // stop at the target's edge, along the line to its middle
-    const dx = c.x - a.x; const dy = c.y - a.y;
-    const sx = dx === 0 ? Infinity : (to.width / 2 + 4) / Math.abs(dx); const sy = dy === 0 ? Infinity : (to.height / 2 + 4) / Math.abs(dy);
-    const s = Math.min(sx, sy, 1);
-    b = { x: c.x - dx * s, y: c.y - dy * s };
-  }
+  else if (isBox(to)) b = edgeToward(to, a, tidy ? tidy.ringGap : 4); // stop at the target's edge, along the line to its middle (tidy: far enough out for the ring)
   if (!b) return null;
+  if (tidy) a = edgeToward(fromBox, b);
   const dx = b.x - a.x; const dy = b.y - a.y;
   const length = Math.hypot(dx, dy);
   if (length < 1) return null;
+  if (tidy) bend = Math.min(bend, TIDY_BOW / length);
   const c = { x: a.x + dx / 2 - (dy / length) * length * bend, y: a.y + dy / 2 + (dx / length) * length * bend };
   return { a, c, b };
 }

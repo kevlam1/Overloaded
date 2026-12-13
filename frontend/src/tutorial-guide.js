@@ -10,6 +10,24 @@ const SVG = 'http://www.w3.org/2000/svg';
 const GAP = 46; // (from the target's edge to the bubble)
 const MARGIN = 10; // (from the window's edge)
 
+// The target's own outline on the screen: its middle, its width and height as drawn (the board's zoom included) and how far it is turned (a hand card fans out),
+// so the ring hugs it instead of the upright box around it (Kevin, 2026-12-12, on a ring bigger than the Forest and off to one side: "i like the blinking glow, just
+// needs some adjustments").
+function outlineOf(element, box) {
+  const width = element.offsetWidth; const height = element.offsetHeight;
+  const middle = { x: box.left + box.width / 2, y: box.top + box.height / 2 };
+  if (!width || !height) return { ...middle, width: box.width, height: box.height, angle: 0 };
+  let angle = 0;
+  for (let node = element; node && node !== document.body; node = node.parentElement) {
+    const style = getComputedStyle(node);
+    if (style.transform && style.transform !== 'none') { const m = new DOMMatrixReadOnly(style.transform); angle += Math.atan2(m.b, m.a); }
+    if (style.rotate && style.rotate !== 'none') angle += (Number.parseFloat(style.rotate) || 0) * (style.rotate.includes('rad') ? 1 : Math.PI / 180);
+  }
+  const cos = Math.abs(Math.cos(angle)); const sin = Math.abs(Math.sin(angle));
+  const scale = box.width / (width * cos + height * sin || 1);
+  return { ...middle, width: width * scale, height: height * scale, angle };
+}
+
 // area() gives the box the bubble must stay in ({ left, top, right, bottom }; the whole window when it gives nothing): the tutorial keeps it off the side panel, so its
 // close button can never sit on the panel's buttons.
 export function mountGuide({ root = document.body, onClose = () => {}, area = () => null } = {}) {
@@ -47,7 +65,10 @@ export function mountGuide({ root = document.body, onClose = () => {}, area = ()
     frame = 0;
     if (!current) return;
     const target = current.target?.isConnected ? current.target : null;
-    const box = target?.getBoundingClientRect();
+    // (a hand card under the pointer is shown by a straight, lifted copy on top of it (src/hand-view.js): the ring follows the copy while there is one, or it sat below the card)
+    const uid = target?.dataset?.uid;
+    const shown = (uid && [...document.querySelectorAll('.hand-lift-layer > .card')].find((copy) => copy.dataset.copyOf === uid)) || target;
+    const box = shown?.getBoundingClientRect();
     const seen = box && box.width > 0 && box.height > 0 && box.bottom > 0 && box.right > 0 && box.top < innerHeight && box.left < innerWidth;
     const b = bubble.getBoundingClientRect();
     const room0 = area() ?? { left: 0, top: 0, right: innerWidth, bottom: innerHeight };
@@ -76,8 +97,9 @@ export function mountGuide({ root = document.body, onClose = () => {}, area = ()
       bubble.dataset.side = side;
       ring.hidden = !seen; svg.style.display = seen ? '' : 'none';
       if (seen) {
-        const pad = 7;
-        Object.assign(ring.style, { left: `${box.left - pad}px`, top: `${box.top - pad}px`, width: `${box.width + pad * 2}px`, height: `${box.height + pad * 2}px` });
+        const pad = 4; // (just outside the target's own outline)
+        const outline = outlineOf(shown, box);
+        Object.assign(ring.style, { left: `${outline.x - outline.width / 2 - pad}px`, top: `${outline.y - outline.height / 2 - pad}px`, width: `${outline.width + pad * 2}px`, height: `${outline.height + pad * 2}px`, rotate: `${(outline.angle * 180 / Math.PI).toFixed(2)}deg` });
         // the line: from the bubble's edge that faces the target to the ring's edge, bowed a little to one side
         const from = side === 'above' ? [x + b.width / 2, y + b.height] : side === 'below' ? [x + b.width / 2, y] : side === 'left' ? [x + b.width, y + b.height / 2] : [x, y + b.height / 2];
         const cx = box.left + box.width / 2; const cy = box.top + box.height / 2;

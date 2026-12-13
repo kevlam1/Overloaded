@@ -224,6 +224,46 @@ try {
   const won = JSON.parse(await ev('JSON.stringify(window.__heard)'));
   check('a finished lesson plays victory2 only', won.includes('victory2.mp3') && !won.includes('victory1.mp3'), JSON.stringify(won));
 
+  // the turn passing to you shows the tables' banner with its sound (Kevin, 2026-12-12: "the random yourturn sfx did jumpscare me a bit since i had no idea of what to expect")
+  await browser.goto(`${BASE}/tutorial/basics-whole-turn`);
+  await lessonOpen('basics-whole-turn');
+  await follow(1);
+  check('your turn starting shows the Your turn banner', /Your turn/.test(await ev("document.querySelector('.vfx-turn.mine')?.textContent ?? ''")));
+
+  // damage shows as the toughness left, in red (Kevin, 2026-12-12: "consider dropping the P/T where it says 3/1 and the 1 side is red")
+  await browser.goto(`${BASE}/tutorial/basics-damage-wears-off`);
+  await lessonOpen('basics-damage-wears-off');
+  await follow(3);
+  await sleep(300);
+  const hurt = JSON.parse(await ev("JSON.stringify([...document.querySelectorAll('.tut-pt')].filter((pt) => pt.querySelector('.tut-pt-hurt')).map((pt) => pt.textContent + ' red ' + pt.querySelector('.tut-pt-hurt').textContent))"));
+  check('a damaged Hill Giant shows 3/1 with the 1 in red', hurt.length === 1 && hurt[0] === '3/1 red 1', JSON.stringify(hurt));
+  const marksMeet = await ev("(() => { const pt = document.querySelector('.tut-pt:has(.tut-pt-hurt)')?.getBoundingClientRect(); const dmg = pt && document.querySelector('.tut-pt:has(.tut-pt-hurt)').parentElement.querySelector('.tut-dmg')?.getBoundingClientRect(); if (!pt || !dmg) return null; return pt.left < dmg.right && dmg.left < pt.right && pt.top < dmg.bottom && dmg.top < pt.bottom; })()");
+  check('its damage tag doesn\'t cover the 3/1', marksMeet === false, String(marksMeet));
+
+  // the ring hugs the card, turned with it, and follows the lifted copy while the card is hovered (Kevin, 2026-12-12: "i like the blinking glow, just needs some adjustments")
+  const ringFit = (selector) => ev(`JSON.stringify((() => { const ring = document.querySelector('.guide-ring'); const card = document.querySelector("${selector}"); if (!ring || ring.hidden || !card) return null; const r = ring.getBoundingClientRect(); const c = card.getBoundingClientRect(); const m = new DOMMatrixReadOnly(getComputedStyle(card).transform); return { off: Math.round(Math.hypot(r.left + r.width / 2 - c.left - c.width / 2, r.top + r.height / 2 - c.top - c.height / 2)), turn: Math.abs(Number.parseFloat(ring.style.rotate || '0') - Math.atan2(m.b, m.a) * 180 / Math.PI) }; })())`);
+  await browser.goto(`${BASE}/tutorial/basics-play-land`);
+  await lessonOpen('basics-play-land');
+  await sleep(300);
+  let fit = JSON.parse(await ringFit('#hand > .card.tut-target'));
+  check('the ring sits on the hand card', fit && fit.off <= 2 && fit.turn < 0.5, JSON.stringify(fit));
+  const handCard = JSON.parse(await ev("JSON.stringify((() => { const r = document.querySelector('#hand > .card.tut-target').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + 16 }; })())"));
+  await browser.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: handCard.x, y: handCard.y });
+  await sleep(300);
+  await browser.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: handCard.x, y: handCard.y + 24 }); // (the hand lifts a card once the pointer moves over it)
+  await sleep(1200);
+  fit = JSON.parse(await ringFit('.hand-lift-layer > .card'));
+  check('the ring follows the hovered card as it lifts and tilts (the hand fans out under the pointer)', fit && fit.off <= 2 && fit.turn < 0.5, JSON.stringify(fit));
+  await browser.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 5, y: 5 });
+
+  // the tutorial's target arrow starts at the spell's edge and ends beside the player, not on their name (Kevin, 2026-12-12: "targeting arrow needs to be fixed still")
+  await browser.goto(`${BASE}/tutorial/basics-tap-mana`);
+  await lessonOpen('basics-tap-mana');
+  await follow(2);
+  await sleep(400);
+  const arrowEnds = JSON.parse(await ev("JSON.stringify((() => { const d = document.querySelector('.target-arrow-line')?.getAttribute('d'); if (!d) return null; const n = d.match(/-?[\\d.]+/g).map(Number); const spell = document.querySelector('.tut-float-card:not(.leaving)')?.getBoundingClientRect(); const pill = document.querySelector('.tut-pill:not(.mine)')?.getBoundingClientRect(); if (!spell || !pill) return { d, spell: Boolean(spell), pill: Boolean(pill) }; const inside = (x, y, r, pad = 0) => x > r.left - pad && x < r.right + pad && y > r.top - pad && y < r.bottom + pad; return { startOnEdge: !inside(n[0], n[1], spell, -3), endOffPill: ((m) => Boolean(m) && !inside(m[0] + m[2], m[1], pill))(document.querySelector('.target-arrow-marks')?.getAttribute('d')?.match(/-?[\\d.]+/g)?.map(Number)) }; })())"));
+  check('the arrow starts at the spell\'s edge and its ring sits off the player\'s name', arrowEnds && arrowEnds.startOnEdge === true && arrowEnds.endOffPill === true, JSON.stringify(arrowEnds));
+
   // Settings (Kevin, 2026-12-12: "Add settings to tutorial for things like toggle preview option etc, simple ones are fine")
   await browser.goto(`${BASE}/tutorial/basics-tap-mana`);
   await lessonOpen('basics-tap-mana');
@@ -251,7 +291,7 @@ try {
   await browser.goto(`${BASE}/tutorial/basics-tap-mana`);
   await lessonOpen('basics-tap-mana');
   const keyLines = JSON.parse(await ev("JSON.stringify([...document.querySelectorAll('#key-list dt')].map((term) => term.textContent + ' ' + term.nextElementSibling.textContent))"));
-  check('key hints: Alt to see a card first, then the table\'s own keys', /^Alt \(hold\) See a card big$/.test(keyLines[0] ?? '') && keyLines.includes('E Tap a card') && (await ev("!document.getElementById('key-hints').hidden")), JSON.stringify(keyLines));
+  check('key hints: Alt to see a card first, then the table\'s own keys', (keyLines[0] ?? '') === 'Alt Enlarge card (hold)' && keyLines.includes('E Tap / untap') && (await ev("!document.getElementById('key-hints').hidden")), JSON.stringify(keyLines));
   await ev("document.getElementById('tut-settings').open = true");
   await clickEl("document.getElementById('keys-on')");
   await browser.goto(`${BASE}/tutorial/basics-tap-mana`);
