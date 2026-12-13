@@ -51,13 +51,15 @@ const hit = ribbonPath(box, { x: 410, y: 10 }, { kind: 't', endBox: { left: 380,
 same('a right click lands only between the cards, never on either card (so a press on a middle picks the card up)', [hit.skip >= 10 && hit.skip < 20, hit.length < ribbonPath(box, { x: 410, y: 10 }, { kind: 't' }).hit.length - 25, ribbonPath(box, { x: 410, y: 10 }, { kind: 'b' }).hit.length > 300], [true, true, true]);
 
 // tidy, the tutorial's arrows (Kevin, 2026-12-12: "targeting arrow needs to be fixed still"): from the card's edge, a small bow however far, the ring on a player's pill
-const spell = { left: 1000, top: 0, width: 63, height: 88 }; const pill = { left: 0, top: 300, width: 180, height: 44 };
+const spell = { left: 1000, top: 0, width: 63, height: 88 }; const pill = { left: 0, top: 300, width: 180, height: 44, x: 0, y: 300 }; // (x and y as a page's DOMRect has them: without them the test missed the line running to the pill's corner)
 const tidy = ribbonPath(spell, pill, { kind: 't', tidy: true });
 const [ax, ay, cx, cy, bx, by] = tidy.line.match(/-?[\d.]+/g).map(Number);
 same('tidy: the line starts on the card\'s edge, not its middle', [ax === 1000 || ay === 88, Math.abs(ax - 1031.5) > 1 || Math.abs(ay - 44) > 1], [true, true]);
 const chord = Math.hypot(bx - ax, by - ay); const bow = Math.abs((cx - (ax + bx) / 2) * (by - ay) - (cy - (ay + by) / 2) * (bx - ax)) / chord;
 same('tidy: it bows at most TIDY_BOW pixels across the whole table', bow <= 48.5, true);
 same('tidy: at a player the ring sits on the middle of the pill (Kevin, 2026-12-13)', tidy.centre, { x: pill.left + pill.width / 2, y: pill.top + pill.height / 2 });
+same('tidy: the line runs on to that ring, not just to the pill\'s edge', { x: bx, y: by }, { x: pill.left + pill.width / 2, y: pill.top + pill.height / 2 });
 same('without tidy the ring is on the pill\'s middle, as before', ribbonPath(spell, pill, { kind: 't' }).centre, { x: 90, y: 322 });
+{ const n = ribbonPath(spell, pill, { kind: 't' }).line.match(/-?[\d.]+/g).map(Number); same('without tidy the line stops at the pill\'s edge toward its middle, not its top-left corner', n.at(-2) > 150 && n.at(-1) >= 295 && n.at(-1) <= 349, true); }
 if (failed) { console.error(`${failed} of ${count} target arrow checks FAILED.`); process.exit(1); }
 console.log(`All ${count} target arrow checks passed.`);

@@ -141,8 +141,9 @@ function curveOf(fromBox, to, bend, tidy = false) {
   if (!isBox(fromBox)) return null;
   let a = mid(fromBox);
   let b = null;
-  if (to && Number.isFinite(to.x) && Number.isFinite(to.y)) b = { x: to.x, y: to.y };
-  else if (isBox(to)) b = edgeToward(to, a, 4); // stop at the target's edge, along the line to its middle
+  // (a box first: a page's DOMRect also has x and y, its top-left corner, and was taken for a point, so the line ran to the corner of a player's pill; Kevin, 2026-12-13)
+  if (isBox(to)) b = tidy ? mid(to) : edgeToward(to, a, 4);
+  else if (to && Number.isFinite(to.x) && Number.isFinite(to.y)) b = { x: to.x, y: to.y }; // stop at the target's edge, along the line to its middle (tidy: on to the ring in its middle, Kevin 2026-12-13: "why didnt you move the targeting line with it?")
   if (!b) return null;
   if (tidy) a = edgeToward(fromBox, b);
   const dx = b.x - a.x; const dy = b.y - a.y;

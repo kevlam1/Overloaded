@@ -11909,6 +11909,21 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 **Decisions**
 - The ring now covers part of the word "Opponent"; that's what centring it means, and the glow makes the target clear.
 
+## 553. The target line runs to the ring (2026-12-13)
+
+**What I asked for**
+- After 552: "okay i asked for it to move to the center but why didnt you move the targeting line with it? this is so counterintuitive?" The ring was on the pill's middle but the dotted line still stopped at the pill's top-left corner.
+
+**What changed**
+- In the tutorial the line now runs all the way to the ring in the middle of the pill.
+- The real cause was an older bug: a page's box for the pill also has `x` and `y` (its top-left corner), and `curveOf` in `shared/target-arrows.mjs` checked for a point before a box, so every arrow at a player ran to the pill's corner. On the live tables it now stops at the pill's edge on the way to its middle, as its comment always said.
+
+**What I checked**
+- The arrow unit test (35) now uses a pill with `x` and `y` like a real page box, with a check for the tutorial line reaching the ring and one for the tables' line stopping at the edge; with the old order put back, both fail. The tutorial page checks (74) check the line's end is on the pill's middle, the unit suites passed, and the live Shared view check (80) passed, including the attack arrows at a player. Claude looked at a screenshot.
+
+**Decisions**
+- Claude's mistakes: in 552 it moved the ring without the line, then looked at its own screenshot and called it right. Its unit test's pretend pill had no `x` or `y`, so it could never catch the corner bug.
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-12, entry 540) The Draw button was hidden on the built site, and every check Claude ran passed because they all used the dev server, where the CSS isn't minified. I had to send console readings from my own browser before it found the cause.
 - (2026-12-11, entry 539) Claude said the tutorial now used the shared table's features, and I still found the card preview with no keyword info and drills with no stated goal. It also said it had reproduced my hand-drag bug when it hadn't: its screenshot showed a raised hand, and the real cause (the drop outline growing the board's grid mid-drag) only came out after I sent a video. Its checks only looked after the drop, so they couldn't have caught it.
