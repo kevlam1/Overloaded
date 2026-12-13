@@ -11924,6 +11924,20 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 **Decisions**
 - Claude's mistakes: in 552 it moved the ring without the line, then looked at its own screenshot and called it right. Its unit test's pretend pill had no `x` or `y`, so it could never catch the corner bug.
 
+## 554. The README brought up to date (2026-12-13)
+
+**What I asked for**
+- "update my readme"
+
+**What changed**
+- `README.md` was still the week-one version ("early build", a backend server we never built). It now has the live site, the demo video and the build log, what the site does, how it's built, how to run and test it, the real folder layout, credits (Scryfall, the demo's music), and the fan content notice.
+
+**What I checked**
+- Claude checked its facts against the repo: the 206 precons in `frontend/public/precons/commander.json`, the 55 lessons, the page folders, the npm scripts and the packages in `package.json`.
+
+**Decisions**
+- The fan content notice keeps its note that the wording was read through a summarizer and still has to be checked against the policy page.
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-12, entry 540) The Draw button was hidden on the built site, and every check Claude ran passed because they all used the dev server, where the CSS isn't minified. I had to send console readings from my own browser before it found the cause.
 - (2026-12-11, entry 539) Claude said the tutorial now used the shared table's features, and I still found the card preview with no keyword info and drills with no stated goal. It also said it had reproduced my hand-drag bug when it hadn't: its screenshot showed a raised hand, and the real cause (the drop outline growing the board's grid mid-drag) only came out after I sent a video. Its checks only looked after the drop, so they couldn't have caught it.

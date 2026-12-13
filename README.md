@@ -1,29 +1,61 @@
 # Overloaded
 
-A browser-based virtual Magic: The Gathering tabletop simulator. Artifact 5 of TCSS 490, "The Moonshot".
+A free browser tabletop for playing Magic: The Gathering with friends. No installs, no accounts, nothing to buy. Artifact 5 of TCSS 490 (Generative AI and Software Development), "The Moonshot".
 
-**Status:** early build. A plain lobby page (make a table, join one by code) runs locally, and a live test with two real browsers against the Firebase project passes (join by code, live sync, hidden cards stay hidden, a refresh keeps your seat; `scripts/spike-two-browsers.mjs`). The rules in `backend/database.rules.json` have to be published to the Firebase project for any of it to work. The pasted-decklist parser, the card matcher, the table-code and player-name helpers, and the database rules each have tests.
+**Live site:** https://overloaded-spell.vercel.app
 
-**Run the page:** copy `.env.example` to `.env` and fill in the five Firebase settings (the project's web app config; the real values never go in the repo), then `npm install` and `npm run dev`. `npm run build` makes the site in `dist/` and fails, naming the missing setting, if one is not set.
+**Demo video (1:39):** [`demo/overloaded-demo.mp4`](demo/overloaded-demo.mp4). GitHub's file page only offers it as a download ("View raw"). It was recorded from the real site by [`demo/make-video.mjs`](demo/make-video.mjs).
 
-**Run the tests:** `npm test` (everything that needs no login: the unit suites, the lobby page in headless Chrome and the database rules; about 20 seconds), `npm run test:quick` (the unit suites only, instant) and `npm run test:live` (also the checks against the real Firebase project, about 40 seconds; they create and delete a throwaway table and accounts). The pieces are `node scripts/test-*.mjs`, `node scripts/check-lobby-ui.mjs` and, for the database rules, `npm install` then `npm test` inside `backend/` (needs Java and Node 24.12 or newer).
+**Build log:** [`log.md`](log.md), also at https://overloaded-spell.vercel.app/logs
 
-## Idea
+## What it does
 
-Play Magic with friends in the browser: build a deck, join a table, and move cards around a shared play area in real time. The goal is a simulator for playing the game, not a rules engine that stops you from doing things (how much the site enforces is still an open question, see `CLAUDE.md`).
+- **Bring your own deck.** Paste a decklist exported from Moxfield, Archidekt or ManaBox and every card is matched, or pick one of 206 Commander precons. Decks stay in your browser.
+- **Private tables for up to four.** The host makes a table and shares its code or link. Players pick a name and a deck, ready up, and the host starts. Commander or Standard, with a choice of mulligan rules.
+- **Play like paper.** An opening hand with mulligans, then draw, play, tap, attack, move cards between zones, and use counters, tokens, dice and target arrows, with a turn tracker and a game history. The site doesn't enforce the rules: players run the game themselves, as at a real table.
+- **Live and private.** Every move shows up for everyone at once, and hands and libraries can only be read by their owner. The database rules enforce this, not the page.
+- **Three views of the table:** Shared (everyone's board on one table), Sidebar and Grid.
+- **A tutorial for new players:** 55 short lessons at `/tutorial`, with a guide that shows what to click.
+- **A solo table** at `/solo` for trying out a deck alone.
+
+## How it's built
+
+- Plain JavaScript pages built with [Vite](https://vite.dev), with a few React islands, Tailwind, anime.js and three.js (for the dice only). Hosted on Vercel.
+- Live play runs on the Firebase Realtime Database with anonymous sign-in. There is no server of our own: the database's security rules (`backend/database.rules.json`) decide who may read and write what.
+- Card data comes from [Scryfall](https://scryfall.com). A trimmed card list is built from Scryfall's bulk data during the Vercel build and reused for up to a week. Card images load straight from Scryfall.
+- Game logic (zones, moves, mulligans, turns, what each player may see) lives in plain modules in `shared/` with Node tests.
+- Built with Claude Code. `log.md` records what I planned, asked for, decided and dropped.
+
+## Run it locally
+
+1. Copy `.env.example` to `.env` and fill in the five Firebase settings (the project's web app config; the real values never go in the repo).
+2. `npm install`, then `npm run dev` (http://localhost:5173).
+3. `npm run build` makes the site in `dist/`. It fails, naming the missing setting, if one is not set.
+
+## Tests
+
+- `npm test`: the unit suites, the lobby page in headless Chrome, and the database rules.
+- `npm run test:quick`: the unit suites only.
+- `npm run test:live`: the above plus checks against the real Firebase project. They create and delete throwaway tables and accounts.
+- The database rules alone: `npm install` then `npm test` inside `backend/` (needs Java and Node 24.12 or newer).
+- The page checks are `node scripts/check-*.mjs`. They drive headless Chrome.
 
 ## Layout
 
-- `frontend/`: the pages and browser code (`pages/lobby`, `pages/deck-builder`, `pages/table`, shared `assets/`, shared `src/`).
-- `backend/`: the server and its API.
-- `shared/`: code and types both sides use, such as card and game-state shapes.
-- `docs/`: notes and open work.
-- `scripts/`: tests and tools, written as plain Node scripts.
+- `frontend/`: the pages (`pages/lobby`, `pages/deck`, `pages/solo`, `pages/table`, `pages/tutorial`), their shared browser code in `src/`, and static files in `public/`.
+- `shared/`: game logic, card and deck parsing, and the tutorial's lessons. No browser or network code, so Node can test it.
+- `backend/`: the Firebase database rules and their tests (no server).
+- `scripts/`: the card-list build, tests and tools, as plain Node scripts.
+- `demo/`: the demo video and the script that records it.
+- `docs/`: feature notes, plans and the to-do list.
 
-The structure is a starting point and will change as the requirements are decided.
+## Credits
+
+- Card data and images: [Scryfall](https://scryfall.com).
+- Demo video music: a calm piano track released as open source (`demo/calm-piano-background.mp3`).
 
 ## Fan content notice
 
 Overloaded is unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. ©Wizards of the Coast LLC.
 
-This is a student project. The wording above is the policy's own disclaimer as read on 2026-10-26 through a summarizing tool, and still has to be checked against the policy page itself before the site goes public. Card data and images come from Scryfall.
+This is a free student project. The wording above is the policy's own disclaimer as read on 2026-10-26 through a summarizing tool. It still has to be checked against the policy page itself.
