@@ -25,6 +25,7 @@ export const CARD_DATA = {
   "Island": {"i":"1335d293-3dd2-4f13-bd2c-22181f4528ee","t":"Basic Land — Island","m":"","k":[],"mn":["U"]},
   "Llanowar Elves": {"i":"6a0b230b-d391-4998-a3f7-7b158a0ec2cd","t":"Creature — Elf Druid","m":"{G}","k":[],"pt":"1/1","mn":["G"]},
   "Mind Stone": {"i":"091600ae-6578-4353-8e0f-d170f555bcd0","t":"Artifact","m":"{2}","k":[],"mn":["C"]},
+  "Monastery Swiftspear": {"i":"d6bfa227-4309-40ed-952c-279595eab17e","t":"Creature — Human Monk","m":"{R}","k":["Prowess","Haste"],"pt":"1/2"},
   "Mountain": {"i":"85177bd7-6c50-48da-b692-ae5fe7bd357c","t":"Basic Land — Mountain","m":"","k":[],"mn":["R"]},
   "Plains": {"i":"09ac862f-0a51-44dd-b86f-9412b8218b13","t":"Basic Land — Plains","m":"","k":[],"mn":["W"]},
   "Raging Goblin": {"i":"3ee34158-867f-4685-8f2b-af9469b628c3","t":"Creature — Goblin Berserker","m":"{R}","k":["Haste"],"pt":"1/1"},

@@ -815,8 +815,20 @@ function aimed({ from, target }) {
   if (!uid) return;
   tryAct({ kind: 'cast', ref: uid, target: target.card ? aliasBack.get(target.card) : target.owner }, cardButton(uid));
 }
+// Why a spell can't be aimed at all now (no mana, or a sorcery outside your main phase), or null: then it stays in the hand and the engine's own words say why,
+// before an arrow is drawn (a drill's Giant Growth clicked with no land tapped lifted out to aim and was refused only at its target, combat-win-this-turn, 2026-12-12).
+// A refusal about the target itself (hexproof, shroud) still comes after aiming, since drills teach it.
+const TARGET_WORDS = /^(Pick |Shroud|Hexproof)/;
+function aimProblem(uid) {
+  if (lesson.kind === 'locked') return null; // (a guided step is aimed only when it can be done)
+  const reasons = choicesFor(state, uid).filter(isAimed).map((option) => allowed(state, option.action, lesson)).map((check) => (check.ok ? null : check.reason));
+  if (!reasons.length || reasons.includes(null)) return null;
+  return reasons.find((reason) => !TARGET_WORDS.test(reason)) ?? null;
+}
 function startAim(uid) {
   closeCardMenu();
+  const problem = aimProblem(uid);
+  if (problem) { refuse(problem, cardEl('you', aliasOf(uid))); return; }
   endAim();
   aimingUid = uid; // (the card leaves the hand and floats over the table: renderFloat)
   renderLesson();

@@ -411,7 +411,8 @@ export function act(state, action, lesson) {
 function finish(state, lesson) {
   if (lesson.kind === 'locked') state.done = state.at >= (lesson.steps?.length ?? 0);
   else if (lesson.kind === 'quiz') state.done = state.answered === true;
-  else state.done = !state.lost && Boolean(lesson.goal?.(state));
+  else state.done = state.lost !== 'you' && Boolean(lesson.goal?.(state)); // (the opponent at 0 life is a drill won, combat-win-this-turn)
+  if (state.done && state.lost === 'opp') state.lost = null;
   state.failed = !state.done && Boolean(state.lost || lesson.fail?.(state));
   return state;
 }

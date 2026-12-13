@@ -11770,6 +11770,27 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 **Decisions**
 - Claude's first version put the bubble for the quiz and the end of a lesson over the side panel's own words, and at 1366 wide its × landed on the Draw button, which the click-through check caught in 5 lessons. Now the bubble stays left of the side panel and goes to the left of anything on the right.
 
+## 546. Thirteen more lessons (2026-12-12)
+
+**What I asked for**
+- The rest of "do all of it": the lessons Claude suggested, after the guide.
+
+**What changed**
+- A Combat group with five lessons: chump block, double block, a trick after blocks, tapped creatures can't block, and "Win this turn", where you play a land, cast a haste Goblin, attack, pump and Shock to take them from exactly 8 to 0.
+- Three stack quizzes (a sorcery can't respond, a prowess trigger resolves before the spell that caused it, nobody can respond to mana), three Commander quizzes (21 commander damage, color identity, nobody skips the first draw with more than two players), and two basics lessons (a Giant Growth that ends at cleanup, and the mulligan). 55 lessons in all.
+- The tutorial's engine counted the opponent dying as a lost lesson, so a drill about winning could never pass. Fixed.
+
+**What I checked**
+- Claude downloaded the official rules text and quoted every new rule from it. Its first quote for haste was reworded from memory; it caught that against the text and fixed it.
+- The lesson test (1,545 checks over 55 lessons) passes, and fails the capstone on a copy with the old win rule. Claude also played every new lesson's solution and the obvious wrong moves and read what happened: the chump blocker dies and I live at 5, both double-blockers die with the Giant, the tapped Giant's block is refused, and the Bears are 5/5 in Main 1 and 2/2 the next turn.
+- Every lesson clicked through at both sizes (2,716 checks) and the 55 tutorial page checks pass. Claude looked at screenshots of the lesson list, the capstone, the prowess quiz and the pumped Bears.
+
+**Decisions**
+- Not built: lessons on moving cards by hand, life and counter buttons, and tokens. The lesson menu only offers real game moves, so each needs new engine actions and buttons first. Prowess, commander damage and mulligans are quizzes for the same kind of reason: the engine has no triggers, no commander damage count and no mulligan.
+- Claude's first until-end-of-turn lesson put the dummy's seven Next presses in the solution as if I made them; the lesson test caught it.
+- The check that tries every move found that in a drill, clicking Giant Growth with no mana lifted it out to aim, and it was refused only after you picked a target. Now a spell you can't pay for stays in your hand and says "Not enough mana." right away. A hexproof target is still refused after aiming, because that drill teaches it. Two older page checks aimed Shock without tapping first, so they now tap the Mountain first.
+- That check also flagged hands of two spells: while you aim one, the other slides to the middle of the hand. The page was right (Escape puts both back), but the check read a half-done aim as cards moving for nothing. Now it presses Escape before it compares.
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-12, entry 540) The Draw button was hidden on the built site, and every check Claude ran passed because they all used the dev server, where the CSS isn't minified. I had to send console readings from my own browser before it found the cause.
 - (2026-12-11, entry 539) Claude said the tutorial now used the shared table's features, and I still found the card preview with no keyword info and drills with no stated goal. It also said it had reproduced my hand-drag bug when it hadn't: its screenshot showed a raised hand, and the real cause (the drop outline growing the board's grid mid-drag) only came out after I sent a video. Its checks only looked after the drop, so they couldn't have caught it.

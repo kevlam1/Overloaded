@@ -2,11 +2,14 @@
 // come from the card list (shared/tutorial/card-data.mjs); spell says what the card does in the tutorial.
 
 export const CARDS = {
+  'Monastery Swiftspear': {},
   Forest: {},
   Mountain: {},
   Island: {},
   'Grizzly Bears': {},
   'Hill Giant': {},
+  'Llanowar Elves': {},
+  'Volcanic Hammer': { spell: { speed: 'sorcery', target: 'any', effect: { damage: 3 } } },
   Shock: { spell: { speed: 'instant', target: 'any', effect: { damage: 2 } } },
   'Giant Growth': { spell: { speed: 'instant', target: 'creature', effect: { pump: [3, 3] } } },
   Counterspell: { spell: { speed: 'instant', target: 'spell', effect: { counter: true } } },
@@ -121,6 +124,55 @@ export const LESSONS = [
     question: 'You play a Forest. Can they respond to it?', choices: ['Yes, with an instant', 'No, it skips the stack'], answer: 1,
     hints: ['Does a land use the stack?'],
     explain: 'Playing a land is a special action. It never goes on the stack, so there is nothing to respond to.',
+    solution: [{ kind: 'answer', pick: 1 }],
+  },
+  {
+    id: 'stack-sorcery-needs-empty', category: 'stack', level: 1, kind: 'quiz',
+    title: 'Sorceries wait', teaches: 'A sorcery needs your main phase and an empty stack.',
+    rules: [
+      { cr: '307.1', quote: 'A player who has priority may cast a sorcery card from their hand during a main phase of their turn when the stack is empty.' },
+    ],
+    setup: {
+      step: 'main1',
+      you: { battlefield: [{ ref: 'bears', name: 'Grizzly Bears' }, { ref: 'mountain-1', name: 'Mountain' }, { ref: 'mountain-2', name: 'Mountain' }], hand: [{ ref: 'hammer', name: 'Volcanic Hammer' }] },
+      opp: { battlefield: [{ ref: 'mountain', name: 'Mountain' }], hand: [{ ref: 'shock', name: 'Shock' }] },
+      opening: [{ kind: 'tap', ref: 'mountain' }, { kind: 'cast', ref: 'shock', target: 'bears' }],
+    },
+    question: 'Their Shock is on the stack. Cast your Hammer?', choices: ['Yes, in response', 'No, the stack must be empty', 'Only at their end step'], answer: 1,
+    hints: ['Volcanic Hammer is a sorcery.'],
+    explain: 'A sorcery can only be cast in your main phase with nothing on the stack, so you can’t answer a spell with it. Only instants (and abilities) can respond.',
+    solution: [{ kind: 'answer', pick: 1 }],
+  },
+  {
+    id: 'stack-trigger-response', category: 'stack', level: 2, kind: 'quiz',
+    title: 'Triggers use the stack', teaches: 'A trigger goes on the stack above its cause.',
+    rules: [
+      { cr: '702.108a', quote: 'Prowess is a triggered ability. “Prowess” means “Whenever you cast a noncreature spell, this creature gets +1/+1 until end of turn.”' },
+      { cr: '603.3', quote: 'Once an ability has triggered, its controller puts it on the stack as an object that’s not a card the next time a player would receive priority.' },
+    ],
+    setup: {
+      step: 'main1',
+      you: { battlefield: [{ ref: 'swiftspear', name: 'Monastery Swiftspear' }, { ref: 'mountain', name: 'Mountain' }], hand: [{ ref: 'shock', name: 'Shock' }] },
+    },
+    question: 'You cast Shock. What resolves first?', choices: ['Shock', 'The prowess trigger', 'Both at once'], answer: 1,
+    hints: ['Last in, first out.'],
+    explain: 'Casting Shock triggers prowess. The trigger goes on the stack on top of Shock, so it resolves first: the Swiftspear is 2/3 before Shock deals its damage. Either player can respond to each one.',
+    solution: [{ kind: 'answer', pick: 1 }],
+  },
+  {
+    id: 'stack-no-response-to-mana', category: 'stack', level: 1, kind: 'quiz',
+    title: 'Responding to mana', teaches: 'Mana abilities don’t use the stack.',
+    rules: [
+      { cr: '605.3b', quote: 'An activated mana ability doesn’t go on the stack, so it can’t be targeted, countered, or otherwise responded to.' },
+    ],
+    setup: {
+      turn: 2, active: 'opp', step: 'main1',
+      you: { battlefield: [{ ref: 'mountain', name: 'Mountain' }], hand: [{ ref: 'shock', name: 'Shock' }] },
+      opp: { battlefield: [{ ref: 'forest', name: 'Forest' }, { ref: 'elves', name: 'Llanowar Elves' }] },
+    },
+    question: 'They tap the Forest for mana. Respond?', choices: ['Yes, Shock the Elves first', 'No, mana skips the stack'], answer: 1,
+    hints: ['Tapping for mana is instant.'],
+    explain: 'Tapping for mana happens at once, with no stack, so there is nothing to respond to. You can respond to the spell they cast with that mana.',
     solution: [{ kind: 'answer', pick: 1 }],
   },
 ];

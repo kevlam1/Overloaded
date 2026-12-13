@@ -6,6 +6,7 @@ import * as stack from './stack.mjs';
 import * as keywords from './keywords.mjs';
 import * as advanced from './advanced.mjs';
 import * as commander from './commander.mjs';
+import * as combat from './combat.mjs';
 import { CARD_DATA } from '../card-data.mjs';
 
 export const CATEGORIES = [
@@ -19,7 +20,7 @@ export const CATEGORIES = [
   { id: 'extras', title: 'Extras', blurb: 'Counters, tokens, more.' },
 ];
 
-const FILES = [basics, stack, keywords, advanced, commander];
+const FILES = [basics, combat, stack, keywords, advanced, commander];
 
 // Each lesson file names its cards and adds only what the tutorial needs (spell, grant); the picture, type, cost, keywords, power and
 // toughness and mana come from the card list, through shared/tutorial/card-data.mjs (written by scripts/make-tutorial-cards.mjs).

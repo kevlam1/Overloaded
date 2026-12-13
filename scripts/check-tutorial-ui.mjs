@@ -169,6 +169,8 @@ try {
   // the menu offers one Cast line, not one per target
   await browser.goto(`${BASE}/tutorial/kw-hexproof`);
   await lessonOpen('kw-hexproof');
+  await clickEl("document.querySelector('#battlefield .card[data-uid=\"mountain\"]')"); // (mana first: a spell you can't pay for isn't aimed)
+  await sleep(200);
   await ev("(() => { const card = document.querySelector('#hand > .card[data-uid=\"shock\"]'); const box = card.getBoundingClientRect(); card.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: box.left + 10, clientY: box.top + 10 })); })()");
   await sleep(250);
   const lines = JSON.parse(await ev("JSON.stringify([...document.querySelectorAll('.card-menu [role=\"menuitem\"]')].map((item) => item.textContent.replace(/\\s+/g, ' ').trim()))"));
@@ -208,6 +210,13 @@ try {
   await sleep(300);
   seen = JSON.parse(await guideNow());
   check('a finished lesson\'s guide says done and points at the next lesson', seen && seen.tone === 'done' && /Lesson done/.test(seen.text) && (await ev("(() => { const r = document.querySelector('.guide-ring').getBoundingClientRect(); const n = document.getElementById('next-lesson').getBoundingClientRect(); return n.width > 0 && r.left <= n.left && r.right >= n.right; })()")), JSON.stringify(seen));
+
+  // a spell you can't pay for stays in the hand and says why, before any arrow (combat-win-this-turn, 2026-12-12)
+  await browser.goto(`${BASE}/tutorial/combat-win-this-turn`);
+  await lessonOpen('combat-win-this-turn');
+  await clickEl("document.querySelector('#hand .card[data-uid=\"growth\"]')");
+  await sleep(300);
+  check('a drill\'s spell with no mana: refused at once, not aimed', (await ev("document.getElementById('coach-refused').textContent")) === 'Not enough mana.' && !(await ev('window.__tutorial.aiming')), await ev("document.getElementById('coach-refused').textContent"));
 
   // the stack over the table (Kevin, 2026-12-12: the stack "is a bit confusing too especially how it looks and how compressed it is"; he chose "tutorial first")
   await browser.goto(`${BASE}/tutorial/stack-lifo`);

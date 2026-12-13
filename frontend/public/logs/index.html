@@ -13,8 +13,8 @@
 <header class="top">
   <div class="wrap">
     <p class="crumb"><a href="/">Overloaded</a> / build log</p>
-    <h1>Build log <span class="version">Version 0.545</span></h1>
-    <p class="lede">545 entries, Oct 25 to Dec 12, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
+    <h1>Build log <span class="version">Version 0.546</span></h1>
+    <p class="lede">546 entries, Oct 25 to Dec 12, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
   </div>
 </header>
 
@@ -27,7 +27,7 @@
 <a class="week-link" href="#week-2" data-target="week-2"><span class="wl-name">Week 2</span><span class="wl-range">Nov 16 to Nov 22</span><span class="wl-count">56</span></a>
 <a class="week-link" href="#week-3" data-target="week-3"><span class="wl-name">Week 3</span><span class="wl-range">Nov 23 to Nov 29</span><span class="wl-count">60</span></a>
 <a class="week-link" href="#week-4" data-target="week-4"><span class="wl-name">Week 4</span><span class="wl-range">Nov 30 to Dec 6</span><span class="wl-count">117</span></a>
-<a class="week-link" href="#week-5" data-target="week-5"><span class="wl-name">Week 5</span><span class="wl-range">Dec 7 to Dec 13</span><span class="wl-count">99</span></a>
+<a class="week-link" href="#week-5" data-target="week-5"><span class="wl-name">Week 5</span><span class="wl-range">Dec 7 to Dec 13</span><span class="wl-count">100</span></a>
 <a class="week-link" href="#reflection" data-target="reflection"><span class="wl-name">Reflection</span><span class="wl-range">misreads and decisions</span></a>
 <a class="week-link" href="#feedback" data-target="feedback"><span class="wl-name">Feedback</span><span class="wl-range">180 things friends asked for</span></a>
 <a class="week-link" href="#todo" data-target="todo"><span class="wl-name">To-do list</span><span class="wl-range">40 open, 122 done</span></a>
@@ -7611,7 +7611,7 @@
 </div>
 </section>
 <section class="week collapsed" id="week-5" aria-labelledby="week-5-title">
-<h2 class="week-head" id="week-5-title"><button type="button" aria-expanded="false" aria-controls="week-5-days"><span class="wname">Week 5</span><span class="range">Dec 7 to Dec 13</span><span class="week-count">99 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
+<h2 class="week-head" id="week-5-title"><button type="button" aria-expanded="false" aria-controls="week-5-days"><span class="wname">Week 5</span><span class="range">Dec 7 to Dec 13</span><span class="week-count">100 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
 <div class="days" id="week-5-days">
 <div class="day">
 <h3 class="day-title">Monday 7 December <span class="day-count">16</span></h3>
@@ -9148,7 +9148,7 @@
 </div>
 </div>
 <div class="day">
-<h3 class="day-title">Saturday 12 December <span class="day-count">6</span></h3>
+<h3 class="day-title">Saturday 12 December <span class="day-count">7</span></h3>
 <div class="entries">
 <article class="entry" id="entry-540" data-n="540">
   <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-540-body">
@@ -9250,6 +9250,23 @@
 <ul><li>Claude looked at screenshots of a guided step, aiming, a drill, a quiz and a finished lesson at 1872x952 and 1366x768.</li><li>5 new tutorial page checks (55 in all). With the guide switched off 4 of them failed; the fifth, the close button, passed anyway because a guide that never shows also counts as hidden, so Claude made it check the guide was showing first.</li><li>Every lesson clicked through at both sizes (2,182 checks), the unit suites, the CSS build check and the source check all pass.</li><li>Not checked: phones, and how it feels to a new player.</li></ul>
 <p class="sub"><strong>Decisions</strong></p>
 <ul><li>Claude's first version put the bubble for the quiz and the end of a lesson over the side panel's own words, and at 1366 wide its × landed on the Draw button, which the click-through check caught in 5 lessons. Now the bubble stays left of the side panel and goes to the left of anything on the right.</li></ul>
+  </div></div></div>
+</article>
+<article class="entry" id="entry-546" data-n="546">
+  <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-546-body">
+    <span class="num">546</span>
+    <span class="head-text"><span class="title">Thirteen more lessons</span><span class="sum">The rest of &quot;do all of it&quot;: the lessons Claude suggested, after the guide.</span></span>
+    <span class="caret" aria-hidden="true"></span>
+  </button></h4>
+  <div class="body" id="entry-546-body"><div class="body-in"><div class="body-pad">
+<p class="sub"><strong>What I asked for</strong></p>
+<ul><li>The rest of &quot;do all of it&quot;: the lessons Claude suggested, after the guide.</li></ul>
+<p class="sub"><strong>What changed</strong></p>
+<ul><li>A Combat group with five lessons: chump block, double block, a trick after blocks, tapped creatures can't block, and &quot;Win this turn&quot;, where you play a land, cast a haste Goblin, attack, pump and Shock to take them from exactly 8 to 0.</li><li>Three stack quizzes (a sorcery can't respond, a prowess trigger resolves before the spell that caused it, nobody can respond to mana), three Commander quizzes (21 commander damage, color identity, nobody skips the first draw with more than two players), and two basics lessons (a Giant Growth that ends at cleanup, and the mulligan). 55 lessons in all.</li><li>The tutorial's engine counted the opponent dying as a lost lesson, so a drill about winning could never pass. Fixed.</li></ul>
+<p class="sub"><strong>What I checked</strong></p>
+<ul><li>Claude downloaded the official rules text and quoted every new rule from it. Its first quote for haste was reworded from memory; it caught that against the text and fixed it.</li><li>The lesson test (1,545 checks over 55 lessons) passes, and fails the capstone on a copy with the old win rule. Claude also played every new lesson's solution and the obvious wrong moves and read what happened: the chump blocker dies and I live at 5, both double-blockers die with the Giant, the tapped Giant's block is refused, and the Bears are 5/5 in Main 1 and 2/2 the next turn.</li><li>Every lesson clicked through at both sizes (2,716 checks) and the 55 tutorial page checks pass. Claude looked at screenshots of the lesson list, the capstone, the prowess quiz and the pumped Bears.</li></ul>
+<p class="sub"><strong>Decisions</strong></p>
+<ul><li>Not built: lessons on moving cards by hand, life and counter buttons, and tokens. The lesson menu only offers real game moves, so each needs new engine actions and buttons first. Prowess, commander damage and mulligans are quizzes for the same kind of reason: the engine has no triggers, no commander damage count and no mulligan.</li><li>Claude's first until-end-of-turn lesson put the dummy's seven Next presses in the solution as if I made them; the lesson test caught it.</li><li>The check that tries every move found that in a drill, clicking Giant Growth with no mana lifted it out to aim, and it was refused only after you picked a target. Now a spell you can't pay for stays in your hand and says &quot;Not enough mana.&quot; right away. A hexproof target is still refused after aiming, because that drill teaches it. Two older page checks aimed Shock without tapping first, so they now tap the Mountain first.</li><li>That check also flagged hands of two spells: while you aim one, the other slides to the middle of the hand. The page was right (Escape puts both back), but the check read a half-done aim as cards moving for nothing. Now it presses Escape before it compares.</li></ul>
   </div></div></div>
 </article>
 </div>

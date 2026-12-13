@@ -128,6 +128,12 @@ try {
           const changed = (await ev('JSON.stringify(window.__tutorial.state)')) !== saved;
           if (!changed && (await ev(CAMERA)) !== camera) fail(`${where}: ${label}: the table moved though nothing changed`);
           if (!changed) {
+            // (a spell still being aimed has left the hand on purpose and floats over the table, so the hand re-centres: it must float, and Escape must put every card back
+            // where it was; a pending aim used to read as cards moved for nothing in a hand of two spells, 2026-12-12)
+            if (await ev('window.__tutorial.aiming')) {
+              if (!(await ev("Boolean(document.querySelector('.tut-float-card:not(.leaving)'))"))) fail(`${where}: ${label}: aiming, but no spell floats`);
+              await key('Escape'); await sleep(SETTLE);
+            }
             await park();
             const after = await steady();
             const moved = Object.entries(before).filter(([uid, [x, y, w]]) => { const now = after[uid]; return now && (Math.abs(now[0] - x) > 3 || Math.abs(now[1] - y) > 3 || Math.abs(now[2] - w) > 3); }).map(([uid, [x, y]]) => `${uid} by ${after[uid][0] - x},${after[uid][1] - y}`);

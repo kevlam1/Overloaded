@@ -4,6 +4,7 @@
 export const CARDS = {
   Plains: {},
   'Isamaru, Hound of Konda': {},
+  Shock: { spell: { speed: 'instant', target: 'any', effect: { damage: 2 } } },
 };
 
 const commanderBoard = {
@@ -54,6 +55,44 @@ export const LESSONS = [
     question: 'Your commander dies. Where does it go first?', choices: ['The graveyard', 'The command zone', 'Your hand'], answer: 0,
     hints: ['Dying means the graveyard.'],
     explain: 'It goes to the graveyard, so it really died. Then you may move it to the command zone. Going to your hand or library is replaced instead: it can go straight to the command zone.',
+    solution: [{ kind: 'answer', pick: 0 }],
+  },
+  {
+    id: 'cmd-commander-damage', category: 'commander', level: 2, kind: 'quiz',
+    title: 'Commander damage', teaches: '21 combat damage from one commander loses.',
+    rules: [
+      { cr: '903.10a', quote: 'A player who’s been dealt 21 or more combat damage by the same commander over the course of the game loses the game.' },
+    ],
+    setup: { step: 'main1', you: { life: 19, battlefield: [{ ref: 'plains', name: 'Plains' }] }, opp: { life: 40, battlefield: [{ ref: 'isamaru', name: 'Isamaru, Hound of Konda' }] } },
+    question: 'Their Isamaru has dealt you 21 in total. Now?', choices: ['You lose the game', 'Nothing: you have 19 life', 'Only if in one turn'], answer: 0,
+    hints: ['Count the commander’s damage.'],
+    explain: 'Combat damage from one commander adds up over the whole game. At 21 you lose, whatever your life. Damage from different commanders is counted apart.',
+    solution: [{ kind: 'answer', pick: 0 }],
+  },
+  {
+    id: 'cmd-color-identity', category: 'commander', level: 1, kind: 'quiz',
+    title: 'Color identity', teaches: 'Your deck uses only your commander’s colors.',
+    rules: [
+      { cr: '903.5c', quote: 'A card can be included in a Commander deck only if every color in its color identity is also found in the color identity of the deck’s commander.' },
+      { cr: '903.4', quote: 'The color identity of a card is the color or colors of any mana symbols in that card’s mana cost or rules text' },
+    ],
+    setup: { step: 'main1', you: { life: 40, command: [{ ref: 'isamaru', name: 'Isamaru, Hound of Konda' }], battlefield: [{ ref: 'plains', name: 'Plains' }], hand: [{ ref: 'shock', name: 'Shock' }] }, opp: { life: 40 } },
+    question: 'Isamaru is your commander. Can Shock be in your deck?', choices: ['Yes', 'No, Shock is red', 'Only one copy'], answer: 1,
+    hints: ['Isamaru is white.'],
+    explain: 'Isamaru’s identity is white ({W}), and Shock costs {R}, so it can’t be in the deck. Colorless cards like Sol Ring fit any commander.',
+    solution: [{ kind: 'answer', pick: 1 }],
+  },
+  {
+    id: 'cmd-multiplayer-start', category: 'commander', level: 1, kind: 'quiz',
+    title: 'Who draws first', teaches: 'With three or more players, nobody skips a draw.',
+    rules: [
+      { cr: '103.8a', quote: 'In a two-player game, the player who plays first skips the draw step (see rule 504, “Draw Step”) of their first turn.' },
+      { cr: '103.8c', quote: 'In all other multiplayer games, no player skips the draw step of their first turn.' },
+    ],
+    setup: commanderBoard,
+    question: 'Four players. Does the first player draw?', choices: ['Yes, on their first turn', 'No, they skip it'], answer: 0,
+    hints: ['Skipping is for two players.'],
+    explain: 'Only a two-player game makes the first player skip their first draw. With three or more players, everyone draws on their first turn.',
     solution: [{ kind: 'answer', pick: 0 }],
   },
 ];
