@@ -248,4 +248,18 @@ export const LESSONS = [
     explain: 'The Scout has hexproof, so your spells can’t target it: Shock could only hit the Piker. Hexproof stops only opponents. Its owner can still target it with their own spells.',
     solution: [{ kind: 'tap', ref: 'mountain' }, { kind: 'cast', ref: 'shock', target: 'piker' }, { kind: 'pass' }],
   },
+  // (2026-12-16, Kevin: "continue, ensure quality is up to standard", after Claude's second list of what to teach; ideas 1 to 7)
+  {
+    id: 'kw-flyer-blocks', category: 'keywords', level: 1, kind: 'drill',
+    title: 'The Bears attack', aim: 'Take no damage.', teaches: 'Can a flyer block a creature without flying?',
+    rules: [
+      { cr: '702.9b', quote: 'A creature with flying can’t be blocked except by creatures with flying and/or reach. A creature with flying can block a creature with or without flying.' },
+    ],
+    setup: { turn: 2, active: 'opp', step: 'blockers', you: { life: 2, battlefield: [{ ref: 'drake', name: 'Wind Drake' }] }, opp: { battlefield: [{ ref: 'bears', name: 'Grizzly Bears', tapped: true }] }, combat: { attacks: { bears: 'you' } } },
+    goal: (state) => state.step !== 'blockers' && state.you.life === 2,
+    fail: (state) => state.you.life < 2,
+    hints: ['Flying limits blockers, not blocking.', 'Block with the Drake.'],
+    explain: 'Flying only limits what can block the flyer. A flyer can block any creature, with or without flying, so your Drake stopped the Bears. Both were 2/2, so both died, and you kept your 2 life.',
+    solution: [{ kind: 'block', ref: 'drake', on: 'bears' }, NEXT],
+  },
 ];

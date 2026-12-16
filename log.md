@@ -12069,7 +12069,34 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 **Decisions**
 - The second and third opponents get no cards for now, because their homes are drawn small. A lesson test fails if one ever gets some.
 
+## 563. Seven more lessons from a second round of research (2026-12-16)
+
+**What I asked for**
+- "can you research and write up another list of possible additions?" Claude read it as more tutorial lessons and came back with 18 ideas in three groups (ready now, small engine work, bigger engine work), with a rule number for each.
+- Then: "continue, ensure quality is up to standard". Claude took that as going with its picks: ideas 1 to 7 now, and the small engine ones (8 to 13) as the next step.
+
+**What changed**
+- Seven new lessons:
+  - **Nothing left to draw** (A full turn): your library is empty and you're in your upkeep. Shock them now, or you lose when you draw.
+  - **No blockers in sight** (Combat): cast Ashcoat Bear (flash) after their Giant attacks, then block with it.
+  - **Liliana across the table** (Combat): send the Giant at their planeswalker, not at the player.
+  - **The Bears attack** (Keywords): your Wind Drake blocks a creature that can't fly.
+  - **The Bears wore a Collar** (Rules people get wrong): the Bears die but Basilisk Collar stays, so you equip it to the Elves.
+  - **Isamaru on the stack** (Commander): Counterspell their commander.
+  - **Isamaru, back again** (Commander quiz): commander damage doesn't start over when the commander dies.
+- Planeswalkers in the tutorial's engine: one enters with its printed loyalty, an attacker can pick it, damage removes loyalty, and at 0 it goes to the graveyard. Its controller can block for it, and Shock can hit it. The page shows the loyalty on the card and draws the attack lane to it.
+- The card generator now copies a planeswalker's loyalty from the card list, so nobody types it in by hand. Ashcoat Bear is the one new card (52 now).
+
+**What I checked**
+- The engine tests (69, 6 new for planeswalkers), lesson tests (2151, 79 lessons), page checks (95), all 1936 flow checks, and all 138 unit suites pass. The try-everything check passed all 653 tries on the new lessons and the Liliana quiz.
+- A new check plays each drill the tempting wrong way (Next before the Shock, no block, both attackers at the player, letting Isamaru resolve) and makes sure it fails. Another makes sure the Collar can't be moved while the Shock is still on the stack.
+- Claude played all seven with mouse clicks and looked at 17 screenshots at 1366 by 768. The quiz question read badly ("Now 6 more?"), so it now says "Isamaru dealt you 15, died, came back, and hits for 6."
+
+**Decisions**
+- Protection, ward, scry, copies and poison (ideas 14 to 18) wait until after the engine step.
+
 ## Where AI misread me, or I had to correct course
+- (2026-12-16, entry 563) Claude's first screenshot run said three of the new lessons failed. The lessons were fine: its script clicked hand cards whose middle was below the window, so the clicks missed. It looked at the screenshots before changing anything, then made the script hover the hand first like a player does. It had also put a stray Shock on the battlefield in one of its test setups.
 - (2026-12-15, entry 562) Claude was supposed to show me a plan before changing the tutorial's engine for more players, because it changes the architecture, and it built it without showing one. It kept the change additive and the old lessons' tests all passed. Its first engine check expected combat to be cleared right after damage (it clears in Main 2), and the screenshots showed my life pill against Cy's and the bubble saying "Click a target" while the side said "Click a player". It fixed all three.
 - (2026-12-15, entry 560) Claude first blamed the guide's ring for the thick oval and thinned it without measuring; the screenshot showed no change. Measuring showed the ring was thin and the oval was the page's step outline stretched inside the SVG, so it put the ring back. Its first fix for the cut lines (a label line exactly as long as the gap) still left a one-pixel break.
 - (2026-12-15, entry 559) Claude measured Read a card's parts by eye the first time, so the set symbol's box ran into the type line and the flavor text's box ran into the power and toughness, and it drew every outline a few pixels outside its part. I found it in my own screenshot. It measured them again on a grid.

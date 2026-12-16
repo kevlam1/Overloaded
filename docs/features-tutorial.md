@@ -2,6 +2,12 @@
 
 The plan, the reasons and the full drill catalog are in `docs/tutorial-plan.md`. This file says what is built and how to change it. Newest note first.
 
+## 2026-12-16: seven lessons and planeswalkers (log entry 563)
+- Kevin: "can you research and write up another list of possible additions?", then "continue, ensure quality is up to standard". Built ideas 1 to 7 of the list: `turn-empty-library`, `kw-flyer-blocks`, `combat-flash-blocker`, `combat-attack-planeswalker`, `trick-equipment-stays`, `cmd-counter-commander`, `cmd-damage-no-reset`. Next: legend rule, Auras, wither, counters cancelling, a borrowed creature, Treasure (ideas 8 to 13).
+- Planeswalkers (`runner.mjs`): `isPlaneswalker`, `loyaltyOf` and `defendersOf`. A planeswalker's loyalty is `ct.loyalty`, set from the card list's `lo` as it enters (306.5b). `attack` takes a planeswalker as its `target` (508.1b) and needs one whenever there's a choice ("Pick what it attacks."). Combat or spell damage removes loyalty (120.3c), 0 loyalty is a state-based action (704.5i), its controller blocks for it (509.1a), and "any target" includes it (115.4).
+- Page: the loyalty sits where a creature shows power and toughness (`.tut-loyalty`), an attack lane ends at the planeswalker, and the note says "Click a player or planeswalker." `scripts/make-tutorial-cards.mjs` copies `lo`.
+- `test-tutorial-lessons` plays each new drill the tempting wrong way and expects it to fail.
+
 ## 2026-12-15: a Commander table of four (log entry 562)
 - Kevin: "you should re-add the lesson where you can attack more than one player at a commander table"; he chose three practice opponents, each with their own life, and a player picked for each attacker.
 - Engine (`runner.mjs`): a lesson's `setup` may add `opp2` and `opp3` (and a `name` for any side). `state.players` lists the seats in turn order and exists only at a table of three or more; `playersOf(state)` and `opponentsOf(state)` give the seats. There, `attack` needs `target` (the player, 508.1b), a player blocks only creatures attacking them (509.1a), turns pass in seat order, and a player at 0 doesn't end the lesson unless the table has two players. `dealDamage` adds up life for any seat.

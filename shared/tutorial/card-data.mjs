@@ -2,6 +2,7 @@
 // The card-list fields of every lesson card; the lesson files add only what the tutorial needs (shared/tutorial/lessons/index.mjs merges them).
 export const CARD_DATA = {
   "Act of Treason": {"i":"20234668-53ce-4cc8-892f-30ee3ecfc34c","t":"Sorcery","m":"{2}{R}","k":[]},
+  "Ashcoat Bear": {"i":"9b7a6ab5-8a8f-492c-8484-3089354ce8cf","t":"Creature — Bear","m":"{1}{G}","k":["Flash"],"pt":"2/2"},
   "Basilisk Collar": {"i":"7b36fba7-71f7-4b7f-bde5-b3a9752ad21c","t":"Artifact — Equipment","m":"{1}","k":["Equip"]},
   "Blor the Impervious": {"i":"9c2239e5-cdbd-4d3d-81a1-5e18174f1209","t":"Legendary Creature — Frog Warrior","m":"{3}{G}{G}","k":["Indestructible","Hexproof","Trample"],"pt":"3/3"},
   "Boggart Brute": {"i":"9d0b52b3-2845-449c-a3af-fa471724b7ef","t":"Creature — Goblin Warrior","m":"{2}{R}","k":["Menace"],"pt":"3/2"},
@@ -27,7 +28,7 @@ export const CARD_DATA = {
   "Humble Budoka": {"i":"f31bbc89-d5ee-4813-9ebe-ac5b998b076b","t":"Creature — Human Monk","m":"{1}{G}","k":["Shroud"],"pt":"2/2"},
   "Isamaru, Hound of Konda": {"i":"6afead32-3542-44c4-82d6-b6a81beb9f90","t":"Legendary Creature — Dog","m":"{W}","k":[],"pt":"2/2"},
   "Island": {"i":"17e2b637-72b1-4457-aaba-66d51107be4c","t":"Basic Land — Island","m":"","k":[],"mn":["U"]},
-  "Liliana of the Veil": {"i":"efbb7256-9337-4183-8bda-a419f3f2c501","t":"Legendary Planeswalker — Liliana","m":"{1}{B}{B}","k":[]},
+  "Liliana of the Veil": {"i":"efbb7256-9337-4183-8bda-a419f3f2c501","t":"Legendary Planeswalker — Liliana","m":"{1}{B}{B}","k":[],"lo":3},
   "Llanowar Elves": {"i":"6a0b230b-d391-4998-a3f7-7b158a0ec2cd","t":"Creature — Elf Druid","m":"{G}","k":[],"pt":"1/1","mn":["G"]},
   "Mind Stone": {"i":"52284689-f2e0-442d-80d0-9e766759e2bc","t":"Artifact","m":"{2}","k":[],"mn":["C"]},
   "Monastery Swiftspear": {"i":"d6bfa227-4309-40ed-952c-279595eab17e","t":"Creature — Human Monk","m":"{R}","k":["Prowess","Haste"],"pt":"1/2"},

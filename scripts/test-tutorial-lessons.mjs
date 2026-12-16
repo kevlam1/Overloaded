@@ -97,6 +97,21 @@ for (const lesson of LESSONS.filter((each) => each.setup?.opp2 || each.setup?.op
   const one = [{ kind: 'attack', ref: 'isamaru', target: 'opp' }, { kind: 'attack', ref: 'bears', target: 'opp' }, { kind: 'attack', ref: 'giant', target: 'opp' }, { kind: 'next' }, { kind: 'next' }].reduce((state, action) => act(state, action, lesson), start(lesson));
   ok('cmd-attack-everyone: all three at one player fails the drill', one.failed && !one.done && one.opp.life === 33, JSON.stringify({ failed: one.failed, done: one.done, life: one.opp.life }));
 }
+// The lessons of 2026-12-16: the tempting wrong move fails each drill (a drill that can't be lost teaches nothing).
+{
+  const NEXT = { kind: 'next' };
+  const play = (id, actions) => { const lesson = LESSONS.find((each) => each.id === id); return actions.reduce((state, action) => act(state, action, lesson), start(lesson)); };
+  const wrong = {
+    'turn-empty-library': [NEXT], // (on to the draw step without the Shock)
+    'kw-flyer-blocks': [NEXT], // (no block)
+    'combat-flash-blocker': [NEXT], // (to blockers with the Bear still in hand)
+    'combat-attack-planeswalker': [{ kind: 'attack', ref: 'giant', target: 'opp' }, { kind: 'attack', ref: 'bears', target: 'opp' }, NEXT, NEXT], // (both at the player)
+    'cmd-counter-commander': [{ kind: 'pass' }], // (Isamaru resolves)
+  };
+  for (const [id, actions] of Object.entries(wrong)) { const after = play(id, actions); ok(`${id}: the wrong move fails it`, after.failed && !after.done, JSON.stringify({ failed: after.failed, done: after.done, step: after.step })); }
+  const collar = LESSONS.find((each) => each.id === 'trick-equipment-stays');
+  ok('trick-equipment-stays: equipping before the Shock resolves is refused', !allowed(start(collar), { kind: 'equip', ref: 'collar', on: 'elves', free: true }, collar).ok);
+}
 ok('every card in the table has an id, a type and keywords', Object.values(CARDS).every((card) => typeof card.i === 'string' && typeof card.t === 'string' && Array.isArray(card.k)));
 
 console.log(`All ${checks} tutorial lesson checks passed (${LESSONS.length} lessons).`);

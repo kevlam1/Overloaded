@@ -14,6 +14,8 @@ export const CARDS = {
   'Goblin Piker': {},
   'Vigilant Baloth': {},
   Plains: {},
+  'Ashcoat Bear': {},
+  'Liliana of the Veil': {},
   Shock: { spell: { speed: 'instant', target: 'any', effect: { damage: 2 } } },
   'Pressure Point': { spell: { speed: 'instant', target: 'creature', effect: { tap: true, draw: 1 } } },
   'Giant Growth': { spell: { speed: 'instant', target: 'creature', effect: { pump: [3, 3] } } },
@@ -189,5 +191,44 @@ export const LESSONS = [
       { kind: 'tap', ref: 'plains-1' }, { kind: 'tap', ref: 'plains-2' }, { kind: 'cast', ref: 'point-1', target: 'giant' }, { kind: 'pass' }, NEXT,
       { kind: 'tap', ref: 'plains-3' }, { kind: 'tap', ref: 'plains-4' }, { kind: 'cast', ref: 'point-2', target: 'bears' }, { kind: 'pass' }, NEXT, NEXT,
     ],
+  },
+  // (2026-12-16, Kevin: "continue, ensure quality is up to standard", after Claude's second list of what to teach; ideas 1 to 7)
+  {
+    id: 'combat-flash-blocker', category: 'combat', level: 2, kind: 'drill',
+    title: 'No blockers in sight', aim: 'Survive their attack.', teaches: 'Can a creature arrive in time to block?',
+    rules: [
+      { cr: '702.8a', quote: 'Flash is a static ability that functions in any zone from which you could play the card it’s on. “Flash” means “You may play this card any time you could cast an instant.”' },
+      BLOCKING,
+    ],
+    setup: {
+      turn: 2, active: 'opp', step: 'attackers',
+      you: { life: 3, battlefield: [{ ref: 'forest-1', name: 'Forest' }, { ref: 'forest-2', name: 'Forest' }], hand: [{ ref: 'ashcoat', name: 'Ashcoat Bear' }] },
+      opp: { battlefield: [{ ref: 'giant', name: 'Hill Giant', tapped: true }] },
+      combat: { attacks: { giant: 'you' } },
+    },
+    goal: (state) => pastDamage(state) && state.you.life > 0,
+    fail: (state) => state.step === 'blockers' && !state.you.battlefield.some((card) => card.uid === 'ashcoat'), // (blockers are chosen as the step starts, 509.1: a creature cast then is too late)
+    hints: ['Read Ashcoat Bear’s keyword.', 'Cast it now, then block.'],
+    explain: 'Flash lets you cast a creature any time you could cast an instant. You cast Ashcoat Bear after they attacked and before blockers, so it was there to block. Summoning sickness stops a creature attacking, not blocking.',
+    solution: [{ kind: 'tap', ref: 'forest-1' }, { kind: 'tap', ref: 'forest-2' }, { kind: 'cast', ref: 'ashcoat' }, { kind: 'pass' }, NEXT, { kind: 'block', ref: 'ashcoat', on: 'giant' }, NEXT],
+  },
+  {
+    id: 'combat-attack-planeswalker', category: 'combat', level: 1, kind: 'drill',
+    title: 'Liliana across the table', aim: 'Get rid of their Liliana.', teaches: 'How do you get rid of a planeswalker?',
+    rules: [
+      { cr: '508.1b', quote: 'the active player announces which player, planeswalker, or battle each of the chosen creatures is attacking.' },
+      { cr: '120.3c', quote: 'Damage dealt to a planeswalker causes that many loyalty counters to be removed from that planeswalker.' },
+      { cr: '704.5i', quote: 'If a planeswalker has loyalty 0, it’s put into its owner’s graveyard.' },
+    ],
+    setup: {
+      turn: 2, step: 'attackers',
+      you: { battlefield: [{ ref: 'bears', name: 'Grizzly Bears' }, { ref: 'giant', name: 'Hill Giant' }] },
+      opp: { battlefield: [{ ref: 'liliana', name: 'Liliana of the Veil' }] },
+    },
+    goal: (state) => gone(state, 'opp', 'liliana'),
+    fail: (state) => pastDamage(state) && !gone(state, 'opp', 'liliana'),
+    hints: ['Attackers can pick a planeswalker.', 'Send the Giant at Liliana.'],
+    explain: 'When you attack, each creature can attack a player or one of that player’s planeswalkers. Damage to a planeswalker removes that many loyalty counters, and at 0 it goes to the graveyard. Liliana had 3, so the Giant’s 3 was enough.',
+    solution: [{ kind: 'attack', ref: 'giant', target: 'liliana' }, { kind: 'attack', ref: 'bears', target: 'opp' }, NEXT, NEXT],
   },
 ];

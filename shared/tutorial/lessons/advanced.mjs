@@ -11,6 +11,7 @@ export const CARDS = {
   Plains: {},
   Swamp: {},
   'Grizzly Bears': {},
+  'Llanowar Elves': {},
   'Goblin Piker': {},
   'Darksteel Myr': {},
   'Darksteel Gargoyle': {},
@@ -365,5 +366,24 @@ export const LESSONS = [
     hints: ['The Collar gives deathtouch.'],
     explain: 'The Collar gave the Pyromancer deathtouch and lifelink. Its ability dealt just 1 damage, but from a deathtouch source that destroys any creature, and lifelink gained you 1. Neither keyword cares whether it’s combat.',
     solution: [{ kind: 'tap', ref: 'mountain-1' }, { kind: 'tap', ref: 'mountain-2' }, { kind: 'equip', ref: 'collar', on: 'pyromancer' }, { kind: 'activate', ref: 'pyromancer', target: 'dreadmaw' }, { kind: 'pass' }],
+  },
+  // (2026-12-16, Kevin: "continue, ensure quality is up to standard", after Claude's second list of what to teach; ideas 1 to 7)
+  {
+    id: 'trick-equipment-stays', category: 'rules', level: 1, kind: 'drill',
+    title: 'The Bears wore a Collar', aim: 'Give your Elves deathtouch.', teaches: 'What happens to Equipment when its creature dies?',
+    rules: [
+      { cr: '704.5n', quote: 'If an Equipment or Fortification is attached to an illegal permanent or to a player, it becomes unattached from that permanent or player. It remains on the battlefield.' },
+      { cr: '702.6a', quote: '“Equip [cost]” means “[Cost]: Attach this permanent to target creature you control. Activate only as a sorcery.”' },
+    ],
+    setup: {
+      step: 'main1',
+      you: { battlefield: [{ ref: 'bears', name: 'Grizzly Bears' }, { ref: 'collar', name: 'Basilisk Collar', att: 'bears' }, { ref: 'elves', name: 'Llanowar Elves' }, { ref: 'forest-1', name: 'Forest' }, { ref: 'forest-2', name: 'Forest' }] },
+      opp: { hand: [{ ref: 'shock', name: 'Shock' }] },
+      opening: [{ kind: 'cast', ref: 'shock', target: 'bears', free: true }], // (their Shock at the Bears is on the stack as the lesson starts)
+    },
+    goal: (state) => state.you.battlefield.some((card) => card.uid === 'collar' && card.att === 'elves'),
+    hints: ['Let the Shock resolve first.', 'The Collar stays. Equip it again.'],
+    explain: 'The Bears died, but the Collar didn’t. Equipment stays on the battlefield when its creature leaves, just unattached, and you can pay its equip cost again to move it onto another of your creatures, as a sorcery.',
+    solution: [{ kind: 'pass' }, { kind: 'tap', ref: 'forest-1' }, { kind: 'tap', ref: 'forest-2' }, { kind: 'equip', ref: 'collar', on: 'elves' }],
   },
 ];

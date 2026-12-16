@@ -373,4 +373,18 @@ export const LESSONS = [
     explain: 'You shuffle, draw a fresh seven, then put one card on the bottom for each mulligan: one mulligan keeps six. In Commander and other multiplayer games, the first mulligan is free.',
     solution: [{ kind: 'answer', pick: 1 }],
   },
+  // (2026-12-16, Kevin: "continue, ensure quality is up to standard", after Claude's second list of what to teach; ideas 1 to 7)
+  {
+    id: 'turn-empty-library', category: 'turn', level: 2, kind: 'drill',
+    title: 'Nothing left to draw', aim: 'Win the game.', teaches: 'What happens when your library runs out?',
+    rules: [
+      { cr: '704.5b', quote: 'If a player attempted to draw a card from a library with no cards in it since the last time state-based actions were checked, that player loses the game.' },
+      { cr: '504.1', quote: 'First, the active player draws a card. This turn-based action doesn’t use the stack.' },
+    ],
+    setup: { turn: 9, step: 'upkeep', you: { battlefield: [{ ref: 'mountain', name: 'Mountain' }], hand: [{ ref: 'shock', name: 'Shock' }], library: [] }, opp: { life: 2 } },
+    goal: (state) => state.opp.life <= 0,
+    hints: ['Your draw step is next.', 'Shock them now, in your upkeep.'],
+    explain: 'Drawing from an empty library loses the game, and your draw step comes right after upkeep. So the Shock had to hit them now, in your upkeep. Waiting for your main phase would have been too late.',
+    solution: [{ kind: 'tap', ref: 'mountain' }, { kind: 'cast', ref: 'shock', target: 'opp' }, { kind: 'pass' }],
+  },
 ];

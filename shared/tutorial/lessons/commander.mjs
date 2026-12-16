@@ -9,6 +9,7 @@ export const CARDS = {
   Island: {},
   'Grizzly Bears': {},
   'Hill Giant': {},
+  Counterspell: { spell: { speed: 'instant', target: 'spell', effect: { counter: true } } },
 };
 
 const commanderBoard = {
@@ -134,5 +135,37 @@ export const LESSONS = [
     hints: ['Each attacker picks its own player.', 'One creature at each opponent.'],
     explain: 'In Commander, each creature you attack with picks its own player. You can spread your attackers over every opponent, or send them all at one. Each player blocks only the creatures attacking them.',
     solution: [{ kind: 'attack', ref: 'isamaru', target: 'opp' }, { kind: 'attack', ref: 'bears', target: 'opp2' }, { kind: 'attack', ref: 'giant', target: 'opp3' }, { kind: 'next' }, { kind: 'next' }],
+  },
+  // (2026-12-16, Kevin: "continue, ensure quality is up to standard", after Claude's second list of what to teach; ideas 1 to 7)
+  {
+    id: 'cmd-counter-commander', category: 'commander', level: 1, kind: 'drill',
+    title: 'Isamaru on the stack', aim: 'Keep Isamaru off the battlefield.', teaches: 'Can you counter a commander?',
+    rules: [
+      { cr: '903.8', quote: 'A player may cast a commander they own from the command zone.' },
+      { cr: '701.6a', quote: 'To counter a spell or ability means to cancel it, removing it from the stack. It doesn’t resolve and none of its effects occur. A countered spell is put into its owner’s graveyard.' },
+    ],
+    setup: {
+      turn: 2, active: 'opp', step: 'main1',
+      you: { life: 40, battlefield: [{ ref: 'island-1', name: 'Island' }, { ref: 'island-2', name: 'Island' }], hand: [{ ref: 'counter', name: 'Counterspell' }] },
+      opp: { life: 40, command: [{ ref: 'isamaru', name: 'Isamaru, Hound of Konda' }] },
+      opening: [{ kind: 'cast', ref: 'isamaru', free: true }], // (they cast their commander from the command zone as the lesson starts)
+    },
+    goal: (state) => state.opp.graveyard.some((card) => card.uid === 'isamaru'),
+    fail: (state) => state.opp.battlefield.some((card) => card.uid === 'isamaru'),
+    hints: ['A commander is cast like any spell.', 'Counterspell it.'],
+    explain: 'A commander cast from the command zone is a spell like any other, so it can be countered. Isamaru went to the graveyard, and its owner may move it back to the command zone. Casting it again will cost {2} more.',
+    solution: [{ kind: 'tap', ref: 'island-1' }, { kind: 'tap', ref: 'island-2' }, { kind: 'cast', ref: 'counter', target: 'isamaru' }, { kind: 'pass' }],
+  },
+  {
+    id: 'cmd-damage-no-reset', category: 'commander', level: 2, kind: 'quiz',
+    title: 'Isamaru, back again', teaches: 'Does commander damage start over?',
+    rules: [
+      { cr: '903.10a', quote: 'A player who’s been dealt 21 or more combat damage by the same commander over the course of the game loses the game.' },
+    ],
+    setup: { step: 'main1', you: { life: 25 }, opp: { life: 40, battlefield: [{ ref: 'isamaru', name: 'Isamaru, Hound of Konda' }] } },
+    question: 'Isamaru dealt you 15, died, came back, and hits for 6.', choices: ['You lose: 21 from Isamaru', 'You live: it started over'], answer: 0,
+    hints: ['Over the course of the game.'],
+    explain: 'Commander damage counts all the combat damage a commander deals you over the whole game. It doesn’t start over when the commander dies or goes back to the command zone, and gaining life doesn’t lower it. 15 and 6 make 21, so you lose.',
+    solution: [{ kind: 'answer', pick: 0 }],
   },
 ];
