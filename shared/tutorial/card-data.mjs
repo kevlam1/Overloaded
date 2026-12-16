@@ -35,6 +35,7 @@ export const CARD_DATA = {
   "Mutagenic Growth": {"i":"2e0861a2-1858-47af-8154-20a977c2b298","t":"Instant","m":"{G/P}","k":[]},
   "Plains": {"i":"4ef17ed4-a9b5-4b8e-b4cb-2ecb7e5898c3","t":"Basic Land — Plains","m":"","k":[],"mn":["W"]},
   "Pressure Point": {"i":"2fe82bbf-9b92-4684-a42d-fbc50c4c5903","t":"Instant","m":"{1}{W}","k":[]},
+  "Prodigal Pyromancer": {"i":"e6023c95-8cd8-4f12-960a-6557fbefd628","t":"Creature — Human Wizard","m":"{2}{R}","k":[],"pt":"1/1"},
   "Pyroclasm": {"i":"8c8f3b5e-71b4-42e0-9ddb-630e3dcf1be7","t":"Sorcery","m":"{1}{R}","k":[]},
   "Raging Goblin": {"i":"181ed588-5b9e-4160-967c-ed927b7e0048","t":"Creature — Goblin Berserker","m":"{R}","k":["Haste"],"pt":"1/1"},
   "Reveka, Wizard Savant": {"i":"a952236e-3085-4e6e-8639-355976b7c8f5","t":"Legendary Creature — Dwarf Wizard","m":"{2}{U}{U}","k":[],"pt":"0/1"},

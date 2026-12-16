@@ -228,6 +228,23 @@ body.target-aiming .tut-float-card:not(.aiming, .leaving) { pointer-events: auto
 @keyframes tut-float-lift { from { opacity: 0.4; transform: translateY(12%) scale(0.86); } }
 @keyframes tut-float-resolve { 0% { transform: scale(1); opacity: 1; } 35% { transform: scale(1.08); opacity: 1; filter: brightness(1.35); } 100% { transform: scale(1.14) translateY(-6%); opacity: 0; filter: brightness(1.6); } }
 @keyframes tut-float-fizzle { 0% { transform: none; opacity: 1; } 30% { filter: grayscale(1) brightness(0.8); } 100% { transform: translateY(14%) scale(0.82) rotate(-6deg); opacity: 0; filter: grayscale(1) brightness(0.5); } }
+/* an ability on the stack (tutorial.js abilityTile, 2026-12-15): not a card, so not a card's picture. A dark tile with a dashed edge in its controller's colour: "Ability" and the source's
+   name in the strip that shows behind a newer item, the source's art, and the ability's words. Sizes follow the tile's width (container units), since the table's zoom sets it. */
+.tut-float-card.ability { container-type: inline-size; display: flex; flex-direction: column; background: linear-gradient(180deg, #2a2620, #16140f); outline: 2px dashed color-mix(in srgb, var(--seat-color, var(--gold)) 85%, white); outline-offset: -6px; }
+.tut-float-card.ability .tut-float-strip { position: relative; flex: none; display: flex; flex-direction: column; justify-content: center; gap: 1cqw; padding: 0 9cqw; }
+.tut-float-card.ability .tut-float-num { font-size: 0.9rem; } /* (the number sits outside the tile, at the page's size, as on a spell) */
+.tut-ability-kind { font-size: 7cqw; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: var(--seat-color, var(--gold)); }
+.tut-ability-from { font-size: 8cqw; font-weight: 700; line-height: 1.1; color: var(--text); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; } /* (two lines: a long name such as Prodigal Pyromancer fits whole) */
+.tut-float-card.ability img.tut-ability-art { flex: none; width: calc(100% - 18cqw); height: auto; aspect-ratio: 626 / 457; margin: 0 9cqw; border-radius: 3cqw; object-fit: cover; }
+.tut-ability-words { margin: auto 9cqw; font-size: 11cqw; font-weight: 700; line-height: 1.2; text-align: center; color: var(--text); }
+.tut-ability-words .cost { font-size: 1em; }
+.tut-float-card.ability .tut-ability-words img.pip-img { display: inline-block; width: 1.1em; height: 1.1em; vertical-align: -0.2em; border-radius: 50%; } /* (not the floating card's full-size picture rule) */
+@media (prefers-reduced-motion: no-preference) {
+  .tut-float-card.ability.spawning { animation: tut-ability-spawn 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.15); }
+  .card.tut-activated { animation: tut-activated 0.7s ease-out; }
+}
+@keyframes tut-ability-spawn { from { transform: translate(var(--from-x, 0), var(--from-y, 0)) scale(0.3); opacity: 0.2; } }
+@keyframes tut-activated { 0% { filter: brightness(1); } 30% { filter: brightness(1.6) drop-shadow(0 0 14px var(--gold)); } 100% { filter: brightness(1); } }
 /* the stack window in the side panel showed the same spells squeezed small; in a lesson the stack over the table replaces it (Kevin chose this, 2026-12-12) */
 body.tut-in-lesson #stack-window { display: none !important; }
 

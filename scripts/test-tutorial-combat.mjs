@@ -172,5 +172,21 @@ same('119.4: {G/P} can’t be paid at 1 life with no mana', payWithLife({}, pars
   same('508.1a: the Giant tapped before attacks can’t attack', refused(L, early, { kind: 'attack', ref: 'g', by: 'opp' }), 'Tapped creatures can’t attack.');
   const late = run(L, early, { kind: 'attack', ref: 'b', by: 'opp' }, { kind: 'cast', ref: 't2', target: 'b' }, { kind: 'pass' }, { kind: 'next' }, { kind: 'next' });
   same('506.4: the Bears tapped while attacking still deal 2', late.you.life, 18); }
+// 113.7a: an activated ability on the stack resolves without its source, using the source's last known keywords; 602.5a: a sick creature's {T}
+// ability waits; Counterspell's "target spell" can't pick an ability
+{ const Pinger = { ...C('1/1'), ability: { cost: '{T}', target: 'any', effect: { damage: 1 }, label: '1 damage' } };
+  const Collared = { ...C('1/1', ['Deathtouch', 'Lifelink']), ability: Pinger.ability };
+  const Counter = { t: 'Instant', m: '', k: [], spell: { speed: 'instant', target: 'spell', effect: { counter: true } } };
+  const L = lesson({ step: 'main1', you: { life: 10, battlefield: [{ ref: 'p', name: 'Pinger' }, { ref: 'd', name: 'Collared' }, { ref: 's', name: 'Pinger', sick: true }], hand: [{ ref: 'shock', name: 'Shock' }, { ref: 'cs', name: 'Counter' }] }, opp: { battlefield: [{ ref: 'w', name: 'Wurm' }, { ref: 'e', name: 'Elf' }] } });
+  L.cards = { ...cards, Pinger, Collared, Counter };
+  const s = start(L);
+  same('602.5a: a summoning-sick creature can’t use its {T} ability', refused(L, s, { kind: 'activate', ref: 's', target: 'e' }), 'Summoning sick.');
+  const pinged = run(L, s, { kind: 'activate', ref: 'p', target: 'e' });
+  same('602.2: activating taps the source and puts the ability on the stack', [pinged.you.battlefield[0].tapped, pinged.stack.length, pinged.stack[0].card.ability !== undefined], [true, 1, true]);
+  same('Counterspell can’t target an ability', refused(L, pinged, { kind: 'cast', ref: 'cs', target: pinged.stack[0].card.uid }), 'Pick a spell.');
+  const e = run(L, pinged, { kind: 'cast', ref: 'shock', target: 'p', free: true }, { kind: 'pass' }, { kind: 'pass' });
+  same('113.7a: the Pinger dies first, and its ability still kills the Elf', [where(e, 'p'), where(e, 'e')], ['graveyard', 'graveyard']);
+  const dt = run(L, s, { kind: 'activate', ref: 'd', target: 'w' }, { kind: 'pass' });
+  same('702.2b and 702.15b: 1 damage from a deathtouch, lifelink ability kills the 6/4 and gains 1', [where(dt, 'w'), dt.you.life], ['graveyard', 11]); }
 
 console.log(`All ${checks} tutorial combat checks passed.`);

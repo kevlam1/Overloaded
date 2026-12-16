@@ -319,6 +319,13 @@ try {
   check('a lesson hides the side panel\'s squeezed stack', (await ev("document.getElementById('stack-window').getBoundingClientRect().height")) === 0);
   await follow(1); // (Resolve: Giant Growth)
   check('a resolved spell leaves the stack and the next one becomes 1', (await numbers()) === JSON.stringify(['shock 1']), await numbers());
+  // an ability on the stack (2026-12-15): a tile, not its source's card, with the tap symbol drawn; the source stays on the battlefield
+  await browser.goto(`${BASE}/tutorial/stack-ability-outlives`);
+  await lessonOpen('stack-ability-outlives');
+  const tile = JSON.parse(await ev("JSON.stringify((() => { const t = document.querySelector('.tut-float-card.ability'); return t && { text: t.querySelector('.tut-float-strip').textContent, card: Boolean(t.querySelector('.card-frame')), tap: t.querySelector('.tut-ability-words img.pip-img')?.src ?? null, tapSize: Math.round(t.querySelector('.tut-ability-words img.pip-img')?.getBoundingClientRect().width ?? 0), wordsSize: Math.round(parseFloat(getComputedStyle(t.querySelector('.tut-ability-words')).fontSize)) }; })())"));
+  check('an ability on the stack is a tile that says Ability and its source', tile?.text === '1AbilityProdigal Pyromancer' && !tile.card, JSON.stringify(tile));
+  check('its {T} is the tap symbol, as big as its words', /card-symbols\/T\.svg$/.test(tile?.tap ?? '') && tile.tapSize > 0 && tile.tapSize <= tile.wordsSize * 1.3, JSON.stringify(tile));
+  check('its source stays on the battlefield', (await count('.plane-layer > .card[data-uid="pyromancer"]')) === 1);
   await browser.goto(`${BASE}/tutorial/trick-blocked-stays-blocked`);
   await lessonOpen('trick-blocked-stays-blocked');
   await follow(1); // (a Mountain tapped)

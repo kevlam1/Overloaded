@@ -67,11 +67,25 @@ function rich(text) {
   const out = document.createDocumentFragment();
   for (const part of String(text ?? '').split(SYMBOL)) {
     if (!part) continue;
-    if (SYMBOL.test(part) && part.length <= 6) { const node = manaNode(part); node.classList.add('tut-inline-mana'); out.append(node); } else out.append(document.createTextNode(part));
+    if (part === '{T}') out.append(tapSymbol()); // (the shared symbol parser keeps {T} as an unknown symbol, a plain "T"; a lesson shows the real tap symbol)
+    else if (SYMBOL.test(part) && part.length <= 6) { const node = manaNode(part); node.classList.add('tut-inline-mana'); out.append(node); } else out.append(document.createTextNode(part));
   }
   return out;
 }
 const setRich = (element, text) => element.replaceChildren(rich(text));
+// The tap symbol {T}, as the mana symbols are drawn (Scryfall's symbol pictures, src/mana-pips.js); a plain "T" in a circle if the picture doesn't load.
+function tapSymbol() {
+  const holder = make('span', 'cost tut-inline-mana');
+  holder.setAttribute('role', 'img'); holder.setAttribute('aria-label', 'tap');
+  const pips = make('span', 'pips');
+  const image = new Image(20, 20);
+  image.className = 'pip-img'; image.alt = ''; image.title = 'tap'; image.draggable = false;
+  image.addEventListener('error', () => image.replaceWith(make('span', 'pip pip-other', 'T')));
+  image.src = 'https://svgs.scryfall.io/card-symbols/T.svg';
+  pips.append(image);
+  holder.append(pips);
+  return holder;
+}
 
 // The card a lesson is about (for its picture in the picker): the first non-land card you hold, then on your battlefield, then theirs.
 function keyCard(lesson) {
@@ -262,7 +276,7 @@ function clickCard(uid, event) {
   const options = choicesFor(state, uid);
   if (lesson.kind === 'locked') {
     // a guided lesson: the highlighted card does its step (a spell with a target is aimed); any other card is refused with the step's words
-    if (want?.kind === 'cast' && want.target && want.ref === uid) { startAim(uid); return; }
+    if (isAimed({ action: want ?? {} }) && want.ref === uid) { startAim(uid, want.kind); return; }
     const match = options.find((option) => want && sameAction(option.action, want));
     if (match) { tryAct(match.action, element); return; }
     if (want && want.ref === uid && !options.length) { tryAct(want, element); return; }
@@ -273,7 +287,7 @@ function clickCard(uid, event) {
   }
   if (lesson.kind === 'quiz') { refuse('Pick an answer on the right.', element); return; }
   if (!options.length) { refuse('Nothing to do with it now.', element); return; }
-  if (options.every(isAimed)) { startAim(uid); return; } // (Cast is its only move: aim it)
+  if (options.every(isAimed)) { startAim(uid, options[0].action.kind); return; } // (Cast, or its one ability, is its only move: aim it)
   if (options.length === 1) { tryAct(options[0].action, element); return; }
   const box = element?.getBoundingClientRect();
   menuFor(uid, { x: box ? box.left + box.width / 2 : 200, y: box ? box.top + box.height / 3 : 200, element });
@@ -296,9 +310,10 @@ function menuFor(uid, { x, y, element, details = false }) {
   if (!options.length) { if (details) showDetails(uid, element); return; }
   const card = locate(state, uid)?.card;
   const items = options.map((option, index) => ({ id: String(index), label: option.label })).filter((_, index) => !isAimed(options[index]));
-  if (options.some(isAimed)) items.unshift({ id: 'aim', label: 'Cast' }); // (then choose the target with the arrow)
+  const aimKind = options.find(isAimed)?.action.kind;
+  if (aimKind) items.unshift({ id: 'aim', label: aimKind === 'activate' ? `${card.ability.cost}: ${card.ability.label}` : 'Cast' }); // (then choose the target with the arrow)
   if (details) items.push({ id: 'details', label: 'Details' }); // (a right-click, as on the table: the card's rules)
-  openCardMenu({ title: card?.n ?? 'Card', items, x, y, returnFocus: element, onPick: (id) => (id === 'details' ? showDetails(uid, element) : id === 'aim' ? startAim(uid) : tryAct(options[Number(id)].action, element)) });
+  openCardMenu({ title: card?.n ?? 'Card', items, x, y, returnFocus: element, onPick: (id) => (id === 'details' ? showDetails(uid, element) : id === 'aim' ? startAim(uid, aimKind) : tryAct(options[Number(id)].action, element)) });
   for (const item of document.querySelectorAll('.card-menu [role="menuitem"]')) if (SYMBOL.test(item.textContent)) setRich(item, item.textContent); // (mana symbols in "Tap for {G}")
 }
 function clickTheirs(uid, event) {
@@ -767,6 +782,8 @@ function updateGuide() {
   guide.hide(); // (a drill after your first move: it's up to you)
 }
 let aimingUid = null; // the spell being aimed: it floats over the table instead of sitting in the hand
+let aimingKind = 'cast'; // what the arrow will do: 'cast' a spell, or 'activate' a permanent's ability
+let aimFrom = null; // the card the arrow leaves from (for the checks)
 const FLOAT_COLS = 10; // a floating card's width in cells, larger than a table card (CARD_COLS 7): it is lifted off the table
 // The floating cards (Kevin, 2026-12-12: "while im targeting i'd rather have the card look like its floating and waiting for me to choose a target"): every spell on the stack,
 // the oldest at the back, and the one being aimed in front, lifted and glowing in its caster's colour. Arrows start from them.
@@ -799,6 +816,7 @@ function renderFloat() {
   }
   items.forEach((item, index) => {
     let card = kept.get(item.card.uid);
+    if (!card && item.card.ability) { card = abilityTile(item.card); box.append(card); }
     if (!card) {
       card = make('div', 'tut-float-card');
       card.dataset.uid = item.card.uid;
@@ -821,9 +839,39 @@ function renderFloat() {
     card.querySelector('.tut-float-num').hidden = item.aiming;
   });
 }
+// An ability on the stack (runner.mjs activate) isn't a card, so it doesn't float as one: a tile in the floating stack's place, with "Ability" and its
+// source's name in the strip that shows behind a newer item, the source's art, and the ability's own words ("{T}: 1 damage"). It springs out of
+// its source card, which glows for a moment (no motion under reduced motion), so a player sees where it came from and that the source stays put.
+function abilityTile(item) {
+  const tile = make('div', 'tut-float-card ability');
+  tile.dataset.uid = item.uid;
+  tile.title = item.n;
+  const strip = make('div', 'tut-float-strip');
+  strip.append(make('span', 'tut-float-num'), make('span', 'tut-ability-kind', 'Ability'), make('span', 'tut-ability-from', item.n.replace(/’s ability$/, '')));
+  const art = make('img', 'tut-ability-art');
+  art.src = imageUrl(item.i, 'art_crop'); art.alt = ''; art.width = 626; art.height = 457;
+  art.addEventListener('error', () => { art.style.visibility = 'hidden'; });
+  const words = make('p', 'tut-ability-words');
+  words.append(rich(`${item.ability.cost}: ${item.ability.label}`));
+  tile.append(strip, art, words);
+  const source = cardEl(locate(state, item.source)?.who ?? item.owner, aliasOf(item.source));
+  if (source && matchMedia('(prefers-reduced-motion: no-preference)').matches) {
+    source.classList.remove('tut-activated'); void source.offsetWidth; source.classList.add('tut-activated');
+    source.addEventListener('animationend', () => source.classList.remove('tut-activated'), { once: true });
+    requestAnimationFrame(() => { // (measured once the tile has its place: it starts over the source and springs to the stack)
+      const from = source.getBoundingClientRect(); const to = tile.getBoundingClientRect();
+      if (!from.width || !to.width) return;
+      tile.style.setProperty('--from-x', `${from.left + from.width / 2 - (to.left + to.width / 2)}px`);
+      tile.style.setProperty('--from-y', `${from.top + from.height / 2 - (to.top + to.height / 2)}px`);
+      tile.classList.add('spawning');
+      setTimeout(() => tile.classList.remove('spawning'), 600);
+    });
+  }
+  return tile;
+}
 // The element an arrow leaves from (or points at) for a floating spell: the front card itself, or the strip that shows of one behind it.
 const floatAnchor = (card) => (card && card.style.getPropertyValue('--i') !== '0' ? card.querySelector('.tut-float-strip') ?? card : card);
-const isAimed = (option) => option.action.kind === 'cast' && Boolean(option.action.target);
+const isAimed = (option) => ['cast', 'activate'].includes(option.action.kind) && Boolean(option.action.target); // (a spell or an ability with a target: chosen with the arrow)
 let aimGlow = null;
 function aimTargetAt(element) {
   const floating = element.closest?.('.tut-float-card:not(.leaving)');
@@ -853,10 +901,11 @@ function endAim() {
   updateGuide();
 }
 function aimed({ from, target }) {
+  const kind = aimingKind;
   endAim();
   const uid = aliasBack.get(from);
   if (!uid) return;
-  tryAct({ kind: 'cast', ref: uid, target: target.card ? aliasBack.get(target.card) : target.owner }, cardButton(uid));
+  tryAct({ kind, ref: uid, target: target.card ? aliasBack.get(target.card) : target.owner }, cardButton(uid));
 }
 // Why a spell can't be aimed at all now (no mana, or a sorcery outside your main phase), or null: then it stays in the hand and the engine's own words say why,
 // before an arrow is drawn (a drill's Giant Growth clicked with no land tapped lifted out to aim and was refused only at its target, combat-win-this-turn, 2026-12-12).
@@ -868,12 +917,14 @@ function aimProblem(uid) {
   if (!reasons.length || reasons.includes(null)) return null;
   return reasons.find((reason) => !TARGET_WORDS.test(reason)) ?? null;
 }
-function startAim(uid) {
+function startAim(uid, kind = 'cast') {
   closeCardMenu();
   const problem = aimProblem(uid);
   if (problem) { refuse(problem, cardEl('you', aliasOf(uid))); return; }
   endAim();
-  aimingUid = uid; // (the card leaves the hand and floats over the table: renderFloat)
+  aimingKind = kind;
+  aimFrom = uid;
+  if (kind === 'cast') aimingUid = uid; // (a spell leaves the hand and floats over the table: renderFloat; an ability's source stays on the battlefield and the arrow leaves from it)
   renderLesson();
   play('tut-lift');
   const box = cardEl('you', aliasOf(uid))?.getBoundingClientRect();
@@ -881,7 +932,7 @@ function startAim(uid) {
   setRich($('coach-refused'), AIM_NOTE);
   $('coach-refused').classList.add('tut-aim-note'); // (an instruction, not a refusal: not red)
   const want = lesson.kind === 'locked' ? expected(state, lesson) : null;
-  if (want?.kind === 'cast' && want.ref === uid && want.target) {
+  if (want?.kind === kind && want.ref === uid && want.target) {
     aimGlow = want.target === 'you' || want.target === 'opp' ? playerEl(want.target) : cardEl(locate(state, want.target)?.who ?? 'opp', aliasOf(want.target));
     aimGlow?.classList.add('tut-aim-target');
   }
@@ -1110,7 +1161,7 @@ mountCardHover(document, { notesFor: (button) => {
 
 // a test hook: the browser check reads the state (never used by the page itself)
 // (load: puts a saved moment of the open lesson back, for scripts/check-tutorial-everything.mjs, which tries every move from one moment)
-window.__tutorial = { get state() { return state; }, get lesson() { return lesson?.id ?? null; }, get aiming() { return targetArrows.aiming(); },
+window.__tutorial = { get state() { return state; }, get lesson() { return lesson?.id ?? null; }, get aiming() { return targetArrows.aiming(); }, get aimKind() { return targetArrows.aiming() ? aimingKind : null; }, get aimFrom() { return targetArrows.aiming() ? aimFrom : null; },
   aimEl(target) { if (target === 'you' || target === 'opp') return playerEl(target); return cardEl(locate(state, target)?.who ?? 'opp', aliasOf(target)); }, // (what a player clicks to aim at a target)
   load(next) { targetArrows.stop(); endAim(); closeCardMenu(); document.querySelector(".details-close")?.click(); state = JSON.parse(JSON.stringify(next)); $("coach-refused").replaceChildren(); renderLesson(); } };
 

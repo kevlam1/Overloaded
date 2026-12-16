@@ -8,7 +8,7 @@
 //   the dummy's answer), question, choices, answer (quiz), hints, explain, solution: [actions] }.
 // A side: { life, hand: [cardRef], battlefield: [cardRef], library: [cardRef] (top first), graveyard, command }. A cardRef is a name or
 // { ref, name, tapped, sick, ct, eo, att, dm }; ref is the card's id in this lesson (unique), and a name without a ref gets one.
-import { has, isCreature, isLand, statsOf, attackProblem, attackTaps, blockProblem, blocksProblem, strikeSteps, strikesIn, damageRoute, assignmentProblem, defaultAssignment, dealDamage, deadCreatures, healAll } from './combat.mjs';
+import { has, keywordsOf, isCreature, isLand, statsOf, attackProblem, attackTaps, blockProblem, blocksProblem, strikeSteps, strikesIn, damageRoute, assignmentProblem, defaultAssignment, dealDamage, deadCreatures, healAll } from './combat.mjs';
 import { parseCost, withGeneric, pay, payWithLife, addMana, poolWords } from './effects.mjs';
 
 export const STEPS = ['untap', 'upkeep', 'draw', 'main1', 'begin-combat', 'attackers', 'blockers', 'first-damage', 'damage', 'end-combat', 'main2', 'end', 'cleanup'];
@@ -124,7 +124,7 @@ const ACTIONS = {
     if (isLand(card)) fail('Play lands instead.');
     const quick = card.spell?.speed === 'instant' || has(card, 'flash');
     if (!quick && (state.active !== by || !MAIN.has(state.step) || state.stack.length)) fail('Main phase, empty stack.'); // 307.1, 117.1a
-    if (card.spell?.target) targetProblem(state, card, by, target, true);
+    if (card.spell?.target) targetProblem(state, card.spell.target, by, target, true);
     let lifePaid = 0;
     if (!free) {
       const tax = found.zone === 'command' ? 2 * (state[by].tax[ref] ?? 0) : 0; // 903.8: {2} more for each earlier cast from the command zone
@@ -138,6 +138,28 @@ const ACTIONS = {
     take(state, ref);
     state.stack.unshift({ by, card, target: target ?? null }); // 405.2: on top of everything already there
     return `Cast ${card.n}${target ? ` at ${nameOf(state, target)}` : ''}${lifePaid ? `, paying ${lifePaid} life` : ''}.`;
+  },
+  // An activated ability ("{T}: This creature deals 1 damage to any target", 602.1): its card spec says ability: { cost, target, effect, label }.
+  // It goes on the stack as an object that is not a card (113.7a: on its own, apart from its source); a creature's {T} ability waits for
+  // summoning sickness unless it has haste (602.5a), and a tapped permanent can't pay {T} (118.3).
+  activate(state, { by, ref, target }) {
+    const found = locate(state, ref);
+    if (!found || found.who !== by || found.zone !== 'battlefield') fail('Not on your battlefield.');
+    const card = found.card;
+    const ability = card.ability ?? fail('No ability to use.');
+    const taps = /\{T\}/.test(ability.cost);
+    if (taps && card.tapped) fail('Already tapped.');
+    if (taps && isCreature(card) && card.sick && !has(card, 'haste', battlefield(state))) fail('Summoning sick.');
+    if (ability.target) targetProblem(state, ability.target, by, target, true);
+    const left = pay(state[by].pool, parseCost(ability.cost.replace(/\{T\}/g, '')));
+    if (!left) fail('Not enough mana.');
+    state[by].pool = left;
+    if (taps) card.tapped = true;
+    state.abilities = (state.abilities ?? 0) + 1;
+    // what the source is now, kept for when it resolves: if the source has left by then, its last known information is used (113.7a)
+    const known = { k: [...keywordsOf(card, battlefield(state))] };
+    state.stack.unshift({ by, card: { uid: `${ref}-ability-${state.abilities}`, n: `${card.n}’s ability`, i: card.i, t: 'Ability', owner: by, source: ref, known, ability }, target: target ?? null });
+    return `${card.n}: ${ability.label}${target ? ` at ${nameOf(state, target)}` : ''}.`;
   },
   pass(state) { // 405.5: both players pass, so the top of the stack resolves
     const item = state.stack.shift();
@@ -226,11 +248,12 @@ const blockersOf = (state, attacker) => Object.entries(state.combat?.blocks ?? {
 const blockedNow = (state, attacker) => state.combat?.blocked.includes(attacker) || Object.values(state.combat?.blocks ?? {}).includes(attacker);
 
 // 702.11b: hexproof stops the opponents' spells; 702.18a: shroud stops everyone's. A target must still be there (608.2b).
-function targetProblem(state, card, by, target, refuse) {
-  const want = card.spell.target;
+// want: what the spell or ability targets ('creature', 'player', 'any', 'spell'). Counterspell's "target spell" can't pick an ability (701.6a counters
+// spells and abilities, but the card says spell).
+function targetProblem(state, want, by, target, refuse) {
   const reason = (() => {
     if (want === 'player') return ['you', 'opp'].includes(target) ? null : 'Pick a player.';
-    if (want === 'spell') return state.stack.some((item) => item.card.uid === target) ? null : 'Pick a spell.';
+    if (want === 'spell') return state.stack.some((item) => item.card.uid === target && !item.card.ability) ? null : 'Pick a spell.';
     if (want === 'any' && ['you', 'opp'].includes(target)) return null;
     const found = locate(state, target);
     if (!found || found.zone !== 'battlefield' || !isCreature(found.card)) return 'Pick a creature.';
@@ -243,12 +266,13 @@ function targetProblem(state, card, by, target, refuse) {
 }
 
 function resolve(state, { by, card, target }) {
+  if (card.ability) return resolveAbility(state, { by, card, target });
   const spell = card.spell;
   if (!spell) { // a permanent spell: onto the battlefield (a creature is summoning sick, 302.6)
     state[card.owner].battlefield.push({ ...card, tapped: false, ...(isCreature(card) ? { sick: true } : {}) });
     return `${card.n} resolves.`;
   }
-  if (spell.target && targetProblem(state, card, by, target, false)) { // 608.2b: every target illegal: it doesn't resolve
+  if (spell.target && targetProblem(state, spell.target, by, target, false)) { // 608.2b: every target illegal: it doesn't resolve
     put(state, card, 'graveyard');
     return `${card.n} has no legal target.`;
   }
@@ -284,6 +308,23 @@ function resolve(state, { by, card, target }) {
   }
   if (Number.isInteger(effect.draw)) for (let n = 0; n < effect.draw; n++) { const top = state[by].library.shift(); if (top) state[by].hand.push(top); }
   put(state, card, 'graveyard');
+  return words;
+}
+
+// An ability resolves like a spell but goes to no graveyard (it isn't a card). Its source deals the damage: the source as it is now, or as it last was
+// if it has left the battlefield (113.7a), so deathtouch (702.2b) and lifelink (702.15b) count on damage from an ability as they do in combat.
+function resolveAbility(state, { by, card, target }) {
+  const { effect = {}, target: want } = card.ability;
+  if (want && targetProblem(state, want, by, target, false)) return `${card.n} has no legal target.`; // 608.2b
+  const source = locate(state, card.source);
+  const keywords = source?.zone === 'battlefield' ? keywordsOf(source.card, battlefield(state)) : new Set(card.known.k);
+  let words = `${card.n} resolves.`;
+  if (Number.isInteger(effect.damage)) {
+    if (target === 'you' || target === 'opp') state[target].life -= effect.damage;
+    else { const victim = locate(state, target).card; victim.dm = (victim.dm ?? 0) + effect.damage; if (keywords.has('deathtouch')) victim.dt = true; }
+    if (keywords.has('lifelink')) state[by].life += effect.damage;
+    words = `${card.n}: ${effect.damage} damage to ${nameOf(state, target)}${keywords.has('lifelink') ? `, you gain ${effect.damage}` : ''}.`;
+  }
   return words;
 }
 
@@ -429,6 +470,6 @@ export const progress = (state, lesson) => ({ step: Math.min(state.at + 1, lesso
 // Some actions to try that differ from the expected one (the lesson test uses them to prove a locked lesson refuses wrong moves).
 export function candidates(state) {
   const out = [{ kind: 'next' }, { kind: 'pass' }, { kind: 'draw' }];
-  for (const card of [...state.you.battlefield, ...state.you.hand, ...state.you.command]) out.push({ kind: 'tap', ref: card.uid }, { kind: 'play', ref: card.uid }, { kind: 'cast', ref: card.uid }, { kind: 'attack', ref: card.uid });
+  for (const card of [...state.you.battlefield, ...state.you.hand, ...state.you.command]) out.push({ kind: 'tap', ref: card.uid }, { kind: 'play', ref: card.uid }, { kind: 'cast', ref: card.uid }, { kind: 'attack', ref: card.uid }, { kind: 'activate', ref: card.uid, target: 'opp' });
   return out;
 }

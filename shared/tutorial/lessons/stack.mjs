@@ -14,6 +14,7 @@ export const CARDS = {
   'Giant Growth': { spell: { speed: 'instant', target: 'creature', effect: { pump: [3, 3] } } },
   Counterspell: { spell: { speed: 'instant', target: 'spell', effect: { counter: true } } },
   'Liliana of the Veil': {},
+  'Prodigal Pyromancer': { ability: { cost: '{T}', target: 'any', effect: { damage: 1 }, label: '1 damage' } },
 };
 
 export const LESSONS = [
@@ -188,5 +189,28 @@ export const LESSONS = [
     hints: ['Loyalty isn’t the limit.'],
     explain: 'A planeswalker can use one loyalty ability each turn, and only in your main phase with an empty stack, like a sorcery. Liliana already used her −2, so she waits for your next turn.',
     solution: [{ kind: 'answer', pick: 1 }],
+  },
+  {
+    id: 'stack-ability-outlives', category: 'stack', level: 2, kind: 'locked',
+    title: 'Too late to kill it', teaches: 'An ability on the stack resolves without its source.',
+    rules: [
+      { cr: '113.7a', quote: 'Once activated or triggered, an ability exists on the stack independently of its source. Destruction or removal of the source after that time won’t affect the ability.' },
+      { cr: '602.2', quote: 'To activate an ability is to put it onto the stack and pay its costs, so that it will eventually resolve and have its effect.' },
+    ],
+    setup: {
+      turn: 2, active: 'opp', step: 'main1',
+      you: { battlefield: [{ ref: 'elves', name: 'Llanowar Elves' }, { ref: 'mountain', name: 'Mountain' }], hand: [{ ref: 'shock', name: 'Shock' }] },
+      opp: { battlefield: [{ ref: 'pyromancer', name: 'Prodigal Pyromancer' }] },
+      opening: [{ kind: 'activate', ref: 'pyromancer', target: 'elves' }],
+    },
+    steps: [
+      { say: 'It pings your Elves! Tap your Mountain.', expect: { kind: 'tap', ref: 'mountain' } },
+      { say: 'Shock the Pyromancer in response.', expect: { kind: 'cast', ref: 'shock', target: 'pyromancer' } },
+      { say: 'Resolve: the Pyromancer dies.', expect: { kind: 'pass' } },
+      { say: 'Now its ability. Resolve it.', expect: { kind: 'pass' } },
+    ],
+    hints: ['The ping is already on the stack.'],
+    explain: 'Your Shock resolved first and the Pyromancer died, but its ability was already on the stack, on its own. It still dealt 1 damage, and the Elves died. Killing the source doesn’t stop what it already started.',
+    solution: [{ kind: 'tap', ref: 'mountain' }, { kind: 'cast', ref: 'shock', target: 'pyromancer' }, { kind: 'pass' }, { kind: 'pass' }],
   },
 ];

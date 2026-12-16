@@ -31,6 +31,7 @@ export const CARDS = {
   Counterspell: { spell: { speed: 'instant', target: 'spell', effect: { counter: true } } },
   'Viscera Seer': {},
   'Act of Treason': {},
+  'Prodigal Pyromancer': { ability: { cost: '{T}', target: 'any', effect: { damage: 1 }, label: '1 damage' } },
 };
 
 const gone = (state, who, uid) => state[who].graveyard.some((card) => card.uid === uid);
@@ -341,5 +342,28 @@ export const LESSONS = [
     hints: ['Whose deck did it start in?'],
     explain: 'Act of Treason gives you control of the Giant for a turn, but it started in their deck, so they own it. A card that goes to a graveyard, hand or library always goes to its owner’s.',
     solution: [{ kind: 'answer', pick: 1 }],
+  },
+  {
+    id: 'trick-deathtouch-ping', category: 'advanced', level: 2, kind: 'locked',
+    title: 'Deathtouch beyond combat', teaches: 'Deathtouch and lifelink work on any damage.',
+    rules: [
+      { cr: '702.2b', quote: 'A creature with toughness greater than 0 that’s been dealt damage by a source with deathtouch since the last time state-based actions were checked is destroyed' },
+      { cr: '702.15b', quote: 'Damage dealt by a source with lifelink causes that source’s controller, or its owner if it has no controller, to gain that much life' },
+    ],
+    setup: {
+      step: 'main1',
+      you: { life: 10, battlefield: [{ ref: 'pyromancer', name: 'Prodigal Pyromancer' }, { ref: 'collar', name: 'Basilisk Collar' }, { ref: 'mountain-1', name: 'Mountain' }, { ref: 'mountain-2', name: 'Mountain' }] },
+      opp: { battlefield: [{ ref: 'dreadmaw', name: 'Colossal Dreadmaw' }] },
+    },
+    steps: [
+      { say: 'Tap a Mountain.', expect: { kind: 'tap', ref: 'mountain-1' } },
+      { say: 'Tap the other Mountain.', expect: { kind: 'tap', ref: 'mountain-2' } },
+      { say: 'Equip the Collar to the Pyromancer.', expect: { kind: 'equip', ref: 'collar', on: 'pyromancer' } },
+      { say: 'Pyromancer: ping the Dreadmaw.', expect: { kind: 'activate', ref: 'pyromancer', target: 'dreadmaw' } },
+      { say: 'Resolve the ping.', expect: { kind: 'pass' } },
+    ],
+    hints: ['The Collar gives deathtouch.'],
+    explain: 'The Collar gave the Pyromancer deathtouch and lifelink. Its ability dealt just 1 damage, but from a deathtouch source that destroys any creature, and lifelink gained you 1. Neither keyword cares whether it’s combat.',
+    solution: [{ kind: 'tap', ref: 'mountain-1' }, { kind: 'tap', ref: 'mountain-2' }, { kind: 'equip', ref: 'collar', on: 'pyromancer' }, { kind: 'activate', ref: 'pyromancer', target: 'dreadmaw' }, { kind: 'pass' }],
   },
 ];

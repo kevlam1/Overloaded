@@ -131,7 +131,12 @@ try {
             // (a spell still being aimed has left the hand on purpose and floats over the table, so the hand re-centres: it must float, and Escape must put every card back
             // where it was; a pending aim used to read as cards moved for nothing in a hand of two spells, 2026-12-12)
             if (await ev('window.__tutorial.aiming')) {
-              if (!(await ev("Boolean(document.querySelector('.tut-float-card:not(.leaving)'))"))) fail(`${where}: ${label}: aiming, but no spell floats`);
+              // (an ability is aimed from its source, which stays on the battlefield; only a spell floats, 2026-12-15)
+              if ((await ev('window.__tutorial.aimKind')) === 'activate') {
+                const sourceStays = await ev("Boolean([...document.querySelectorAll('#battlefield > .card')].find((card) => card.dataset.uid === window.__tutorial.aimFrom))");
+                if (!sourceStays) fail(`${where}: ${label}: aiming an ability, but its source left the battlefield`);
+              }
+              else if (!(await ev("Boolean(document.querySelector('.tut-float-card:not(.leaving)'))"))) fail(`${where}: ${label}: aiming, but no spell floats`);
               await key('Escape'); await sleep(SETTLE);
             }
             await park();

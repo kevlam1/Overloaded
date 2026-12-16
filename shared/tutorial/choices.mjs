@@ -33,11 +33,10 @@ export const cardName = (state, uid) => { const card = locate(state, uid)?.card;
 
 const manaWords = (symbols) => [...symbols].map((symbol) => `{${symbol}}`).join('');
 
-function targetsOf(state, card) {
-  const want = card.spell?.target;
+function targetsOf(state, card, want = card.spell?.target) {
   if (!want) return [null];
   if (want === 'player') return ['opp', 'you'];
-  if (want === 'spell') return state.stack.filter((item) => item.card.uid !== card.uid).map((item) => item.card.uid);
+  if (want === 'spell') return state.stack.filter((item) => item.card.uid !== card.uid && !item.card.ability).map((item) => item.card.uid);
   const creatures = [...state.you.battlefield, ...state.opp.battlefield].filter(isCreature).map((c) => c.uid);
   return want === 'any' ? [...creatures, 'opp', 'you'] : creatures;
 }
@@ -63,6 +62,12 @@ export function choicesFor(state, uid) {
       if (state.step === 'attackers' && state.active === 'you') out.push({ label: 'Attack', action: { kind: 'attack', ref: uid } });
       if (state.step === 'blockers' && state.active !== 'you') {
         for (const attacker of Object.keys(state.combat?.attacks ?? {})) out.push({ label: `Block ${targetName(state, attacker)}`, action: { kind: 'block', ref: uid, on: attacker } });
+      }
+    }
+    // an activated ability (runner.mjs activate): "{T}: 1 damage at Hill Giant" for each target; the page aims it with the arrow, as a spell
+    if (card.ability && !(card.tapped && /\{T\}/.test(card.ability.cost))) {
+      for (const target of targetsOf(state, card, card.ability.target)) {
+        out.push({ label: `${card.ability.cost}: ${card.ability.label}${target ? ` at ${targetName(state, target)}` : ''}`, action: target ? { kind: 'activate', ref: uid, target } : { kind: 'activate', ref: uid } });
       }
     }
     if (card.grant) for (const body of state.you.battlefield.filter((each) => isCreature(each) && each.uid !== card.att)) out.push({ label: `Equip ${body.n}`, action: { kind: 'equip', ref: uid, on: body.uid } });
