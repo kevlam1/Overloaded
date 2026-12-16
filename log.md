@@ -11938,6 +11938,20 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 **Decisions**
 - The fan content notice keeps its note that the wording was read through a summarizer and still has to be checked against the policy page.
 
+## 555. A plainer tutorial banner, and research on what to teach next (2026-12-15)
+
+**What I asked for**
+- "do deep research and find more topics and situations that players still find confusing or is worth teaching. make a list of all these things and come back to me."
+- "reword the tutorial's welcome banner to be less cringe"
+
+**What changed**
+- The banner on `/tutorial` (`frontend/pages/tutorial/index.html`) went from "Learn to play, one move at a time" and "Short lessons on a real table, from your first land to the rules people argue about. Come back to any of them." to "How to play" and "Short lessons against a practice opponent. Start with the basics, or open any lesson you need."
+- Claude sent two research agents to the web, one on rules people get wrong and one on what confuses new players and people playing online, and gave me the merged list without the 55 lessons we already have. Nothing is built from it yet; I'm picking from it first.
+
+**What I checked**
+- The unit suites (138) and `check-tutorial-ui` (74) passed, and Claude looked at the picker's screenshot at desktop width.
+- Claude downloaded the Comprehensive Rules effective 2026-11-06 and printed the 35 rules the list leans on; each one exists and says what the list claims. One agent had cited the free first mulligan as 103.4c from an undated copy of the rules; it is 103.5c now. How often each thing confuses people is the agents' judgment from a few judge, forum and store-blog articles, since Reddit and the MTG wiki refused them, so those ratings are not measured.
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-12, entry 540) The Draw button was hidden on the built site, and every check Claude ran passed because they all used the dev server, where the CSS isn't minified. I had to send console readings from my own browser before it found the cause.
 - (2026-12-11, entry 539) Claude said the tutorial now used the shared table's features, and I still found the card preview with no keyword info and drills with no stated goal. It also said it had reproduced my hand-drag bug when it hadn't: its screenshot showed a raised hand, and the real cause (the drop outline growing the board's grid mid-drag) only came out after I sent a video. Its checks only looked after the drop, so they couldn't have caught it.
