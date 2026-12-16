@@ -370,7 +370,7 @@ export const LESSONS = [
   // (2026-12-16, Kevin: "continue, ensure quality is up to standard", after Claude's second list of what to teach; ideas 1 to 7)
   {
     id: 'trick-equipment-stays', category: 'rules', level: 1, kind: 'drill',
-    title: 'The Bears wore a Collar', aim: 'Give your Elves deathtouch.', teaches: 'What happens to Equipment when its creature dies?',
+    title: 'The Collar’s wearer dies', picture: 'Basilisk Collar', aim: 'Give your Elves deathtouch.', teaches: 'What happens to Equipment when its creature dies?',
     rules: [
       { cr: '704.5n', quote: 'If an Equipment or Fortification is attached to an illegal permanent or to a player, it becomes unattached from that permanent or player. It remains on the battlefield.' },
       { cr: '702.6a', quote: '“Equip [cost]” means “[Cost]: Attach this permanent to target creature you control. Activate only as a sorcery.”' },

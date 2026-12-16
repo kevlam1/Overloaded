@@ -139,7 +139,7 @@ export const LESSONS = [
   // (2026-12-16, Kevin: "continue, ensure quality is up to standard", after Claude's second list of what to teach; ideas 1 to 7)
   {
     id: 'cmd-counter-commander', category: 'commander', level: 1, kind: 'drill',
-    title: 'Isamaru on the stack', aim: 'Keep Isamaru off the battlefield.', teaches: 'Can you counter a commander?',
+    title: 'Their commander is cast', picture: 'Isamaru, Hound of Konda', aim: 'Keep Isamaru off the battlefield.', teaches: 'Can you counter a commander?',
     rules: [
       { cr: '903.8', quote: 'A player may cast a commander they own from the command zone.' },
       { cr: '701.6a', quote: 'To counter a spell or ability means to cancel it, removing it from the stack. It doesn’t resolve and none of its effects occur. A countered spell is put into its owner’s graveyard.' },
@@ -158,7 +158,7 @@ export const LESSONS = [
   },
   {
     id: 'cmd-damage-no-reset', category: 'commander', level: 2, kind: 'quiz',
-    title: 'Isamaru, back again', teaches: 'Does commander damage start over?',
+    title: 'Commander damage, round two', teaches: 'Does commander damage start over?',
     rules: [
       { cr: '903.10a', quote: 'A player who’s been dealt 21 or more combat damage by the same commander over the course of the game loses the game.' },
     ],

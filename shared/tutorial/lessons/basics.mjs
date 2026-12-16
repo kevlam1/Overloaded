@@ -376,7 +376,7 @@ export const LESSONS = [
   // (2026-12-16, Kevin: "continue, ensure quality is up to standard", after Claude's second list of what to teach; ideas 1 to 7)
   {
     id: 'turn-empty-library', category: 'turn', level: 2, kind: 'drill',
-    title: 'Nothing left to draw', aim: 'Win the game.', teaches: 'What happens when your library runs out?',
+    title: 'An empty library at upkeep', aim: 'Win the game.', teaches: 'What happens when your library runs out?',
     rules: [
       { cr: '704.5b', quote: 'If a player attempted to draw a card from a library with no cards in it since the last time state-based actions were checked, that player loses the game.' },
       { cr: '504.1', quote: 'First, the active player draws a card. This turn-based action doesn’t use the stack.' },

@@ -251,7 +251,7 @@ export const LESSONS = [
   // (2026-12-16, Kevin: "continue, ensure quality is up to standard", after Claude's second list of what to teach; ideas 1 to 7)
   {
     id: 'kw-flyer-blocks', category: 'keywords', level: 1, kind: 'drill',
-    title: 'The Bears attack', aim: 'Take no damage.', teaches: 'Can a flyer block a creature without flying?',
+    title: 'Wind Drake on defense', aim: 'Take no damage.', teaches: 'Can a flyer block a creature without flying?',
     rules: [
       { cr: '702.9b', quote: 'A creature with flying can’t be blocked except by creatures with flying and/or reach. A creature with flying can block a creature with or without flying.' },
     ],

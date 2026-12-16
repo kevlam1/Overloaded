@@ -93,6 +93,7 @@ function keyCard(lesson) {
   try {
     const state = start(lesson);
     const pools = [state.you.hand, state.you.command, state.you.battlefield, state.opp.battlefield, state.you.library];
+    if (lesson.picture) { const named = [...pools.flat(), ...state.stack.map((item) => item.card)].find((c) => c.n === lesson.picture); if (named) return named; } // (a lesson can name its key card: Liliana, not the Bears that attack her)
     for (const pool of pools) { const card = pool.find((c) => !isLand(c)); if (card) return card; }
     return pools.flat()[0] ?? null;
   } catch { return null; }

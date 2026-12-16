@@ -12095,6 +12095,19 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 **Decisions**
 - Protection, ward, scry, copies and poison (ideas 14 to 18) wait until after the engine step.
 
+## 564. Better names for the seven new lessons (2026-12-16)
+
+**What I asked for**
+- "improve the names of the lesson". Claude read it as the seven lessons from entry 563.
+
+**What changed**
+- Two pairs of titles looked alike in the list ("The Bears attack" and "The Bears wore a Collar", and two starting with "Isamaru"), and "Liliana across the table" was vague. New titles: An empty library at upkeep, Giant attacks, Bear in hand, Liliana on their side, Wind Drake on defense, The Collar’s wearer dies, Their commander is cast, and Commander damage, round two. Each still names the situation without giving away the answer.
+- The list showed Grizzly Bears beside "Liliana on their side", because it pictures the first card on my side. A lesson can now name its picture, so that lesson shows Liliana, the Collar lesson shows Basilisk Collar, and "Their commander is cast" shows Isamaru instead of Counterspell.
+
+**What I checked**
+- The lesson tests (2154, including the title length limit and a new check that a lesson's picture is one of its cards), the page checks (95) and the unit suites pass. A broken copy that pointed the picture at Sol Ring failed the new check, and the file came back unchanged.
+- Claude looked at the Combat, Keywords, Rules people get wrong and Commander groups with the new names and pictures. Its first screenshot of the Commander group showed Combat again, because changing only the # in the address doesn't reload the page; it clicked the group instead.
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-16, entry 563) Claude's first screenshot run said three of the new lessons failed. The lessons were fine: its script clicked hand cards whose middle was below the window, so the clicks missed. It looked at the screenshots before changing anything, then made the script hover the hand first like a player does. It had also put a stray Shock on the battlefield in one of its test setups.
 - (2026-12-15, entry 562) Claude was supposed to show me a plan before changing the tutorial's engine for more players, because it changes the architecture, and it built it without showing one. It kept the change additive and the old lessons' tests all passed. Its first engine check expected combat to be cleared right after damage (it clears in Main 2), and the screenshots showed my life pill against Cy's and the bubble saying "Click a target" while the side said "Click a player". It fixed all three.

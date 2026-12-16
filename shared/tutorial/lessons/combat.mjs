@@ -195,7 +195,7 @@ export const LESSONS = [
   // (2026-12-16, Kevin: "continue, ensure quality is up to standard", after Claude's second list of what to teach; ideas 1 to 7)
   {
     id: 'combat-flash-blocker', category: 'combat', level: 2, kind: 'drill',
-    title: 'No blockers in sight', aim: 'Survive their attack.', teaches: 'Can a creature arrive in time to block?',
+    title: 'Giant attacks, Bear in hand', aim: 'Survive their attack.', teaches: 'Can a creature arrive in time to block?',
     rules: [
       { cr: '702.8a', quote: 'Flash is a static ability that functions in any zone from which you could play the card it’s on. “Flash” means “You may play this card any time you could cast an instant.”' },
       BLOCKING,
@@ -214,7 +214,7 @@ export const LESSONS = [
   },
   {
     id: 'combat-attack-planeswalker', category: 'combat', level: 1, kind: 'drill',
-    title: 'Liliana across the table', aim: 'Get rid of their Liliana.', teaches: 'How do you get rid of a planeswalker?',
+    title: 'Liliana on their side', picture: 'Liliana of the Veil', aim: 'Get rid of their Liliana.', teaches: 'How do you get rid of a planeswalker?',
     rules: [
       { cr: '508.1b', quote: 'the active player announces which player, planeswalker, or battle each of the chosen creatures is attacking.' },
       { cr: '120.3c', quote: 'Damage dealt to a planeswalker causes that many loyalty counters to be removed from that planeswalker.' },

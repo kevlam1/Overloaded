@@ -112,6 +112,12 @@ for (const lesson of LESSONS.filter((each) => each.setup?.opp2 || each.setup?.op
   const collar = LESSONS.find((each) => each.id === 'trick-equipment-stays');
   ok('trick-equipment-stays: equipping before the Shock resolves is refused', !allowed(start(collar), { kind: 'equip', ref: 'collar', on: 'elves', free: true }, collar).ok);
 }
+// A lesson's picture (the card the lesson list shows) is a card in the lesson as it starts: in a zone or on the stack
+for (const lesson of LESSONS.filter((each) => each.picture)) {
+  const state = start(lesson);
+  const names = [...['you', 'opp'].flatMap((who) => ['hand', 'battlefield', 'library', 'graveyard', 'exile', 'command'].flatMap((zone) => state[who][zone])), ...state.stack.map((item) => item.card)].map((card) => card.n);
+  ok(`${lesson.id}: its picture is a card in the lesson`, names.includes(lesson.picture), lesson.picture);
+}
 ok('every card in the table has an id, a type and keywords', Object.values(CARDS).every((card) => typeof card.i === 'string' && typeof card.t === 'string' && Array.isArray(card.k)));
 
 console.log(`All ${checks} tutorial lesson checks passed (${LESSONS.length} lessons).`);

@@ -6,7 +6,7 @@
 //   setup: { turn, active, step, skipDraw, you: side, opp: side, opp2?: side, opp3?: side, combat: { attacks: { uid: player }, blocks: { uid: uid } } },
 //   (opp2 and opp3: a table of three or four players, such as Commander's; the players take turns in that order)
 //   steps (locked): [{ say, expect: action, then?: [actions by the dummy] }], goal(state) (drill), fail?(state), react?(state, action) (drill:
-//   the dummy's answer), question, choices, answer (quiz), hints, explain, solution: [actions] }.
+//   the dummy's answer), question, choices, answer (quiz), hints, explain, solution: [actions], picture? (the name of the card the lesson list shows) }.
 // A side: { name?, life, hand: [cardRef], battlefield: [cardRef], library: [cardRef] (top first), graveyard, command }. A cardRef is a name or
 // { ref, name, tapped, sick, ct, eo, att, dm }; ref is the card's id in this lesson (unique), and a name without a ref gets one.
 import { has, keywordsOf, isCreature, isLand, statsOf, attackProblem, attackTaps, blockProblem, blocksProblem, strikeSteps, strikesIn, damageRoute, assignmentProblem, defaultAssignment, dealDamage, deadCreatures, healAll } from './combat.mjs';

@@ -2,6 +2,10 @@
 
 The plan, the reasons and the full drill catalog are in `docs/tutorial-plan.md`. This file says what is built and how to change it. Newest note first.
 
+## 2026-12-16: names and pictures for the seven new lessons (log entry 564)
+- Kevin: "improve the names of the lesson". New titles: An empty library at upkeep, Giant attacks, Bear in hand, Liliana on their side, Wind Drake on defense, The Collar’s wearer dies, Their commander is cast, Commander damage, round two.
+- A lesson may set `picture` (a card name) for the lesson list; otherwise the list shows the first non-land card in your hand, command zone or battlefield, then theirs. `test-tutorial-lessons` checks the picture is a card in the lesson.
+
 ## 2026-12-16: seven lessons and planeswalkers (log entry 563)
 - Kevin: "can you research and write up another list of possible additions?", then "continue, ensure quality is up to standard". Built ideas 1 to 7 of the list: `turn-empty-library`, `kw-flyer-blocks`, `combat-flash-blocker`, `combat-attack-planeswalker`, `trick-equipment-stays`, `cmd-counter-commander`, `cmd-damage-no-reset`. Next: legend rule, Auras, wither, counters cancelling, a borrowed creature, Treasure (ideas 8 to 13).
 - Planeswalkers (`runner.mjs`): `isPlaneswalker`, `loyaltyOf` and `defendersOf`. A planeswalker's loyalty is `ct.loyalty`, set from the card list's `lo` as it enters (306.5b). `attack` takes a planeswalker as its `target` (508.1b) and needs one whenever there's a choice ("Pick what it attacks."). Combat or spell damage removes loyalty (120.3c), 0 loyalty is a state-based action (704.5i), its controller blocks for it (509.1a), and "any target" includes it (115.4).
