@@ -11994,6 +11994,19 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - One group at a time instead of every lesson on one long page, with search for finding a lesson by name.
 - Coming back from a lesson I found by searching keeps the search, so I can work through the results.
 
+## 558. No spiders in the tutorial (2026-12-15)
+
+**What I asked for**
+- "please remove spiders from the tutorial, im scared of spiders"
+
+**What changed**
+- Giant Spider was in two lessons. Grazing Whiptail, a 3/4 dinosaur with reach, took its place in both: it's the big card in Read a card, with its seven click areas measured again on its own picture, and it blocks the Wind Drake in Flying and reach (it still kills the 2/2 Drake and survives, like the Spider did). The hint and the lesson's end text name the Whiptail.
+- A made-up "Spider" in the engine tests, with no picture, is a "Whiptail" now too.
+
+**What I checked**
+- Claude looked at the art of all 51 tutorial cards on one sheet, and at the six busiest ones larger, and found no spiders.
+- Screenshots of Read a card with every part found and of Flying and reach at its start. The lesson test, the engine tests, both lessons played by clicking, the tutorial page check (89) and the unit suites (138) passed.
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-15, entry 557) Claude's first group list had an empty progress bar under every group, which read as a row of grey lines, and its Hide done checkbox was drawn as a big grey square by the site's input style; the screenshots showed both. Its first new checks crashed twice (a helper used before the file defined it, then a name already taken). Its first "back to the lesson's group" check passed even with that code removed, because the check had already picked the group by hand; it now opens the lesson from a direct link.
 - (2026-12-15, entry 556) Claude swapped two rule numbers in Colorless mana (generic mana is 107.4b), quoted a line as rule 117.1 that isn't in the rules (it now quotes 117.3c), and wrote an engine test whose "free" Shock still asked for mana, because a lesson copies its cards when it starts. Its first ability tile cut off the creature's name and number and showed {T} as a plain T; only the screenshots caught that. The quote check caught the first two, and the test failing caught the third. When it wrote this entry, its first script stopped halfway on a line-ending mismatch.

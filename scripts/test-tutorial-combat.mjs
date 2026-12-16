@@ -16,7 +16,7 @@ const cards = {
   Bear: C('2/2'), Giant: C('3/3'), Wurm: C('6/4'), Elf: C('1/1'), Wall: C('0/8', ['Defender']),
   Trampler: C('6/6', ['Trample']), Toucher: C('1/1', ['Deathtouch']), DtTrampler: C('5/5', ['Deathtouch', 'Trample']),
   Striker: C('2/1', ['First strike']), Doubler: C('1/1', ['Double strike']), DoubleTrampler: C('3/3', ['Double strike', 'Trample']),
-  Linker: C('2/3', ['Lifelink', 'Flying', 'Deathtouch']), Flyer: C('2/2', ['Flying']), Spider: C('2/4', ['Reach']), Brute: C('3/2', ['Menace']),
+  Linker: C('2/3', ['Lifelink', 'Flying', 'Deathtouch']), Flyer: C('2/2', ['Flying']), Whiptail: C('3/4', ['Reach']), Brute: C('3/2', ['Menace']),
   Myr: C('0/1', ['Indestructible']), Angel: C('4/4', ['Flying', 'Vigilance']), Goblin: C('1/1', ['Haste']),
   Forest: { t: 'Basic Land — Forest', m: '', k: [], mn: ['G'] },
   Shock: { t: 'Instant', m: '{R}', k: [], spell: { speed: 'instant', target: 'any', effect: { damage: 2 } } },
@@ -108,9 +108,9 @@ const refused = (L, s, action) => allowed(s, action, L).reason ?? null;
   const e = run(L, one, { kind: 'block', ref: 'e', on: 'r' }, { kind: 'next' });
   same('702.111b: two blockers: the Brute dies, the dummy splits 2 and 1, both blockers die', [where(e, 'r'), where(e, 'b'), where(e, 'e'), e.you.life], ['graveyard', 'graveyard', 'graveyard', 20]); }
 // 702.9b, 702.17b: a flyer can't be blocked by a Bear, but can by reach
-{ const L = lesson({ step: 'blockers', active: 'opp', you: { battlefield: [{ ref: 'b', name: 'Bear' }, { ref: 's', name: 'Spider' }] }, opp: { battlefield: [{ ref: 'f', name: 'Flyer', tapped: true }] }, combat: { attacks: { f: 'you' } } });
+{ const L = lesson({ step: 'blockers', active: 'opp', you: { battlefield: [{ ref: 'b', name: 'Bear' }, { ref: 's', name: 'Whiptail' }] }, opp: { battlefield: [{ ref: 'f', name: 'Flyer', tapped: true }] }, combat: { attacks: { f: 'you' } } });
   same('702.9b: a Bear can’t block a flyer', refused(L, start(L), { kind: 'block', ref: 'b', on: 'f' }), 'Needs flying or reach.');
-  same('702.17b: a reach Spider can', allowed(start(L), { kind: 'block', ref: 's', on: 'f' }, L).ok, true); }
+  same('702.17b: a reach Whiptail can', allowed(start(L), { kind: 'block', ref: 's', on: 'f' }, L).ok, true); }
 // 509.1a: a tapped creature can't block
 { const L = lesson({ step: 'blockers', active: 'opp', you: { battlefield: [{ ref: 'b', name: 'Bear', tapped: true }] }, opp: { battlefield: [{ ref: 'g', name: 'Giant', tapped: true }] }, combat: { attacks: { g: 'you' } } });
   same('509.1a: a tapped Bear can’t block', refused(L, start(L), { kind: 'block', ref: 'b', on: 'g' }), 'Tapped creatures can’t block.'); }

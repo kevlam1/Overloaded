@@ -9,7 +9,7 @@ export const CARDS = {
   'Mind Stone': {},
   'Hill Giant': {},
   'Grizzly Bears': {},
-  'Giant Spider': {},
+  'Grazing Whiptail': {},
   'Boggart Ram-Gang': {},
   Shock: { spell: { speed: 'instant', target: 'any', effect: { damage: 2 } } },
   'Mutagenic Growth': { spell: { speed: 'instant', target: 'creature', effect: { pump: [2, 2] } } },
@@ -17,16 +17,17 @@ export const CARDS = {
 
 const onField = (state, uid) => state.you.battlefield.some((card) => card.uid === uid);
 
-// The parts of Giant Spider's lesson picture (its M19 printing, 488 by 680: shared/tutorial/card-data.mjs), in percent of the picture, measured on
-// 2026-12-15. side: where the part's label goes. A study lesson shows the card large over the table; each step is a click on one part.
-const SPIDER_PARTS = [
+// The parts of Grazing Whiptail's lesson picture (its GN2 printing, 488 by 680: shared/tutorial/card-data.mjs), in percent of the picture, measured on
+// 2026-12-15 (no spiders in the tutorial: Kevin, 2026-12-15). side: where the part's label goes. A study lesson shows the card large over the table;
+// each step is a click on one part.
+const CARD_PARTS = [
   { id: 'name', x: 6, y: 4.4, w: 70, h: 6, side: 'left', tag: 'Name' },
-  { id: 'cost', x: 76.5, y: 4.4, w: 18, h: 6, side: 'right', tag: 'Mana cost: {3}{G}' },
-  { id: 'type', x: 6, y: 56.5, w: 73, h: 6, side: 'left', tag: 'Type: a creature' },
-  { id: 'set', x: 79.5, y: 56.5, w: 15, h: 6, side: 'right', tag: 'Set: M19, black = common' },
-  { id: 'text', x: 7, y: 64.5, w: 86, h: 10, side: 'right', tag: 'Rules text: what it does' },
-  { id: 'flavor', x: 7, y: 75, w: 86, h: 12.5, side: 'left', tag: 'Flavor text: no effect' },
-  { id: 'pt', x: 76, y: 87.8, w: 18.5, h: 6.4, side: 'right', tag: 'Power / toughness' },
+  { id: 'cost', x: 76.5, y: 4.4, w: 18, h: 6, side: 'right', tag: 'Mana cost: {2}{G}{G}' },
+  { id: 'type', x: 6, y: 56.5, w: 81, h: 6, side: 'left', tag: 'Type: a creature' },
+  { id: 'set', x: 87.5, y: 56.5, w: 7, h: 6, side: 'right', tag: 'Set symbol: black = common' },
+  { id: 'text', x: 7, y: 62.8, w: 86, h: 8.6, side: 'right', tag: 'Rules text: what it does' },
+  { id: 'flavor', x: 7, y: 72.6, w: 86, h: 18.4, side: 'left', tag: 'Flavor text: no effect' },
+  { id: 'pt', x: 76, y: 88.6, w: 18.5, h: 6.2, side: 'right', tag: 'Power / toughness' },
 ];
 
 export const LESSONS = [
@@ -42,7 +43,7 @@ export const LESSONS = [
       { cr: '207.2', quote: 'The text box may also contain italicized text that has no game function.' },
       { cr: '208.1', quote: 'The first number is its power (the amount of damage it deals in combat); the second is its toughness (the amount of damage needed to destroy it).' },
     ],
-    study: { card: 'Giant Spider', parts: SPIDER_PARTS },
+    study: { card: 'Grazing Whiptail', parts: CARD_PARTS },
     setup: { step: 'main1' },
     steps: [
       { say: 'Its name is at the top. Click it.', expect: { kind: 'look', part: 'name' } },
@@ -55,7 +56,7 @@ export const LESSONS = [
     ],
     hints: ['Click the glowing part.'],
     explain: 'Name and cost on top, the type under the art, then the text box: rules first, with reminder text in brackets, and italic flavor text that does nothing. Power is the damage it deals; toughness is the damage it takes to die.',
-    solution: SPIDER_PARTS.map((part) => ({ kind: 'look', part: part.id })),
+    solution: CARD_PARTS.map((part) => ({ kind: 'look', part: part.id })),
   },
   {
     id: 'cards-colorless', category: 'cards', level: 1, kind: 'drill',
