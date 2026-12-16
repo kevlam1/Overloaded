@@ -342,10 +342,14 @@ body.tut-in-lesson #stack-window { display: none !important; }
 #my-board > .tut-study { position: absolute; inset: 0; z-index: 40; display: grid; place-items: center; background: rgb(10 9 7 / 0.72); backdrop-filter: blur(2px); }
 .tut-study-card { position: relative; height: min(88%, 560px); aspect-ratio: 488 / 680; container-type: size; }
 .tut-study-card > img { display: block; width: 100%; height: 100%; border-radius: 4.5% / 3.2%; box-shadow: 0 24px 50px rgb(0 0 0 / 0.7); }
-.tut-spot { position: absolute; padding: 0; border: 0; border-radius: 6px; background: transparent; cursor: pointer; }
-.tut-spot:hover, .tut-spot:focus-visible { outline: 2px solid rgb(255 255 255 / 0.65); outline-offset: 2px; }
-.tut-spot.found { outline: 2px solid var(--gold); outline-offset: 2px; background: color-mix(in srgb, var(--gold) 12%, transparent); }
-.tut-spot.tut-target { outline: 3px solid var(--gold); outline-offset: 3px; }
+.tut-spot { position: absolute; z-index: 1; padding: 0; border: 0; background: transparent; cursor: pointer; outline: none !important; animation: none !important; } /* (invisible: the SVG draws its outline) */
+.tut-study-lines { position: absolute; inset: 0; overflow: visible; pointer-events: none; }
+.tut-part-shape { stroke: transparent; stroke-width: 2px; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.tut-part-shape.hover { stroke: rgb(255 255 255 / 0.75); }
+.tut-part-shape.found { stroke: var(--gold); fill: color-mix(in srgb, var(--gold) 12%, transparent); }
+.tut-part-shape.tut-target { stroke: var(--gold); stroke-width: 3px; }
+.tut-part-leader { stroke: var(--gold); stroke-width: 2px; vector-effect: non-scaling-stroke; opacity: 0; }
+.tut-part-leader.found { opacity: 1; }
 .tut-spot-tag { position: absolute; translate: 0 -50%; padding: 0.3rem 0.6rem; border-radius: 999px; background: #17150f; border: 1px solid var(--gold); color: var(--text); font-size: 0.85rem; font-weight: 700; white-space: nowrap; box-shadow: 0 6px 16px rgb(0 0 0 / 0.5); opacity: 0; pointer-events: none; }
 .tut-spot-tag.left { right: calc(100% + 18px); }
 .tut-spot-tag.right { left: calc(100% + 18px); }
@@ -354,8 +358,11 @@ body.tut-in-lesson #stack-window { display: none !important; }
 .tut-spot-tag.right::after { right: 100%; }
 .tut-spot-tag.shown { opacity: 1; }
 @media (prefers-reduced-motion: no-preference) {
-  .tut-spot.tut-target { animation: tut-pulse 1.2s ease-in-out infinite; }
+  .tut-part-shape.tut-target { animation: tut-part-pulse 1.2s ease-in-out infinite; }
+  .tut-part-leader.found { animation: tut-fade-in 0.3s ease-out; }
   .tut-spot-tag.shown { animation: tut-tag-in 0.3s ease-out; }
 }
 @keyframes tut-tag-in { from { opacity: 0; scale: 0.8; } }
+@keyframes tut-fade-in { from { opacity: 0; } }
+@keyframes tut-part-pulse { 0%, 100% { stroke: var(--gold); } 50% { stroke: #ffe7a6; stroke-width: 4px; } }
 body.tut-study-on #hand-section, body.tut-study-on .mana-pool { visibility: hidden; } /* (a study lesson: nothing to play from the hand, no mana) */

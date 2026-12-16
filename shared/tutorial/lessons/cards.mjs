@@ -17,17 +17,19 @@ export const CARDS = {
 
 const onField = (state, uid) => state.you.battlefield.some((card) => card.uid === uid);
 
-// The parts of Grazing Whiptail's lesson picture (its GN2 printing, 488 by 680: shared/tutorial/card-data.mjs), in percent of the picture, measured on
-// 2026-12-15 (no spiders in the tutorial: Kevin, 2026-12-15). side: where the part's label goes. A study lesson shows the card large over the table;
-// each step is a click on one part.
+// The parts of Grazing Whiptail's lesson picture (its GN2 printing: shared/tutorial/card-data.mjs), in percent of the picture, read off a 2% grid
+// drawn over it on 2026-12-15 (no spiders in the tutorial: Kevin, 2026-12-15). box: [x, y, width, height]; points: an outline that isn't a box
+// (the flavor text steps around the power and toughness). Parts never touch: at least 0.8% apart. label: which side of the card its label goes,
+// and at what height (a line joins it to its part). Kevin, 2026-12-15: "The boxes are not organized well and overlap. should also mention sub type".
 const CARD_PARTS = [
-  { id: 'name', x: 6, y: 4.4, w: 70, h: 6, side: 'left', tag: 'Name' },
-  { id: 'cost', x: 76.5, y: 4.4, w: 18, h: 6, side: 'right', tag: 'Mana cost: {2}{G}{G}' },
-  { id: 'type', x: 6, y: 56.5, w: 81, h: 6, side: 'left', tag: 'Type: a creature' },
-  { id: 'set', x: 87.5, y: 56.5, w: 7, h: 6, side: 'right', tag: 'Set symbol: black = common' },
-  { id: 'text', x: 7, y: 62.8, w: 86, h: 8.6, side: 'right', tag: 'Rules text: what it does' },
-  { id: 'flavor', x: 7, y: 72.6, w: 86, h: 18.4, side: 'left', tag: 'Flavor text: no effect' },
-  { id: 'pt', x: 76, y: 88.6, w: 18.5, h: 6.2, side: 'right', tag: 'Power / toughness' },
+  { id: 'name', box: [7, 5, 67, 4.6], label: { side: 'left', at: 7.3 }, tag: 'Name' },
+  { id: 'cost', box: [76, 5, 17.5, 4.6], label: { side: 'right', at: 7.3 }, tag: 'Mana cost: {2}{G}{G}' },
+  { id: 'type', box: [7, 56.9, 22.3, 4.2], label: { side: 'left', at: 59 }, tag: 'Card type: Creature' },
+  { id: 'subtype', box: [31, 56.9, 20.7, 4.2], label: { side: 'left', at: 52 }, tag: 'Subtype: Dinosaur' },
+  { id: 'set', box: [85, 56.9, 8, 4.2], label: { side: 'right', at: 59 }, tag: 'Set symbol: black = common' },
+  { id: 'text', box: [7, 63.2, 86, 7.4], label: { side: 'right', at: 66.9 }, tag: 'Rules text: what it does' },
+  { id: 'flavor', points: [[7, 72.6], [93, 72.6], [93, 87.8], [75.5, 87.8], [75.5, 91.2], [7, 91.2]], label: { side: 'left', at: 81.9 }, tag: 'Flavor text: no effect' },
+  { id: 'pt', box: [76.5, 88.6, 18.5, 5.3], label: { side: 'right', at: 91.25 }, tag: 'Power / toughness' },
 ];
 
 export const LESSONS = [
@@ -38,6 +40,7 @@ export const LESSONS = [
       { cr: '201.1', quote: 'The name of a card is printed on its upper left corner.' },
       { cr: '202.1', quote: 'On most cards, these symbols are printed in the upper right corner.' },
       { cr: '205.1', quote: 'The type line is printed directly below the illustration.' },
+      { cr: '205.3a', quote: 'A card can have one or more subtypes printed on its type line.' },
       { cr: '206.2', quote: 'The color of the expansion symbol indicates the rarity of the card within its set.' },
       { cr: '207.2a', quote: 'Reminder text is italicized text within parentheses that summarizes a rule that applies to that card.' },
       { cr: '207.2', quote: 'The text box may also contain italicized text that has no game function.' },
@@ -48,14 +51,15 @@ export const LESSONS = [
     steps: [
       { say: 'Its name is at the top. Click it.', expect: { kind: 'look', part: 'name' } },
       { say: 'Top right: the mana cost. Click it.', expect: { kind: 'look', part: 'cost' } },
-      { say: 'Under the art: the type line.', expect: { kind: 'look', part: 'type' } },
-      { say: 'Right of it: the set symbol.', expect: { kind: 'look', part: 'set' } },
+      { say: 'Under the art: its card type.', expect: { kind: 'look', part: 'type' } },
+      { say: 'After the dash: its subtype.', expect: { kind: 'look', part: 'subtype' } },
+      { say: 'At the far right: the set symbol.', expect: { kind: 'look', part: 'set' } },
       { say: 'The rules text says what it does.', expect: { kind: 'look', part: 'text' } },
       { say: 'The quote is flavor text.', expect: { kind: 'look', part: 'flavor' } },
       { say: 'Bottom right: power and toughness.', expect: { kind: 'look', part: 'pt' } },
     ],
     hints: ['Click the glowing part.'],
-    explain: 'Name and cost on top, the type under the art, then the text box: rules first, with reminder text in brackets, and italic flavor text that does nothing. Power is the damage it deals; toughness is the damage it takes to die.',
+    explain: 'Name and cost on top. Under the art, the card type, then its subtypes after the dash (a Dinosaur is a kind of creature). Then rules text, with reminder text in brackets, and italic flavor text that does nothing. Power is the damage it deals; toughness, what it takes to die.',
     solution: CARD_PARTS.map((part) => ({ kind: 'look', part: part.id })),
   },
   {

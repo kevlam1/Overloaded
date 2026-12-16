@@ -12007,7 +12007,22 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - Claude looked at the art of all 51 tutorial cards on one sheet, and at the six busiest ones larger, and found no spiders.
 - Screenshots of Read a card with every part found and of Flying and reach at its start. The lesson test, the engine tests, both lessons played by clicking, the tutorial page check (89) and the unit suites (138) passed.
 
+## 559. Read a card, tidied (2026-12-15)
+
+**What I asked for**
+- "The boxes are not organized well and overlap. should also mention sub type" (with a screenshot of Read a card)
+
+**What changed**
+- The outlines are drawn exactly on each part now, with a gap between every two, instead of a few pixels outside them. The flavor text's outline steps around the power and toughness instead of running into it. Every part was measured again on a grid drawn over the card.
+- Each label has a line to its part, and the type line is split in two: "Card type: Creature" and "Subtype: Dinosaur", with the rule about subtypes. The lesson has eight steps now, and its end text says a Dinosaur is a kind of creature.
+
+**What I checked**
+- A new lesson check fails if any two parts of the card overlap, and the page check clicks the subtype, the card type, both sides of the flavor text's step and the gap beside the power and toughness. The page check (91), the lesson test, the lesson played by clicking, the try-everything check and the unit suites (138) passed.
+- Broken copies: the old flavor box made the lesson check fail, and a click area not cut to its shape made the page check fail (Claude's first version of that check missed it and had to add the gap click). Both files were put back and their hashes matched.
+- Claude looked at screenshots of the lesson part-way through and finished, at desktop width.
+
 ## Where AI misread me, or I had to correct course
+- (2026-12-15, entry 559) Claude measured Read a card's parts by eye the first time, so the set symbol's box ran into the type line and the flavor text's box ran into the power and toughness, and it drew every outline a few pixels outside its part. I found it in my own screenshot. It measured them again on a grid.
 - (2026-12-15, entry 557) Claude's first group list had an empty progress bar under every group, which read as a row of grey lines, and its Hide done checkbox was drawn as a big grey square by the site's input style; the screenshots showed both. Its first new checks crashed twice (a helper used before the file defined it, then a name already taken). Its first "back to the lesson's group" check passed even with that code removed, because the check had already picked the group by hand; it now opens the lesson from a direct link.
 - (2026-12-15, entry 556) Claude swapped two rule numbers in Colorless mana (generic mana is 107.4b), quoted a line as rule 117.1 that isn't in the rules (it now quotes 117.3c), and wrote an engine test whose "free" Shock still asked for mana, because a lesson copies its cards when it starts. Its first ability tile cut off the creature's name and number and showed {T} as a plain T; only the screenshots caught that. The quote check caught the first two, and the test failing caught the third. When it wrote this entry, its first script stopped halfway on a line-ending mismatch.
 - (2026-12-12, entry 540) The Draw button was hidden on the built site, and every check Claude ran passed because they all used the dev server, where the CSS isn't minified. I had to send console readings from my own browser before it found the cause.

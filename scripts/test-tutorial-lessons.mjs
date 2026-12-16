@@ -73,6 +73,19 @@ for (const lesson of LESSONS) {
   const after = act(start(lesson), { kind: 'next' }, lesson);
   ok('drawing from an empty library loses the game', after.step === 'draw' && after.lost === 'you', JSON.stringify({ step: after.step, lost: after.lost }));
 }
+// A study lesson's parts never overlap (Kevin, 2026-12-15: "The boxes are not organized well and overlap"): no point of the card, on a 0.2% grid, is inside
+// two parts. A part is a box [x, y, w, h] or points (an outline); inside means within the outline (even-odd rule).
+{
+  const outline = (part) => part.points ?? ((x, y, w, h) => [[x, y], [x + w, y], [x + w, y + h], [x, y + h]])(...part.box);
+  const inside = (points, px, py) => { let hit = false; for (let i = 0, j = points.length - 1; i < points.length; j = i++) { const [xi, yi] = points[i], [xj, yj] = points[j]; if ((yi > py) !== (yj > py) && px < ((xj - xi) * (py - yi)) / (yj - yi) + xi) hit = !hit; } return hit; };
+  for (const lesson of LESSONS.filter((each) => each.study)) {
+    const shapes = lesson.study.parts.map((part) => ({ id: part.id, points: outline(part) }));
+    const both = [];
+    for (let x = 0.1; x < 100; x += 0.2) for (let y = 0.1; y < 100; y += 0.2) { const hits = shapes.filter((shape) => inside(shape.points, x, y)); if (hits.length > 1) both.push(`${hits.map((hit) => hit.id).join('+')} at ${x.toFixed(1)},${y.toFixed(1)}`); }
+    ok(`${lesson.id}: no two parts of the card overlap`, both.length === 0, both.slice(0, 3).join('; '));
+    ok(`${lesson.id}: every part has a label side and height`, lesson.study.parts.every((part) => ['left', 'right'].includes(part.label?.side) && part.label.at >= 0 && part.label.at <= 100));
+  }
+}
 ok('every card in the table has an id, a type and keywords', Object.values(CARDS).every((card) => typeof card.i === 'string' && typeof card.t === 'string' && Array.isArray(card.k)));
 
 console.log(`All ${checks} tutorial lesson checks passed (${LESSONS.length} lessons).`);

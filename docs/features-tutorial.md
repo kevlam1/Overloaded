@@ -2,6 +2,12 @@
 
 The plan, the reasons and the full drill catalog are in `docs/tutorial-plan.md`. This file says what is built and how to change it. Newest note first.
 
+## 2026-12-15: Read a card, tidied (log entry 559)
+- Kevin: "The boxes are not organized well and overlap. should also mention sub type".
+- Parts are `{ id, box: [x, y, w, h] }` or `{ id, points }` (an outline, for the flavor text, which steps around the power and toughness), with `label: { side, at }`. Every number was read off a 2% grid drawn over the picture, and parts sit at least 0.8% apart. `test-tutorial-lessons` fails if any point of the card (0.2% grid) is inside two parts.
+- The outlines and the lines from each label to its part are one SVG over the card (`.tut-study-lines`, non-scaling strokes), drawn on the measured edges, not around them. Each click area is an invisible button over its part, cut to the outline with `clip-path` when it has points. Hover and keyboard focus light the outline, and the step's outline pulses (reduced motion: it doesn't).
+- The type line is two parts now: Card type (Creature) and Subtype (Dinosaur), with rule 205.3a. Eight steps.
+
 ## 2026-12-15: the picker shows one group at a time (log entry 557)
 - Kevin: "reorganize the tutorials page to be more easier to navigate given that we have so much right now". He chose a group list with one group showing, and splitting the two big groups.
 - **Groups (`lessons/index.mjs`):** Basics became First steps (`basics`, 7) and A full turn (`turn`, 7); Advanced became Tricky combat (`advanced`, 7) and Rules people get wrong (`rules`, 9). Only each lesson's `category` changed, so ids, links and done marks are the same. The lesson order (and so "Next:") follows `CATEGORIES`.

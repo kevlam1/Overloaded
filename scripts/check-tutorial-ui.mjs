@@ -359,7 +359,10 @@ try {
   // Read a card (2026-12-15): the card large over the table, a click on each part in turn
   await browser.goto(`${BASE}/tutorial/cards-read-a-card`);
   await lessonOpen('cards-read-a-card');
-  check('a study lesson shows the card with a click area on each of its 7 parts', (await count('.tut-study .tut-spot')) === 7 && (await count('.tut-spot.tut-target[data-part="name"]')) === 1);
+  check('a study lesson shows the card with a click area on each of its 8 parts', (await count('.tut-study .tut-spot')) === 8 && (await count('.tut-spot.tut-target[data-part="name"]')) === 1);
+  const landsOn = (x, y) => ev(`(() => { const r = document.querySelector('.tut-study-card').getBoundingClientRect(); return document.elementFromPoint(r.left + r.width * ${x} / 100, r.top + r.height * ${y} / 100)?.dataset.part ?? null; })()`);
+  check('a click on the subtype lands on the subtype, not the card type', (await landsOn(40, 59)) === 'subtype' && (await landsOn(18, 59)) === 'type');
+  check('the flavor text steps around the power and toughness', (await landsOn(70, 90)) === 'flavor' && (await landsOn(85, 90)) === 'pt' && (await landsOn(85, 85)) === 'flavor' && (await landsOn(76, 90)) === null); // (76, 90: the gap between the two, which neither may take)
   check('a study lesson has no turn buttons', await ev("['do-draw', 'do-pass', 'do-next'].every((id) => document.getElementById(id).disabled)"));
   await clickEl("document.querySelector('.tut-spot[data-part=\"pt\"]')");
   await sleep(150);

@@ -617,7 +617,7 @@ function highlight() {
   else if (want.kind === 'pass') element = $('do-pass');
   else if (want.kind === 'draw') { element = $('do-draw'); $('pile-library').classList.add('tut-target'); } // (the library itself draws too)
   else if (want.kind === 'assign') element = $('assign-go');
-  else if (want.kind === 'look') element = document.querySelector(`.tut-spot[data-part="${want.part}"]`); // (a part of the card in a study lesson)
+  else if (want.kind === 'look') { element = document.querySelector(`.tut-spot[data-part="${want.part}"]`); document.querySelector(`.tut-part-shape[data-part="${want.part}"]`)?.classList.add('tut-target'); } // (a part of the card in a study lesson: its click area, and its outline glows)
   else if (want.ref) element = cardButton(want.ref);
   element?.classList.add('tut-target');
 }
@@ -733,8 +733,28 @@ function renderAssign() {
 }
 
 // A study lesson (Read a card, 2026-12-15): the lesson's card shown large over the table, with a click area on each of its parts (lesson.study.parts, measured on the
-// picture in percent). A click is the action { kind: 'look', part } and goes through the same gate as any move, so a guided step refuses the wrong part with its words.
-// A part found keeps an outline and a label beside the card (its side), so the card ends up labelled all over. The table under it is dimmed.
+// picture in percent: a box, or points for a part that isn't a box). A click is the action { kind: 'look', part } and goes through the same gate as any move, so a
+// guided step refuses the wrong part with its words. The outlines and the lines to the labels are one SVG over the card, drawn exactly on the measured edges
+// (Kevin: "The boxes are not organized well and overlap"); each click area is an invisible button cut to its part's shape. A part found keeps its outline, its label
+// beside the card and the line from the label to it. The table under it is dimmed.
+const SVG_NS = 'http://www.w3.org/2000/svg';
+const partPoints = (part) => part.points ?? ((x, y, w, h) => [[x, y], [x + w, y], [x + w, y + h], [x, y + h]])(...part.box);
+function partBounds(part) {
+  const points = partPoints(part);
+  const xs = points.map(([x]) => x), ys = points.map(([, y]) => y);
+  return { left: Math.min(...xs), top: Math.min(...ys), right: Math.max(...xs), bottom: Math.max(...ys) };
+}
+// The line from a part's label (at the card's edge, at the label's height) to the part: straight across when the label is level with it, else across to
+// above or below the part's middle and then down or up to it.
+function leaderPoints(part) {
+  const edge = part.label.side === 'left' ? 0 : 100;
+  const at = part.label.at;
+  const box = partBounds(part);
+  if (at >= box.top && at <= box.bottom) return [[edge, at], [part.label.side === 'left' ? box.left : box.right, at]];
+  const middle = (box.left + box.right) / 2;
+  return [[edge, at], [middle, at], [middle, at < box.top ? box.top : box.bottom]];
+}
+const pointsText = (points) => points.map(([x, y]) => `${x},${y}`).join(' ');
 function renderStudy() {
   const board = $('my-board');
   let box = board.querySelector(':scope > .tut-study');
@@ -747,25 +767,46 @@ function renderStudy() {
     const known = lesson.cards[lesson.study.card];
     const picture = make('img');
     picture.src = imageUrl(known.i, 'large'); picture.alt = lesson.study.card; picture.width = 488; picture.height = 680;
-    card.append(picture);
+    const lines = document.createElementNS(SVG_NS, 'svg');
+    lines.setAttribute('class', 'tut-study-lines');
+    for (const [name, value] of Object.entries({ viewBox: '0 0 100 100', preserveAspectRatio: 'none', width: '100%', height: '100%', fill: 'none', 'aria-hidden': 'true' })) lines.setAttribute(name, value);
+    card.append(picture, lines);
     for (const part of lesson.study.parts) {
+      const shape = document.createElementNS(SVG_NS, 'polygon');
+      shape.setAttribute('class', 'tut-part-shape');
+      shape.setAttribute('points', pointsText(partPoints(part)));
+      shape.setAttribute('fill', 'none');
+      shape.dataset.part = part.id;
+      const leader = document.createElementNS(SVG_NS, 'polyline');
+      leader.setAttribute('class', 'tut-part-leader');
+      leader.setAttribute('points', pointsText(leaderPoints(part)));
+      leader.setAttribute('fill', 'none');
+      leader.dataset.part = part.id;
+      lines.append(leader, shape);
+      const bounds = partBounds(part);
       const spot = make('button', 'tut-spot');
       spot.type = 'button';
       spot.dataset.part = part.id;
       spot.setAttribute('aria-label', part.tag.replace(/\{[^}]*\}/g, '').replace(/:\s*$/, ''));
-      spot.style.cssText = `left: ${part.x}%; top: ${part.y}%; width: ${part.w}%; height: ${part.h}%;`;
+      spot.style.cssText = `left: ${bounds.left}%; top: ${bounds.top}%; width: ${bounds.right - bounds.left}%; height: ${bounds.bottom - bounds.top}%;`;
+      if (part.points) spot.style.clipPath = `polygon(${part.points.map(([x, y]) => `${(((x - bounds.left) / (bounds.right - bounds.left)) * 100).toFixed(2)}% ${(((y - bounds.top) / (bounds.bottom - bounds.top)) * 100).toFixed(2)}%`).join(', ')})`; // (the click area has the part's own shape)
       spot.addEventListener('click', () => tryAct({ kind: 'look', part: part.id }, spot));
-      const tag = make('span', `tut-spot-tag ${part.side}`);
+      for (const [on, off] of [['pointerenter', 'pointerleave'], ['focus', 'blur']]) {
+        spot.addEventListener(on, () => shape.classList.add('hover'));
+        spot.addEventListener(off, () => shape.classList.remove('hover'));
+      }
+      const tag = make('span', `tut-spot-tag ${part.label.side}`);
+      tag.dataset.part = part.id;
       tag.append(rich(part.tag));
-      tag.style.top = `${part.y + part.h / 2}%`;
+      tag.style.top = `${part.label.at}%`;
       card.append(spot, tag);
     }
     box.append(card);
     board.append(box);
   }
   const looked = new Set(state.looked ?? []);
-  for (const spot of box.querySelectorAll('.tut-spot')) spot.classList.toggle('found', looked.has(spot.dataset.part));
-  for (const [index, tag] of [...box.querySelectorAll('.tut-spot-tag')].entries()) tag.classList.toggle('shown', looked.has(lesson.study.parts[index].id));
+  for (const element of box.querySelectorAll('.tut-spot, .tut-part-shape, .tut-part-leader')) element.classList.toggle('found', looked.has(element.dataset.part));
+  for (const tag of box.querySelectorAll('.tut-spot-tag')) tag.classList.toggle('shown', looked.has(tag.dataset.part));
 }
 
 function renderQuiz() {
