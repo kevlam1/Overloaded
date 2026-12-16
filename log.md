@@ -12021,7 +12021,21 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - Broken copies: the old flavor box made the lesson check fail, and a click area not cut to its shape made the page check fail (Claude's first version of that check missed it and had to add the gap click). Both files were put back and their hashes matched.
 - Claude looked at screenshots of the lesson part-way through and finished, at desktop width.
 
+## 560. Read a card: the thick ring and the cut lines (2026-12-15)
+
+**What I asked for**
+- "i have no idea why the hint bubble's circle is so thick, some of the lines are cut too fix it" (with a screenshot of step 8)
+
+**What changed**
+- The fat gold oval wasn't the guide's ring. The page's general step outline (3px, with rounded corners) was also landing on the part's outline inside the card's SVG, which is stretched to the card, so it grew to about 12 by 17 pixels with big round corners. The part's outline no longer takes it; the guide's ring is as it was.
+- Each label's line stopped about a pixel short of the line inside the card. The line inside now starts a little outside the card, under the label's line, so they always join.
+
+**What I checked**
+- Two new page checks (the step's part has no page outline, every label's line runs into the card); the page check (93), the lesson played by clicking and the unit suites (138) passed. With the outline let back in, the first check failed, and the file was put back with its hash matching.
+- Claude looked at the step from my screenshot at desktop width, zoomed in on the ring and on where the lines join, and at "Play a land" to see the ring on a normal lesson.
+
 ## Where AI misread me, or I had to correct course
+- (2026-12-15, entry 560) Claude first blamed the guide's ring for the thick oval and thinned it without measuring; the screenshot showed no change. Measuring showed the ring was thin and the oval was the page's step outline stretched inside the SVG, so it put the ring back. Its first fix for the cut lines (a label line exactly as long as the gap) still left a one-pixel break.
 - (2026-12-15, entry 559) Claude measured Read a card's parts by eye the first time, so the set symbol's box ran into the type line and the flavor text's box ran into the power and toughness, and it drew every outline a few pixels outside its part. I found it in my own screenshot. It measured them again on a grid.
 - (2026-12-15, entry 557) Claude's first group list had an empty progress bar under every group, which read as a row of grey lines, and its Hide done checkbox was drawn as a big grey square by the site's input style; the screenshots showed both. Its first new checks crashed twice (a helper used before the file defined it, then a name already taken). Its first "back to the lesson's group" check passed even with that code removed, because the check had already picked the group by hand; it now opens the lesson from a direct link.
 - (2026-12-15, entry 556) Claude swapped two rule numbers in Colorless mana (generic mana is 107.4b), quoted a line as rule 117.1 that isn't in the rules (it now quotes 117.3c), and wrote an engine test whose "free" Shock still asked for mana, because a lesson copies its cards when it starts. Its first ability tile cut off the creature's name and number and showed {T} as a plain T; only the screenshots caught that. The quote check caught the first two, and the test failing caught the third. When it wrote this entry, its first script stopped halfway on a line-ending mismatch.

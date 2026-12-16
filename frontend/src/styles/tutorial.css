@@ -347,13 +347,14 @@ body.tut-in-lesson #stack-window { display: none !important; }
 .tut-part-shape { stroke: transparent; stroke-width: 2px; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
 .tut-part-shape.hover { stroke: rgb(255 255 255 / 0.75); }
 .tut-part-shape.found { stroke: var(--gold); fill: color-mix(in srgb, var(--gold) 12%, transparent); }
-.tut-part-shape.tut-target { stroke: var(--gold); stroke-width: 3px; }
+.tut-part-shape.tut-target { stroke: var(--gold); stroke-width: 3px; outline: none !important; } /* (not the page's step outline: inside the stretched SVG its 3px and rounded corners grew to a fat gold oval, Kevin, 2026-12-15: "i have no idea why the hint bubble's circle is so thick") */
 .tut-part-leader { stroke: var(--gold); stroke-width: 2px; vector-effect: non-scaling-stroke; opacity: 0; }
 .tut-part-leader.found { opacity: 1; }
 .tut-spot-tag { position: absolute; translate: 0 -50%; padding: 0.3rem 0.6rem; border-radius: 999px; background: #17150f; border: 1px solid var(--gold); color: var(--text); font-size: 0.85rem; font-weight: 700; white-space: nowrap; box-shadow: 0 6px 16px rgb(0 0 0 / 0.5); opacity: 0; pointer-events: none; }
-.tut-spot-tag.left { right: calc(100% + 18px); }
-.tut-spot-tag.right { left: calc(100% + 18px); }
-.tut-spot-tag::after { content: ''; position: absolute; top: 50%; width: 16px; border-top: 2px solid var(--gold); }
+.tut-spot-tag { --tag-gap: 18px; } /* (the label's line is exactly this long; the line inside the card starts a little outside it, so the two overlap: Kevin, 2026-12-15, "some of the lines are cut") */
+.tut-spot-tag.left { right: calc(100% + var(--tag-gap)); }
+.tut-spot-tag.right { left: calc(100% + var(--tag-gap)); }
+.tut-spot-tag::after { content: ''; position: absolute; top: 50%; width: var(--tag-gap); border-top: 2px solid var(--gold); translate: 0 -1px; }
 .tut-spot-tag.left::after { left: 100%; }
 .tut-spot-tag.right::after { right: 100%; }
 .tut-spot-tag.shown { opacity: 1; }

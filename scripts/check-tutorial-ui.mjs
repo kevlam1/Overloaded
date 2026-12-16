@@ -361,6 +361,8 @@ try {
   await lessonOpen('cards-read-a-card');
   check('a study lesson shows the card with a click area on each of its 8 parts', (await count('.tut-study .tut-spot')) === 8 && (await count('.tut-spot.tut-target[data-part="name"]')) === 1);
   const landsOn = (x, y) => ev(`(() => { const r = document.querySelector('.tut-study-card').getBoundingClientRect(); return document.elementFromPoint(r.left + r.width * ${x} / 100, r.top + r.height * ${y} / 100)?.dataset.part ?? null; })()`);
+  check('the step\'s part is marked by its own outline only (no stretched page outline)', (await ev("getComputedStyle(document.querySelector('.tut-part-shape.tut-target')).outlineStyle")) === 'none'); // (it grew to a fat gold oval inside the SVG, 2026-12-15)
+  check('each label\'s line runs into the card, so it never shows a gap', await ev("(() => { const card = document.querySelector('.tut-study-card').getBoundingClientRect(); return [...document.querySelectorAll('.tut-part-leader')].every((line) => { const r = line.getBoundingClientRect(); return r.left < card.left || r.right > card.right; }); })()"));
   check('a click on the subtype lands on the subtype, not the card type', (await landsOn(40, 59)) === 'subtype' && (await landsOn(18, 59)) === 'type');
   check('the flavor text steps around the power and toughness', (await landsOn(70, 90)) === 'flavor' && (await landsOn(85, 90)) === 'pt' && (await landsOn(85, 85)) === 'flavor' && (await landsOn(76, 90)) === null); // (76, 90: the gap between the two, which neither may take)
   check('a study lesson has no turn buttons', await ev("['do-draw', 'do-pass', 'do-next'].every((id) => document.getElementById(id).disabled)"));

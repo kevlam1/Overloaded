@@ -747,7 +747,7 @@ function partBounds(part) {
 // The line from a part's label (at the card's edge, at the label's height) to the part: straight across when the label is level with it, else across to
 // above or below the part's middle and then down or up to it.
 function leaderPoints(part) {
-  const edge = part.label.side === 'left' ? 0 : 100;
+  const edge = part.label.side === 'left' ? -1.5 : 101.5; // (starts just outside the card, under the label's own line, so the two never show a gap between them)
   const at = part.label.at;
   const box = partBounds(part);
   if (at >= box.top && at <= box.bottom) return [[edge, at], [part.label.side === 'left' ? box.left : box.right, at]];
