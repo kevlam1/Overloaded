@@ -9,7 +9,7 @@
 // A side: { life, hand: [cardRef], battlefield: [cardRef], library: [cardRef] (top first), graveyard, command }. A cardRef is a name or
 // { ref, name, tapped, sick, ct, eo, att, dm }; ref is the card's id in this lesson (unique), and a name without a ref gets one.
 import { has, isCreature, isLand, statsOf, attackProblem, attackTaps, blockProblem, blocksProblem, strikeSteps, strikesIn, damageRoute, assignmentProblem, defaultAssignment, dealDamage, deadCreatures, healAll } from './combat.mjs';
-import { parseCost, withGeneric, pay, addMana, poolWords } from './effects.mjs';
+import { parseCost, withGeneric, pay, payWithLife, addMana, poolWords } from './effects.mjs';
 
 export const STEPS = ['untap', 'upkeep', 'draw', 'main1', 'begin-combat', 'attackers', 'blockers', 'first-damage', 'damage', 'end-combat', 'main2', 'end', 'cleanup'];
 export const STEP_WORDS = { untap: 'Untap', upkeep: 'Upkeep', draw: 'Draw', main1: 'Main 1', 'begin-combat': 'Begin combat', attackers: 'Attackers', blockers: 'Blockers', 'first-damage': 'First strike', damage: 'Damage', 'end-combat': 'End combat', main2: 'Main 2', end: 'End', cleanup: 'Cleanup' };
@@ -125,16 +125,19 @@ const ACTIONS = {
     const quick = card.spell?.speed === 'instant' || has(card, 'flash');
     if (!quick && (state.active !== by || !MAIN.has(state.step) || state.stack.length)) fail('Main phase, empty stack.'); // 307.1, 117.1a
     if (card.spell?.target) targetProblem(state, card, by, target, true);
+    let lifePaid = 0;
     if (!free) {
       const tax = found.zone === 'command' ? 2 * (state[by].tax[ref] ?? 0) : 0; // 903.8: {2} more for each earlier cast from the command zone
-      const left = pay(state[by].pool, withGeneric(parseCost(card.m), tax));
-      if (!left) fail('Not enough mana.');
-      state[by].pool = left;
+      const paid = payWithLife(state[by].pool, withGeneric(parseCost(card.m), tax), state[by].life); // ({G/P}: its mana, or 2 life, 107.4f)
+      if (!paid) fail('Not enough mana.');
+      state[by].pool = paid.pool;
+      state[by].life -= paid.life;
+      lifePaid = paid.life;
     }
     if (found.zone === 'command') state[by].tax[ref] = (state[by].tax[ref] ?? 0) + 1;
     take(state, ref);
     state.stack.unshift({ by, card, target: target ?? null }); // 405.2: on top of everything already there
-    return `Cast ${card.n}${target ? ` at ${nameOf(state, target)}` : ''}.`;
+    return `Cast ${card.n}${target ? ` at ${nameOf(state, target)}` : ''}${lifePaid ? `, paying ${lifePaid} life` : ''}.`;
   },
   pass(state) { // 405.5: both players pass, so the top of the stack resolves
     const item = state.stack.shift();
@@ -262,6 +265,11 @@ function resolve(state, { by, card, target }) {
     if (target === 'you' || target === 'opp') state[target].life -= effect.damage;
     else { victim.dm = (victim.dm ?? 0) + effect.damage; if (has(card, 'deathtouch')) victim.dt = true; }
   }
+  if (Number.isInteger(effect.damageEach)) { // (no target: every creature on the battlefield, each player's own included, 115.10a)
+    for (const each of battlefield(state).filter(isCreature)) each.dm = (each.dm ?? 0) + effect.damageEach;
+    words = `${card.n}: ${effect.damageEach} damage to each creature.`;
+  }
+  if (effect.tap && victim) { victim.tapped = true; words = `${card.n} taps ${victim.n}.`; } // (a tapped attacker stays attacking, 506.4)
   if (effect.destroy && !has(victim, 'indestructible', battlefield(state))) put(state, take(state, victim.uid), 'graveyard');
   if (effect.exile) {
     const power = statsOf(victim, battlefield(state)).power;

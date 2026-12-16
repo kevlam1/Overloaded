@@ -5,6 +5,8 @@ export const CARDS = {
   Plains: {},
   'Isamaru, Hound of Konda': {},
   Shock: { spell: { speed: 'instant', target: 'any', effect: { damage: 2 } } },
+  'Reveka, Wizard Savant': {},
+  Island: {},
 };
 
 const commanderBoard = {
@@ -94,5 +96,17 @@ export const LESSONS = [
     hints: ['Skipping is for two players.'],
     explain: 'Only a two-player game makes the first player skip their first draw. With three or more players, everyone draws on their first turn.',
     solution: [{ kind: 'answer', pick: 0 }],
+  },
+  {
+    id: 'cmd-damage-combat-only', category: 'commander', level: 2, kind: 'quiz',
+    title: 'Only combat damage counts', teaches: 'Commander damage counts combat damage only.',
+    rules: [
+      { cr: '903.10a', quote: 'A player who’s been dealt 21 or more combat damage by the same commander over the course of the game loses the game.' },
+    ],
+    setup: { step: 'main1', you: { life: 40, battlefield: [{ ref: 'plains', name: 'Plains' }] }, opp: { life: 40, battlefield: [{ ref: 'reveka', name: 'Reveka, Wizard Savant' }, { ref: 'island', name: 'Island' }] } },
+    question: 'Their commander Reveka taps to deal you 2. Commander damage?', choices: ['Yes, it’s from a commander', 'No, it isn’t combat damage'], answer: 1,
+    hints: ['Was it combat?'],
+    explain: 'Only combat damage from a commander adds up toward 21. Reveka’s ability deals damage outside combat, so you lose 2 life but no commander damage. If Reveka attacked you, that would count.',
+    solution: [{ kind: 'answer', pick: 1 }],
   },
 ];

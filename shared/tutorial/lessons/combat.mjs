@@ -13,7 +13,9 @@ export const CARDS = {
   'Gray Ogre': {},
   'Goblin Piker': {},
   'Vigilant Baloth': {},
+  Plains: {},
   Shock: { spell: { speed: 'instant', target: 'any', effect: { damage: 2 } } },
+  'Pressure Point': { spell: { speed: 'instant', target: 'creature', effect: { tap: true, draw: 1 } } },
   'Giant Growth': { spell: { speed: 'instant', target: 'creature', effect: { pump: [3, 3] } } },
 };
 
@@ -124,6 +126,68 @@ export const LESSONS = [
       NEXT, NEXT, { kind: 'attack', ref: 'bears' }, { kind: 'attack', ref: 'goblin' }, NEXT,
       { kind: 'tap', ref: 'forest' }, { kind: 'cast', ref: 'growth', target: 'bears' }, { kind: 'pass' },
       { kind: 'tap', ref: 'mountain-2' }, { kind: 'cast', ref: 'shock', target: 'opp' }, { kind: 'pass' }, NEXT,
+    ],
+  },
+  {
+    id: 'combat-block-no-tap', category: 'combat', level: 2, kind: 'locked',
+    title: 'Blocking doesn’t tap', teaches: 'Only attacking taps. A blocker can still tap.',
+    rules: [
+      { cr: '508.1f', quote: 'Tapping a creature when it’s declared as an attacker isn’t a cost; attacking simply causes creatures to become tapped.' },
+      { cr: '509.1g', quote: 'Each chosen creature still controlled by the defending player becomes a blocking creature.' },
+      { cr: '510.1a', quote: 'Each attacking creature and each blocking creature assigns combat damage equal to its power.' },
+    ],
+    setup: {
+      turn: 2, active: 'opp', step: 'attackers',
+      you: { battlefield: [{ ref: 'elves', name: 'Llanowar Elves' }], hand: [{ ref: 'growth', name: 'Giant Growth' }] },
+      opp: { battlefield: [{ ref: 'bears', name: 'Grizzly Bears' }] },
+      opening: [{ kind: 'attack', ref: 'bears' }],
+    },
+    steps: [
+      { say: 'Their Bears attack. Next: Blockers.', expect: NEXT },
+      { say: 'Block the Bears with your Elves.', expect: { kind: 'block', ref: 'elves', on: 'bears' } },
+      { say: 'Still untapped! Tap Elves for {G}.', expect: { kind: 'tap', ref: 'elves' } },
+      { say: 'Giant Growth on your Elves.', expect: { kind: 'cast', ref: 'growth', target: 'elves' } },
+      { say: 'Resolve: Elves are 4/4.', expect: { kind: 'pass' } },
+      { say: 'Next: Damage.', expect: NEXT },
+    ],
+    hints: ['Blocking leaves it untapped.'],
+    explain: 'Attacking taps a creature; blocking doesn’t. Your Elves blocked, then tapped for {G} to pay for Giant Growth. A tapped blocker is still blocking and still deals its damage, so the 4/4 Elves killed the Bears.',
+    solution: [NEXT, { kind: 'block', ref: 'elves', on: 'bears' }, { kind: 'tap', ref: 'elves' }, { kind: 'cast', ref: 'growth', target: 'elves' }, { kind: 'pass' }, NEXT],
+  },
+  {
+    id: 'combat-tap-too-late', category: 'combat', level: 2, kind: 'locked',
+    title: 'Too late to tap', teaches: 'Tap a creature before it attacks, not after.',
+    rules: [
+      { cr: '508.1a', quote: 'The active player chooses which creatures that they control, if any, will attack. The chosen creatures must be untapped' },
+      { cr: '506.4', quote: 'A permanent is removed from combat if it leaves the battlefield, if its controller or protector changes, if it phases out, if an effect specifically removes it from combat' },
+    ],
+    setup: {
+      turn: 2, active: 'opp', step: 'begin-combat',
+      you: {
+        battlefield: [{ ref: 'plains-1', name: 'Plains' }, { ref: 'plains-2', name: 'Plains' }, { ref: 'plains-3', name: 'Plains' }, { ref: 'plains-4', name: 'Plains' }],
+        hand: [{ ref: 'point-1', name: 'Pressure Point' }, { ref: 'point-2', name: 'Pressure Point' }],
+        library: [{ ref: 'draw-1', name: 'Plains' }, { ref: 'draw-2', name: 'Plains' }],
+      },
+      opp: { battlefield: [{ ref: 'giant', name: 'Hill Giant' }, { ref: 'bears', name: 'Grizzly Bears' }] },
+    },
+    steps: [
+      { say: 'Their combat begins. Tap a Plains.', expect: { kind: 'tap', ref: 'plains-1' } },
+      { say: 'Tap a second Plains.', expect: { kind: 'tap', ref: 'plains-2' } },
+      { say: 'Pressure Point their Hill Giant.', expect: { kind: 'cast', ref: 'point-1', target: 'giant' } },
+      { say: 'Resolve: the Giant taps.', expect: { kind: 'pass' } },
+      { say: 'Next: they declare attackers.', expect: NEXT, then: [{ kind: 'attack', ref: 'bears' }] },
+      { say: 'Only the Bears attack. Tap a Plains.', expect: { kind: 'tap', ref: 'plains-3' } },
+      { say: 'Tap the last Plains.', expect: { kind: 'tap', ref: 'plains-4' } },
+      { say: 'Pressure Point the attacking Bears.', expect: { kind: 'cast', ref: 'point-2', target: 'bears' } },
+      { say: 'Resolve: the Bears tap.', expect: { kind: 'pass' } },
+      { say: 'Tapped, still attacking. Next.', expect: NEXT },
+      { say: 'Next: Damage.', expect: NEXT },
+    ],
+    hints: ['Act in their Begin combat step.'],
+    explain: 'The Giant was tapped before attackers were chosen, so it couldn’t attack. The Bears were already attacking: tapping doesn’t remove a creature from combat, so they still hit you for 2. To stop an attack, act before it.',
+    solution: [
+      { kind: 'tap', ref: 'plains-1' }, { kind: 'tap', ref: 'plains-2' }, { kind: 'cast', ref: 'point-1', target: 'giant' }, { kind: 'pass' }, NEXT,
+      { kind: 'tap', ref: 'plains-3' }, { kind: 'tap', ref: 'plains-4' }, { kind: 'cast', ref: 'point-2', target: 'bears' }, { kind: 'pass' }, NEXT, NEXT,
     ],
   },
 ];

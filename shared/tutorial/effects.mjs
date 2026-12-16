@@ -4,15 +4,31 @@
 
 export const COLORS = ['W', 'U', 'B', 'R', 'G', 'C'];
 
-// "{2}{G}{G}" -> { generic: 2, G: 2 }. Only plain symbols (numbers and WUBRGC); anything else is a lesson bug.
+// "{2}{G}{G}" -> { generic: 2, G: 2 }. Plain symbols (numbers and WUBRGC) and Phyrexian ones ({G/P} -> phyrexian: ['G'], 107.4f: one mana of
+// its color or 2 life); anything else is a lesson bug.
 export function parseCost(text) {
   const cost = { generic: 0 };
   for (const [, symbol] of String(text ?? '').matchAll(/\{([^}]+)\}/g)) {
     if (/^\d+$/.test(symbol)) cost.generic += Number(symbol);
     else if (COLORS.includes(symbol)) cost[symbol] = (cost[symbol] ?? 0) + 1;
+    else if (/^[WUBRG]\/P$/.test(symbol)) (cost.phyrexian ??= []).push(symbol[0]);
     else throw new Error(`The tutorial can't pay {${symbol}}.`);
   }
   return cost;
+}
+// Pays a cost that may have Phyrexian symbols: each one with mana of its color when the pool has it after the rest is paid, otherwise with
+// 2 life (107.4f). Returns { pool, life } (the life paid), or null when it can't be paid. life: the payer's life total; 119.4: a player can
+// pay life only when their life total is at least the payment.
+export function payWithLife(pool, cost, life) {
+  const { phyrexian = [], ...plain } = cost;
+  let left = pay(pool, plain);
+  if (!left) return null;
+  let paid = 0;
+  for (const color of phyrexian) {
+    if ((left[color] ?? 0) > 0) { left = { ...left, [color]: left[color] - 1 }; if (!left[color]) delete left[color]; } else paid += 2;
+  }
+  if (paid > life) return null;
+  return { pool: left, life: paid };
 }
 export const costTotal = (cost) => Object.values(cost).reduce((sum, n) => sum + n, 0);
 export const withGeneric = (cost, extra) => ({ ...cost, generic: cost.generic + extra });
@@ -46,6 +62,7 @@ export const poolWords = (pool) => COLORS.filter((color) => pool?.[color]).map((
 //   damage n: n damage (a creature or a player)               destroy: destroyed unless indestructible (a creature)
 //   exile, gainPower: exiled; its controller gains life equal to its power, as Swords to Plowshares (a creature)
 //   counter: counters a spell (a spell on the stack)          edict: that player sacrifices a creature (a player)
-//   draw n: its caster draws n (no target)
-export const EFFECTS = ['pump', 'grant', 'damage', 'destroy', 'exile', 'counter', 'edict', 'draw'];
+//   draw n: its caster draws n (no target)                    tap: taps it (a creature)
+//   damageEach n: n damage to each creature, no target (115.10a: "each" isn't "target", so hexproof doesn't stop it)
+export const EFFECTS = ['pump', 'grant', 'damage', 'destroy', 'exile', 'counter', 'edict', 'draw', 'tap', 'damageEach'];
 export const TARGETS = ['creature', 'player', 'any', 'spell', null];

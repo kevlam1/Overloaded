@@ -13,6 +13,7 @@ export const CARDS = {
   Shock: { spell: { speed: 'instant', target: 'any', effect: { damage: 2 } } },
   'Giant Growth': { spell: { speed: 'instant', target: 'creature', effect: { pump: [3, 3] } } },
   Counterspell: { spell: { speed: 'instant', target: 'spell', effect: { counter: true } } },
+  'Liliana of the Veil': {},
 };
 
 export const LESSONS = [
@@ -173,6 +174,19 @@ export const LESSONS = [
     question: 'They tap the Forest for mana. Respond?', choices: ['Yes, Shock the Elves first', 'No, mana skips the stack'], answer: 1,
     hints: ['Tapping for mana is instant.'],
     explain: 'Tapping for mana happens at once, with no stack, so there is nothing to respond to. You can respond to the spell they cast with that mana.',
+    solution: [{ kind: 'answer', pick: 1 }],
+  },
+  {
+    id: 'stack-loyalty-once', category: 'stack', level: 1, kind: 'quiz',
+    title: 'One ability a turn', teaches: 'A planeswalker uses one loyalty ability a turn.',
+    rules: [
+      { cr: '606.3', quote: 'A player may activate a loyalty ability of a permanent they control any time they have priority and the stack is empty during a main phase of their turn' },
+      { cr: '606.3', quote: 'but only if no player has previously activated a loyalty ability of that permanent that turn.' },
+    ],
+    setup: { step: 'main1', you: { battlefield: [{ ref: 'liliana', name: 'Liliana of the Veil' }] }, opp: { battlefield: [{ ref: 'bears', name: 'Grizzly Bears' }, { ref: 'giant', name: 'Hill Giant' }] } },
+    question: 'You used Liliana’s −2 this turn. Use it again?', choices: ['Yes, she has loyalty left', 'No, one ability a turn'], answer: 1,
+    hints: ['Loyalty isn’t the limit.'],
+    explain: 'A planeswalker can use one loyalty ability each turn, and only in your main phase with an empty stack, like a sorcery. Liliana already used her −2, so she waits for your next turn.',
     solution: [{ kind: 'answer', pick: 1 }],
   },
 ];

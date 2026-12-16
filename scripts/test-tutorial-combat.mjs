@@ -1,7 +1,7 @@
 // Tests for the tutorial's combat model (shared/tutorial/combat.mjs) through its runner (shared/tutorial/runner.mjs): one check per rule the
 // drills teach, each named with its rule number from the Comprehensive Rules effective 2026-11-06. Run: node scripts/test-tutorial-combat.mjs
 import { start, act, allowed, statsNow } from '../shared/tutorial/runner.mjs';
-import { parseCost, pay } from '../shared/tutorial/effects.mjs';
+import { parseCost, pay, payWithLife } from '../shared/tutorial/effects.mjs';
 
 let checks = 0;
 function same(label, actual, expected) {
@@ -151,5 +151,26 @@ const refused = (L, s, action) => allowed(s, action, L).reason ?? null;
 // 601.2h: costs are paid from the pool, colored first
 same('601.2h: {1}{G} from {G}{G} leaves nothing', pay({ G: 2 }, parseCost('{1}{G}')), {});
 same('601.2h: {1}{G} from {R}{R} can’t be paid', pay({ R: 2 }, parseCost('{1}{G}')), null);
+// 107.4f: a Phyrexian symbol takes one mana of its color, or 2 life; 119.4: not more life than you have
+same('107.4f: {G/P} with {G} in the pool costs no life', payWithLife({ G: 1 }, parseCost('{G/P}'), 20), { pool: {}, life: 0 });
+same('107.4f: {G/P} with no mana costs 2 life', payWithLife({}, parseCost('{G/P}'), 20), { pool: {}, life: 2 });
+same('119.4: {G/P} can’t be paid at 1 life with no mana', payWithLife({}, parseCost('{G/P}'), 1), null);
+{ const L = lesson({ step: 'main1', you: { life: 10, battlefield: [{ ref: 'b', name: 'Bear' }], hand: [{ ref: 'm', name: 'Mutagen' }] } });
+  L.cards = { ...cards, Mutagen: { t: 'Instant', m: '{G/P}', k: [], spell: { speed: 'instant', target: 'creature', effect: { pump: [2, 2] } } } };
+  const e = run(L, start(L), { kind: 'cast', ref: 'm', target: 'b' }, { kind: 'pass' });
+  same('107.4f: cast with no mana, the caster pays 2 life and the spell resolves', [e.you.life, statsNow(e, 'b')], [8, { power: 4, toughness: 4 }]); }
+// 115.10a: "each creature" targets nothing, so hexproof doesn't stop it, and it hits the caster's creatures too
+{ const L = lesson({ step: 'main1', you: { battlefield: [{ ref: 'g', name: 'Giant' }], hand: [{ ref: 'p', name: 'Clasm' }] }, opp: { battlefield: [{ ref: 'h', name: 'Hexer' }, { ref: 'b', name: 'Bear' }] } });
+  L.cards = { ...cards, Hexer: C('1/1', ['Hexproof']), Clasm: { t: 'Sorcery', m: '', k: [], spell: { speed: 'sorcery', target: null, effect: { damageEach: 2 } } } };
+  const e = run(L, start(L), { kind: 'cast', ref: 'p' }, { kind: 'pass' });
+  same('115.10a: 2 to each creature kills the hexproof 1/1 and the 2/2; the 3/3 lives with 2 damage', [where(e, 'h'), where(e, 'b'), where(e, 'g'), e.you.battlefield[0].dm], ['graveyard', 'graveyard', 'battlefield', 2]); }
+// 506.4: tapping an attacker doesn't remove it from combat; 508.1a: a tapped creature can't be declared as an attacker
+{ const Tapper = { t: 'Instant', m: '', k: [], spell: { speed: 'instant', target: 'creature', effect: { tap: true } } };
+  const L = lesson({ turn: 2, active: 'opp', step: 'begin-combat', you: { hand: [{ ref: 't1', name: 'Tapper' }, { ref: 't2', name: 'Tapper' }] }, opp: { battlefield: [{ ref: 'g', name: 'Giant' }, { ref: 'b', name: 'Bear' }] } });
+  L.cards = { ...cards, Tapper };
+  const early = run(L, start(L), { kind: 'cast', ref: 't1', target: 'g' }, { kind: 'pass' }, { kind: 'next' });
+  same('508.1a: the Giant tapped before attacks can’t attack', refused(L, early, { kind: 'attack', ref: 'g', by: 'opp' }), 'Tapped creatures can’t attack.');
+  const late = run(L, early, { kind: 'attack', ref: 'b', by: 'opp' }, { kind: 'cast', ref: 't2', target: 'b' }, { kind: 'pass' }, { kind: 'next' }, { kind: 'next' });
+  same('506.4: the Bears tapped while attacking still deal 2', late.you.life, 18); }
 
 console.log(`All ${checks} tutorial combat checks passed.`);
