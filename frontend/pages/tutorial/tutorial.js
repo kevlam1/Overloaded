@@ -6,7 +6,7 @@
 // Every click becomes an action ({ kind: 'tap', ref }) that goes through the runner's gate (shared/tutorial/runner.mjs allowed), so a guided
 // lesson refuses everything but its next step and says why. Progress is kept in the browser under overloaded.tutorialDone.
 import { LESSONS, CATEGORIES, lessonById, lessonsIn } from '../../../shared/tutorial/lessons/index.mjs';
-import { start, act, allowed, expected, progress, locate, statsNow, STEP_WORDS, battlefield } from '../../../shared/tutorial/runner.mjs';
+import { start, act, allowed, expected, progress, locate, statsNow, STEP_WORDS, battlefield, playersOf } from '../../../shared/tutorial/runner.mjs';
 import { choicesFor, assignNeeds, twinNumber } from '../../../shared/tutorial/choices.mjs';
 import { isCreature, isLand, has, attachedTo } from '../../../shared/tutorial/combat.mjs';
 import { cardNotes } from '../../../shared/card-notes.mjs';
@@ -250,9 +250,13 @@ function lessonRow(lesson, next, withGroup) {
 let lesson = null;
 let state = null;
 let hintsShown = 0;
-const SEAT = { you: '1', opp: '2' };
-const COLOR = { you: 'var(--seat-1)', opp: 'var(--seat-2)' };
-const NAME = { you: 'You', opp: 'Opponent' };
+// Every seat a lesson can have: you and an opponent, and at a Commander table of four (cmd-attack-everyone, 2026-12-15) a second and third opponent
+const SEATS = ['you', 'opp', 'opp2', 'opp3'];
+const SEAT = { you: '1', opp: '2', opp2: '3', opp3: '4' };
+const COLOR = { you: 'var(--seat-1)', opp: 'var(--seat-2)', opp2: 'var(--seat-3)', opp3: 'var(--seat-4)' };
+const NAME = { you: 'You', opp: 'Opponent', opp2: 'Opponent 2', opp3: 'Opponent 3' };
+const playerName = (who) => state?.[who]?.name ?? NAME[who]; // (a lesson can name its players: Ana, Bo and Cy)
+const isPlayerId = (id) => SEATS.includes(id);
 const CELL = 16; // px: one cell of the plane at a zoom of 1 (the table page's PLANE_CELL_PX)
 const yours = makeCardNodes({ onSelect: (uid, event) => clickCard(uid, event), onMenu: (uid, at) => menuFor(uid, { ...at, details: true }) });
 const theirs = makeCardNodes({ onSelect: (uid, event) => clickTheirs(uid, event), onMenu: (uid, at) => showDetails(uid, at.element) });
@@ -386,7 +390,7 @@ function menuFor(uid, { x, y, element, details = false }) {
   const card = locate(state, uid)?.card;
   const items = options.map((option, index) => ({ id: String(index), label: option.label })).filter((_, index) => !isAimed(options[index]));
   const aimKind = options.find(isAimed)?.action.kind;
-  if (aimKind) items.unshift({ id: 'aim', label: aimKind === 'activate' ? `${card.ability.cost}: ${card.ability.label}` : 'Cast' }); // (then choose the target with the arrow)
+  if (aimKind) items.unshift({ id: 'aim', label: aimKind === 'activate' ? `${card.ability.cost}: ${card.ability.label}` : aimKind === 'attack' ? 'Attack' : 'Cast' }); // (then choose the target with the arrow)
   if (details) items.push({ id: 'details', label: 'Details' }); // (a right-click, as on the table: the card's rules)
   openCardMenu({ title: card?.n ?? 'Card', items, x, y, returnFocus: element, onPick: (id) => (id === 'details' ? showDetails(uid, element) : id === 'aim' ? startAim(uid, aimKind) : tryAct(options[Number(id)].action, element)) });
   for (const item of document.querySelectorAll('.card-menu [role="menuitem"]')) if (SYMBOL.test(item.textContent)) setRich(item, item.textContent); // (mana symbols in "Tap for {G}")
@@ -490,14 +494,14 @@ function buildPlane() {
   homes.setAttribute('aria-hidden', 'true');
   const commons = make('div', 'plane-commons');
   const frames = {};
-  for (const who of ['you', 'opp']) {
+  for (const who of SEATS) {
     const frame = make('div', `plane-home${who === 'you' ? ' mine' : ''}`);
     frame.style.setProperty('--seat-color', COLOR[who]);
     frame.dataset.facing = String(FACING[who]);
     frame.dataset.name = NAME[who];
     frames[who] = frame;
   }
-  homes.append(commons, frames.you, frames.opp);
+  homes.append(commons, frames.you, frames.opp, frames.opp2, frames.opp3);
   const layer = make('div', 'plane-layer battlefield plane-keep');
   layer.dataset.owner = 'opp';
   layer.dataset.facing = String(FACING.opp);
@@ -506,7 +510,7 @@ function buildPlane() {
   const centre = make('div', 'plane-centre plane-keep');
   const pills = {};
   const pillBoxes = {};
-  for (const who of ['you', 'opp']) {
+  for (const who of SEATS) {
     const pill = make('div', `plane-pill tut-pill${who === 'you' ? ' mine' : ''}`);
     pillBoxes[who] = pill;
     const lifeBox = make('span', 'plane-pill-lifebox');
@@ -578,6 +582,34 @@ function applyPlane(use) {
       : [...grid.querySelectorAll('.opp-pile')].map((button) => [button, button.dataset.zone]).concat([[grid.querySelector('.opp-command-zone'), 'command']]);
     for (const [element, zone] of pieces) element.classList.toggle('tut-unused', !piles.includes(zone));
   }
+  placeOpponents();
+}
+// A table of three or four (cmd-attack-everyone): the opponents' homes side by side across the top of the plane, each with its life pill under it,
+// and the first opponent's pile column left out (their piles are empty there; test-tutorial-lessons.mjs checks that the others hold no cards).
+function placeOpponents() {
+  const foes = SEATS.filter((who) => who !== 'you' && (who === 'opp' || lesson.setup?.[who]));
+  const show = (element, on) => { element.style.display = on ? '' : 'none'; };
+  for (const who of ['opp2', 'opp3']) { show(built.frames[who], foes.includes(who)); show(built.pillBoxes[who], foes.includes(who)); }
+  show(built.wraps.opp, foes.length === 1);
+  for (const who of SEATS) {
+    built.frames[who].dataset.name = playerName(who);
+    built.pillBoxes[who].dataset.name = playerName(who);
+    built.pillBoxes[who].title = `${playerName(who)}: life`;
+    built.pillBoxes[who].querySelector('.tut-pill-name').textContent = playerName(who);
+  }
+  if (foes.length === 1) return;
+  // your pill: in the empty column left of your home (under the commons it would sit against the last opponent's)
+  built.pillBoxes.you.style.left = `${((1 + PILE_W / 2) / PLANE.cols) * 100}%`;
+  built.pillBoxes.you.style.top = `${((PLANE.you.home.y + PLANE.you.home.h / 2) / PLANE.rows) * 100}%`;
+  const gap = 2;
+  const w = Math.floor((PLANE.cols - 2 - gap * (foes.length - 1)) / foes.length);
+  foes.forEach((who, index) => {
+    const home = { x: 1 + index * (w + gap), y: PLANE.opp.home.y, w, h: PLANE.opp.home.h };
+    PLANE[who] = { ...PLANE.opp, piles: [], home };
+    area(built.frames[who], home);
+    built.pillBoxes[who].style.left = `${((home.x + home.w / 2) / PLANE.cols) * 100}%`;
+    built.pillBoxes[who].style.top = `${((PLANE.commons.y + PLANE.commons.h / 2) / PLANE.rows) * 100}%`;
+  });
 }
 // A pile the plan left out that now holds a card (a drill played another way) comes back, so a card never goes somewhere unseen.
 function showNewPiles() {
@@ -641,9 +673,9 @@ function renderTurn() {
 }
 
 function renderPlayers() {
-  const row = (who) => ({ uid: who, seat: SEAT[who], color: COLOR[who], name: NAME[who], mine: who === 'you', life: state[who].life, active: state.active === who, next: state.active !== who, focused: false, clickable: false,
+  const row = (who) => ({ uid: who, seat: SEAT[who], color: COLOR[who], name: playerName(who), mine: who === 'you', life: state[who].life, active: state.active === who, next: state.active !== who, focused: false, clickable: false,
     status: { short: '', long: '' }, commanders: [], hand: state[who].hand.length, library: state[who].library.length, chips: [], summary: '' });
-  playersPanel.update([row('opp'), row('you')]);
+  playersPanel.update([...playersOf(state).filter((who) => who !== 'you').map(row), row('you')]);
 }
 
 // The table's mana box (src/mana-pool.js), showing the lesson engine's pool: mana a tap adds glows as on the table, and a click on a symbol is put back, since the engine's
@@ -844,7 +876,7 @@ function cardEl(owner, name) {
   return owner === 'you' ? document.querySelector(`#battlefield > .card[data-uid="${CSS.escape(uid)}"]`) : built?.layer.querySelector(`.card[data-uid="${CSS.escape(uid)}"]`) ?? null;
 }
 const playerEl = (owner) => built?.pillBoxes[owner] ?? null;
-const ref = (target) => (target === 'you' || target === 'opp' ? target : `${locate(state, target)?.who ?? 'opp'}:${aliasOf(target)}`);
+const ref = (target) => (isPlayerId(target) ? target : `${locate(state, target)?.who ?? 'opp'}:${aliasOf(target)}`);
 // every spell's target (a Target arrow from its copy in the stack window) and every block (a dashed Block arrow from the blocker to the attacker it blocks)
 function arrowsNow() {
   if (!state) return [];
@@ -876,6 +908,7 @@ const targetArrows = mountTargetArrows({ arrows: arrowsNow, cardEl, playerEl, co
 // is the step, or a drop from the hand) starts the arrow from the card, the arrow follows the pointer, and a click on a creature, a player's life pill or a spell on the stack casts it
 // there. The engine checks the target (runner.mjs targetProblem), so the hexproof Scout is refused with the reason. Esc or a right click cancels. In a guided lesson the step's target glows.
 const AIM_NOTE = 'Click a target. Esc cancels.';
+const ATTACK_NOTE = 'Click a player. Esc cancels.'; // (an attack at a table of four: which player)
 
 // The guide over the table (src/tutorial-guide.js; Kevin, 2026-12-12: "an interactive bubbly animated pop up on the screen or guide lines pointing the players in the right
 // direction"). It says what the coach panel says, where you are looking: a guided lesson's step beside the thing to click (the target while you aim), a drill's goal until
@@ -928,7 +961,7 @@ function updateGuide() {
     return;
   }
   if (state.failed) { guide.show({ text: 'Not this time. Press Reset to try again.', target: $('reset'), tone: 'goal' }); return; }
-  if (aimingUid || targetArrows.aiming()) { guide.show({ text: AIM_NOTE, target: document.querySelector('.tut-aim-target'), chip: locked ? `Step ${step.step} of ${step.of}` : 'Aim', tone: 'step' }); return; }
+  if (aimingUid || targetArrows.aiming()) { guide.show({ text: aimingKind === 'attack' ? ATTACK_NOTE : AIM_NOTE, target: document.querySelector('.tut-aim-target'), chip: locked ? `Step ${step.step} of ${step.of}` : 'Aim', tone: 'step' }); return; }
   if (locked) { guide.show({ text: rich(lesson.steps[state.at].say), target: document.querySelector('.tut-target'), chip: `Step ${step.step} of ${step.of}`, tone: 'step' }); return; }
   if (lesson.kind === 'quiz') { guide.show({ text: 'Pick an answer.', target: $('quiz'), chip: 'Quiz', tone: 'goal' }); return; }
   if (state.log.length === 0) { guide.show({ text: rich(lesson.aim), target: null, chip: 'Goal', tone: 'goal' }); return; }
@@ -1024,7 +1057,7 @@ function abilityTile(item) {
 }
 // The element an arrow leaves from (or points at) for a floating spell: the front card itself, or the strip that shows of one behind it.
 const floatAnchor = (card) => (card && card.style.getPropertyValue('--i') !== '0' ? card.querySelector('.tut-float-strip') ?? card : card);
-const isAimed = (option) => ['cast', 'activate'].includes(option.action.kind) && Boolean(option.action.target); // (a spell or an ability with a target: chosen with the arrow)
+const isAimed = (option) => ['cast', 'activate', 'attack'].includes(option.action.kind) && Boolean(option.action.target); // (an attack has a target only at a table of three or more: which player it attacks, 508.1b) // (a spell or an ability with a target: chosen with the arrow)
 let aimGlow = null;
 function aimTargetAt(element) {
   const floating = element.closest?.('.tut-float-card:not(.leaving)');
@@ -1049,7 +1082,7 @@ function aimTargetAt(element) {
 function endAim() {
   if (aimingUid) { aimingUid = null; renderLesson(); } // (back to the hand, or on to the stack)
   aimGlow?.classList.remove('tut-aim-target'); aimGlow = null;
-  if ($('coach-refused').textContent === AIM_NOTE) $('coach-refused').replaceChildren();
+  if ([AIM_NOTE, ATTACK_NOTE].includes($('coach-refused').textContent)) $('coach-refused').replaceChildren();
   $('coach-refused').classList.remove('tut-aim-note');
   updateGuide();
 }
@@ -1082,11 +1115,11 @@ function startAim(uid, kind = 'cast') {
   play('tut-lift');
   const box = cardEl('you', aliasOf(uid))?.getBoundingClientRect();
   targetArrows.start(aliasOf(uid), 't', box ? box.left + box.width / 2 : innerWidth / 2, box ? box.top + box.height / 2 : innerHeight / 2);
-  setRich($('coach-refused'), AIM_NOTE);
+  setRich($('coach-refused'), kind === 'attack' ? ATTACK_NOTE : AIM_NOTE);
   $('coach-refused').classList.add('tut-aim-note'); // (an instruction, not a refusal: not red)
   const want = lesson.kind === 'locked' ? expected(state, lesson) : null;
   if (want?.kind === kind && want.ref === uid && want.target) {
-    aimGlow = want.target === 'you' || want.target === 'opp' ? playerEl(want.target) : cardEl(locate(state, want.target)?.who ?? 'opp', aliasOf(want.target));
+    aimGlow = isPlayerId(want.target) ? playerEl(want.target) : cardEl(locate(state, want.target)?.who ?? 'opp', aliasOf(want.target));
     aimGlow?.classList.add('tut-aim-target');
   }
   updateGuide();
@@ -1131,7 +1164,7 @@ function renderLesson() {
   $('coach-title').textContent = lesson.title; // (shown in place of the top bar's title in a narrow window)
   $('lesson-kind').textContent = KIND_WORDS[lesson.kind];
   $('lesson-kind').className = `tut-kind tut-kind-${lesson.kind}`;
-  for (const who of ['you', 'opp']) { showLife(built.pills[who], state[who].life); built.pills[who].classList.toggle('low', state[who].life <= 5); }
+  for (const who of playersOf(state)) { showLife(built.pills[who], state[who].life); built.pills[who].classList.toggle('low', state[who].life <= 5); }
   renderPool();
   // the battlefield: your cards are the plane's own children, the opponent's are in their layer (table.js renderPlane)
   yours.place($('battlefield'), state.you.battlefield.map(view), { battlefield: true, cells: planeCells('you'), sharp: 'large' });
@@ -1207,7 +1240,7 @@ function openLesson(id) {
   $('picker').hidden = true;
   $('lesson').hidden = false;
   if (!built) buildPlane();
-  for (const who of ["you", "opp"]) built.pills[who].dataset.exact = ""; // (a new lesson sets the life totals: no flash from the last lesson's)
+  for (const who of SEATS) built.pills[who].dataset.exact = ""; // (a new lesson sets the life totals: no flash from the last lesson's)
   planUse = fixedTable(tableUse(lesson, { cap: LINE_PLACES }));
   applyPlane(planUse);
   document.querySelector('.tut-rules').open = matchMedia('(min-width: 1000px)').matches; // (the rail has room for the rules beside the table; a narrow window keeps them folded)
@@ -1321,7 +1354,7 @@ mountCardHover(document, { notesFor: (button) => {
 // a test hook: the browser check reads the state (never used by the page itself)
 // (load: puts a saved moment of the open lesson back, for scripts/check-tutorial-everything.mjs, which tries every move from one moment)
 window.__tutorial = { get state() { return state; }, get lesson() { return lesson?.id ?? null; }, get aiming() { return targetArrows.aiming(); }, get aimKind() { return targetArrows.aiming() ? aimingKind : null; }, get aimFrom() { return targetArrows.aiming() ? aimFrom : null; },
-  aimEl(target) { if (target === 'you' || target === 'opp') return playerEl(target); return cardEl(locate(state, target)?.who ?? 'opp', aliasOf(target)); }, // (what a player clicks to aim at a target)
+  aimEl(target) { if (isPlayerId(target)) return playerEl(target); return cardEl(locate(state, target)?.who ?? 'opp', aliasOf(target)); }, // (what a player clicks to aim at a target)
   load(next) { targetArrows.stop(); endAim(); closeCardMenu(); document.querySelector(".details-close")?.click(); state = JSON.parse(JSON.stringify(next)); $("coach-refused").replaceChildren(); renderLesson(); } };
 
 go(lessonFromPath(location.pathname), { push: false });

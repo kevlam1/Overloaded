@@ -7,6 +7,8 @@ export const CARDS = {
   Shock: { spell: { speed: 'instant', target: 'any', effect: { damage: 2 } } },
   'Reveka, Wizard Savant': {},
   Island: {},
+  'Grizzly Bears': {},
+  'Hill Giant': {},
 };
 
 const commanderBoard = {
@@ -14,6 +16,12 @@ const commanderBoard = {
   you: { life: 40, command: [{ ref: 'isamaru', name: 'Isamaru, Hound of Konda' }], battlefield: [{ ref: 'plains', name: 'Plains' }] },
   opp: { life: 40 },
 };
+
+// A table of four (Kevin, 2026-12-15: "you should re-add the lesson where you can attack more than one player at a commander table (some players think you
+// can only attack one person a combat!)"; he chose three practice opponents, each with their own life, and a player picked for each attacker).
+// The page draws the other opponents' homes small, so they hold no cards (scripts/test-tutorial-lessons.mjs checks it).
+const pastCombatDamage = (state) => !['attackers', 'blockers'].includes(state.step);
+const allHit = (state) => ['opp', 'opp2', 'opp3'].every((who) => state[who].life < 40);
 
 export const LESSONS = [
   {
@@ -108,5 +116,23 @@ export const LESSONS = [
     hints: ['Was it combat?'],
     explain: 'Only combat damage from a commander adds up toward 21. Reveka’s ability deals damage outside combat, so you lose 2 life but no commander damage. If Reveka attacked you, that would count.',
     solution: [{ kind: 'answer', pick: 1 }],
+  },
+  {
+    id: 'cmd-attack-everyone', category: 'commander', level: 1, kind: 'drill',
+    title: 'Three opponents', aim: 'Hit all three opponents this combat.', teaches: 'How many players can one combat hit?',
+    rules: [
+      { cr: '903.2', quote: 'The default multiplayer setup is the Free-for-All variant with the attack multiple players option and without the limited range of influence option.' },
+      { cr: '802.1', quote: 'Some multiplayer games allow the active player to attack multiple other players. If this option is used, a player can also choose to attack only one player during a particular combat.' },
+    ],
+    setup: {
+      turn: 5, step: 'attackers',
+      you: { life: 40, battlefield: [{ ref: 'isamaru', name: 'Isamaru, Hound of Konda' }, { ref: 'bears', name: 'Grizzly Bears' }, { ref: 'giant', name: 'Hill Giant' }] },
+      opp: { name: 'Ana', life: 40 }, opp2: { name: 'Bo', life: 40 }, opp3: { name: 'Cy', life: 40 },
+    },
+    goal: (state) => pastCombatDamage(state) && allHit(state),
+    fail: (state) => pastCombatDamage(state) && !allHit(state),
+    hints: ['Each attacker picks its own player.', 'One creature at each opponent.'],
+    explain: 'In Commander, each creature you attack with picks its own player. You can spread your attackers over every opponent, or send them all at one. Each player blocks only the creatures attacking them.',
+    solution: [{ kind: 'attack', ref: 'isamaru', target: 'opp' }, { kind: 'attack', ref: 'bears', target: 'opp2' }, { kind: 'attack', ref: 'giant', target: 'opp3' }, { kind: 'next' }, { kind: 'next' }],
   },
 ];

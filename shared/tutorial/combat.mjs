@@ -128,19 +128,19 @@ export function defaultAssignment(attacker, blockers, cards = []) {
 // controller that much life at the same moment (702.15b). Returns { cards (new copies), life: { you, opp } changes }.
 export function dealDamage(cards, hits) {
   const byUid = new Map(cards.map((card) => [card.uid, { ...card }]));
-  const life = { you: 0, opp: 0 };
+  const life = {}; // (by player: you, opp, and at a bigger table opp2 and opp3)
   for (const { source, to, player } of hits) {
     let dealt = 0;
     for (const [key, amount] of Object.entries(to)) {
       if (!(amount > 0)) continue;
-      if (key === 'player') { life[player] -= amount; dealt += amount; continue; }
+      if (key === 'player') { life[player] = (life[player] ?? 0) - amount; dealt += amount; continue; }
       const target = byUid.get(key);
       if (!target) continue;
       target.dm = (target.dm ?? 0) + amount;
       if (has(source, 'deathtouch', cards)) target.dt = true;
       dealt += amount;
     }
-    if (dealt > 0 && has(source, 'lifelink', cards)) life[source.owner] += dealt;
+    if (dealt > 0 && has(source, 'lifelink', cards)) life[source.owner] = (life[source.owner] ?? 0) + dealt;
   }
   return { cards: cards.map((card) => byUid.get(card.uid)), life };
 }

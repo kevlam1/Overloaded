@@ -189,4 +189,17 @@ same('119.4: {G/P} can’t be paid at 1 life with no mana', payWithLife({}, pars
   const dt = run(L, s, { kind: 'activate', ref: 'd', target: 'w' }, { kind: 'pass' });
   same('702.2b and 702.15b: 1 damage from a deathtouch, lifelink ability kills the 6/4 and gains 1', [where(dt, 'w'), dt.you.life], ['graveyard', 11]); }
 
+// A table of four (802.1, 506.2: the attacking player picks a player for each attacker). Three practice opponents, each with their own life.
+{ const L = lesson({ step: 'attackers', you: { battlefield: [{ ref: 'a', name: 'Bear' }, { ref: 'b', name: 'Giant' }, { ref: 'c', name: 'Elf' }] }, opp: { name: 'Ana' }, opp2: { name: 'Bo' }, opp3: { name: 'Cy', battlefield: [{ ref: 'w', name: 'Wall' }] } });
+  const s = start(L);
+  same('802.1: four players are at the table', s.players, ['you', 'opp', 'opp2', 'opp3']);
+  same('506.2: an attack with no player picked is refused', allowed(s, { kind: 'attack', ref: 'a' }, L), { ok: false, reason: 'Pick a player to attack.' });
+  same('506.2: you can’t attack yourself', allowed(s, { kind: 'attack', ref: 'a', target: 'you' }, L).ok, false);
+  const split = run(L, s, { kind: 'attack', ref: 'a', target: 'opp' }, { kind: 'attack', ref: 'b', target: 'opp2' }, { kind: 'attack', ref: 'c', target: 'opp3' }, { kind: 'next' }, { kind: 'next' });
+  same('802.2a: each creature attacks the player picked for it', split.combat.attacks, { a: 'opp', b: 'opp2', c: 'opp3' });
+  same('510.1: each player attacked takes its damage', [split.opp.life, split.opp2.life, split.opp3.life], [18, 17, 19]);
+  const blocked = run(L, s, { kind: 'attack', ref: 'a', target: 'opp' }, { kind: 'next' });
+  same('509.1a: a player blocks only creatures attacking them', allowed(blocked, { kind: 'block', by: 'opp3', ref: 'w', on: 'a' }, L).ok, false);
+  same('101.4: turns pass to the next player in turn order', run(L, s, { kind: 'next' }, { kind: 'next' }, { kind: 'next' }, { kind: 'next' }, { kind: 'next' }, { kind: 'next' }, { kind: 'next' }).active, 'opp'); }
+
 console.log(`All ${checks} tutorial combat checks passed.`);

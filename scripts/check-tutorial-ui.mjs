@@ -419,6 +419,19 @@ try {
   await lessonOpen('table-draw-tap');
   await press('d');
   check('D draws in the draw step', await ev('window.__tutorial.state.you.hand.length === 1'));
+
+  // a Commander table of four (cmd-attack-everyone, 2026-12-15): a pill for each player, and back to two in the next lesson opened from the list
+  const pillsShown = () => ev("[...document.querySelectorAll('.plane-pill')].filter((pill) => getComputedStyle(pill).display !== 'none').length");
+  await browser.goto(`${BASE}/tutorial/cmd-attack-everyone`);
+  await lessonOpen('cmd-attack-everyone');
+  check('a table of four shows four life pills', (await pillsShown()) === 4);
+  await ev("document.getElementById('back').click()");
+  await waitFor(async () => (await ev("Boolean(document.getElementById('lesson-search')) && document.getElementById('lesson').hidden")) || null, 15000, 50);
+  await ev("document.getElementById('lesson-search').value = 'Chump'; document.getElementById('lesson-search').dispatchEvent(new Event('input', { bubbles: true }))");
+  await waitFor(async () => (await ev("Boolean(document.querySelector('a[href=\"/tutorial/combat-chump-block\"]'))")) || null, 15000, 50);
+  await ev("document.querySelector('a[href=\"/tutorial/combat-chump-block\"]').click()");
+  await lessonOpen('combat-chump-block');
+  check('the next two-player lesson shows two again', (await pillsShown()) === 2);
 } catch (error) {
   console.log(`FAIL  the check crashed: ${error.stack ?? error}`);
   failures.push('crash');

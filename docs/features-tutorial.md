@@ -2,6 +2,13 @@
 
 The plan, the reasons and the full drill catalog are in `docs/tutorial-plan.md`. This file says what is built and how to change it. Newest note first.
 
+## 2026-12-15: a Commander table of four (log entry 562)
+- Kevin: "you should re-add the lesson where you can attack more than one player at a commander table"; he chose three practice opponents, each with their own life, and a player picked for each attacker.
+- Engine (`runner.mjs`): a lesson's `setup` may add `opp2` and `opp3` (and a `name` for any side). `state.players` lists the seats in turn order and exists only at a table of three or more; `playersOf(state)` and `opponentsOf(state)` give the seats. There, `attack` needs `target` (the player, 508.1b), a player blocks only creatures attacking them (509.1a), turns pass in seat order, and a player at 0 doesn't end the lesson unless the table has two players. `dealDamage` adds up life for any seat.
+- Menus (`choices.mjs`): one "Attack <name>" line for each opponent. The page aims it like a spell (`isAimed` includes an attack with a target), with "Click a player. Esc cancels."
+- Page (`tutorial.js placeOpponents`): the opponents' homes side by side across the top, a pill under each, your pill in the empty column left of your home, and the first opponent's pile column hidden. The next lesson puts everything back. Seat colors are `--seat-1` to `--seat-4`.
+- The second and third opponents hold no cards (their homes are small); `test-tutorial-lessons` checks it. Lesson: `cmd-attack-everyone` (`lessons/commander.mjs`).
+
 ## 2026-12-15: titles that don't give the answer away, and a second Shock (log entry 561)
 - Kevin: "please also rename some or all of the lessons you added since their titles give a hint to the answer". The 15 lessons added on 2026-12-15 (all but Read a card) have a title that names the situation and a `teaches` line that asks the question, since that line sits under the title in the list and in the side panel. The answer is in the lesson's end text only. Older lessons kept their titles.
 - Past hexproof (`trick-each-not-target`) has two Shocks and Pyroclasm in hand (Kevin: "add another shock to the player's hand to trick the player"). A Shock at the Scout is refused ("Hexproof: not by you."); a Shock at the Piker leaves one Mountain, too little for Pyroclasm, so the drill fails.

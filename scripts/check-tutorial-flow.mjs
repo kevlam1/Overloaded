@@ -106,7 +106,7 @@ try {
           const options = choicesFor(before, action.ref);
           const index = options.findIndex((option) => JSON.stringify(option.action) === JSON.stringify(action) || Object.keys(action).every((key) => JSON.stringify(option.action[key]) === JSON.stringify(action[key])));
           if (!check(`${step}: the card offers this`, index !== -1, options.map((o) => o.label).join(' | '))) break;
-          const aimedCast = ['cast', 'activate'].includes(action.kind) && Boolean(action.target); // (a spell or an ability with a target: Cast, or the ability's line, starts the arrow, and the target is clicked, Kevin 2026-12-12)
+          const aimedCast = ['cast', 'activate', 'attack'].includes(action.kind) && Boolean(action.target); // (an attack at a table of four is aimed at a player too, 2026-12-15; a spell or an ability with a target: Cast, or the ability's line, starts the arrow, and the target is clicked, Kevin 2026-12-12)
           if (aimedCast) {
             if (await press(step, CARD(action.ref))) {
               await sleep(80);

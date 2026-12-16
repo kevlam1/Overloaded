@@ -12049,7 +12049,28 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 **What I checked**
 - The lesson test, every lesson played by clicking (1742 checks), the try-everything check on Past hexproof, the page check (93) and the unit suites (138) passed. Claude played both wrong plans of Past hexproof through the engine and looked at screenshots of it and of the renamed list.
 
+## 562. Attacking three players in one combat (2026-12-15)
+
+**What I asked for**
+- "you should re-add the lesson where you can attack more than one player at a commander table (some players think you can only attack one person a combat!)"
+- When Claude asked how, I picked "Full: three opponents. Add simulated multiplayer to the lesson engine and table: three practice opponents with their own life, and attacking lets you pick a player per creature. The lesson: three creatures, one at each opponent, all three take damage."
+
+**What changed**
+- The tutorial's engine can now seat up to three practice opponents, each with their own life, and turns go around the table in order. At a table of three or more, each attacker has to pick which opponent it attacks, and an opponent can only block creatures attacking them. Two-player lessons work exactly as before.
+- New Commander drill, "Three opponents": Isamaru, Grizzly Bears and Hill Giant against Ana, Bo and Cy at 40 life. Clicking a creature starts the same arrow spells use, and clicking an opponent's life pill sends it at them. The drill is won when all three lose life and fails if any of them is still at 40 after damage. It quotes rules 903.2 and 802.1.
+- On the table the three opponents sit side by side across the top with their life pills underneath, and my pill moves to the empty spot left of my cards. The next lesson goes back to the normal two-player table.
+
+**What I checked**
+- The engine tests (63), lesson tests (2008, 72 lessons), page checks (95), all 1776 flow checks, and all 138 unit suites pass. New checks: picking a player is required, you can't attack yourself, each player takes damage from their own attackers, a player can't block a creature attacking someone else, all three at one player fails the drill, and four pills show and then go back to two.
+- A broken copy that never hides the extra pills fails the two-pills check, and the file came back with the same hash.
+- The try-everything check passes all 120 tries on the new lesson. The 6 "did nothing and said nothing" notes are the arrow starting, the same as for Shock.
+- Screenshots at 1366 by 768: the start, aiming at Bo, three attack arrows with "Attacked by" labels, the finished drill (38, 38, 37), and Chump block after it.
+
+**Decisions**
+- The second and third opponents get no cards for now, because their homes are drawn small. A lesson test fails if one ever gets some.
+
 ## Where AI misread me, or I had to correct course
+- (2026-12-15, entry 562) Claude was supposed to show me a plan before changing the tutorial's engine for more players, because it changes the architecture, and it built it without showing one. It kept the change additive and the old lessons' tests all passed. Its first engine check expected combat to be cleared right after damage (it clears in Main 2), and the screenshots showed my life pill against Cy's and the bubble saying "Click a target" while the side said "Click a player". It fixed all three.
 - (2026-12-15, entry 560) Claude first blamed the guide's ring for the thick oval and thinned it without measuring; the screenshot showed no change. Measuring showed the ring was thin and the oval was the page's step outline stretched inside the SVG, so it put the ring back. Its first fix for the cut lines (a label line exactly as long as the gap) still left a one-pixel break.
 - (2026-12-15, entry 559) Claude measured Read a card's parts by eye the first time, so the set symbol's box ran into the type line and the flavor text's box ran into the power and toughness, and it drew every outline a few pixels outside its part. I found it in my own screenshot. It measured them again on a grid.
 - (2026-12-15, entry 557) Claude's first group list had an empty progress bar under every group, which read as a row of grey lines, and its Hide done checkbox was drawn as a big grey square by the site's input style; the screenshots showed both. Its first new checks crashed twice (a helper used before the file defined it, then a name already taken). Its first "back to the lesson's group" check passed even with that code removed, because the check had already picked the group by hand; it now opens the lesson from a direct link.

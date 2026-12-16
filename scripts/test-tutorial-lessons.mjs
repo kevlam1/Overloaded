@@ -86,6 +86,17 @@ for (const lesson of LESSONS) {
     ok(`${lesson.id}: every part has a label side and height`, lesson.study.parts.every((part) => ['left', 'right'].includes(part.label?.side) && part.label.at >= 0 && part.label.at <= 100));
   }
 }
+// A table of more than two (cmd-attack-everyone): the page draws the second and third opponents' homes small and without cards, so no lesson gives them any
+// (frontend/pages/tutorial/tutorial.js applyPlane); and the drill isn't won by sending every attacker at one player.
+for (const lesson of LESSONS.filter((each) => each.setup?.opp2 || each.setup?.opp3)) {
+  const state = start(lesson);
+  ok(`${lesson.id}: the other opponents hold no cards`, ['opp2', 'opp3'].every((who) => !state[who] || ['battlefield', 'hand', 'library', 'graveyard', 'exile', 'command'].every((zone) => !state[who][zone].length)));
+}
+{
+  const lesson = LESSONS.find((each) => each.id === 'cmd-attack-everyone');
+  const one = [{ kind: 'attack', ref: 'isamaru', target: 'opp' }, { kind: 'attack', ref: 'bears', target: 'opp' }, { kind: 'attack', ref: 'giant', target: 'opp' }, { kind: 'next' }, { kind: 'next' }].reduce((state, action) => act(state, action, lesson), start(lesson));
+  ok('cmd-attack-everyone: all three at one player fails the drill', one.failed && !one.done && one.opp.life === 33, JSON.stringify({ failed: one.failed, done: one.done, life: one.opp.life }));
+}
 ok('every card in the table has an id, a type and keywords', Object.values(CARDS).every((card) => typeof card.i === 'string' && typeof card.t === 'string' && Array.isArray(card.k)));
 
 console.log(`All ${checks} tutorial lesson checks passed (${LESSONS.length} lessons).`);

@@ -132,9 +132,9 @@ try {
             // where it was; a pending aim used to read as cards moved for nothing in a hand of two spells, 2026-12-12)
             if (await ev('window.__tutorial.aiming')) {
               // (an ability is aimed from its source, which stays on the battlefield; only a spell floats, 2026-12-15)
-              if ((await ev('window.__tutorial.aimKind')) === 'activate') {
+              if (['activate', 'attack'].includes(await ev('window.__tutorial.aimKind'))) { // (an ability's source, or an attacker at a table of four picking its player, stays on the battlefield)
                 const sourceStays = await ev("Boolean([...document.querySelectorAll('#battlefield > .card')].find((card) => card.dataset.uid === window.__tutorial.aimFrom))");
-                if (!sourceStays) fail(`${where}: ${label}: aiming an ability, but its source left the battlefield`);
+                if (!sourceStays) fail(`${where}: ${label}: aiming an ability or attack, but its card left the battlefield`);
               }
               else if (!(await ev("Boolean(document.querySelector('.tut-float-card:not(.leaving)'))"))) fail(`${where}: ${label}: aiming, but no spell floats`);
               await key('Escape'); await sleep(SETTLE);
