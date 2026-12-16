@@ -19,6 +19,7 @@ const cards = {
   Linker: C('2/3', ['Lifelink', 'Flying', 'Deathtouch']), Flyer: C('2/2', ['Flying']), Whiptail: C('3/4', ['Reach']), Brute: C('3/2', ['Menace']),
   Myr: C('0/1', ['Indestructible']), Angel: C('4/4', ['Flying', 'Vigilance']), Goblin: C('1/1', ['Haste']),
   Forest: { t: 'Basic Land — Forest', m: '', k: [], mn: ['G'] },
+  Walker: { t: 'Legendary Planeswalker — Test', m: '{3}', k: [], lo: 3 },
   Shock: { t: 'Instant', m: '{R}', k: [], spell: { speed: 'instant', target: 'any', effect: { damage: 2 } } },
   Growth: { t: 'Instant', m: '{G}', k: [], spell: { speed: 'instant', target: 'creature', effect: { pump: [3, 3] } } },
   Shrink: { t: 'Instant', m: '{B}', k: [], spell: { speed: 'instant', target: 'creature', effect: { pump: [-2, -2] } } },
@@ -201,5 +202,20 @@ same('119.4: {G/P} can’t be paid at 1 life with no mana', payWithLife({}, pars
   const blocked = run(L, s, { kind: 'attack', ref: 'a', target: 'opp' }, { kind: 'next' });
   same('509.1a: a player blocks only creatures attacking them', allowed(blocked, { kind: 'block', by: 'opp3', ref: 'w', on: 'a' }, L).ok, false);
   same('101.4: turns pass to the next player in turn order', run(L, s, { kind: 'next' }, { kind: 'next' }, { kind: 'next' }, { kind: 'next' }, { kind: 'next' }, { kind: 'next' }, { kind: 'next' }).active, 'opp'); }
+
+// Planeswalkers (306.5b, 508.1b, 120.3c, 704.5i): attacked like a player, damage removes loyalty, at 0 it goes to the graveyard.
+{ const L = lesson({ step: 'attackers', you: { battlefield: [{ ref: 'g', name: 'Giant' }, { ref: 'b', name: 'Bear' }] }, opp: { battlefield: [{ ref: 'pw', name: 'Walker' }, { ref: 'e', name: 'Elf' }] } });
+  const s = start(L);
+  same('306.5b: a planeswalker starts with its printed loyalty', s.opp.battlefield[0].ct, { loyalty: 3 });
+  same('508.1b: with a planeswalker to attack, the attacker must pick', allowed(s, { kind: 'attack', ref: 'g' }, L), { ok: false, reason: 'Pick what it attacks.' });
+  const hit = run(L, s, { kind: 'attack', ref: 'b', target: 'pw' }, { kind: 'next' }, { kind: 'next' });
+  same('120.3c: combat damage to a planeswalker removes loyalty, not life', [hit.opp.battlefield.find((c) => c.uid === 'pw').ct.loyalty, hit.opp.life], [1, 20]);
+  const dead = run(L, s, { kind: 'attack', ref: 'g', target: 'pw' }, { kind: 'next' }, { kind: 'next' });
+  same('704.5i: at 0 loyalty it goes to the graveyard', where(dead, 'pw'), 'graveyard');
+  const blocking = run(L, s, { kind: 'attack', ref: 'g', target: 'pw' }, { kind: 'next' });
+  same('509.1a: its controller can block a creature attacking their planeswalker', allowed(blocking, { kind: 'block', by: 'opp', ref: 'e', on: 'g' }, L).ok, true); }
+{ const L = lesson({ step: 'main1', you: { battlefield: [{ ref: 'f', name: 'Forest' }], hand: [{ ref: 'sh', name: 'Shock' }] }, opp: { battlefield: [{ ref: 'pw', name: 'Walker' }] } });
+  const shot = run(L, start(L), { kind: 'cast', ref: 'sh', target: 'pw', free: true }, { kind: 'pass' });
+  same('115.4, 120.3c: a spell that deals damage to any target can hit a planeswalker', shot.opp.battlefield[0].ct.loyalty, 1); }
 
 console.log(`All ${checks} tutorial combat checks passed.`);

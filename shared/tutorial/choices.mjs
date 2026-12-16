@@ -1,7 +1,7 @@
 // What a click on a card in the tutorial can do (docs/tutorial-plan.md, log entry 532): a list of { label, action } for the page's card menu.
 // Plain JavaScript with no browser code, so the page and the tests share it. It lists every action the card could take; the runner's gate
 // (allowed) still decides, so a locked lesson refuses the ones that aren't its next step and says why.
-import { locate, battlefield, playersOf, opponentsOf } from './runner.mjs';
+import { locate, battlefield, playersOf, opponentsOf, defendersOf, isPlaneswalker } from './runner.mjs';
 import { isCreature, isLand, statsOf, damageRoute, lethalFor } from './combat.mjs';
 
 // Your attackers whose damage you divide yourself now (510.1c, 702.19b): blocked by two or more, or by one with trample. For the page's
@@ -38,7 +38,8 @@ function targetsOf(state, card, want = card.spell?.target) {
   if (want === 'player') return [...opponentsOf(state), 'you'];
   if (want === 'spell') return state.stack.filter((item) => item.card.uid !== card.uid && !item.card.ability).map((item) => item.card.uid);
   const creatures = battlefield(state).filter(isCreature).map((c) => c.uid);
-  return want === 'any' ? [...creatures, ...opponentsOf(state), 'you'] : creatures;
+  const walkers = battlefield(state).filter(isPlaneswalker).map((c) => c.uid); // (any target includes a planeswalker, 115.4)
+  return want === 'any' ? [...creatures, ...walkers, ...opponentsOf(state), 'you'] : creatures;
 }
 const targetName = (state, uid) => (uid === 'you' ? 'yourself' : playersOf(state).includes(uid) ? state[uid].name ?? 'the opponent' : cardName(state, uid));
 
@@ -59,13 +60,13 @@ export function choicesFor(state, uid) {
     if (card.tapped) { /* nothing to tap */ } else if (Array.isArray(card.mn) && card.mn.length > 1) for (const mana of card.mn) out.push({ label: `Tap for ${manaWords(mana)}`, action: { kind: 'tap', ref: uid, mana } });
     else if (Array.isArray(card.mn)) out.push({ label: `Tap for ${manaWords(card.mn[0])}`, action: { kind: 'tap', ref: uid } }); // (no bare Tap: tapping a card that makes no mana is not a move of the game; attacking taps by itself, 508.1f)
     if (isCreature(card)) {
-      if (state.step === 'attackers' && state.active === 'you') { // (at a table of three or more: one line for each opponent, chosen with the arrow on the page)
-        const foes = opponentsOf(state);
-        if (foes.length === 1) out.push({ label: 'Attack', action: { kind: 'attack', ref: uid } });
-        else for (const foe of foes) out.push({ label: `Attack ${targetName(state, foe)}`, action: { kind: 'attack', ref: uid, target: foe } });
+      if (state.step === 'attackers' && state.active === 'you') { // (with a choice, at a table of three or more or with a planeswalker to attack: one line for each, chosen with the arrow on the page)
+        const choices = defendersOf(state);
+        if (choices.length === 1) out.push({ label: 'Attack', action: { kind: 'attack', ref: uid } });
+        else for (const defender of choices) out.push({ label: `Attack ${targetName(state, defender)}`, action: { kind: 'attack', ref: uid, target: defender } });
       }
       if (state.step === 'blockers' && state.active !== 'you') {
-        for (const attacker of Object.keys(state.combat?.attacks ?? {}).filter((each) => state.combat.attacks[each] === 'you')) out.push({ label: `Block ${targetName(state, attacker)}`, action: { kind: 'block', ref: uid, on: attacker } });
+        for (const attacker of Object.keys(state.combat?.attacks ?? {}).filter((each) => { const on = state.combat.attacks[each]; return on === 'you' || locate(state, on)?.who === 'you'; })) out.push({ label: `Block ${targetName(state, attacker)}`, action: { kind: 'block', ref: uid, on: attacker } });
       }
     }
     // an activated ability (runner.mjs activate): "{T}: 1 damage at Hill Giant" for each target; the page aims it with the arrow, as a spell

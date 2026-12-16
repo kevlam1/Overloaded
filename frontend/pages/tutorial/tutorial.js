@@ -6,7 +6,7 @@
 // Every click becomes an action ({ kind: 'tap', ref }) that goes through the runner's gate (shared/tutorial/runner.mjs allowed), so a guided
 // lesson refuses everything but its next step and says why. Progress is kept in the browser under overloaded.tutorialDone.
 import { LESSONS, CATEGORIES, lessonById, lessonsIn } from '../../../shared/tutorial/lessons/index.mjs';
-import { start, act, allowed, expected, progress, locate, statsNow, STEP_WORDS, battlefield, playersOf } from '../../../shared/tutorial/runner.mjs';
+import { start, act, allowed, expected, progress, locate, statsNow, STEP_WORDS, battlefield, playersOf, isPlaneswalker, loyaltyOf, defendersOf } from '../../../shared/tutorial/runner.mjs';
 import { choicesFor, assignNeeds, twinNumber } from '../../../shared/tutorial/choices.mjs';
 import { isCreature, isLand, has, attachedTo } from '../../../shared/tutorial/combat.mjs';
 import { cardNotes } from '../../../shared/card-notes.mjs';
@@ -416,6 +416,7 @@ function decorate(button, card) {
     const left = make('span', card.dm ? 'tut-pt-hurt' : '', String(card.dm ? now.toughness - card.dm : now.toughness));
     pt.append(left);
   }
+  if (isPlaneswalker(card) && onField) { const mark = add('tut-pt tut-loyalty', String(loyaltyOf(card))); mark.title = 'Loyalty'; } // (306.5c: its loyalty; damage to it removes loyalty, 120.3c)
   if (card.dm) add('tut-dmg', `${card.dm} damage`);
   const twin = onField ? twinNumber(state, card.uid) : 0;
   if (twin) add('tut-twin', String(twin)); // (two cards with one name: the menus and the damage panel say "Hill Giant 2")
@@ -893,7 +894,8 @@ function lanesNow() {
   for (const [uid, defender] of Object.entries(state?.combat?.attacks ?? {})) {
     const found = locate(state, uid);
     if (found?.zone !== 'battlefield') continue;
-    if (!lanes.has(defender)) lanes.set(defender, { owner: found.who, target: { owner: defender }, text: defender, cards: [] });
+    const walker = isPlayerId(defender) ? null : locate(state, defender); // (a planeswalker attacked: the lane ends at its card)
+    if (!lanes.has(defender)) lanes.set(defender, { owner: found.who, target: walker ? { owner: walker.who, card: aliasOf(defender) } : { owner: defender }, text: defender, cards: [] });
     lanes.get(defender).cards.push(aliasOf(uid));
   }
   return [...lanes.values()];
@@ -909,6 +911,8 @@ const targetArrows = mountTargetArrows({ arrows: arrowsNow, cardEl, playerEl, co
 // there. The engine checks the target (runner.mjs targetProblem), so the hexproof Scout is refused with the reason. Esc or a right click cancels. In a guided lesson the step's target glows.
 const AIM_NOTE = 'Click a target. Esc cancels.';
 const ATTACK_NOTE = 'Click a player. Esc cancels.'; // (an attack at a table of four: which player)
+const WALKER_NOTE = 'Click a player or planeswalker.'; // (an attack with a planeswalker to choose, 508.1b)
+const attackNote = () => (defendersOf(state).some((each) => !isPlayerId(each)) ? WALKER_NOTE : ATTACK_NOTE);
 
 // The guide over the table (src/tutorial-guide.js; Kevin, 2026-12-12: "an interactive bubbly animated pop up on the screen or guide lines pointing the players in the right
 // direction"). It says what the coach panel says, where you are looking: a guided lesson's step beside the thing to click (the target while you aim), a drill's goal until
@@ -961,7 +965,7 @@ function updateGuide() {
     return;
   }
   if (state.failed) { guide.show({ text: 'Not this time. Press Reset to try again.', target: $('reset'), tone: 'goal' }); return; }
-  if (aimingUid || targetArrows.aiming()) { guide.show({ text: aimingKind === 'attack' ? ATTACK_NOTE : AIM_NOTE, target: document.querySelector('.tut-aim-target'), chip: locked ? `Step ${step.step} of ${step.of}` : 'Aim', tone: 'step' }); return; }
+  if (aimingUid || targetArrows.aiming()) { guide.show({ text: aimingKind === 'attack' ? attackNote() : AIM_NOTE, target: document.querySelector('.tut-aim-target'), chip: locked ? `Step ${step.step} of ${step.of}` : 'Aim', tone: 'step' }); return; }
   if (locked) { guide.show({ text: rich(lesson.steps[state.at].say), target: document.querySelector('.tut-target'), chip: `Step ${step.step} of ${step.of}`, tone: 'step' }); return; }
   if (lesson.kind === 'quiz') { guide.show({ text: 'Pick an answer.', target: $('quiz'), chip: 'Quiz', tone: 'goal' }); return; }
   if (state.log.length === 0) { guide.show({ text: rich(lesson.aim), target: null, chip: 'Goal', tone: 'goal' }); return; }
@@ -1082,7 +1086,7 @@ function aimTargetAt(element) {
 function endAim() {
   if (aimingUid) { aimingUid = null; renderLesson(); } // (back to the hand, or on to the stack)
   aimGlow?.classList.remove('tut-aim-target'); aimGlow = null;
-  if ([AIM_NOTE, ATTACK_NOTE].includes($('coach-refused').textContent)) $('coach-refused').replaceChildren();
+  if ([AIM_NOTE, ATTACK_NOTE, WALKER_NOTE].includes($('coach-refused').textContent)) $('coach-refused').replaceChildren();
   $('coach-refused').classList.remove('tut-aim-note');
   updateGuide();
 }
@@ -1115,7 +1119,7 @@ function startAim(uid, kind = 'cast') {
   play('tut-lift');
   const box = cardEl('you', aliasOf(uid))?.getBoundingClientRect();
   targetArrows.start(aliasOf(uid), 't', box ? box.left + box.width / 2 : innerWidth / 2, box ? box.top + box.height / 2 : innerHeight / 2);
-  setRich($('coach-refused'), kind === 'attack' ? ATTACK_NOTE : AIM_NOTE);
+  setRich($('coach-refused'), kind === 'attack' ? attackNote() : AIM_NOTE);
   $('coach-refused').classList.add('tut-aim-note'); // (an instruction, not a refusal: not red)
   const want = lesson.kind === 'locked' ? expected(state, lesson) : null;
   if (want?.kind === kind && want.ref === uid && want.target) {

@@ -9,7 +9,7 @@ import { shardOf, printingsOf } from '../shared/card-prints.mjs';
 
 export const LIST = 'frontend/public/data/cards.json';
 export const OUT = 'shared/tutorial/card-data.mjs';
-const FIELDS = ['i', 't', 'm', 'k', 'pt', 'mn'];
+const FIELDS = ['i', 't', 'm', 'k', 'pt', 'mn', 'lo']; // (lo: a planeswalker's printed loyalty, 306.5b)
 
 // Which printing's picture a lesson card shows (Kevin, 2026-12-12: "consider using art from foundations or a more normal set. like for shock i dont want the marvel universes
 // beyond art but perhaps m21 or either strixhaven sets"): the first of these sets that has the card (its regular numbered printing, not a foil-only one), else the card

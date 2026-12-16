@@ -203,6 +203,7 @@ body.tut-in-lesson .tool-dock[data-dock="rail"] > #players-panel { display: none
 #lesson .card .tut-pt { right: 0.3em; bottom: 0.3em; background: rgba(20, 20, 26, 0.92); color: #fff; border: 1px solid rgba(255, 255, 255, 0.3); font-family: var(--font-num); }
 #lesson .card .tut-pt.changed { color: #8fe0b0; border-color: #8fe0b0; }
 #lesson .card .tut-pt .tut-pt-hurt { color: #ff6b5e; } /* (the toughness left after damage) */
+#lesson .card .tut-loyalty { border-color: #c9b3ff; color: #e6dcff; } /* (a planeswalker's loyalty, where a creature shows power and toughness) */
 #lesson .card .tut-twin { top: 0.3em; right: 0.3em; min-width: 1.3em; text-align: center; background: var(--text); color: var(--bg); font-family: var(--font-num); }
 #lesson .card .tut-dmg { right: 0.3em; bottom: 2em; background: #a3241a; color: #fff; } /* (above the P/T, never on it: an opponent's card is small and turned) */
 #lesson .card .tut-att { bottom: 0.35em; left: 50%; translate: -50% 0; background: rgba(20, 20, 26, 0.92); color: #fff; }

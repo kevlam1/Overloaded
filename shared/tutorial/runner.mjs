@@ -23,6 +23,10 @@ const SEATS = ['you', 'opp', 'opp2', 'opp3'];
 export const playersOf = (state) => state.players ?? ['you', 'opp'];
 export const opponentsOf = (state, who = 'you') => playersOf(state).filter((each) => each !== who);
 const isPlayer = (state, id) => playersOf(state).includes(id);
+// What a creature of who's may attack (508.1b): each opponent, and each planeswalker an opponent controls.
+export const defendersOf = (state, who = 'you') => opponentsOf(state, who).flatMap((foe) => [foe, ...state[foe].battlefield.filter(isPlaneswalker).map((card) => card.uid)]);
+// The player a creature attacks or defends against: the player, or the controller of the planeswalker it attacks
+const defendingPlayer = (state, defender) => (isPlayer(state, defender) ? defender : locate(state, defender)?.who ?? null);
 const clone = (value) => (value === undefined ? undefined : JSON.parse(JSON.stringify(value)));
 
 // ---- setting up ----
@@ -34,7 +38,7 @@ function makeCard(ref, spec, owner, cards, used) {
   if (used.has(uid)) { let n = 2; while (used.has(`${uid}-${n}`)) n++; uid = `${uid}-${n}`; }
   used.add(uid);
   const { ref: _r, name, ...state } = base;
-  return { uid, owner, n: name, ...clone(known), ...clone(state) };
+  return withLoyalty({ uid, owner, n: name, ...clone(known), ...clone(state) });
 }
 function makeSide(side = {}, owner, cards, used) {
   const out = { life: side.life ?? 20, pool: {}, lands: 0, tax: { ...(side.tax ?? {}) }, casts: {}, ...(side.name ? { name: side.name } : {}) }; // (tax: earlier casts from the command zone, by card id, 903.8)
@@ -77,6 +81,11 @@ function take(state, uid) { // removes a card from wherever it is; returns it
   state[found.who][found.zone].splice(found.at, 1);
   return found.card;
 }
+// 306.5b: a planeswalker has loyalty counters equal to its printed loyalty (lo, from the card list) as it enters; 306.5c: its loyalty is that number.
+export const isPlaneswalker = (card) => /\bPlaneswalker\b/.test(card?.t ?? '');
+const withLoyalty = (card) => (isPlaneswalker(card) && Number.isInteger(card.lo) && card.ct?.loyalty === undefined ? { ...card, ct: { ...(card.ct ?? {}), loyalty: card.lo } } : card);
+export const loyaltyOf = (card) => card?.ct?.loyalty ?? 0;
+function hurtWalker(card, amount) { card.ct = { ...(card.ct ?? {}), loyalty: Math.max(0, loyaltyOf(card) - amount) }; } // 120.3c: damage to a planeswalker removes that many loyalty counters
 const cleanLeaving = ({ tapped, sick, dm, dt, eo, att, ct, ...card }) => card; // (400.7: a card that changes zones forgets what happened to it)
 function put(state, card, zone, { top = true } = {}) {
   if (card.token && zone !== 'battlefield') return; // (704.5d, 111.8: a token that leaves the battlefield ceases to exist)
@@ -184,18 +193,19 @@ const ACTIONS = {
     const problem = attackProblem(found.card, battlefield(state));
     if (problem) fail(problem);
     const foes = opponentsOf(state, by);
-    const defender = target ?? (foes.length === 1 ? foes[0] : fail('Pick a player to attack.'));
-    if (!foes.includes(defender)) fail('Attack an opponent.');
+    const choices = defendersOf(state, by);
+    const defender = target ?? (choices.length === 1 ? choices[0] : fail(foes.length > 1 ? 'Pick a player to attack.' : 'Pick what it attacks.'));
+    if (!choices.includes(defender)) fail('Attack an opponent.');
     state.combat.attacks[ref] = defender;
     if (attackTaps(found.card, battlefield(state))) found.card.tapped = true;
-    return `${found.card.n} attacks${foes.length > 1 ? ` ${nameOf(state, defender)}` : ''}${attackTaps(found.card, battlefield(state)) ? '' : ' (vigilance: stays untapped)'}.`;
+    return `${found.card.n} attacks${choices.length > 1 ? ` ${nameOf(state, defender)}` : ''}${attackTaps(found.card, battlefield(state)) ? '' : ' (vigilance: stays untapped)'}.`;
   },
   block(state, { by, ref, on }) {
     if (state.step !== 'blockers' || state.active === by) fail('Block in their attack.');
     const found = locate(state, ref);
     if (!found || found.who !== by || found.zone !== 'battlefield') fail('Not on your battlefield.');
     if (!state.combat?.attacks[on]) fail('That isn’t attacking.');
-    if (state.combat.attacks[on] !== by) fail('It isn’t attacking you.'); // (509.1a: a defending player blocks the creatures attacking them)
+    if (defendingPlayer(state, state.combat.attacks[on]) !== by) fail('It isn’t attacking you.'); // (509.1a: a defending player blocks the creatures attacking them or their planeswalkers)
     if (state.combat.blocks[ref]) fail('Already blocking.');
     const problem = blockProblem(found.card, locate(state, on).card, battlefield(state));
     if (problem) fail(problem);
@@ -275,7 +285,8 @@ function targetProblem(state, want, by, target, refuse) {
     if (want === 'spell') return state.stack.some((item) => item.card.uid === target && !item.card.ability) ? null : 'Pick a spell.';
     if (want === 'any' && isPlayer(state, target)) return null;
     const found = locate(state, target);
-    if (!found || found.zone !== 'battlefield' || !isCreature(found.card)) return 'Pick a creature.';
+    const walker = want === 'any' && found?.zone === 'battlefield' && isPlaneswalker(found.card); // (115.4: any target is a creature, player, planeswalker or battle)
+    if (!found || found.zone !== 'battlefield' || !(isCreature(found.card) || walker)) return 'Pick a creature.';
     if (has(found.card, 'shroud', battlefield(state))) return 'Shroud: can’t be targeted.';
     if (found.who !== by && has(found.card, 'hexproof', battlefield(state))) return 'Hexproof: not by you.';
     return null;
@@ -288,7 +299,7 @@ function resolve(state, { by, card, target }) {
   if (card.ability) return resolveAbility(state, { by, card, target });
   const spell = card.spell;
   if (!spell) { // a permanent spell: onto the battlefield (a creature is summoning sick, 302.6)
-    state[card.owner].battlefield.push({ ...card, tapped: false, ...(isCreature(card) ? { sick: true } : {}) });
+    state[card.owner].battlefield.push(withLoyalty({ ...card, tapped: false, ...(isCreature(card) ? { sick: true } : {}) }));
     return `${card.n} resolves.`;
   }
   if (spell.target && targetProblem(state, spell.target, by, target, false)) { // 608.2b: every target illegal: it doesn't resolve
@@ -306,6 +317,7 @@ function resolve(state, { by, card, target }) {
   }
   if (Number.isInteger(effect.damage)) {
     if (isPlayer(state, target)) state[target].life -= effect.damage;
+    else if (isPlaneswalker(victim)) hurtWalker(victim, effect.damage);
     else { victim.dm = (victim.dm ?? 0) + effect.damage; if (has(card, 'deathtouch')) victim.dt = true; }
   }
   if (Number.isInteger(effect.damageEach)) { // (no target: every creature on the battlefield, each player's own included, 115.10a)
@@ -340,6 +352,7 @@ function resolveAbility(state, { by, card, target }) {
   let words = `${card.n} resolves.`;
   if (Number.isInteger(effect.damage)) {
     if (isPlayer(state, target)) state[target].life -= effect.damage;
+    else if (isPlaneswalker(locate(state, target).card)) hurtWalker(locate(state, target).card, effect.damage);
     else { const victim = locate(state, target).card; victim.dm = (victim.dm ?? 0) + effect.damage; if (keywords.has('deathtouch')) victim.dt = true; }
     if (keywords.has('lifelink')) state[by].life += effect.damage;
     words = `${card.n}: ${effect.damage} damage to ${nameOf(state, target)}${keywords.has('lifelink') ? `, you gain ${effect.damage}` : ''}.`;
@@ -425,6 +438,7 @@ function combatDamage(state, step) {
     if (power > 0) hits.push({ source: found.card, to: { [attacker]: power }, player: target.who });
   }
   const { cards, life } = dealDamage(all, hits);
+  for (const [key, change] of Object.entries(life)) if (!isPlayer(state, key) && change < 0) { const walker = cards.find((card) => card.uid === key); if (walker) hurtWalker(walker, -change); } // (an attacked planeswalker, 120.3c)
   for (const who of playersOf(state)) { state[who].battlefield = cards.filter((card) => card.owner === who); state[who].life += life[who] ?? 0; }
   state.combat.assign = {};
   return `${step === 'first' ? 'First strike damage' : 'Combat damage'}.`;
@@ -437,6 +451,7 @@ function stateBased(state) {
     if (!dead.length) break;
     for (const uid of dead) put(state, take(state, uid), 'graveyard');
   }
+  for (const card of battlefield(state).filter((each) => isPlaneswalker(each) && loyaltyOf(each) <= 0)) put(state, take(state, card.uid), 'graveyard'); // 704.5i: a planeswalker with loyalty 0
   for (const card of battlefield(state)) if (card.att && locate(state, card.att)?.zone !== 'battlefield') delete card.att;
   if (state.you.life <= 0) state.lost = 'you';
   else if (playersOf(state).length === 2 && state.opp.life <= 0) state.lost = 'opp'; // (at a bigger table an opponent at 0 leaves, 800.4a; no lesson gets there)
