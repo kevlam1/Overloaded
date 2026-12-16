@@ -41,7 +41,14 @@
         </div>
         <div id="hero-cards" class="tut-hero-cards" aria-hidden="true"></div>
       </section>
-      <div id="categories" class="tut-categories"></div>
+      <div class="tut-browse">
+        <nav class="tut-group-nav" aria-label="Lesson groups">
+          <input id="lesson-search" class="tut-search" type="search" placeholder="Find a lesson" aria-label="Find a lesson" autocomplete="off" spellcheck="false">
+          <label class="tut-hide-done">Hide done <input id="hide-done" type="checkbox"></label>
+          <ul id="group-list" class="tut-group-list"></ul>
+        </nav>
+        <div id="categories" class="tut-categories" aria-live="polite"></div>
+      </div>
     </main>
 
     <!-- One lesson: the multiplayer table's Shared view (frontend/pages/table/index.html, the same elements and classes, so src/styles/game-shell.css draws it),

@@ -2,6 +2,14 @@
 
 The plan, the reasons and the full drill catalog are in `docs/tutorial-plan.md`. This file says what is built and how to change it. Newest note first.
 
+## 2026-12-15: the picker shows one group at a time (log entry 557)
+- Kevin: "reorganize the tutorials page to be more easier to navigate given that we have so much right now". He chose a group list with one group showing, and splitting the two big groups.
+- **Groups (`lessons/index.mjs`):** Basics became First steps (`basics`, 7) and A full turn (`turn`, 7); Advanced became Tricky combat (`advanced`, 7) and Rules people get wrong (`rules`, 9). Only each lesson's `category` changed, so ids, links and done marks are the same. The lesson order (and so "Next:") follows `CATEGORIES`.
+- **Page:** the left column (`.tut-group-nav`, sticky) has a search box, a Hide done switch (kept under `overloaded.tutorialHideDone`) and one button per group with its done count (`aria-current` on the one shown). The right side (`#categories`) holds ONE `.tut-category`: the group's lessons in two columns, with a "Next group" button at the bottom. A search looks through every lesson's title and what it teaches (mana symbols and quote marks ignored) and names each result's group.
+- Which group shows: the address's `#group` (`/tutorial#combat`), else the last lesson opened, else the next lesson's group. Coming back from a lesson found by a search keeps the search.
+- `keyCard` takes a study lesson's card, so Read a card has a picture in the list.
+- The banner is a little shorter, so the groups start higher.
+
 ## 2026-12-15: 16 lessons from the research, activated abilities, Read a card (log entry 556)
 - **New lessons (71 in all):** a Cards and mana group (`lessons/cards.mjs`: Read a card, Colorless mana, Hybrid mana, Pay with life); in combat, Blocking doesn't tap and Too late to tap; in the rules group, Each doesn't target, five quizzes (exile isn't dying, tokens die, put isn't cast, costs can't be answered, a card goes to its owner's graveyard) and Deathtouch beyond combat; in the stack group, One loyalty ability a turn and Too late to kill it; in Commander, Commander damage is combat only. Every quote is checked word for word against the rules effective 2026-11-06.
 - **Engine (`runner.mjs`, `effects.mjs`):** Phyrexian mana (`{G/P}`) is paid with that colour if it's in the pool, else 2 life (`payWithLife`); effects `tap` and `damageEach` (each creature, no target, so hexproof doesn't stop it). `activate` puts a card's `ability` (`{ cost, target, effect, label }`) on the stack as an item of its own: `{T}` taps the source and a summoning-sick creature can't, the item's card is `<ref>-ability-<n>` with `t: 'Ability'`, and it keeps a snapshot of its source's keywords (`known`), so it resolves the same if the source is gone (rule 113.7a) and never goes to a graveyard. A `spell` target (Counterspell) can't pick an ability.

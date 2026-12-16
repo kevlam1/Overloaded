@@ -11974,7 +11974,28 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - Abilities get a tile of their own instead of a copy of the creature, so the stack never looks like the creature itself was cast.
 - Read a card hides the hand and the Mana box, since there's nothing to play.
 
+## 557. The tutorial page, reorganized (2026-12-15)
+
+**What I asked for**
+- "lets take this chance to reorganize the tutorials page to be more easier to navigate given that we have so much right now"
+
+**What changed**
+- Claude asked how first: a list of groups with one group showing, or collapsible groups, or only a search box; and whether to split the two biggest groups. I picked the group list and the split.
+- `/tutorial` now has the groups down the left with how many I've done in each, a search box and a Hide done switch. Only the group I pick shows on the right, two lessons to a row, with a button to the next group at the bottom. The page opens on the group of my next lesson, the address keeps the group (`/tutorial#combat`), and going back from a lesson shows its group again. The whole page went from about 4,000 pixels tall to about 1,000.
+- Basics (14 lessons) became First steps and A full turn, and Advanced (16) became Tricky combat and Rules people get wrong. Lesson links and my done marks didn't change.
+- Read a card had no picture in the list; it has one now.
+
+**What I checked**
+- The tutorial page check went from 81 to 89: the groups list, one group showing, a group click, a search across groups, a search with no match, Hide done, and going back to a lesson's group or search. The unit suites (138), the lesson test and all 71 lessons played by clicking passed.
+- Broken copies: with the search ignoring what was typed, and with going back no longer choosing the lesson's group, the page check failed. Each time the file was put back and its hash matched.
+- Claude looked at screenshots at desktop width (a group, a search, Hide done on) and at 800 pixels wide. Phones are still on hold.
+
+**Decisions**
+- One group at a time instead of every lesson on one long page, with search for finding a lesson by name.
+- Coming back from a lesson I found by searching keeps the search, so I can work through the results.
+
 ## Where AI misread me, or I had to correct course
+- (2026-12-15, entry 557) Claude's first group list had an empty progress bar under every group, which read as a row of grey lines, and its Hide done checkbox was drawn as a big grey square by the site's input style; the screenshots showed both. Its first new checks crashed twice (a helper used before the file defined it, then a name already taken). Its first "back to the lesson's group" check passed even with that code removed, because the check had already picked the group by hand; it now opens the lesson from a direct link.
 - (2026-12-15, entry 556) Claude swapped two rule numbers in Colorless mana (generic mana is 107.4b), quoted a line as rule 117.1 that isn't in the rules (it now quotes 117.3c), and wrote an engine test whose "free" Shock still asked for mana, because a lesson copies its cards when it starts. Its first ability tile cut off the creature's name and number and showed {T} as a plain T; only the screenshots caught that. The quote check caught the first two, and the test failing caught the third. When it wrote this entry, its first script stopped halfway on a line-ending mismatch.
 - (2026-12-12, entry 540) The Draw button was hidden on the built site, and every check Claude ran passed because they all used the dev server, where the CSS isn't minified. I had to send console readings from my own browser before it found the cause.
 - (2026-12-11, entry 539) Claude said the tutorial now used the shared table's features, and I still found the card preview with no keyword info and drills with no stated goal. It also said it had reproduced my hand-drag bug when it hadn't: its screenshot showed a raised hand, and the real cause (the drop outline growing the board's grid mid-drag) only came out after I sent a video. Its checks only looked after the drop, so they couldn't have caught it.

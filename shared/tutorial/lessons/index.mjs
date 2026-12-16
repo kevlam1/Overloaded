@@ -12,12 +12,14 @@ import { CARD_DATA } from '../card-data.mjs';
 
 export const CATEGORIES = [
   { id: 'table', title: 'Using the table', blurb: 'Draw, tap, steps.' },
-  { id: 'basics', title: 'Basics', blurb: 'Lands, mana, combat.' },
+  { id: 'basics', title: 'First steps', blurb: 'Lands, mana, casting.' },
+  { id: 'turn', title: 'A full turn', blurb: 'Attack, block, end of turn.' },
   { id: 'cards', title: 'Cards and mana', blurb: 'Costs and mana symbols.' },
   { id: 'combat', title: 'Combat', blurb: 'Blocks and damage.' },
   { id: 'stack', title: 'Stack and timing', blurb: 'Responses, last in first out.' },
   { id: 'keywords', title: 'Keywords', blurb: 'One drill each.' },
-  { id: 'advanced', title: 'Advanced', blurb: 'Tricky interactions.' },
+  { id: 'advanced', title: 'Tricky combat', blurb: 'Damage that surprises people.' },
+  { id: 'rules', title: 'Rules people get wrong', blurb: 'Targets, dying, owners.' },
   { id: 'commander', title: 'Commander', blurb: 'Command zone, tax, damage.' },
   { id: 'extras', title: 'Extras', blurb: 'Counters, tokens, more.' },
 ];

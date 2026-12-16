@@ -30,8 +30,9 @@ try {
 
   // the picker
   await browser.goto(`${BASE}/tutorial`);
-  await waitFor(async () => (await ev("document.querySelectorAll('.tut-category').length")) || null, 15000, 50);
-  check('the picker shows the lesson groups', (await ev("document.querySelectorAll('.tut-category').length")) >= 3);
+  await waitFor(async () => (await ev("document.querySelectorAll('.tut-group').length")) || null, 15000, 50);
+  check('the picker lists the lesson groups', (await ev("document.querySelectorAll('.tut-group').length")) >= 3);
+  check('it shows one group: the next lesson\'s', (await ev("document.querySelectorAll('.tut-category').length")) === 1 && (await ev("document.querySelector('.tut-category').dataset.category")) === 'table' && (await ev("document.querySelector('.tut-group[aria-current=\"true\"]').dataset.category")) === 'table');
   check('each lesson is a real link to /tutorial/<id>', await ev("[...document.querySelectorAll('.tut-lesson-link')].every((a) => /^\\/tutorial\\/[a-z0-9-]+$/.test(a.getAttribute('href')))"));
   await shot('picker');
 
@@ -69,6 +70,35 @@ try {
   await browser.goto(`${BASE}/tutorial`);
   await waitFor(async () => (await ev("document.querySelectorAll('.tut-lesson-link').length")) || null, 15000, 50);
   check('the done mark survives a reload', await ev("document.querySelector('.tut-lesson-link[data-lesson=\"table-draw-tap\"]').classList.contains('done')"));
+  // the picker's groups, search and Hide done (2026-12-15)
+  const tap = async (js) => { await ev(`${js}.click()`); await sleep(150); }; // (clickEl is defined further down)
+  await tap("document.querySelector('.tut-group[data-category=\"cards\"]')");
+  await sleep(200);
+  check('a group click shows only its lessons, and the address keeps it', (await ev("[...document.querySelectorAll('.tut-lesson-link')].map((a) => a.dataset.lesson).join(' ')")) === 'cards-read-a-card cards-colorless cards-hybrid cards-phyrexian' && (await ev('location.hash')) === '#cards');
+  check('Read a card has a picture in the list', await ev("Boolean(document.querySelector('.tut-lesson-link[data-lesson=\"cards-read-a-card\"] .tut-thumb img'))"));
+  await ev("(() => { const box = document.getElementById('lesson-search'); box.value = 'hexproof'; box.dispatchEvent(new Event('input')); })()");
+  await sleep(200);
+  check('a search finds lessons in every group', (await ev("[...document.querySelectorAll('.tut-lesson-link')].map((a) => a.dataset.lesson).sort().join(' ')")) === 'kw-hexproof trick-each-not-target trick-edict trick-hexproof-vs-shroud', await ev("[...document.querySelectorAll('.tut-lesson-link')].map((a) => a.dataset.lesson).join(' ')"));
+  await ev("(() => { const box = document.getElementById('lesson-search'); box.value = 'zzz'; box.dispatchEvent(new Event('input')); })()");
+  await sleep(200);
+  check('a search with no match says so', (await ev("document.querySelector('.tut-empty')?.textContent")) === 'No lessons found.');
+  await tap("document.querySelector('.tut-group[data-category=\"table\"]')");
+  await tap("document.getElementById('hide-done')");
+  await sleep(200);
+  check('Hide done hides a finished lesson', (await ev("[...document.querySelectorAll('.tut-lesson-link')].map((a) => a.dataset.lesson).join(' ')")) === 'table-steps' && (await ev("document.getElementById('lesson-search').value")) === '');
+  await tap("document.getElementById('hide-done')");
+  await ev("(() => { const box = document.getElementById('lesson-search'); box.value = 'respond to a spell'; box.dispatchEvent(new Event('input')); })()");
+  await sleep(200);
+  await tap("document.querySelector('.tut-lesson-link[data-lesson=\"stack-lifo\"]')");
+  await lessonOpen('stack-lifo');
+  await tap("document.getElementById('back')");
+  await waitFor(async () => (await ev("!document.getElementById('picker').hidden")) || null, 5000, 50);
+  check('back from a lesson found by a search, the search is still there', (await ev("document.getElementById('lesson-search').value")) === 'respond to a spell' && (await ev("[...document.querySelectorAll('.tut-lesson-link')].map((a) => a.dataset.lesson).join(' ')")) === 'stack-lifo');
+  await browser.goto(`${BASE}/tutorial/stack-lifo`); // (a fresh page, so only the lesson can choose the group)
+  await lessonOpen('stack-lifo');
+  await tap("document.getElementById('back')");
+  await waitFor(async () => (await ev("!document.getElementById('picker').hidden")) || null, 5000, 50);
+  check('back from a lesson, the picker shows that lesson\'s group', (await ev("document.querySelector('.tut-category').dataset.category")) === 'stack' && (await ev('location.hash')) === '#stack');
 
   // deathtouch and trample: assign 1 to the Giant and 5 to the player
   await browser.goto(`${BASE}/tutorial/trick-deathtouch-trample`);

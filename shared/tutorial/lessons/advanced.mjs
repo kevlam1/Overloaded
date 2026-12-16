@@ -1,4 +1,4 @@
-// Advanced lessons: the interactions players often get wrong (docs/tutorial-plan.md, category 5). Lesson format: shared/tutorial/runner.mjs.
+// The interactions players often get wrong (docs/tutorial-plan.md), in two groups: "Tricky combat" (advanced) and "Rules people get wrong" (rules). Lesson format: shared/tutorial/runner.mjs.
 
 export const CARDS = {
   'Colossal Dreadmaw': {},
@@ -158,7 +158,7 @@ export const LESSONS = [
     solution: [{ kind: 'assign', ref: 'dreadmaw', to: { myr: 1, player: 5 } }, { kind: 'next' }],
   },
   {
-    id: 'trick-hexproof-vs-shroud', category: 'advanced', level: 1, kind: 'quiz',
+    id: 'trick-hexproof-vs-shroud', category: 'rules', level: 1, kind: 'quiz',
     title: 'Hexproof vs shroud', teaches: 'Hexproof stops foes; shroud stops everyone.',
     rules: [
       { cr: '702.11b', quote: '“Hexproof” on a permanent means “This permanent can’t be the target of spells or abilities your opponents control.”' },
@@ -177,7 +177,7 @@ export const LESSONS = [
     solution: [{ kind: 'answer', pick: 0 }],
   },
   {
-    id: 'trick-edict', category: 'advanced', level: 2, kind: 'drill',
+    id: 'trick-edict', category: 'rules', level: 2, kind: 'drill',
     title: 'Edict vs hexproof', aim: 'Get rid of Blor the Impervious.', teaches: 'Sacrifice gets past hexproof and indestructible.',
     rules: [
       { cr: '701.21a', quote: 'Sacrificing a permanent doesn’t destroy it, so regeneration or other effects that replace destruction can’t affect this action.' },
@@ -198,7 +198,7 @@ export const LESSONS = [
     solution: [{ kind: 'tap', ref: 'swamp-1' }, { kind: 'tap', ref: 'swamp-2' }, { kind: 'cast', ref: 'edict', target: 'opp' }, { kind: 'pass' }],
   },
   {
-    id: 'trick-indestructible-answers', category: 'advanced', level: 2, kind: 'drill',
+    id: 'trick-indestructible-answers', category: 'rules', level: 2, kind: 'drill',
     title: 'Answers to indestructible', aim: 'Remove both of their creatures.', teaches: 'Shrink it to 0 toughness, or exile it.',
     rules: [
       { cr: '704.5f', quote: 'If a creature has toughness 0 or less, it’s put into its owner’s graveyard.' },
@@ -245,7 +245,7 @@ export const LESSONS = [
     solution: [{ kind: 'block', ref: 'nighthawk', on: 'dreadmaw' }, { kind: 'next' }],
   },
   {
-    id: 'trick-each-not-target', category: 'advanced', level: 2, kind: 'drill',
+    id: 'trick-each-not-target', category: 'rules', level: 2, kind: 'drill',
     title: '“Each” doesn’t target', aim: 'Destroy the hexproof Scout.', teaches: '“Each” and “all” don’t target, so hexproof can’t stop them.',
     rules: [
       { cr: '115.10a', quote: 'Unless that object or player is identified by the word “target” in the text of that spell or ability, or the rule for that keyword ability, it’s not a target.' },
@@ -263,7 +263,7 @@ export const LESSONS = [
     solution: [{ kind: 'tap', ref: 'mountain-1' }, { kind: 'tap', ref: 'mountain-2' }, { kind: 'cast', ref: 'pyroclasm' }, { kind: 'pass' }],
   },
   {
-    id: 'trick-exile-not-dies', category: 'advanced', level: 1, kind: 'quiz',
+    id: 'trick-exile-not-dies', category: 'rules', level: 1, kind: 'quiz',
     title: 'Exile isn’t dying', teaches: '“Dies” means from the battlefield to a graveyard.',
     rules: [
       { cr: '700.4', quote: 'The term dies means “is put into a graveyard from the battlefield.”' },
@@ -279,7 +279,7 @@ export const LESSONS = [
     solution: [{ kind: 'answer', pick: 1 }],
   },
   {
-    id: 'trick-tokens-die', category: 'advanced', level: 1, kind: 'quiz',
+    id: 'trick-tokens-die', category: 'rules', level: 1, kind: 'quiz',
     title: 'Tokens die too', teaches: 'A token goes to the graveyard, then vanishes.',
     rules: [
       { cr: '111.7', quote: 'A token that’s in a zone other than the battlefield ceases to exist.' },
@@ -293,7 +293,7 @@ export const LESSONS = [
     solution: [{ kind: 'answer', pick: 0 }],
   },
   {
-    id: 'trick-put-not-cast', category: 'advanced', level: 2, kind: 'quiz',
+    id: 'trick-put-not-cast', category: 'rules', level: 2, kind: 'quiz',
     title: 'Put isn’t cast', teaches: 'A card put onto the battlefield was never a spell.',
     rules: [
       { cr: '601.2', quote: 'To cast a spell is to take it from where it is (usually the hand), put it on the stack, and pay its costs' },
@@ -310,7 +310,7 @@ export const LESSONS = [
     solution: [{ kind: 'answer', pick: 1 }],
   },
   {
-    id: 'trick-costs-no-response', category: 'advanced', level: 2, kind: 'quiz',
+    id: 'trick-costs-no-response', category: 'rules', level: 2, kind: 'quiz',
     title: 'Costs can’t be answered', teaches: 'A cost is paid at once; no one can respond to it.',
     rules: [
       { cr: '602.2', quote: 'To activate an ability is to put it onto the stack and pay its costs, so that it will eventually resolve and have its effect.' },
@@ -327,7 +327,7 @@ export const LESSONS = [
     solution: [{ kind: 'answer', pick: 1 }],
   },
   {
-    id: 'trick-owner-graveyard', category: 'advanced', level: 2, kind: 'quiz',
+    id: 'trick-owner-graveyard', category: 'rules', level: 2, kind: 'quiz',
     title: 'Owner vs controller', teaches: 'A card goes to its owner’s graveyard.',
     rules: [
       { cr: '400.3', quote: 'If an object would go to any library, graveyard, or hand other than its owner’s, it goes to its owner’s corresponding zone.' },

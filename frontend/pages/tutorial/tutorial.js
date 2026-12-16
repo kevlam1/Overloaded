@@ -89,6 +89,7 @@ function tapSymbol() {
 
 // The card a lesson is about (for its picture in the picker): the first non-land card you hold, then on your battlefield, then theirs.
 function keyCard(lesson) {
+  if (lesson.study) return lesson.cards[lesson.study.card] ?? null; // (Read a card has no cards in play)
   try {
     const state = start(lesson);
     const pools = [state.you.hand, state.you.command, state.you.battlefield, state.opp.battlefield, state.you.library];
@@ -119,16 +120,75 @@ function renderPicker() {
   go1.textContent = done.length === 0 ? 'Start the first lesson' : done.length >= ids.length ? 'Play them again' : `Continue: ${lessonById(next).title}`;
   $('picker-count').textContent = `${done.length} of ${LESSONS.length} done`;
   $('picker-meter').style.width = `${Math.round((done.length / LESSONS.length) * 100)}%`;
+  if (shownGroup === null || !groupShown(shownGroup)) shownGroup = groupShown(location.hash.slice(1)) ? location.hash.slice(1) : lessonById(next).category;
+  if (location.pathname === lessonPath(null) && location.hash !== `#${shownGroup}`) history.replaceState(null, '', `${lessonPath(null)}#${shownGroup}`);
+  renderGroupList();
+  renderPanel();
+}
+
+// The picker's left column (2026-12-15, Kevin: "reorganize the tutorials page to be more easier to navigate given that we have so much"): every group
+// with its done count, a search box and Hide done. Only the chosen group's lessons show on the right; the address keeps it (/tutorial#combat), and coming
+// back from a lesson shows that lesson's group. A search looks through every lesson's title and what it teaches.
+let shownGroup = null;
+let query = '';
+const HIDE_DONE_KEY = 'overloaded.tutorialHideDone';
+const groupsShown = () => CATEGORIES.filter((category) => lessonsIn(category.id).length); // (a group with no lessons yet is hidden)
+const groupShown = (id) => groupsShown().some((category) => category.id === id);
+const searchText = (text) => text.replace(/\{[^}]*\}/g, ' ').replace(/[“”"]/g, '').toLowerCase(); // (mana symbols and quote marks out)
+const doneIn = (lessons) => lessons.filter((each) => done.includes(each.id)).length;
+function renderGroupList() {
+  const list = $('group-list');
+  const focused = document.activeElement?.closest?.('.tut-group')?.dataset.category;
+  list.replaceChildren();
+  for (const category of groupsShown()) {
+    const lessons = lessonsIn(category.id);
+    const finished = doneIn(lessons);
+    const button = make('button', 'tut-group');
+    button.type = 'button';
+    button.dataset.category = category.id;
+    button.append(make('span', 'tut-group-title', category.title), make('span', `tut-category-count${finished === lessons.length ? ' all' : ''}`, `${finished}/${lessons.length}`));
+    button.setAttribute('aria-label', `${category.title}, ${finished} of ${lessons.length} done`);
+    button.addEventListener('click', () => showGroup(category.id));
+    const item = make('li');
+    item.append(button);
+    list.append(item);
+  }
+  markShownGroup();
+  if (focused) list.querySelector(`.tut-group[data-category="${focused}"]`)?.focus();
+}
+function markShownGroup() {
+  for (const button of document.querySelectorAll('.tut-group')) button.setAttribute('aria-current', String(!query && button.dataset.category === shownGroup));
+}
+function showGroup(id) {
+  shownGroup = id;
+  query = '';
+  $('lesson-search').value = '';
+  history.replaceState(null, '', `${lessonPath(null)}#${id}`);
+  markShownGroup();
+  renderPanel();
+}
+// The right side: the chosen group (or the search's results) as a list of lessons, two columns wide.
+function renderPanel() {
+  const next = firstOpen();
+  const hideDone = $('hide-done').checked;
   const box = $('categories');
   box.replaceChildren();
-  CATEGORIES.forEach((category) => {
-    const lessons = lessonsIn(category.id);
-    if (!lessons.length) return; // (a group with no lessons yet is hidden)
-    const finished = lessons.filter((lesson) => done.includes(lesson.id)).length;
-    const group = make('section', 'tut-category');
+  const group = make('section', 'tut-category');
+  const head = make('div', 'tut-category-head');
+  const words = make('div');
+  let lessons;
+  const category = CATEGORIES.find((each) => each.id === shownGroup);
+  if (query) {
+    const wanted = searchText(query);
+    lessons = LESSONS.filter((each) => searchText(`${each.title} ${each.teaches}`).includes(wanted));
+    group.dataset.search = query;
+    words.append(make('h2', '', 'Search'), make('p', 'tut-category-blurb', `${lessons.length} ${lessons.length === 1 ? 'lesson' : 'lessons'}`));
+    head.append(words);
+    group.append(head);
+  } else {
+    lessons = lessonsIn(category.id);
+    const finished = doneIn(lessons);
     group.dataset.category = category.id;
-    const head = make('div', 'tut-category-head');
-    const words = make('div');
     words.append(make('h2', '', category.title), make('p', 'tut-category-blurb', category.blurb));
     head.append(words, make('span', `tut-category-count${finished === lessons.length ? ' all' : ''}`, `${finished}/${lessons.length}`));
     const meter = make('div', 'tut-meter small');
@@ -137,38 +197,53 @@ function renderPicker() {
     meter.append(fill);
     meter.setAttribute('aria-hidden', 'true');
     group.append(head, meter);
+  }
+  const shown = hideDone ? lessons.filter((each) => !done.includes(each.id)) : lessons;
+  if (!shown.length) group.append(make('p', 'tut-empty', query && !lessons.length ? 'No lessons found.' : 'All done here.'));
+  else {
     const list = make('ol', 'tut-lesson-list');
-    for (const lesson of lessons) {
-      const isDone = done.includes(lesson.id);
-      const item = make('li');
-      const link = make('a', `tut-lesson-link${isDone ? ' done' : ''}${lesson.id === next ? ' next' : ''}`);
-      link.href = lessonPath(lesson.id);
-      link.dataset.lesson = lesson.id;
-      const thumb = make('span', 'tut-thumb');
-      const card = keyCard(lesson);
-      if (card?.i) { const image = make('img'); image.src = imageUrl(card.i, 'art_crop'); image.alt = ''; image.loading = 'lazy'; image.width = 64; image.height = 47; thumb.append(image); }
-      if (isDone) { const mark = make('span', 'tut-done-mark', '✓'); mark.setAttribute('aria-hidden', 'true'); thumb.append(mark); }
-      const text = make('span', 'tut-lesson-words');
-      const title = make('span', 'tut-lesson-title', lesson.title);
-      const teaches = make('span', 'tut-lesson-teaches');
-      setRich(teaches, lesson.teaches);
-      text.append(title, teaches);
-      const meta = make('span', 'tut-lesson-meta');
-      meta.append(make('span', `tut-kind tut-kind-${lesson.kind}`, KIND_WORDS[lesson.kind]));
-      const level = make('span', 'tut-level');
-      for (let i = 1; i <= 3; i++) level.append(make('span', i <= lesson.level ? 'on' : ''));
-      level.setAttribute('aria-label', `Level ${lesson.level} of 3`);
-      level.title = `Level ${lesson.level} of 3`;
-      meta.append(level);
-      link.append(thumb, text, meta);
-      link.setAttribute('aria-label', `${lesson.title}: ${lesson.teaches}${isDone ? ', done' : ''}`);
-      link.addEventListener('click', (event) => { if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey) return; event.preventDefault(); go(lesson.id); });
-      item.append(link);
-      list.append(item);
-    }
+    for (const each of shown) { const item = make('li'); item.append(lessonRow(each, next, Boolean(query))); list.append(item); }
     group.append(list);
-    box.append(group);
-  });
+  }
+  if (!query) { // (the next group, so a group can be followed by the next without going back up)
+    const groups = groupsShown();
+    const after = groups[groups.findIndex((each) => each.id === shownGroup) + 1];
+    if (after) {
+      const onward = make('button', 'tut-next-group', `Next group: ${after.title}`);
+      onward.type = 'button';
+      onward.addEventListener('click', () => { showGroup(after.id); $('categories').scrollIntoView({ block: 'nearest' }); });
+      group.append(onward);
+    }
+  }
+  box.append(group);
+}
+// One lesson in the list: a link to /tutorial/<id> with its picture, title, what it teaches, its kind and level. In search results it also names its group.
+function lessonRow(lesson, next, withGroup) {
+  const isDone = done.includes(lesson.id);
+  const link = make('a', `tut-lesson-link${isDone ? ' done' : ''}${lesson.id === next ? ' next' : ''}`);
+  link.href = lessonPath(lesson.id);
+  link.dataset.lesson = lesson.id;
+  const thumb = make('span', 'tut-thumb');
+  const card = keyCard(lesson);
+  if (card?.i) { const image = make('img'); image.src = imageUrl(card.i, 'art_crop'); image.alt = ''; image.loading = 'lazy'; image.width = 64; image.height = 47; thumb.append(image); }
+  if (isDone) { const mark = make('span', 'tut-done-mark', '✓'); mark.setAttribute('aria-hidden', 'true'); thumb.append(mark); }
+  const text = make('span', 'tut-lesson-words');
+  const title = make('span', 'tut-lesson-title', lesson.title);
+  const teaches = make('span', 'tut-lesson-teaches');
+  setRich(teaches, lesson.teaches);
+  text.append(title, teaches);
+  const meta = make('span', 'tut-lesson-meta');
+  meta.append(make('span', `tut-kind tut-kind-${lesson.kind}`, KIND_WORDS[lesson.kind]));
+  const level = make('span', 'tut-level');
+  for (let i = 1; i <= 3; i++) level.append(make('span', i <= lesson.level ? 'on' : ''));
+  level.setAttribute('aria-label', `Level ${lesson.level} of 3`);
+  level.title = `Level ${lesson.level} of 3`;
+  meta.append(level);
+  link.append(thumb, text, meta);
+  link.setAttribute('aria-label', `${lesson.title}: ${lesson.teaches}${isDone ? ', done' : ''}`);
+  link.addEventListener('click', (event) => { if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey) return; event.preventDefault(); go(lesson.id); });
+  if (withGroup) text.append(make('span', 'tut-lesson-group', CATEGORIES.find((each) => each.id === lesson.category)?.title ?? ''));
+  return link;
 }
 
 // ---- one lesson: the Shared view's table ----
@@ -1075,6 +1150,7 @@ function renderLesson() {
 
 function openLesson(id) {
   lesson = lessonById(id);
+  if (lesson) shownGroup = lesson.category; // (back on the picker, its group shows)
   if (!lesson) { showPicker(); $('picker-count').textContent = 'No such lesson.'; return; }
   state = start(lesson);
   stopSounds();
@@ -1184,6 +1260,9 @@ document.addEventListener('keydown', (event) => {
   if (action === 'attack') { event.preventDefault(); keyOnCard(uid, ['attack'], card); }
 });
 window.addEventListener('popstate', () => go(lessonFromPath(location.pathname), { push: false }));
+$('hide-done').checked = store.get(HIDE_DONE_KEY) === '1';
+$('hide-done').addEventListener('change', () => { store.set(HIDE_DONE_KEY, $('hide-done').checked ? '1' : '0'); renderPanel(); });
+$('lesson-search').addEventListener('input', () => { query = $('lesson-search').value.trim(); markShownGroup(); renderPanel(); });
 window.addEventListener('resize', () => {
   if (!lesson) return;
   if (PLANE && PLANE.minPlaces !== minPlaces()) { applyPlane(planUse); renderLesson(); } // (the board turned from wide to tall or back: the homes change width)
