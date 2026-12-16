@@ -9,6 +9,7 @@ export const CARDS = {
   'Mind Stone': {},
   'Hill Giant': {},
   'Grizzly Bears': {},
+  'Giant Spider': {},
   'Boggart Ram-Gang': {},
   Shock: { spell: { speed: 'instant', target: 'any', effect: { damage: 2 } } },
   'Mutagenic Growth': { spell: { speed: 'instant', target: 'creature', effect: { pump: [2, 2] } } },
@@ -16,7 +17,46 @@ export const CARDS = {
 
 const onField = (state, uid) => state.you.battlefield.some((card) => card.uid === uid);
 
+// The parts of Giant Spider's lesson picture (its M19 printing, 488 by 680: shared/tutorial/card-data.mjs), in percent of the picture, measured on
+// 2026-12-15. side: where the part's label goes. A study lesson shows the card large over the table; each step is a click on one part.
+const SPIDER_PARTS = [
+  { id: 'name', x: 6, y: 4.4, w: 70, h: 6, side: 'left', tag: 'Name' },
+  { id: 'cost', x: 76.5, y: 4.4, w: 18, h: 6, side: 'right', tag: 'Mana cost: {3}{G}' },
+  { id: 'type', x: 6, y: 56.5, w: 73, h: 6, side: 'left', tag: 'Type: a creature' },
+  { id: 'set', x: 79.5, y: 56.5, w: 15, h: 6, side: 'right', tag: 'Set: M19, black = common' },
+  { id: 'text', x: 7, y: 64.5, w: 86, h: 10, side: 'right', tag: 'Rules text: what it does' },
+  { id: 'flavor', x: 7, y: 75, w: 86, h: 12.5, side: 'left', tag: 'Flavor text: no effect' },
+  { id: 'pt', x: 76, y: 87.8, w: 18.5, h: 6.4, side: 'right', tag: 'Power / toughness' },
+];
+
 export const LESSONS = [
+  {
+    id: 'cards-read-a-card', category: 'cards', level: 1, kind: 'locked',
+    title: 'Read a card', teaches: 'Every card has its parts in the same places.',
+    rules: [
+      { cr: '201.1', quote: 'The name of a card is printed on its upper left corner.' },
+      { cr: '202.1', quote: 'On most cards, these symbols are printed in the upper right corner.' },
+      { cr: '205.1', quote: 'The type line is printed directly below the illustration.' },
+      { cr: '206.2', quote: 'The color of the expansion symbol indicates the rarity of the card within its set.' },
+      { cr: '207.2a', quote: 'Reminder text is italicized text within parentheses that summarizes a rule that applies to that card.' },
+      { cr: '207.2', quote: 'The text box may also contain italicized text that has no game function.' },
+      { cr: '208.1', quote: 'The first number is its power (the amount of damage it deals in combat); the second is its toughness (the amount of damage needed to destroy it).' },
+    ],
+    study: { card: 'Giant Spider', parts: SPIDER_PARTS },
+    setup: { step: 'main1' },
+    steps: [
+      { say: 'Its name is at the top. Click it.', expect: { kind: 'look', part: 'name' } },
+      { say: 'Top right: the mana cost. Click it.', expect: { kind: 'look', part: 'cost' } },
+      { say: 'Under the art: the type line.', expect: { kind: 'look', part: 'type' } },
+      { say: 'Right of it: the set symbol.', expect: { kind: 'look', part: 'set' } },
+      { say: 'The rules text says what it does.', expect: { kind: 'look', part: 'text' } },
+      { say: 'The quote is flavor text.', expect: { kind: 'look', part: 'flavor' } },
+      { say: 'Bottom right: power and toughness.', expect: { kind: 'look', part: 'pt' } },
+    ],
+    hints: ['Click the glowing part.'],
+    explain: 'Name and cost on top, the type under the art, then the text box: rules first, with reminder text in brackets, and italic flavor text that does nothing. Power is the damage it deals; toughness is the damage it takes to die.',
+    solution: SPIDER_PARTS.map((part) => ({ kind: 'look', part: part.id })),
+  },
   {
     id: 'cards-colorless', category: 'cards', level: 1, kind: 'drill',
     title: 'Colorless mana', aim: 'Cast Hill Giant.', teaches: 'Any mana pays a number; only red pays {R}.',

@@ -542,6 +542,7 @@ function highlight() {
   else if (want.kind === 'pass') element = $('do-pass');
   else if (want.kind === 'draw') { element = $('do-draw'); $('pile-library').classList.add('tut-target'); } // (the library itself draws too)
   else if (want.kind === 'assign') element = $('assign-go');
+  else if (want.kind === 'look') element = document.querySelector(`.tut-spot[data-part="${want.part}"]`); // (a part of the card in a study lesson)
   else if (want.ref) element = cardButton(want.ref);
   element?.classList.add('tut-target');
 }
@@ -654,6 +655,42 @@ function renderAssign() {
   box.append(total, go);
   // (in a short window the coach scrolls: bring the panel and its button into view, so a player sees it without knowing to scroll)
   if (box.dataset.shown !== need.uid) { box.dataset.shown = need.uid; requestAnimationFrame(() => go.scrollIntoView({ block: 'nearest' })); }
+}
+
+// A study lesson (Read a card, 2026-12-15): the lesson's card shown large over the table, with a click area on each of its parts (lesson.study.parts, measured on the
+// picture in percent). A click is the action { kind: 'look', part } and goes through the same gate as any move, so a guided step refuses the wrong part with its words.
+// A part found keeps an outline and a label beside the card (its side), so the card ends up labelled all over. The table under it is dimmed.
+function renderStudy() {
+  const board = $('my-board');
+  let box = board.querySelector(':scope > .tut-study');
+  if (!lesson.study) { box?.remove(); return; }
+  if (!box || box.dataset.lesson !== lesson.id) {
+    box?.remove();
+    box = make('div', 'tut-study');
+    box.dataset.lesson = lesson.id;
+    const card = make('div', 'tut-study-card');
+    const known = lesson.cards[lesson.study.card];
+    const picture = make('img');
+    picture.src = imageUrl(known.i, 'large'); picture.alt = lesson.study.card; picture.width = 488; picture.height = 680;
+    card.append(picture);
+    for (const part of lesson.study.parts) {
+      const spot = make('button', 'tut-spot');
+      spot.type = 'button';
+      spot.dataset.part = part.id;
+      spot.setAttribute('aria-label', part.tag.replace(/\{[^}]*\}/g, '').replace(/:\s*$/, ''));
+      spot.style.cssText = `left: ${part.x}%; top: ${part.y}%; width: ${part.w}%; height: ${part.h}%;`;
+      spot.addEventListener('click', () => tryAct({ kind: 'look', part: part.id }, spot));
+      const tag = make('span', `tut-spot-tag ${part.side}`);
+      tag.append(rich(part.tag));
+      tag.style.top = `${part.y + part.h / 2}%`;
+      card.append(spot, tag);
+    }
+    box.append(card);
+    board.append(box);
+  }
+  const looked = new Set(state.looked ?? []);
+  for (const spot of box.querySelectorAll('.tut-spot')) spot.classList.toggle('found', looked.has(spot.dataset.part));
+  for (const [index, tag] of [...box.querySelectorAll('.tut-spot-tag')].entries()) tag.classList.toggle('shown', looked.has(lesson.study.parts[index].id));
 }
 
 function renderQuiz() {
@@ -1009,6 +1046,7 @@ function renderLesson() {
   $('coach-teaches').hidden = quiz || state.done;
   if (!quiz) setRich($('coach-teaches'), lesson.kind === 'drill' && state.log.length === 0 && !state.failed ? `${lesson.teaches} ${FIRST_TIP}` : lesson.teaches);
   renderQuiz();
+  renderStudy();
   renderAssign();
   const result = $('result');
   const resultWasHidden = result.hidden;
@@ -1026,10 +1064,11 @@ function renderLesson() {
   setRich($('hint-text'), (lesson.hints ?? []).slice(0, hintsShown).join(' '));
   $('rules').replaceChildren(...lesson.rules.map((rule) => { const item = make('li'); item.append(make('strong', '', rule.cr), rich(` ${rule.quote}`)); return item; }));
   renderHistory();
-  for (const id of ['do-draw', 'do-pass', 'do-next']) $(id).disabled = quiz || state.done;
+  for (const id of ['do-draw', 'do-pass', 'do-next']) $(id).disabled = quiz || Boolean(lesson.study) || state.done; // (a quiz or a study lesson has no turn to play)
   $('do-draw').disabled ||= !(state.active === 'you' && state.step === 'draw' && !state.drawn); // (504.1: you draw once, in your draw step; shared/tutorial/runner.mjs refuses any other draw)
   $('do-pass').disabled ||= state.stack.length === 0 && !(locked && expected(state, lesson)?.kind === 'pass');
   document.body.classList.toggle('tut-quiz-on', quiz);
+  document.body.classList.toggle('tut-study-on', Boolean(lesson.study)); // (the hand and the Mana box mean nothing while the card is studied: tutorial.css hides them)
   highlight();
   updateGuide();
 }
@@ -1067,7 +1106,7 @@ function showPicker() {
   lesson = null;
   guide.hide();
   closeCardMenu();
-  document.body.classList.remove('playing', 'seats', 'plane-on', 'rail-on', 'tut-in-lesson', 'tut-quiz-on');
+  document.body.classList.remove('playing', 'seats', 'plane-on', 'rail-on', 'tut-in-lesson', 'tut-quiz-on', 'tut-study-on');
   delete document.body.dataset.view;
   delete document.body.dataset.seats;
   $('lesson').hidden = true;

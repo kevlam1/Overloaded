@@ -326,6 +326,17 @@ try {
   check('an ability on the stack is a tile that says Ability and its source', tile?.text === '1AbilityProdigal Pyromancer' && !tile.card, JSON.stringify(tile));
   check('its {T} is the tap symbol, as big as its words', /card-symbols\/T\.svg$/.test(tile?.tap ?? '') && tile.tapSize > 0 && tile.tapSize <= tile.wordsSize * 1.3, JSON.stringify(tile));
   check('its source stays on the battlefield', (await count('.plane-layer > .card[data-uid="pyromancer"]')) === 1);
+  // Read a card (2026-12-15): the card large over the table, a click on each part in turn
+  await browser.goto(`${BASE}/tutorial/cards-read-a-card`);
+  await lessonOpen('cards-read-a-card');
+  check('a study lesson shows the card with a click area on each of its 7 parts', (await count('.tut-study .tut-spot')) === 7 && (await count('.tut-spot.tut-target[data-part="name"]')) === 1);
+  check('a study lesson has no turn buttons', await ev("['do-draw', 'do-pass', 'do-next'].every((id) => document.getElementById(id).disabled)"));
+  await clickEl("document.querySelector('.tut-spot[data-part=\"pt\"]')");
+  await sleep(150);
+  check('a click on the wrong part is refused and finds nothing', (await count('.tut-spot.found')) === 0 && (await ev("document.getElementById('coach-refused').textContent")) === 'Its name is at the top. Click it.', await ev("document.getElementById('coach-refused').textContent"));
+  await clickEl("document.querySelector('.tut-spot[data-part=\"name\"]')");
+  await sleep(150);
+  check('the right part is found and its label shows', (await count('.tut-spot.found[data-part="name"]')) === 1 && (await ev("getComputedStyle(document.querySelector('.tut-spot-tag.shown')).opacity")) === '1' && (await count('.tut-spot.tut-target[data-part="cost"]')) === 1);
   await browser.goto(`${BASE}/tutorial/trick-blocked-stays-blocked`);
   await lessonOpen('trick-blocked-stays-blocked');
   await follow(1); // (a Mountain tapped)

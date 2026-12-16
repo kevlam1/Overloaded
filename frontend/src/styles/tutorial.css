@@ -305,3 +305,26 @@ body.tut-in-lesson #stack-window { display: none !important; }
 .tut-keys dd { margin: 0; color: var(--text, #e9e2c8); }
 .tut-keys kbd { display: inline-block; min-width: 1.7rem; padding: 0 7px; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 5px; background: var(--surface-3, rgb(255 255 255 / 0.06)); color: var(--text, #e9e2c8); font: 600 0.72rem/1.55 var(--font-ui, inherit); text-align: center; }
 .tut-keys dd { color: var(--muted, #a49c88); }
+
+/* ---------- a study lesson (Read a card, 2026-12-15): the card large over a dimmed table, a click area on each part, and a label beside each part found.
+   The labels sit outside the card, left or right (each part's side), at the part's height. The next part glows as the step (.tut-target). ---------- */
+#my-board > .tut-study { position: absolute; inset: 0; z-index: 40; display: grid; place-items: center; background: rgb(10 9 7 / 0.72); backdrop-filter: blur(2px); }
+.tut-study-card { position: relative; height: min(88%, 560px); aspect-ratio: 488 / 680; container-type: size; }
+.tut-study-card > img { display: block; width: 100%; height: 100%; border-radius: 4.5% / 3.2%; box-shadow: 0 24px 50px rgb(0 0 0 / 0.7); }
+.tut-spot { position: absolute; padding: 0; border: 0; border-radius: 6px; background: transparent; cursor: pointer; }
+.tut-spot:hover, .tut-spot:focus-visible { outline: 2px solid rgb(255 255 255 / 0.65); outline-offset: 2px; }
+.tut-spot.found { outline: 2px solid var(--gold); outline-offset: 2px; background: color-mix(in srgb, var(--gold) 12%, transparent); }
+.tut-spot.tut-target { outline: 3px solid var(--gold); outline-offset: 3px; }
+.tut-spot-tag { position: absolute; translate: 0 -50%; padding: 0.3rem 0.6rem; border-radius: 999px; background: #17150f; border: 1px solid var(--gold); color: var(--text); font-size: 0.85rem; font-weight: 700; white-space: nowrap; box-shadow: 0 6px 16px rgb(0 0 0 / 0.5); opacity: 0; pointer-events: none; }
+.tut-spot-tag.left { right: calc(100% + 18px); }
+.tut-spot-tag.right { left: calc(100% + 18px); }
+.tut-spot-tag::after { content: ''; position: absolute; top: 50%; width: 16px; border-top: 2px solid var(--gold); }
+.tut-spot-tag.left::after { left: 100%; }
+.tut-spot-tag.right::after { right: 100%; }
+.tut-spot-tag.shown { opacity: 1; }
+@media (prefers-reduced-motion: no-preference) {
+  .tut-spot.tut-target { animation: tut-pulse 1.2s ease-in-out infinite; }
+  .tut-spot-tag.shown { animation: tut-tag-in 0.3s ease-out; }
+}
+@keyframes tut-tag-in { from { opacity: 0; scale: 0.8; } }
+body.tut-study-on #hand-section, body.tut-study-on .mana-pool { visibility: hidden; } /* (a study lesson: nothing to play from the hand, no mana) */

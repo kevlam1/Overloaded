@@ -41,6 +41,7 @@ export function soundsFor(before, after, commanders = new Set()) {
   const tapped = (state) => new Map(SIDES.flatMap((who) => state[who].battlefield).map((card) => [card.uid, card.tapped === true]));
   const tapWas = tapped(before);
   if ([...tapped(after)].some(([uid, on]) => tapWas.has(uid) && tapWas.get(uid) !== on)) add('tap');
+  if ((after.looked?.length ?? 0) > (before.looked?.length ?? 0)) add('tick'); // a part of the card found (Read a card)
   if (after.wrong !== null && after.wrong !== before.wrong) add('poke'); // a wrong quiz answer
   if (after.active === 'you' && before.active !== 'you') add('yourturn'); // your turn begins
   else if (after.step !== before.step && !out.length) add('tick'); // the next step, when nothing else sounds

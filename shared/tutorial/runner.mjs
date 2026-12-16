@@ -235,6 +235,12 @@ const ACTIONS = {
     state[who].life += delta;
     return `${who === 'you' ? 'You' : 'They'}: ${state[who].life} life.`;
   },
+  look(state, { part }, lesson) { // a study lesson (Read a card): a click on one part of the card shown large; nothing in the game changes
+    const found = lesson.study?.parts.find((each) => each.id === part) ?? fail('Nothing to look at here.');
+    if ((state.looked ?? []).includes(part)) fail('Already found.');
+    state.looked = [...(state.looked ?? []), part];
+    return `${found.tag}.`;
+  },
   answer(state, { pick }, lesson) {
     if (lesson.kind !== 'quiz') fail('No question here.');
     if (pick === lesson.answer) { state.wrong = null; state.answered = true; return 'Right.'; }

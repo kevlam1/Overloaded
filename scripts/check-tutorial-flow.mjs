@@ -82,7 +82,7 @@ try {
         let before = await pageState();
         let want = act(structuredClone(before), action, lesson);
         if (lesson.kind === 'locked') {
-          const target = action.ref && !['assign'].includes(action.kind) ? CARD(action.ref) : `document.getElementById('${{ next: 'do-next', pass: 'do-pass', draw: 'do-draw', assign: 'assign-go' }[action.kind]}')`;
+          const target = action.kind === 'look' ? `document.querySelector('.tut-spot[data-part="${action.part}"]')` : action.ref && !['assign'].includes(action.kind) ? CARD(action.ref) : `document.getElementById('${{ next: 'do-next', pass: 'do-pass', draw: 'do-draw', assign: 'assign-go' }[action.kind]}')`;
           check(`${step}: the highlight is on it`, await ev(`Boolean(${target}?.classList.contains('tut-target'))`));
         }
         let done = false;
@@ -96,6 +96,8 @@ try {
             before = after; want = act(structuredClone(before), action, lesson); // (the wrong answer is kept in the state)
           }
           done = await press(step, `document.querySelector('#quiz-choices [data-pick="${action.pick}"]')`);
+        } else if (action.kind === 'look') { // (a part of the card in a study lesson, Read a card)
+          done = await press(step, `document.querySelector('.tut-spot[data-part="${action.part}"]')`);
         } else if (action.kind === 'assign') {
           await ev(`(() => { for (const input of document.querySelectorAll('#assign input')) { input.value = String(${JSON.stringify(action.to)}[input.dataset.key] ?? 0); input.dispatchEvent(new Event('input')); } })()`);
           done = await press(step, "document.getElementById('assign-go')");
