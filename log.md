@@ -12034,6 +12034,21 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - Two new page checks (the step's part has no page outline, every label's line runs into the card); the page check (93), the lesson played by clicking and the unit suites (138) passed. With the outline let back in, the first check failed, and the file was put back with its hash matching.
 - Claude looked at the step from my screenshot at desktop width, zoomed in on the ring and on where the lines join, and at "Play a land" to see the ring on a normal lesson.
 
+## 561. Lesson titles that don't give it away, and a second Shock (2026-12-15)
+
+**What I asked for**
+- "you should re-add the lesson where you can attack more than one player at a commander table (some players think you can only attack one person a combat!)"
+- "please also rename some or all of the lessons you added since their titles give a hint to the answer."
+- "in /trick-each-not-target please add another shock to the player's hand to trick the player. gotta make them consider whether to do the actual wrong or right answer."
+
+**What changed**
+- Fifteen of the sixteen lessons from entry 556 got new titles that name the situation instead of the answer ("Exile isn't dying" is now "Doomed Traveler exiled", "Too late to kill it" is now "Kill the Pyromancer"), and the line under each title now asks the question instead of answering it. Read a card kept its name.
+- Past hexproof (the old "Each doesn't target") starts with two Shocks and Pyroclasm in hand, so two Shocks look like the plan. Shocking the hexproof Scout is refused, and Shocking the Goblin Piker uses up the mana Pyroclasm needs, so the drill fails.
+- The attack-several-players lesson was never built: Claude had put it off because the tutorial only has one practice opponent. Claude asked how to build it, and I chose a real four-player table with three practice opponents, done next as its own step.
+
+**What I checked**
+- The lesson test, every lesson played by clicking (1742 checks), the try-everything check on Past hexproof, the page check (93) and the unit suites (138) passed. Claude played both wrong plans of Past hexproof through the engine and looked at screenshots of it and of the renamed list.
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-15, entry 560) Claude first blamed the guide's ring for the thick oval and thinned it without measuring; the screenshot showed no change. Measuring showed the ring was thin and the oval was the page's step outline stretched inside the SVG, so it put the ring back. Its first fix for the cut lines (a label line exactly as long as the gap) still left a one-pixel break.
 - (2026-12-15, entry 559) Claude measured Read a card's parts by eye the first time, so the set symbol's box ran into the type line and the flavor text's box ran into the power and toughness, and it drew every outline a few pixels outside its part. I found it in my own screenshot. It measured them again on a grid.

@@ -246,14 +246,14 @@ export const LESSONS = [
   },
   {
     id: 'trick-each-not-target', category: 'rules', level: 2, kind: 'drill',
-    title: '“Each” doesn’t target', aim: 'Destroy the hexproof Scout.', teaches: '“Each” and “all” don’t target, so hexproof can’t stop them.',
+    title: 'Past hexproof', aim: 'Destroy the hexproof Scout.', teaches: 'Get rid of a creature you can’t target.',
     rules: [
       { cr: '115.10a', quote: 'Unless that object or player is identified by the word “target” in the text of that spell or ability, or the rule for that keyword ability, it’s not a target.' },
       { cr: '702.11b', quote: 'This permanent can’t be the target of spells or abilities your opponents control.' },
     ],
     setup: {
       step: 'main1',
-      you: { battlefield: [{ ref: 'mountain-1', name: 'Mountain' }, { ref: 'mountain-2', name: 'Mountain' }, { ref: 'giant', name: 'Hill Giant' }], hand: [{ ref: 'shock', name: 'Shock' }, { ref: 'pyroclasm', name: 'Pyroclasm' }] },
+      you: { battlefield: [{ ref: 'mountain-1', name: 'Mountain' }, { ref: 'mountain-2', name: 'Mountain' }, { ref: 'giant', name: 'Hill Giant' }], hand: [{ ref: 'shock', name: 'Shock' }, { ref: 'shock-2', name: 'Shock' }, { ref: 'pyroclasm', name: 'Pyroclasm' }] }, // (two Shocks: 4 damage looks like the plan; Kevin, 2026-12-15, "gotta make them consider whether to do the actual wrong or right answer")
       opp: { battlefield: [{ ref: 'scout', name: 'Gladecover Scout' }, { ref: 'piker', name: 'Goblin Piker' }] },
     },
     goal: (state) => gone(state, 'opp', 'scout'),
@@ -264,7 +264,7 @@ export const LESSONS = [
   },
   {
     id: 'trick-exile-not-dies', category: 'rules', level: 1, kind: 'quiz',
-    title: 'Exile isn’t dying', teaches: '“Dies” means from the battlefield to a graveyard.',
+    title: 'Doomed Traveler exiled', teaches: 'Does exile count as dying?',
     rules: [
       { cr: '700.4', quote: 'The term dies means “is put into a graveyard from the battlefield.”' },
     ],
@@ -280,7 +280,7 @@ export const LESSONS = [
   },
   {
     id: 'trick-tokens-die', category: 'rules', level: 1, kind: 'quiz',
-    title: 'Tokens die too', teaches: 'A token goes to the graveyard, then vanishes.',
+    title: 'A token destroyed', teaches: 'Does a token die like a card?',
     rules: [
       { cr: '111.7', quote: 'A token that’s in a zone other than the battlefield ceases to exist.' },
       { cr: '111.7', quote: 'Note that if a token changes zones, applicable triggered abilities will trigger before the token ceases to exist.' },
@@ -294,7 +294,7 @@ export const LESSONS = [
   },
   {
     id: 'trick-put-not-cast', category: 'rules', level: 2, kind: 'quiz',
-    title: 'Put isn’t cast', teaches: 'A card put onto the battlefield was never a spell.',
+    title: 'Sneaking it in', teaches: 'Can a creature put onto the battlefield be countered?',
     rules: [
       { cr: '601.2', quote: 'To cast a spell is to take it from where it is (usually the hand), put it on the stack, and pay its costs' },
       { cr: '701.6a', quote: 'To counter a spell or ability means to cancel it, removing it from the stack.' },
@@ -311,7 +311,7 @@ export const LESSONS = [
   },
   {
     id: 'trick-costs-no-response', category: 'rules', level: 2, kind: 'quiz',
-    title: 'Costs can’t be answered', teaches: 'A cost is paid at once; no one can respond to it.',
+    title: 'Sacrifice in response', teaches: 'Can anyone answer a sacrifice?',
     rules: [
       { cr: '602.2', quote: 'To activate an ability is to put it onto the stack and pay its costs, so that it will eventually resolve and have its effect.' },
       { cr: '117.3c', quote: 'If a player has priority when they cast a spell, activate an ability, or take a special action, that player receives priority afterward.' },
@@ -328,7 +328,7 @@ export const LESSONS = [
   },
   {
     id: 'trick-owner-graveyard', category: 'rules', level: 2, kind: 'quiz',
-    title: 'Owner vs controller', teaches: 'A card goes to its owner’s graveyard.',
+    title: 'A stolen creature dies', teaches: 'Whose graveyard does it go to?',
     rules: [
       { cr: '400.3', quote: 'If an object would go to any library, graveyard, or hand other than its owner’s, it goes to its owner’s corresponding zone.' },
       { cr: '108.3', quote: 'The owner of a card in the game is the player who started the game with it in their deck.' },
@@ -345,7 +345,7 @@ export const LESSONS = [
   },
   {
     id: 'trick-deathtouch-ping', category: 'advanced', level: 2, kind: 'locked',
-    title: 'Deathtouch beyond combat', teaches: 'Deathtouch and lifelink work on any damage.',
+    title: 'A deathtouch ping', teaches: 'What can 1 damage do with deathtouch?',
     rules: [
       { cr: '702.2b', quote: 'A creature with toughness greater than 0 that’s been dealt damage by a source with deathtouch since the last time state-based actions were checked is destroyed' },
       { cr: '702.15b', quote: 'Damage dealt by a source with lifelink causes that source’s controller, or its owner if it has no controller, to gain that much life' },

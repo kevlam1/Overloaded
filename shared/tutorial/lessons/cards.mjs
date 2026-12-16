@@ -64,7 +64,7 @@ export const LESSONS = [
   },
   {
     id: 'cards-colorless', category: 'cards', level: 1, kind: 'drill',
-    title: 'Colorless mana', aim: 'Cast Hill Giant.', teaches: 'Any mana pays a number; only red pays {R}.',
+    title: 'Sol Ring’s mana', aim: 'Cast Hill Giant.', teaches: 'What can colorless mana pay for?',
     rules: [
       { cr: '107.4b', quote: 'Numerical symbols (such as {1}) and variable symbols (such as {X}) represent generic mana in costs. Generic mana in costs can be paid with any type of mana.' },
       { cr: '107.4c', quote: 'The colorless mana symbol {C} is used to represent one colorless mana, and also to represent a cost that can be paid only with one colorless mana.' },
@@ -80,7 +80,7 @@ export const LESSONS = [
   },
   {
     id: 'cards-hybrid', category: 'cards', level: 2, kind: 'quiz',
-    title: 'Hybrid mana', teaches: 'A hybrid symbol takes either color.',
+    title: 'Split mana symbols', teaches: 'What pays a two-colored symbol?',
     rules: [
       { cr: '107.4e', quote: 'A hybrid symbol such as {W/U} can be paid with either white or blue mana' },
     ],
@@ -95,7 +95,7 @@ export const LESSONS = [
   },
   {
     id: 'cards-phyrexian', category: 'cards', level: 2, kind: 'locked',
-    title: 'Pay with life', teaches: '{G/P} takes {G} or 2 life.',
+    title: 'Phyrexian mana', teaches: 'What does a {G/P} symbol cost?',
     rules: [
       { cr: '107.4f', quote: 'A Phyrexian mana symbol represents a cost that can be paid either with one mana of its color or by paying 2 life.' },
     ],

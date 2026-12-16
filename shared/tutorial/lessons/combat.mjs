@@ -130,7 +130,7 @@ export const LESSONS = [
   },
   {
     id: 'combat-block-no-tap', category: 'combat', level: 2, kind: 'locked',
-    title: 'Blocking doesn’t tap', teaches: 'Only attacking taps. A blocker can still tap.',
+    title: 'Blockers and mana', teaches: 'Can a creature that blocked still tap?',
     rules: [
       { cr: '508.1f', quote: 'Tapping a creature when it’s declared as an attacker isn’t a cost; attacking simply causes creatures to become tapped.' },
       { cr: '509.1g', quote: 'Each chosen creature still controlled by the defending player becomes a blocking creature.' },
@@ -156,7 +156,7 @@ export const LESSONS = [
   },
   {
     id: 'combat-tap-too-late', category: 'combat', level: 2, kind: 'locked',
-    title: 'Too late to tap', teaches: 'Tap a creature before it attacks, not after.',
+    title: 'Tapping an attacker', teaches: 'Does tapping stop a creature that’s attacking?',
     rules: [
       { cr: '508.1a', quote: 'The active player chooses which creatures that they control, if any, will attack. The chosen creatures must be untapped' },
       { cr: '506.4', quote: 'A permanent is removed from combat if it leaves the battlefield, if its controller or protector changes, if it phases out, if an effect specifically removes it from combat' },

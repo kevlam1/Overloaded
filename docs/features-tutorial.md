@@ -2,6 +2,10 @@
 
 The plan, the reasons and the full drill catalog are in `docs/tutorial-plan.md`. This file says what is built and how to change it. Newest note first.
 
+## 2026-12-15: titles that don't give the answer away, and a second Shock (log entry 561)
+- Kevin: "please also rename some or all of the lessons you added since their titles give a hint to the answer". The 15 lessons added on 2026-12-15 (all but Read a card) have a title that names the situation and a `teaches` line that asks the question, since that line sits under the title in the list and in the side panel. The answer is in the lesson's end text only. Older lessons kept their titles.
+- Past hexproof (`trick-each-not-target`) has two Shocks and Pyroclasm in hand (Kevin: "add another shock to the player's hand to trick the player"). A Shock at the Scout is refused ("Hexproof: not by you."); a Shock at the Piker leaves one Mountain, too little for Pyroclasm, so the drill fails.
+
 ## 2026-12-15: Read a card, tidied (log entry 559)
 - Kevin: "The boxes are not organized well and overlap. should also mention sub type".
 - Parts are `{ id, box: [x, y, w, h] }` or `{ id, points }` (an outline, for the flavor text, which steps around the power and toughness), with `label: { side, at }`. Every number was read off a 2% grid drawn over the picture, and parts sit at least 0.8% apart. `test-tutorial-lessons` fails if any point of the card (0.2% grid) is inside two parts.

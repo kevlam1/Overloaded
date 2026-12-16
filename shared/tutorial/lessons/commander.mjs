@@ -99,7 +99,7 @@ export const LESSONS = [
   },
   {
     id: 'cmd-damage-combat-only', category: 'commander', level: 2, kind: 'quiz',
-    title: 'Only combat damage counts', teaches: 'Commander damage counts combat damage only.',
+    title: 'Reveka’s 2 damage', teaches: 'Which damage counts as commander damage?',
     rules: [
       { cr: '903.10a', quote: 'A player who’s been dealt 21 or more combat damage by the same commander over the course of the game loses the game.' },
     ],

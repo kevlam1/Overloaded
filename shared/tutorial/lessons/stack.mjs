@@ -179,7 +179,7 @@ export const LESSONS = [
   },
   {
     id: 'stack-loyalty-once', category: 'stack', level: 1, kind: 'quiz',
-    title: 'One ability a turn', teaches: 'A planeswalker uses one loyalty ability a turn.',
+    title: 'Liliana twice?', teaches: 'How often can a planeswalker use an ability?',
     rules: [
       { cr: '606.3', quote: 'A player may activate a loyalty ability of a permanent they control any time they have priority and the stack is empty during a main phase of their turn' },
       { cr: '606.3', quote: 'but only if no player has previously activated a loyalty ability of that permanent that turn.' },
@@ -192,7 +192,7 @@ export const LESSONS = [
   },
   {
     id: 'stack-ability-outlives', category: 'stack', level: 2, kind: 'locked',
-    title: 'Too late to kill it', teaches: 'An ability on the stack resolves without its source.',
+    title: 'Kill the Pyromancer', teaches: 'Does killing a creature stop its ability?',
     rules: [
       { cr: '113.7a', quote: 'Once activated or triggered, an ability exists on the stack independently of its source. Destruction or removal of the source after that time won’t affect the ability.' },
       { cr: '602.2', quote: 'To activate an ability is to put it onto the stack and pay its costs, so that it will eventually resolve and have its effect.' },
