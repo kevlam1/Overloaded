@@ -13,6 +13,18 @@ const word = (text) => String(text).toLowerCase();
 export const isCreature = (card) => /\bCreature\b/.test(String(card?.t ?? '').split('—')[0]);
 export const isLand = (card) => /\bLand\b/.test(String(card?.t ?? '').split('—')[0]);
 
+// A card's colors (202.2: from the mana symbols in its cost; hybrid and Phyrexian symbols count their colors), or the colors kept on an ability's stack object
+// (an ability has its source's colors, 113.7a: the tutorial keeps them as it is activated).
+const COLOR_WORDS = { W: 'white', U: 'blue', B: 'black', R: 'red', G: 'green' };
+export function colorsOf(card) {
+  if (Array.isArray(card?.colors)) return card.colors;
+  const found = new Set();
+  for (const [, symbol] of String(card?.m ?? '').matchAll(/\{([^}]+)\}/g)) for (const part of symbol.split('/')) if (COLOR_WORDS[part]) found.add(part);
+  return Object.keys(COLOR_WORDS).filter((color) => found.has(color));
+}
+// Protection (702.16): a card spec protection: ['B', 'R'] (from black and from red). The first color of source it is protected from, as a word, or null.
+export const protectedFrom = (card, source) => { const color = colorsOf(source).find((each) => (card?.protection ?? []).includes(each)); return color ? COLOR_WORDS[color] : null; };
+
 // The Equipment and Auras attached to a card (cards: every card on the battlefield), and what one of them gives it.
 export const attachedTo = (card, cards) => (cards ?? []).filter((each) => each.att === card.uid && (each.grant || each.aura));
 const bonusOf = (gear) => gear.grant ?? gear.aura ?? {};
@@ -55,6 +67,7 @@ export function blockProblem(blocker, attacker, cards = []) {
   if (!isCreature(blocker)) return 'Only creatures block.';
   if (blocker.tapped) return 'Tapped creatures can’t block.';
   if (stopped(blocker, cards, 'noBlock')) return 'Its Aura says it can’t block.';
+  if (protectedFrom(attacker, blocker)) return `Protection from ${protectedFrom(attacker, blocker)}: can’t block it.`; // 702.16f
   if (has(attacker, 'flying', cards) && !has(blocker, 'flying', cards) && !has(blocker, 'reach', cards)) return 'Needs flying or reach.';
   return null;
 }
@@ -128,33 +141,35 @@ export function defaultAssignment(attacker, blockers, cards = []) {
   return to;
 }
 
-// Damage to a creature (120.3): marked on it (120.6), or with wither as that many -1/-1 counters, which don't wear off (702.80a, 120.3d); deathtouch
-// flags it (702.2b). Changes the card it is given.
+// Damage to a creature (120.3): marked on it (120.6), or with wither or infect as that many -1/-1 counters, which don't wear off (702.80a, 702.90c,
+// 120.3d); deathtouch flags it (702.2b). Changes the card it is given.
 export function hurtCreature(target, amount, keywords) {
-  if (keywords.has('wither')) target.ct = { ...(target.ct ?? {}), m: (target.ct?.m ?? 0) + amount };
+  if (keywords.has('wither') || keywords.has('infect')) target.ct = { ...(target.ct ?? {}), m: (target.ct?.m ?? 0) + amount };
   else target.dm = (target.dm ?? 0) + amount;
   if (keywords.has('deathtouch')) target.dt = true;
 }
 
 // 510.2: all combat damage in a step is dealt at once. hits: [{ source, to: { [uid or 'player']: n }, player: 'you' | 'opp' (the player the source
-// would hit), by: the source's controller }]. Damage to a creature is marked on it (hurtCreature), damage to a player takes life, and lifelink gives
-// the source's controller that much life at the same moment (702.15b). Returns { cards (new copies), life: { you, opp } changes }.
+// would hit), by: the source's controller }]. Damage to a creature is marked on it (hurtCreature), damage to a player takes life, or with infect gives
+// poison counters (702.90b), damage from a color a creature has protection from is prevented (702.16e), and lifelink gives the source's controller the
+// damage dealt at the same moment (702.15b). Returns { cards (new copies), life: { you, opp } changes, poison: { player: counters added } }.
 export function dealDamage(cards, hits) {
   const byUid = new Map(cards.map((card) => [card.uid, { ...card }]));
   const life = {}; // (by player: you, opp, and at a bigger table opp2 and opp3)
+  const poison = {};
   for (const { source, to, player, by = source.owner } of hits) {
     let dealt = 0;
     for (const [key, amount] of Object.entries(to)) {
       if (!(amount > 0)) continue;
-      if (key === 'player') { life[player] = (life[player] ?? 0) - amount; dealt += amount; continue; }
+      if (key === 'player') { if (has(source, 'infect', cards) && !byUid.has(player)) poison[player] = (poison[player] ?? 0) + amount; else life[player] = (life[player] ?? 0) - amount; dealt += amount; continue; } // (a planeswalker attacked is keyed by its uid: infect still removes loyalty from it, 120.3c)
       const target = byUid.get(key);
-      if (!target) continue;
+      if (!target || protectedFrom(target, source)) continue; // (prevented: no damage, so no lifelink either)
       hurtCreature(target, amount, keywordsOf(source, cards));
       dealt += amount;
     }
     if (dealt > 0 && has(source, 'lifelink', cards)) life[by] = (life[by] ?? 0) + dealt;
   }
-  return { cards: cards.map((card) => byUid.get(card.uid)), life };
+  return { cards: cards.map((card) => byUid.get(card.uid)), life, poison };
 }
 
 // The creatures state-based actions put into a graveyard (704.5f: toughness 0 or less, even indestructible; 704.5g: lethal damage; 704.5h:

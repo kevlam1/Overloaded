@@ -280,4 +280,68 @@ same('119.4: {G/P} can’t be paid at 1 life with no mana', payWithLife({}, pars
   const e = run(L, start(L), { kind: 'tap', ref: 't', mana: 'U' });
   same('605.1a: the Treasure gives {U} at once and is gone, in no graveyard', [e.you.pool, e.stack.length, where(e, 't')], [{ U: 1 }, 0, null]); }
 
+// Protection (702.16): a card spec protection: ['R'] stops red targeting it (702.16b), red damage to it (702.16e, even without a target) and red
+// creatures blocking it (702.16f); a spell that doesn't target it, damage or block it still works (an edict)
+{ const Paladin = { t: 'Creature — Knight', m: '{1}{W}{W}', k: ['Protection'], pt: '2/2', protection: ['B', 'R'] };
+  const Red = { t: 'Creature — Goblin', m: '{R}', k: [], pt: '1/1' };
+  const Green = { t: 'Creature — Bear', m: '{1}{G}', k: [], pt: '2/2' };
+  const RedShock = { ...cards.Shock, m: '{R}' };
+  const Clasm = { t: 'Sorcery', m: '{1}{R}', k: [], spell: { speed: 'sorcery', target: null, effect: { damageEach: 2 } } };
+  const Edict = { t: 'Instant', m: '{B}', k: [], spell: { speed: 'instant', target: 'player', effect: { edict: true } } };
+  const L = lesson({ step: 'main1', you: { battlefield: [{ ref: 'red', name: 'Red' }], hand: [{ ref: 'shock', name: 'RedShock' }, { ref: 'clasm', name: 'Clasm' }, { ref: 'edict', name: 'Edict' }] }, opp: { battlefield: [{ ref: 'pal', name: 'Paladin' }] } });
+  L.cards = { ...cards, Paladin, Red, Green, RedShock, Clasm, Edict };
+  same('702.16b: a red spell can’t target it', refused(L, start(L), { kind: 'cast', ref: 'shock', target: 'pal', free: true }), 'Protection from red.');
+  const swept = run(L, start(L), { kind: 'cast', ref: 'clasm', free: true }, { kind: 'pass' });
+  same('702.16e: red damage to each creature is prevented on it, and not on the Goblin', [where(swept, 'pal'), swept.opp.battlefield[0].dm ?? 0, where(swept, 'red')], ['battlefield', 0, 'graveyard']);
+  const edicted = run(L, start(L), { kind: 'cast', ref: 'edict', target: 'opp', free: true }, { kind: 'pass' });
+  same('701.21a: an edict gets past protection (it targets the player; no damage)', where(edicted, 'pal'), 'graveyard');
+  const A = lesson({ turn: 2, active: 'opp', step: 'blockers', you: { battlefield: [{ ref: 'red', name: 'Red' }, { ref: 'green', name: 'Green' }] }, opp: { battlefield: [{ ref: 'pal', name: 'Paladin', tapped: true }] }, combat: { attacks: { pal: 'you' } } });
+  A.cards = L.cards;
+  same('702.16f: a red creature can’t block it', refused(A, start(A), { kind: 'block', ref: 'red', on: 'pal' }), 'Protection from red: can’t block it.');
+  same('702.16f: a green one can', allowed(start(A), { kind: 'block', ref: 'green', on: 'pal' }, A).ok, true); }
+// Ward (702.21a): targeting their warded creature puts a ward trigger on top; when it resolves you pay, or the spell is countered
+{ const Guard = { t: 'Creature — Warrior', m: '{1}{G}', k: ['Ward'], pt: '3/1', ward: 2 };
+  const Mountain = { t: 'Basic Land — Mountain', m: '', k: [], mn: ['R'] };
+  const RedShock = { ...cards.Shock, m: '{R}' };
+  const L = lesson({ step: 'main1', you: { battlefield: [{ ref: 'm1', name: 'Mountain' }, { ref: 'm2', name: 'Mountain' }, { ref: 'm3', name: 'Mountain' }], hand: [{ ref: 'shock', name: 'RedShock' }] }, opp: { battlefield: [{ ref: 'guard', name: 'Guard' }] } });
+  L.cards = { ...cards, Guard, Mountain, RedShock };
+  const cast = run(L, start(L), { kind: 'tap', ref: 'm1' }, { kind: 'cast', ref: 'shock', target: 'guard' });
+  same('702.21a: ward triggers on top of the Shock', cast.stack.map((item) => item.card.n), ['Guard’s ward', 'RedShock']);
+  const asked = run(L, cast, { kind: 'pass' });
+  same('702.21a: when it resolves, you are asked to pay {2}', [asked.choice?.kind, asked.choice?.cost], ['ward', 2]);
+  same('while paying, nothing else is allowed', refused(L, asked, { kind: 'next' }), 'Pay for ward, or don’t.');
+  same('605.3a: tapping for mana is allowed while paying', allowed(asked, { kind: 'tap', ref: 'm2' }, L).ok, true);
+  same('paying needs the mana in your pool first', refused(L, asked, { kind: 'ward', pay: true }), 'Tap for {2} first.');
+  const paid = run(L, asked, { kind: 'tap', ref: 'm2' }, { kind: 'tap', ref: 'm3' }, { kind: 'ward', pay: true }, { kind: 'pass' });
+  same('paid: the Shock resolves and the Guard dies', where(paid, 'guard'), 'graveyard');
+  const declined = run(L, asked, { kind: 'ward', pay: false });
+  same('not paid: the Shock is countered and the Guard lives', [where(declined, 'shock'), where(declined, 'guard'), declined.stack.length], ['graveyard', 'battlefield', 0]);
+  const own = lesson({ step: 'main1', you: { battlefield: [{ ref: 'm1', name: 'Mountain' }, { ref: 'guard', name: 'Guard' }], hand: [{ ref: 'shock', name: 'RedShock' }] } });
+  own.cards = L.cards;
+  same('702.21a: your own spell at your own warded creature doesn’t trigger it', run(own, start(own), { kind: 'tap', ref: 'm1' }, { kind: 'cast', ref: 'shock', target: 'guard' }).stack.length, 1); }
+// Scry (701.22a): Opt looks at the top card; you keep it on top or put it on the bottom, then draw
+{ const Opt = { t: 'Instant', m: '{U}', k: ['Scry'], spell: { speed: 'instant', target: null, effect: { scry: 1, draw: 1 } } };
+  const L = lesson({ step: 'main1', you: { hand: [{ ref: 'opt', name: 'Opt' }], library: [{ ref: 'top', name: 'Forest' }, { ref: 'next', name: 'Bear' }] } });
+  L.cards = { ...cards, Opt };
+  const looking = run(L, start(L), { kind: 'cast', ref: 'opt', free: true }, { kind: 'pass' });
+  same('701.22a: Opt shows you the top card and waits', [looking.choice?.kind, looking.choice?.cards, looking.you.hand.length], ['scry', ['top'], 0]);
+  same('while you look, nothing else is allowed', refused(L, looking, { kind: 'next' }), 'Top or bottom?');
+  const bottomed = run(L, looking, { kind: 'scry', bottom: ['top'] });
+  same('701.22a: to the bottom, then you draw the next card', [bottomed.you.hand.map((c) => c.uid), bottomed.you.library.map((c) => c.uid)], [['next'], ['top']]);
+  const kept = run(L, looking, { kind: 'scry', bottom: [] });
+  same('701.22a: kept on top, so you draw it', kept.you.hand.map((c) => c.uid), ['top']); }
+// Infect (702.90): damage to a player is poison counters, not life (702.90b); to a creature, -1/-1 counters (702.90c); ten poison loses (704.5c)
+{ const Elf = { t: 'Creature — Elf', m: '{G}', k: ['Infect'], pt: '1/1' };
+  const { L, s } = fight([{ ref: 'elf', name: 'Elf' }], [], {}, { opp: { poison: 8 } });
+  L.cards = { ...cards, Elf };
+  const hit = run(L, start(L), { kind: 'next' });
+  same('702.90b: the Elf gives 1 poison and takes no life', [hit.opp.poison, hit.opp.life], [9, 20]);
+  const { L: L2 } = fight([{ ref: 'elf', name: 'Elf' }], [{ ref: 'g', name: 'Giant' }], { g: 'elf' });
+  L2.cards = { ...cards, Elf };
+  const blocked = run(L2, start(L2), { kind: 'next' });
+  same('702.90c: on a creature it is -1/-1 counters, not damage', [blocked.opp.battlefield[0].ct, blocked.opp.battlefield[0].dm ?? 0], [{ m: 1 }, 0]);
+  const { L: L3 } = fight([{ ref: 'elf', name: 'Elf' }], [], {}, { opp: { poison: 9 } });
+  L3.cards = { ...cards, Elf };
+  same('704.5c: ten poison counters lose the game', run(L3, start(L3), { kind: 'next' }).lost, 'opp'); }
+
 console.log(`All ${checks} tutorial combat checks passed.`);

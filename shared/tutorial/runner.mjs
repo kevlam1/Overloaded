@@ -10,7 +10,7 @@
 // A side: { name?, life, hand: [cardRef], battlefield: [cardRef], library: [cardRef] (top first), graveyard, command }. A cardRef is a name or
 // { ref, name, tapped, sick, ct, eo, att, dm }; ref is the card's id in this lesson (unique), and a name without a ref gets one.
 // A card is in the zones of the player who controls it; its owner (card.owner) gets it back when it leaves the battlefield (400.3, 108.4).
-import { has, keywordsOf, isCreature, isLand, statsOf, attackProblem, attackTaps, blockProblem, blocksProblem, strikeSteps, strikesIn, damageRoute, assignmentProblem, defaultAssignment, dealDamage, deadCreatures, healAll, hurtCreature } from './combat.mjs';
+import { has, keywordsOf, isCreature, isLand, statsOf, attackProblem, attackTaps, blockProblem, blocksProblem, strikeSteps, strikesIn, damageRoute, assignmentProblem, defaultAssignment, dealDamage, deadCreatures, healAll, hurtCreature, colorsOf, protectedFrom } from './combat.mjs';
 import { parseCost, withGeneric, pay, payWithLife, addMana, poolWords } from './effects.mjs';
 
 export const STEPS = ['untap', 'upkeep', 'draw', 'main1', 'begin-combat', 'attackers', 'blockers', 'first-damage', 'damage', 'end-combat', 'main2', 'end', 'cleanup'];
@@ -42,7 +42,7 @@ function makeCard(ref, spec, owner, cards, used) {
   return withLoyalty({ uid, owner, n: name, ...clone(known), ...clone(state) });
 }
 function makeSide(side = {}, owner, cards, used) {
-  const out = { life: side.life ?? 20, pool: {}, lands: 0, tax: { ...(side.tax ?? {}) }, casts: {}, ...(side.name ? { name: side.name } : {}) }; // (tax: earlier casts from the command zone, by card id, 903.8)
+  const out = { life: side.life ?? 20, pool: {}, lands: 0, tax: { ...(side.tax ?? {}) }, casts: {}, ...(side.name ? { name: side.name } : {}), ...(side.poison ? { poison: side.poison } : {}) }; // (poison: counters, 704.5c) // (tax: earlier casts from the command zone, by card id, 903.8)
   for (const zone of ZONES) out[zone] = (side[zone] ?? []).map((ref) => makeCard(ref, null, owner, cards, used));
   delete out.stack;
   return out;
@@ -145,7 +145,7 @@ const ACTIONS = {
     if (isLand(card)) fail('Play lands instead.');
     const quick = card.spell?.speed === 'instant' || has(card, 'flash');
     if (!quick && (state.active !== by || !MAIN.has(state.step) || state.stack.length)) fail('Main phase, empty stack.'); // 307.1, 117.1a
-    if (card.spell?.target) targetProblem(state, card.spell.target, by, target, true);
+    if (card.spell?.target) targetProblem(state, card.spell.target, by, target, true, card);
     let lifePaid = 0;
     if (!free) {
       const tax = found.zone === 'command' ? 2 * (state[by].tax[ref] ?? 0) : 0; // 903.8: {2} more for each earlier cast from the command zone
@@ -158,7 +158,8 @@ const ACTIONS = {
     if (found.zone === 'command') state[by].tax[ref] = (state[by].tax[ref] ?? 0) + 1;
     take(state, ref);
     state.stack.unshift({ by, card, target: target ?? null }); // 405.2: on top of everything already there
-    return `Cast ${card.n}${target ? ` at ${nameOf(state, target)}` : ''}${lifePaid ? `, paying ${lifePaid} life` : ''}.`;
+    const warded = wardTrigger(state, by, card.uid, target);
+    return `Cast ${card.n}${target ? ` at ${nameOf(state, target)}` : ''}${lifePaid ? `, paying ${lifePaid} life` : ''}.${warded}`;
   },
   // An activated ability ("{T}: This creature deals 1 damage to any target", 602.1): its card spec says ability: { cost, target, effect, label }.
   // It goes on the stack as an object that is not a card (113.7a: on its own, apart from its source); a creature's {T} ability waits for
@@ -171,7 +172,7 @@ const ACTIONS = {
     const taps = /\{T\}/.test(ability.cost);
     if (taps && card.tapped) fail('Already tapped.');
     if (taps && isCreature(card) && card.sick && !has(card, 'haste', battlefield(state))) fail('Summoning sick.');
-    if (ability.target) targetProblem(state, ability.target, by, target, true);
+    if (ability.target) targetProblem(state, ability.target, by, target, true, card);
     const left = pay(state[by].pool, parseCost(ability.cost.replace(/\{T\}/g, '')));
     if (!left) fail('Not enough mana.');
     state[by].pool = left;
@@ -179,8 +180,9 @@ const ACTIONS = {
     state.abilities = (state.abilities ?? 0) + 1;
     // what the source is now, kept for when it resolves: if the source has left by then, its last known information is used (113.7a)
     const known = { k: [...keywordsOf(card, battlefield(state))] };
-    state.stack.unshift({ by, card: { uid: `${ref}-ability-${state.abilities}`, n: `${card.n}’s ability`, i: card.i, t: 'Ability', owner: by, source: ref, known, ability }, target: target ?? null });
-    return `${card.n}: ${ability.label}${target ? ` at ${nameOf(state, target)}` : ''}.`;
+    const uid = `${ref}-ability-${state.abilities}`;
+    state.stack.unshift({ by, card: { uid, n: `${card.n}’s ability`, i: card.i, t: 'Ability', owner: by, source: ref, known, colors: colorsOf(card), ability }, target: target ?? null }); // (colors: its source's, for protection, 702.16b)
+    return `${card.n}: ${ability.label}${target ? ` at ${nameOf(state, target)}` : ''}.${wardTrigger(state, by, uid, target)}`;
   },
   pass(state) { // 405.5: both players pass, so the top of the stack resolves
     const item = state.stack.shift();
@@ -265,6 +267,29 @@ const ACTIONS = {
     delete state.choice;
     return `Kept one ${name}; the other goes to the graveyard.`;
   },
+  ward(state, { by, pay: paying }) { // 702.21a: pay the ward cost, or the spell or ability is countered (mana abilities may be activated meanwhile, 605.3a)
+    const choice = state.choice;
+    if (choice?.kind !== 'ward' || choice.who !== by) fail('Nothing to pay.');
+    if (paying) {
+      const left = pay(state[by].pool, parseCost(`{${choice.cost}}`));
+      if (!left) fail(`Tap for {${choice.cost}} first.`);
+      state[by].pool = left;
+      delete state.choice;
+      return `Paid {${choice.cost}} for ward.`;
+    }
+    delete state.choice;
+    return counterForWard(state, choice.spell);
+  },
+  scry(state, { by, bottom = [] }) { // 701.22a: any number of the cards looked at go to the bottom, the rest stay on top; then the spell's draw (Opt: "Scry 1. Draw a card.")
+    const choice = state.choice;
+    if (choice?.kind !== 'scry' || choice.who !== by) fail('Nothing to scry.');
+    if (!bottom.every((uid) => choice.cards.includes(uid))) fail('Only the cards you looked at.');
+    for (const uid of bottom) { const at = state[by].library.findIndex((card) => card.uid === uid); state[by].library.push(...state[by].library.splice(at, 1)); }
+    delete state.choice;
+    const drawn = [];
+    for (let n = 0; n < choice.draw; n++) { const top = state[by].library.shift(); if (top) { state[by].hand.push(top); drawn.push(top.n); } }
+    return `Scry: ${bottom.length ? 'to the bottom' : 'kept on top'}.${drawn.length ? ` Drew ${drawn.join(', ')}.` : ''}`;
+  },
   life(state, { by, who = by, delta }) {
     if (!Number.isInteger(delta) || delta === 0) fail('A whole number.');
     state[who].life += delta;
@@ -291,7 +316,7 @@ const blockedNow = (state, attacker) => state.combat?.blocked.includes(attacker)
 // 702.11b: hexproof stops the opponents' spells; 702.18a: shroud stops everyone's. A target must still be there (608.2b).
 // want: what the spell or ability targets ('creature', 'player', 'any', 'spell'). Counterspell's "target spell" can't pick an ability (701.6a counters
 // spells and abilities, but the card says spell).
-function targetProblem(state, want, by, target, refuse) {
+function targetProblem(state, want, by, target, refuse, source = null) {
   const reason = (() => {
     if (want === 'player') return isPlayer(state, target) ? null : 'Pick a player.';
     if (want === 'spell') return state.stack.some((item) => item.card.uid === target && !item.card.ability) ? null : 'Pick a spell.';
@@ -301,6 +326,7 @@ function targetProblem(state, want, by, target, refuse) {
     if (!found || found.zone !== 'battlefield' || !(isCreature(found.card) || walker)) return 'Pick a creature.';
     if (has(found.card, 'shroud', battlefield(state))) return 'Shroud: can’t be targeted.';
     if (found.who !== by && has(found.card, 'hexproof', battlefield(state))) return 'Hexproof: not by you.';
+    if (source && protectedFrom(found.card, source)) return `Protection from ${protectedFrom(found.card, source)}.`; // 702.16b
     return null;
   })();
   if (reason && refuse) fail(reason);
@@ -308,6 +334,7 @@ function targetProblem(state, want, by, target, refuse) {
 }
 
 function resolve(state, { by, card, target }) {
+  if (card.ward) return resolveWard(state, card);
   if (card.ability) return resolveAbility(state, { by, card, target });
   const spell = card.spell;
   if (card.aura) return resolveAura(state, { by, card, target });
@@ -315,7 +342,7 @@ function resolve(state, { by, card, target }) {
     state[by].battlefield.push(withLoyalty({ ...card, tapped: false, ...(isCreature(card) ? { sick: true } : {}) }));
     return `${card.n} resolves.`;
   }
-  if (spell.target && targetProblem(state, spell.target, by, target, false)) { // 608.2b: every target illegal: it doesn't resolve
+  if (spell.target && targetProblem(state, spell.target, by, target, false, card)) { // 608.2b: every target illegal: it doesn't resolve
     put(state, card, 'graveyard');
     return `${card.n} has no legal target.`;
   }
@@ -329,12 +356,12 @@ function resolve(state, { by, card, target }) {
     victim.eo = eo;
   }
   if (Number.isInteger(effect.damage)) {
-    if (isPlayer(state, target)) state[target].life -= effect.damage;
+    if (isPlayer(state, target)) hurtPlayer(state, target, effect.damage, keywordsOf(card));
     else if (isPlaneswalker(victim)) hurtWalker(victim, effect.damage);
-    else hurtCreature(victim, effect.damage, keywordsOf(card));
+    else if (!protectedFrom(victim, card)) hurtCreature(victim, effect.damage, keywordsOf(card)); // (protection prevents it, 702.16e)
   }
   if (Number.isInteger(effect.damageEach)) { // (no target: every creature on the battlefield, each player's own included, 115.10a)
-    for (const each of battlefield(state).filter(isCreature)) each.dm = (each.dm ?? 0) + effect.damageEach;
+    for (const each of battlefield(state).filter(isCreature)) if (!protectedFrom(each, card)) hurtCreature(each, effect.damageEach, keywordsOf(card)); // (no target, but protection still prevents the damage, 702.16e)
     words = `${card.n}: ${effect.damageEach} damage to each creature.`;
   }
   if (effect.tap && victim) { victim.tapped = true; words = `${card.n} taps ${victim.n}.`; } // (a tapped attacker stays attacking, 506.4)
@@ -350,6 +377,13 @@ function resolve(state, { by, card, target }) {
     const pick = state[target].battlefield.find((each) => isCreature(each));
     if (pick) { put(state, take(state, pick.uid), 'graveyard'); words = `${target === 'you' ? 'You' : state[target].name ?? 'They'} sacrificed ${pick.n}.`; }
   }
+  if (Number.isInteger(effect.scry)) { // (the draw waits for the scry: state.choice, then the scry action draws)
+    const cards = state[by].library.slice(0, effect.scry).map((each) => each.uid);
+    put(state, card, 'graveyard');
+    if (by === 'you' && cards.length) { state.choice = { kind: 'scry', who: by, cards, draw: effect.draw ?? 0 }; return `${card.n}: scry ${effect.scry}.`; }
+    for (let n = 0; n < (effect.draw ?? 0); n++) { const top = state[by].library.shift(); if (top) state[by].hand.push(top); } // (a practice opponent keeps them on top)
+    return `${card.n} resolves.`;
+  }
   if (Number.isInteger(effect.draw)) for (let n = 0; n < effect.draw; n++) { const top = state[by].library.shift(); if (top) state[by].hand.push(top); }
   put(state, card, 'graveyard');
   return words;
@@ -359,14 +393,14 @@ function resolve(state, { by, card, target }) {
 // if it has left the battlefield (113.7a), so deathtouch (702.2b) and lifelink (702.15b) count on damage from an ability as they do in combat.
 function resolveAbility(state, { by, card, target }) {
   const { effect = {}, target: want } = card.ability;
-  if (want && targetProblem(state, want, by, target, false)) return `${card.n} has no legal target.`; // 608.2b
+  if (want && targetProblem(state, want, by, target, false, card)) return `${card.n} has no legal target.`; // 608.2b
   const source = locate(state, card.source);
   const keywords = source?.zone === 'battlefield' ? keywordsOf(source.card, battlefield(state)) : new Set(card.known.k);
   let words = `${card.n} resolves.`;
   if (Number.isInteger(effect.damage)) {
-    if (isPlayer(state, target)) state[target].life -= effect.damage;
+    if (isPlayer(state, target)) hurtPlayer(state, target, effect.damage, keywords);
     else if (isPlaneswalker(locate(state, target).card)) hurtWalker(locate(state, target).card, effect.damage);
-    else hurtCreature(locate(state, target).card, effect.damage, keywords); // (wither from an ability too, using last known information, 702.80b)
+    else if (!protectedFrom(locate(state, target).card, card)) hurtCreature(locate(state, target).card, effect.damage, keywords); // (wither from an ability too, using last known information, 702.80b)
     if (keywords.has('lifelink')) state[by].life += effect.damage;
     words = `${card.n}: ${effect.damage} damage to ${nameOf(state, target)}${keywords.has('lifelink') ? `, you gain ${effect.damage}` : ''}.`;
   }
@@ -386,6 +420,38 @@ function resolveAura(state, { by, card, target }) {
     return `${card.n}: you control ${taken.n} now.`;
   }
   return `${card.n} enchants ${victim.card.n}.`;
+}
+
+// Damage to a player: life lost, or with infect poison counters (120.3a, 120.3b, 702.90b).
+function hurtPlayer(state, who, amount, keywords) {
+  if (keywords.has('infect')) state[who].poison = (state[who].poison ?? 0) + amount;
+  else state[who].life -= amount;
+}
+
+// Ward (702.21a, a card spec ward: N for Ward {N}): a spell or ability that targets a permanent with ward, controlled by the spell's opponent, gets a
+// trigger on top of it. Returns the words for the log (' Ward triggers.' or ''). The trigger is an object on the stack that isn't a card (an ability, 113.1).
+function wardTrigger(state, by, spell, target) {
+  const found = target && !isPlayer(state, target) ? locate(state, target) : null;
+  if (found?.zone !== 'battlefield' || !Number.isInteger(found.card.ward) || found.who === by) return '';
+  state.wards = (state.wards ?? 0) + 1;
+  state.stack.unshift({ by: found.who, card: { uid: `${target}-ward-${state.wards}`, n: `${found.card.n}’s ward`, i: found.card.i, t: 'Ability', owner: found.who, source: target, ward: { cost: found.card.ward, spell, payer: by } }, target: null });
+  return ' Ward triggers.';
+}
+// The ward trigger resolves: you choose to pay or not (state.choice); a practice opponent pays when its pool can. A spell already gone is left alone.
+function resolveWard(state, card) {
+  const { cost, spell, payer } = card.ward;
+  if (!state.stack.some((item) => item.card.uid === spell)) return `${card.n}: nothing to counter.`;
+  if (payer === 'you') { state.choice = { kind: 'ward', who: 'you', cost, spell }; return `${card.n}: pay {${cost}}?`; }
+  const left = pay(state[payer].pool, parseCost(`{${cost}}`));
+  if (left) { state[payer].pool = left; return `${card.n}: they paid {${cost}}.`; }
+  return counterForWard(state, spell);
+}
+function counterForWard(state, spell) {
+  const item = state.stack.find((each) => each.card.uid === spell);
+  if (!item) return 'Nothing to counter.';
+  take(state, spell);
+  if (!item.card.ability) put(state, item.card, 'graveyard'); // (an ability countered just ceases to exist)
+  return `${item.card.n} is countered by ward.`;
 }
 
 // ---- steps of the turn ----
@@ -466,7 +532,8 @@ function combatDamage(state, step) {
     if (power > 0) hits.push({ source: found.card, to: { [attacker]: power }, player: target.who, by: found.who });
   }
   const side = new Map(all.map((card) => [card.uid, locate(state, card.uid).who])); // (each card stays with the player who controls it, which isn't its owner after Control Magic)
-  const { cards, life } = dealDamage(all, hits);
+  const { cards, life, poison } = dealDamage(all, hits);
+  for (const [who, count] of Object.entries(poison)) state[who].poison = (state[who].poison ?? 0) + count; // (infect, 702.90b)
   for (const [key, change] of Object.entries(life)) if (!isPlayer(state, key) && change < 0) { const walker = cards.find((card) => card.uid === key); if (walker) hurtWalker(walker, -change); } // (an attacked planeswalker, 120.3c)
   for (const who of playersOf(state)) { state[who].battlefield = cards.filter((card) => side.get(card.uid) === who); state[who].life += life[who] ?? 0; }
   state.combat.assign = {};
@@ -503,8 +570,9 @@ function stateBased(state) {
     }
     if (!changed) break;
   }
-  if (state.you.life <= 0) state.lost = 'you';
-  else if (playersOf(state).length === 2 && state.opp.life <= 0) state.lost = 'opp'; // (at a bigger table an opponent at 0 leaves, 800.4a; no lesson gets there)
+  const out = (who) => state[who].life <= 0 || (state[who].poison ?? 0) >= 10; // (704.5a; 704.5c: ten or more poison counters)
+  if (out('you')) state.lost = 'you';
+  else if (playersOf(state).length === 2 && out('opp')) state.lost = 'opp'; // (at a bigger table an opponent at 0 leaves, 800.4a; no lesson gets there)
 }
 
 // ---- the gate ----
@@ -512,12 +580,15 @@ const sorted = (value) => (value && typeof value === 'object' && !Array.isArray(
 const same = (want, got) => Object.entries(want).every(([key, value]) => (value && typeof value === 'object' ? JSON.stringify(sorted(value)) === JSON.stringify(sorted(got[key] ?? null)) : got[key] === value)); // (key order doesn't matter: the page builds { player, giant } in its own order)
 export const expected = (state, lesson) => (lesson.kind === 'locked' && !state.done ? lesson.steps[state.at]?.expect ?? null : null);
 
+// While a choice is open, only its own actions (and, while paying for ward, tapping for mana: 605.3a).
+const CHOICE_ACTIONS = { legend: ['keep'], ward: ['ward', 'tap'], scry: ['scry'] };
+const CHOICE_WORDS = { legend: 'Choose which to keep.', ward: 'Pay for ward, or don’t.', scry: 'Top or bottom?' };
 // Would this action be allowed? { ok: true } or { ok: false, reason }. Never changes the state.
 export function allowed(state, action, lesson) {
   if (state.done) return { ok: false, reason: 'Lesson done.' };
   if (state.lost) return { ok: false, reason: 'Game over. Reset.' };
   if (lesson.kind === 'quiz' && action.kind !== 'answer') return { ok: false, reason: 'Pick an answer.' };
-  if (state.choice && action.kind !== 'keep') return { ok: false, reason: 'Choose which to keep.' }; // (704.5j: a state-based action; no one acts until it is done)
+  if (state.choice && !CHOICE_ACTIONS[state.choice.kind].includes(action.kind)) return { ok: false, reason: CHOICE_WORDS[state.choice.kind] }; // (704.5j: a state-based action, nothing waits; ward and scry: a payment or a choice inside a resolution)
   const want = expected(state, lesson);
   if (want && !same(want, action)) return { ok: false, reason: lesson.steps[state.at].say };
   try { perform(clone(state), action, lesson); return { ok: true }; } catch (error) { if (error.refused) return { ok: false, reason: error.message }; throw error; }
@@ -555,7 +626,7 @@ export const progress = (state, lesson) => ({ step: Math.min(state.at + 1, lesso
 
 // Some actions to try that differ from the expected one (the lesson test uses them to prove a locked lesson refuses wrong moves).
 export function candidates(state) {
-  const out = [{ kind: 'next' }, { kind: 'pass' }, { kind: 'draw' }, ...(state.choice?.options ?? []).map((ref) => ({ kind: 'keep', ref }))];
+  const out = [{ kind: 'next' }, { kind: 'pass' }, { kind: 'draw' }, ...(state.choice?.options ?? []).map((ref) => ({ kind: 'keep', ref })), ...(state.choice?.kind === 'ward' ? [{ kind: 'ward', pay: true }, { kind: 'ward', pay: false }] : []), ...(state.choice?.kind === 'scry' ? [{ kind: 'scry', bottom: [] }, { kind: 'scry', bottom: state.choice.cards }] : [])];
   for (const card of [...state.you.battlefield, ...state.you.hand, ...state.you.command]) {
     out.push({ kind: 'tap', ref: card.uid }, { kind: 'play', ref: card.uid }, { kind: 'cast', ref: card.uid }, { kind: 'attack', ref: card.uid }, { kind: 'activate', ref: card.uid, target: 'opp' });
     if (opponentsOf(state).length > 1) for (const foe of opponentsOf(state)) out.push({ kind: 'attack', ref: card.uid, target: foe }); // (each player it could attack)

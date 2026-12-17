@@ -45,7 +45,7 @@ const targetName = (state, uid) => (uid === 'you' ? 'yourself' : playersOf(state
 
 export function choicesFor(state, uid) {
   const found = locate(state, uid);
-  if (!found || found.who !== 'you' || state.choice) return []; // (while the legend rule waits for your pick, the page shows only that, 704.5j)
+  if (!found || found.who !== 'you' || (state.choice && state.choice.kind !== 'ward')) return []; // (while the legend rule waits for your pick, the page shows only that, 704.5j; while you pay for ward, tapping for mana stays, 605.3a)
   const { card, zone } = found;
   const out = [];
   if (zone === 'hand' && isLand(card)) out.push({ label: 'Play', action: { kind: 'play', ref: uid } });
