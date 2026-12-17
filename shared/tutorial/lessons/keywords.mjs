@@ -345,4 +345,21 @@ export const LESSONS = [
     explain: 'Infect damage to a player is poison counters, not lost life, and ten poison counters lose the game whatever the life. Giant Growth on the Elf made 4 poison: 12. On the Giant it was only 6 life off 20.',
     solution: [{ kind: 'attack', ref: 'elf' }, { kind: 'attack', ref: 'giant' }, NEXT, { kind: 'tap', ref: 'forest' }, { kind: 'cast', ref: 'growth', target: 'elf' }, { kind: 'pass' }, NEXT],
   },
+  {
+    id: 'kw-defender', category: 'keywords', level: 1, kind: 'drill',
+    title: 'Wall of Stone and the Bears', picture: 'Wall of Stone', aim: 'Deal the last 2.', teaches: 'Can a creature with defender attack?',
+    rules: [
+      { cr: '702.3b', quote: 'A creature with defender can’t attack.' },
+    ],
+    setup: {
+      turn: 2, step: 'attackers',
+      you: { battlefield: [{ ref: 'wall', name: 'Wall of Stone' }, { ref: 'bears', name: 'Grizzly Bears' }] },
+      opp: { life: 2 },
+    },
+    goal: (state) => state.opp.life <= 0,
+    fail: (state) => pastDamage(state) && state.opp.life > 0,
+    hints: ['Defender: it only blocks.', 'Attack with the Bears.'],
+    explain: 'Defender means it can’t attack, however big it is. Wall of Stone can still block, which is what a wall is for. Your Bears did the attacking.',
+    solution: [{ kind: 'attack', ref: 'bears' }, NEXT, NEXT],
+  },
 ];

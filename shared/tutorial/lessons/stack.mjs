@@ -15,6 +15,7 @@ export const CARDS = {
   Counterspell: { spell: { speed: 'instant', target: 'spell', effect: { counter: true } } },
   'Liliana of the Veil': {},
   'Prodigal Pyromancer': { ability: { cost: '{T}', target: 'any', effect: { damage: 1 }, label: '1 damage' } },
+  'Giant Growth': { spell: { speed: 'instant', target: 'creature', effect: { pump: [3, 3] } } },
   'Lightning Bolt': { spell: { speed: 'instant', target: 'any', effect: { damage: 3 } } },
   Twincast: { spell: { speed: 'instant', target: 'spell', effect: {} } }, // (quiz only: the tutorial has no copy effect, and a quiz allows only an answer)
 };
@@ -232,5 +233,24 @@ export const LESSONS = [
     hints: ['Read Twincast: “copy”, not “cast”.'],
     explain: 'A copy of a spell is put on the stack, not cast. You pay none of its costs, and “whenever you cast” abilities don’t see it. It’s still a spell, so a Counterspell can counter it.',
     solution: [{ kind: 'answer', pick: 1 }],
+  },
+  {
+    id: 'stack-mana-empties', category: 'stack', level: 1, kind: 'locked',
+    title: 'Green mana in main 1', picture: 'Giant Growth', teaches: 'Does unspent mana wait for later?',
+    rules: [
+      { cr: '106.4', quote: 'Each player’s mana pool empties at the end of each step and phase, and the player is said to lose this mana.' },
+    ],
+    setup: {
+      step: 'main1',
+      you: { battlefield: [{ ref: 'bears', name: 'Grizzly Bears' }, { ref: 'forest', name: 'Forest' }], hand: [{ ref: 'growth', name: 'Giant Growth' }] },
+    },
+    steps: [
+      { say: 'Tap the Forest now, early.', expect: { kind: 'tap', ref: 'forest' } },
+      { say: 'Next: go to combat.', expect: { kind: 'next' } },
+      { say: 'The {G} is gone. Next step.', expect: { kind: 'next' } },
+    ],
+    hints: ['Watch the mana box.'],
+    explain: 'The green mana left your pool when main 1 ended, and the Forest stays tapped, so Giant Growth can’t be cast this combat. Mana empties at the end of every step and phase: tap lands when you’re about to spend it.',
+    solution: [{ kind: 'tap', ref: 'forest' }, { kind: 'next' }, { kind: 'next' }],
   },
 ];

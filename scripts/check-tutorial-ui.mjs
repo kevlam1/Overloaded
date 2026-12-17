@@ -462,6 +462,14 @@ try {
   await lessonOpen('kw-infect');
   check('their 8 poison counters show on their life pill', /8/.test(await ev("document.querySelector('.plane-pill:not(.mine) .plane-counters')?.textContent ?? ''")) && (await ev("!document.querySelector('.plane-pill:not(.mine) .plane-counters').hidden")));
 
+  // partners (cmd-partner, 2026-12-17): two commanders fit under the Library and the Graveyard (the second pushed the Graveyard aside and the first lay over the board)
+  await browser.goto(`${BASE}/tutorial/cmd-partner`);
+  await lessonOpen('cmd-partner');
+  const partnersFit = JSON.parse(await ev(`(() => { const box = (el) => el.getBoundingClientRect(); const cards = [...document.querySelectorAll('#command .card')].map(box);
+    const lib = box(document.querySelector('#piles-section [data-zone="library"]')); const grave = box(document.querySelector('#piles-section [data-zone="graveyard"]'));
+    return JSON.stringify({ n: cards.length, left: Math.min(...cards.map((r) => r.left)) - lib.left, right: Math.max(...cards.map((r) => r.right)) - grave.right }); })()`));
+  check('two commanders fit under the Library and the Graveyard', partnersFit.n === 2 && partnersFit.left >= -2 && partnersFit.right <= 2, JSON.stringify(partnersFit));
+
   // a Commander table of four (cmd-attack-everyone, 2026-12-15): a pill for each player, and back to two in the next lesson opened from the list
   const pillsShown = () => ev("[...document.querySelectorAll('.plane-pill')].filter((pill) => getComputedStyle(pill).display !== 'none').length");
   await browser.goto(`${BASE}/tutorial/cmd-attack-everyone`);

@@ -12144,7 +12144,28 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - Scry is scry 1 only (Opt). Ordering several cards needs a picker, and Opt is the scry card people meet most.
 - The copy rule is a quiz, not a drill, because copying spells would need a copy effect on the stack just to show that a copy isn't cast.
 
+## 567. The tutorial plan's remaining rules lessons (2026-12-17)
+
+**What I asked for**
+- I asked whether all the tutorial plans were finished. They weren't: the plan listed about 110 lessons and 90 were built. I said: "update what you need then implement the lessons we havent added yet. stuff like dungeons or day/night etc can be removed and skipped. basically skip the extras." Claude showed me the plan first and I approved it. It split the work in two: the rules lessons here, the "Using the table" lessons next.
+
+**What changed**
+- The tutorial plan now marks the Extras as skipped, and lists the lessons it named that were already built under other names (like the keyword lessons and "Three opponents").
+- Nine lessons. Bears and a Shock: pay the Bears with both Forests, or there's no red left for the Shock. Green mana in main 1: tapping early loses the mana when the step ends. The Giant blocks your Bears: tapping a blocker doesn't stop its damage, so Giant Growth is the answer. Fencing Ace is blocked: the first hit kills the blocker and the second goes nowhere. Two Bears block the Aetherborn: deathtouch needs only 1 damage each. One Unsummon, two blockers: the Elephant token sent to hand is gone for good, the Giant would come back. Turn to Frog on your Bears: a quiz on why they end up 5/5. Tymna and Thrasios: a quiz on how each partner keeps its own tax. Wall of Stone and the Bears: defender can't attack.
+- The practice engine now pays a cost's generic mana with the spell's own colors first. Before, it took red before green in a fixed order, so the Bears lesson could fail for a choice the player never made. Unsummon's "return to hand" is new.
+- Two commanders now fit under the Library and the Graveyard. Before, the second one pushed the Graveyard aside and the first lay over the board.
+
+**What I checked**
+- The combat tests (107), the lesson tests (2736, with a wrong way for each drill), the card tests (142), the unit suites (138) and the page checks (103, one new for the two commanders) pass.
+- The flow check played all 99 lessons by clicking (2429 checks), and the try-everything check tried every click, key and drag in the nine new lessons (782 tries, no page errors). A broken copy without the commander fix failed the page check, and the file came back unchanged. The build passes.
+- Claude looked at screenshots of all nine lessons at desktop size with the real card pictures, at the start and at the end.
+
+**Decisions**
+- The Extras are skipped (dungeons, day/night, the Ring, cascade and the rest). The ones already built stay.
+- Turn to Frog and partners are quizzes, because the practice engine has no "loses all abilities" effect, and the partner rule is about the tax, which a question shows as well as a drill would.
+
 ## Where AI misread me, or I had to correct course
+- (2026-12-17, entry 567) Claude told me some of my friends' feedback was still open without checking the feedback file; all of List 9 was done, and an old to-do line had misled it. In the lessons, its first fix for paying mana still spent the red when green and red were tied, which its own test caught, and its first screenshot of the partner lesson showed the two commanders lying over the board, which no check had caught.
 - (2026-12-17, entry 566) Claude's plan had the Paladin lesson solved with Diabolic Edict, which "Edict vs hexproof" already teaches, and it only noticed while building, so the lesson became one about blocking. Its new card check also failed at first because it read the rules files with the wrong field name, and it cut its own try-everything run short with a 10-minute limit before the run could print its result, so it ran it again.
 - (2026-12-16, entry 565) Claude's Control Magic lesson first used Mind Control with five Islands, and its own screenshot showed the fifth Island lying over my Library, because a line holds four cards. It switched to Control Magic, which needs four, and added a test that no lesson puts more than four cards in a line. The same screenshots showed the counters lesson with no counters anywhere: the tutorial had never passed counters to the card drawing. Its first counter mark then covered the power and toughness on the opponent's smaller card. Its first Treasure picture came from the Star Trek token set, which it caught by printing the set names. It also wrote one engine test expecting the Wall at 0/5 when it is -3/5, and its first flow check run failed on two lessons because the check script didn't know the Keep panel and picked the wrong Treasure color.
 - (2026-12-16, entry 563) Claude's first screenshot run said three of the new lessons failed. The lessons were fine: its script clicked hand cards whose middle was below the window, so the clicks missed. It looked at the screenshots before changing anything, then made the script hover the hand first like a player does. It had also put a stray Shock on the battlefield in one of its test setups.

@@ -21,6 +21,7 @@ export const CARDS = {
   Shock: { spell: { speed: 'instant', target: 'any', effect: { damage: 2 } } },
   'Pressure Point': { spell: { speed: 'instant', target: 'creature', effect: { tap: true, draw: 1 } } },
   'Giant Growth': { spell: { speed: 'instant', target: 'creature', effect: { pump: [3, 3] } } },
+  'Fencing Ace': {},
 };
 
 const NEXT = { kind: 'next' };
@@ -257,5 +258,44 @@ export const LESSONS = [
     hints: ['Their Giant is their only blocker.', 'Take it: then it can’t block.'],
     explain: 'Control Magic gave you their Giant, but it couldn’t attack: a creature must have been yours since your turn began, unless it has haste. Taking it still won. With their only blocker gone, the Bears hit for the last 2.',
     solution: [1, 2, 3, 4].map((n) => ({ kind: 'tap', ref: `island-${n}` })).concat([{ kind: 'cast', ref: 'control-magic', target: 'giant' }, { kind: 'pass' }, NEXT, NEXT, { kind: 'attack', ref: 'bears' }, NEXT, NEXT]),
+  },
+  {
+    id: 'combat-tapped-blocker-hits', category: 'combat', level: 2, kind: 'drill',
+    title: 'The Giant blocks your Bears', picture: 'Pressure Point', aim: 'Keep your Bears alive.', teaches: 'Does tapping a blocker stop its damage?',
+    rules: [
+      { cr: '506.4b', quote: 'Tapping or untapping a creature that’s already been declared as an attacker or blocker doesn’t remove it from combat and doesn’t prevent its combat damage.' },
+    ],
+    setup: {
+      step: 'blockers',
+      you: { battlefield: [{ ref: 'bears', name: 'Grizzly Bears', tapped: true }, { ref: 'plains', name: 'Plains' }, { ref: 'forest', name: 'Forest' }], hand: [{ ref: 'pressure', name: 'Pressure Point' }, { ref: 'growth', name: 'Giant Growth' }] },
+      opp: { battlefield: [{ ref: 'giant', name: 'Hill Giant' }] },
+      combat: { attacks: { bears: 'opp' }, blocks: { giant: 'bears' } },
+    },
+    goal: (state) => pastDamage(state) && state.you.battlefield.some((card) => card.uid === 'bears'),
+    fail: (state) => gone(state, 'you', 'bears'),
+    hints: ['A tapped blocker still deals damage.', 'Giant Growth on the Bears.'],
+    explain: 'Tapping the Giant after it blocked changes nothing: it stays in combat and still deals its 3. Giant Growth made the Bears 5/5, so they survived and the Giant died. To stop a blocker, act before blocks.',
+    solution: [{ kind: 'tap', ref: 'forest' }, { kind: 'cast', ref: 'growth', target: 'bears' }, { kind: 'pass' }, NEXT],
+  },
+  {
+    id: 'combat-double-strike-blocked', category: 'combat', level: 2, kind: 'locked',
+    title: 'Fencing Ace is blocked', picture: 'Fencing Ace', teaches: 'Does double strike’s second hit go through?',
+    rules: [
+      { cr: '702.4b', quote: 'After that step, instead of proceeding to the end of combat step, the phase gets a second combat damage step.' },
+      { cr: '509.1h', quote: 'This remains unchanged until the creature is removed from combat, an effect says that it becomes blocked or unblocked, or the combat phase ends' },
+    ],
+    setup: {
+      step: 'attackers',
+      you: { battlefield: [{ ref: 'ace', name: 'Fencing Ace' }] },
+      opp: { battlefield: [{ ref: 'elves', name: 'Llanowar Elves' }] },
+    },
+    steps: [
+      { say: 'Attack with Fencing Ace.', expect: { kind: 'attack', ref: 'ace' }, then: [NEXT, { kind: 'block', ref: 'elves', on: 'ace' }] },
+      { say: 'The Elves block. Next: First strike.', expect: NEXT },
+      { say: 'The Elves died. Next: Damage.', expect: NEXT },
+    ],
+    hints: ['Watch their life.'],
+    explain: 'The first hit killed the Elves. In the second damage step the Ace was still blocked, so with no blocker left and no trample it dealt nothing, and they stayed at 20. Blocked stays blocked.',
+    solution: [{ kind: 'attack', ref: 'ace' }, NEXT, NEXT],
   },
 ];

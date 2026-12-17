@@ -387,4 +387,21 @@ export const LESSONS = [
     explain: 'Drawing from an empty library loses the game, and your draw step comes right after upkeep. So the Shock had to hit them now, in your upkeep. Waiting for your main phase would have been too late.',
     solution: [{ kind: 'tap', ref: 'mountain' }, { kind: 'cast', ref: 'shock', target: 'opp' }, { kind: 'pass' }],
   },
+  {
+    id: 'basics-paying-costs', category: 'basics', level: 1, kind: 'drill',
+    title: 'Bears and a Shock', picture: 'Grizzly Bears', aim: 'Cast both spells this turn.', teaches: 'Which mana pays a {1}?',
+    rules: [
+      { cr: '601.2h', quote: 'The player pays the total cost. … Partial payments are not allowed. Unpayable costs can’t be paid.' },
+      { cr: '106.4', quote: 'Each player’s mana pool empties at the end of each step and phase, and the player is said to lose this mana.' },
+    ],
+    setup: {
+      step: 'main1',
+      you: { battlefield: [{ ref: 'forest-1', name: 'Forest' }, { ref: 'forest-2', name: 'Forest' }, { ref: 'mountain', name: 'Mountain' }], hand: [{ ref: 'bears', name: 'Grizzly Bears' }, { ref: 'shock', name: 'Shock' }] },
+    },
+    goal: (state) => state.you.battlefield.some((card) => card.uid === 'bears') && state.you.graveyard.some((card) => card.uid === 'shock'),
+    fail: (state) => state.you.hand.some((card) => card.uid === 'shock') && state.you.battlefield.find((card) => card.uid === 'mountain')?.tapped && !state.you.pool.R,
+    hints: ['Shock needs your only red.', 'Pay the Bears with both Forests.'],
+    explain: 'The {1} in a cost can be paid with any color, but {R} needs red. Paying the Bears with a Forest and the Mountain spent your only red, so Shock had nothing left. Pay generic mana with what you won’t need.',
+    solution: [{ kind: 'tap', ref: 'forest-1' }, { kind: 'tap', ref: 'forest-2' }, { kind: 'cast', ref: 'bears' }, { kind: 'pass' }, { kind: 'tap', ref: 'mountain' }, { kind: 'cast', ref: 'shock', target: 'opp' }, { kind: 'pass' }],
+  },
 ];

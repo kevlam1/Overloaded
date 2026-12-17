@@ -10,6 +10,8 @@ export const CARDS = {
   'Grizzly Bears': {},
   'Hill Giant': {},
   Counterspell: { spell: { speed: 'instant', target: 'spell', effect: { counter: true } } },
+  'Tymna the Weaver': {},
+  'Thrasios, Triton Hero': {},
 };
 
 const commanderBoard = {
@@ -166,6 +168,23 @@ export const LESSONS = [
     question: 'Isamaru dealt you 15, died, came back, and hits for 6.', choices: ['You lose: 21 from Isamaru', 'You live: it started over'], answer: 0,
     hints: ['Over the course of the game.'],
     explain: 'Commander damage counts all the combat damage a commander deals you over the whole game. It doesn’t start over when the commander dies or goes back to the command zone, and gaining life doesn’t lower it. 15 and 6 make 21, so you lose.',
+    solution: [{ kind: 'answer', pick: 0 }],
+  },
+  {
+    id: 'cmd-partner', category: 'commander', level: 2, kind: 'quiz',
+    title: 'Tymna and Thrasios', picture: 'Tymna the Weaver', teaches: 'How does the tax work with two commanders?',
+    rules: [
+      { cr: '702.124a', quote: 'Each partner ability allows you to designate two legendary cards as your commander rather than one.' },
+      { cr: '903.8', quote: 'A commander cast from the command zone costs an additional {2} for each previous time the player casting it has cast it from the command zone that game.' },
+    ],
+    setup: {
+      step: 'main1',
+      you: { life: 40, command: [{ ref: 'tymna', name: 'Tymna the Weaver' }, { ref: 'thrasios', name: 'Thrasios, Triton Hero' }], tax: { tymna: 2 } },
+      opp: { life: 40 },
+    },
+    question: 'You cast Tymna twice before. What does Thrasios cost now?', choices: ['{G}{U}', '{2}{G}{U}', '{4}{G}{U}'], answer: 0,
+    hints: ['Whose casts count?'],
+    explain: 'With partner, each commander keeps its own tax: it counts the times you cast that one from the command zone. Tymna now costs {5}{W}{B}, but Thrasios has never been cast, so it’s still {G}{U}.',
     solution: [{ kind: 'answer', pick: 0 }],
   },
 ];

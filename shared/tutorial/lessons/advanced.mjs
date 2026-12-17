@@ -37,6 +37,10 @@ export const CARDS = {
   Pacifism: { spell: { target: 'creature' }, aura: { noAttack: true, noBlock: true } },
   'Unholy Strength': { spell: { target: 'creature' }, aura: { p: 2, t: 1 } },
   'Boggart Ram-Gang': {},
+  'Gifted Aetherborn': {},
+  Unsummon: { spell: { speed: 'instant', target: 'creature', effect: { bounce: true } } },
+  Elephant: {}, // (a token: its fields come from the token list)
+  'Turn to Frog': { spell: { speed: 'instant', target: 'creature', effect: {} } }, // (quiz only: the tutorial has no "loses all abilities" effect)
   Opt: { spell: { speed: 'instant', target: null, effect: { scry: 1, draw: 1 } } },
   Treasure: { sacMana: true }, // (a token: its fields come from the token list, scripts/make-tutorial-cards.mjs)
 };
@@ -487,5 +491,60 @@ export const LESSONS = [
     hints: ['Can a Forest deal 2?', 'Put the Forest on the bottom.'],
     explain: 'Scry 1 showed you the top card before you drew. The Forest couldn’t win, so it went to the bottom, and Opt drew the Shock under it. Opt’s text says scry, then draw, so you choose before you draw.',
     solution: [{ kind: 'tap', ref: 'island' }, { kind: 'cast', ref: 'opt' }, { kind: 'pass' }, { kind: 'scry', bottom: ['forest'] }, { kind: 'tap', ref: 'mountain' }, { kind: 'cast', ref: 'shock', target: 'opp' }, { kind: 'pass' }],
+  },
+  {
+    id: 'trick-deathtouch-split', category: 'advanced', level: 2, kind: 'drill',
+    title: 'Two Bears block the Aetherborn', picture: 'Gifted Aetherborn', aim: 'Destroy both Bears.', teaches: 'How little deathtouch damage is enough?',
+    rules: [
+      { cr: '702.2c', quote: 'Any nonzero amount of combat damage assigned to a creature by a source with deathtouch is considered to be lethal damage' },
+      { cr: '702.2b', quote: 'A creature with toughness greater than 0 that’s been dealt damage by a source with deathtouch since the last time state-based actions were checked is destroyed' },
+    ],
+    setup: {
+      step: 'blockers',
+      you: { battlefield: [{ ref: 'aetherborn', name: 'Gifted Aetherborn', tapped: true }] },
+      opp: { battlefield: [{ ref: 'bears-1', name: 'Grizzly Bears' }, { ref: 'bears-2', name: 'Grizzly Bears' }] },
+      combat: { attacks: { aetherborn: 'opp' }, blocks: { 'bears-1': 'aetherborn', 'bears-2': 'aetherborn' } },
+    },
+    goal: (state) => gone(state, 'opp', 'bears-1') && gone(state, 'opp', 'bears-2'),
+    fail: (state) => pastDamage(state) && !(gone(state, 'opp', 'bears-1') && gone(state, 'opp', 'bears-2')),
+    hints: ['Deathtouch: 1 damage is lethal.', 'Assign 1 to each Bear.'],
+    explain: 'With deathtouch, 1 damage destroys a creature, so the Aetherborn’s 2 power killed both Bears: 1 each. The Aetherborn has 3 toughness and took 4, so it died too, but it took two creatures with it.',
+    solution: [{ kind: 'assign', ref: 'aetherborn', to: { 'bears-1': 1, 'bears-2': 1 } }, NEXT],
+  },
+  {
+    id: 'trick-token-bounce', category: 'rules', level: 2, kind: 'drill',
+    title: 'One Unsummon, two blockers', picture: 'Unsummon', aim: 'Get rid of one for good.', teaches: 'What happens to a token sent to a hand?',
+    rules: [
+      { cr: '111.8', quote: 'A token that has left the battlefield can’t move to another zone or come back onto the battlefield.' },
+      { cr: '704.5d', quote: 'If a token is in a zone other than the battlefield, it ceases to exist.' },
+    ],
+    setup: {
+      step: 'main1',
+      you: { battlefield: [{ ref: 'island', name: 'Island' }], hand: [{ ref: 'unsummon', name: 'Unsummon' }] },
+      opp: { battlefield: [{ ref: 'giant', name: 'Hill Giant' }, { ref: 'elephant', name: 'Elephant' }] },
+    },
+    goal: (state) => !['battlefield', 'hand'].some((zone) => state.opp[zone].some((card) => card.uid === 'elephant')),
+    fail: (state) => state.opp.hand.some((card) => card.uid === 'giant'),
+    hints: ['A Giant in hand comes back.', 'Unsummon the Elephant token.'],
+    explain: 'Unsummon sends a creature to its owner’s hand. The Giant would simply be cast again, but the Elephant is a token: a token that leaves the battlefield ceases to exist, so it’s gone for good.',
+    solution: [{ kind: 'tap', ref: 'island' }, { kind: 'cast', ref: 'unsummon', target: 'elephant' }, { kind: 'pass' }],
+  },
+  {
+    id: 'trick-layers-frog', category: 'rules', level: 3, kind: 'quiz',
+    title: 'Turn to Frog on your Bears', picture: 'Turn to Frog', teaches: 'What do counters and pumps do to a Frog?',
+    rules: [
+      { cr: '613.4b', quote: 'Layer 7b: Effects that set power and/or toughness to a specific number or value are applied.' },
+      { cr: '613.4c', quote: 'Layer 7c: Effects and counters that modify power and/or toughness (but don’t set power and/or toughness to a specific number or value) are applied.' },
+    ],
+    setup: {
+      turn: 2, active: 'opp', step: 'main1',
+      you: { battlefield: [{ ref: 'bears', name: 'Grizzly Bears', ct: { p: 1 }, eo: { p: 3, t: 3 } }] },
+      opp: { hand: [{ ref: 'frog', name: 'Turn to Frog' }] },
+      opening: [{ kind: 'cast', ref: 'frog', target: 'bears', free: true }],
+    },
+    question: 'Turn to Frog resolves. How big are your Bears?', choices: ['1/1', '2/2', '5/5', '6/6'], answer: 2,
+    hints: ['They have a counter and Giant Growth.', 'The Frog sets only the base: 1/1.'],
+    explain: 'Turn to Frog sets the Bears’ base power and toughness to 1/1. Changes and counters apply after that: Giant Growth +3/+3 and the counter +1/+1, so they’re a 5/5 Frog. A setting effect doesn’t erase pumps.',
+    solution: [{ kind: 'answer', pick: 2 }],
   },
 ];

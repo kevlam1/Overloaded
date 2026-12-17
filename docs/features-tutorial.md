@@ -2,6 +2,14 @@
 
 The plan, the reasons and the full drill catalog are in `docs/tutorial-plan.md`. This file says what is built and how to change it. Newest note first.
 
+## 2026-12-17: the plan's remaining rules lessons (log entry 567)
+- Kevin: "update what you need then implement the lessons we havent added yet. stuff like dungeons or day/night etc can be removed and skipped. basically skip the extras." The plan was shown and approved first. `docs/tutorial-plan.md` now marks the Extras skipped and lists the lessons the plan named that were built under other ids. The four "Using the table" lessons are part B (entry 568).
+- Nine lessons: `basics-paying-costs` (Bears and a Shock), `stack-mana-empties` (Green mana in main 1, guided), `combat-tapped-blocker-hits` (The Giant blocks your Bears), `combat-double-strike-blocked` (Fencing Ace is blocked, guided), `trick-deathtouch-split` (Two Bears block the Aetherborn), `trick-token-bounce` (One Unsummon, two blockers), `trick-layers-frog` (Turn to Frog on your Bears, quiz), `cmd-partner` (Tymna and Thrasios, quiz), `kw-defender` (Wall of Stone and the Bears).
+- Paying generic mana (`effects.mjs` `pay`): it used to come from a fixed color order (C, W, U, B, R, G), so with Forest, Forest and Mountain tapped the Bears' {1} took the red, a choice the player never made. Now generic mana comes from the spell's own colors first, then from the biggest pile, ties in the old order. All suites passed unchanged.
+- A `bounce` effect (Unsummon): the creature goes to its owner's hand; a token ceases to exist there (`put` already dropped tokens leaving the battlefield, 704.5d, 111.8).
+- Two commanders (partners) on the page: their place spans both pile columns, and the command slots use the piles' 16px gap in lessons. Before, the second pushed the Graveyard aside and the first lay over the board. A page check measures it.
+- Turn to Frog is in the quiz only (no "loses all abilities" effect); its board shows the Bears at 6/6 with the counter mark.
+
 ## 2026-12-17: protection, ward, scry, copies and poison (log entry 566)
 - Kevin: "continue", the next engine step (ideas 14 to 18 of the second list); the plan was shown and approved first. Five lessons: `kw-protection` (Their Paladin en-Vec), `kw-ward` (Their Honor Guard), `kw-infect` (Eight poison counters), `extras-scry` (Two to go, one Opt), and the quiz `stack-copy-not-cast` (Twincast copies their Bolt).
 - Changed from the plan: the Paladin lesson was to be solved by Diabolic Edict, but "Edict vs hexproof" already teaches that. Instead the Paladin attacks you at 2 life: the red Shock can't target it and the red Goblin can't block it, and the green Bears can.

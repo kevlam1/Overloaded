@@ -142,6 +142,21 @@ for (const lesson of LESSONS.filter((each) => each.setup?.opp2 || each.setup?.op
   const scry = LESSONS.find((each) => each.id === 'extras-scry');
   const looking = play('extras-scry', later['extras-scry'].slice(0, -1));
   ok('extras-scry: while you look, Next is refused', allowed(looking, NEXT, scry).reason === 'Top or bottom?');
+  // (the tutorial plan's remaining lessons, 2026-12-17)
+  const rest = {
+    'basics-paying-costs': [{ kind: 'tap', ref: 'forest-1' }, { kind: 'tap', ref: 'mountain' }, { kind: 'cast', ref: 'bears' }], // (the Bears' {1} paid with the only red)
+    'combat-tapped-blocker-hits': [{ kind: 'tap', ref: 'plains' }, { kind: 'tap', ref: 'forest' }, { kind: 'cast', ref: 'pressure', target: 'giant' }, { kind: 'pass' }, NEXT], // (the tapped Giant still deals 3)
+    'trick-deathtouch-split': [{ kind: 'assign', ref: 'aetherborn', to: { 'bears-1': 2 } }, NEXT], // (2 on one: the other lives)
+    'trick-token-bounce': [{ kind: 'tap', ref: 'island' }, { kind: 'cast', ref: 'unsummon', target: 'giant' }, { kind: 'pass' }], // (the Giant only goes to their hand)
+    'kw-defender': [NEXT, NEXT], // (no attack)
+  };
+  for (const [id, actions] of Object.entries(rest)) { const after = play(id, actions); ok(`${id}: the wrong move fails it`, after.failed && !after.done, JSON.stringify({ failed: after.failed, done: after.done, step: after.step })); }
+  const defender = LESSONS.find((each) => each.id === 'kw-defender');
+  ok('kw-defender: the Wall can’t attack', allowed(play('kw-defender', []), { kind: 'attack', ref: 'wall' }, defender).reason === 'Defender can’t attack.');
+  const paying = play('basics-paying-costs', [{ kind: 'tap', ref: 'forest-1' }, { kind: 'tap', ref: 'forest-2' }, { kind: 'tap', ref: 'mountain' }, { kind: 'cast', ref: 'bears' }]);
+  ok('basics-paying-costs: with all three tapped, the Bears’ {1} is paid with green and the red stays', paying.you.pool.R === 1 && !paying.failed, JSON.stringify(paying.you.pool));
+  const bounced = play('trick-token-bounce', LESSONS.find((each) => each.id === 'trick-token-bounce').solution);
+  ok('trick-token-bounce: the Elephant token is in no zone at all', !['battlefield', 'hand', 'graveyard', 'exile', 'library'].some((zone) => bounced.opp[zone].some((card) => card.uid === 'elephant')));
   const collar = LESSONS.find((each) => each.id === 'trick-equipment-stays');
   ok('trick-equipment-stays: equipping before the Shock resolves is refused', !allowed(start(collar), { kind: 'equip', ref: 'collar', on: 'elves', free: true }, collar).ok);
 }

@@ -585,7 +585,8 @@ function applyPlane(use) {
     const grid = who === 'you' ? $('piles-section') : built.oppZones;
     const areas = piles.map((zone) => PILE_AREA[zone]);
     const rows = [];
-    for (let at = 0; at < areas.length; at += 2) rows.push(`"${areas[at]} ${areas[at + 1] ?? '.'}"`);
+    const partners = (lesson.setup?.[who]?.command ?? []).length > 1; // (two commanders, partners: their place spans both columns, or the second pushed the Graveyard aside, 2026-12-17)
+    for (let at = 0; at < areas.length; at += 2) rows.push(`"${areas[at]} ${areas[at + 1] ?? (areas[at] === 'cmd' && partners ? 'cmd' : '.')}"`);
     grid.style.gridTemplateAreas = rows.join(' ') || 'none';
     const pieces = who === 'you'
       ? [...grid.querySelectorAll('.pile-slot')].map((slot) => [slot, slot.querySelector('[data-zone]')?.dataset.zone]).concat([[$('command-zone'), 'command']])
