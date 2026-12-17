@@ -355,4 +355,26 @@ same('601.2h: {W}{R}{R} pays {1}{W} with red from the bigger pile', pay({ W: 1, 
   const e = run(L, start(L), { kind: 'cast', ref: 'u1', target: 'g', free: true }, { kind: 'pass' }, { kind: 'cast', ref: 'u2', target: 't', free: true }, { kind: 'pass' });
   same('the Giant goes back to its owner’s hand; the token is in no zone', [where(e, 'g'), where(e, 't')], ['hand', null]); }
 
+// The table's tools (the "Using the table" lessons, 2026-12-17): each only in a lesson whose tools list names it
+{ const Elephant = { t: 'Token Creature — Elephant', k: [], pt: '3/3', token: true };
+  const plain = lesson({ step: 'main1', you: { battlefield: [{ ref: 'b', name: 'Bear' }], library: [{ ref: 'l1', name: 'Elf' }, { ref: 'l2', name: 'Giant' }, { ref: 'l3', name: 'Wurm' }] } });
+  const L = { ...plain, cards: { ...cards, Elephant }, tools: ['life', 'counters', 'tokens', 'library', 'move'], tokens: ['Elephant'] };
+  const s = start(L);
+  same('a lesson without tools refuses a +1/+1 counter, a token and a scry', [refused(plain, start(plain), { kind: 'counter', ref: 'b' }), refused(plain, start(plain), { kind: 'token', name: 'Elephant' }), refused(plain, start(plain), { kind: 'library', what: 'scry' })], ['Not in this lesson.', 'Not in this lesson.', 'Not in this lesson.']);
+  same('122.1a: a +1/+1 counter makes the Bear 3/3', statsNow(run(L, s, { kind: 'counter', ref: 'b' }), 'b'), { power: 3, toughness: 3 });
+  const copied = run(L, s, { kind: 'copy', ref: 'b' });
+  same('707.2: Exact copy is a second Bear, a token', copied.you.battlefield.map((card) => [card.n, Boolean(card.token)]), [['Bear', false], ['Bear', true]]);
+  same('111.1: Create token puts an Elephant on the battlefield', run(L, s, { kind: 'token', name: 'Elephant' }).you.battlefield.map((card) => card.n), ['Bear', 'Elephant']);
+  same('a token not in the lesson’s list is refused', refused(L, s, { kind: 'token', name: 'Bear' }), 'Not a token here.');
+  same('119.3: the life buttons', run(L, s, { kind: 'life', delta: -1 }, { kind: 'life', delta: -1 }, { kind: 'life', delta: 1 }).you.life, 19);
+  const scried = run(L, s, { kind: 'library', what: 'scry', count: 1 }, { kind: 'scry', bottom: ['l1'] });
+  same('701.22a: scry 1 to the bottom', scried.you.library.map((card) => card.uid), ['l2', 'l3', 'l1']);
+  const surveiled = run(L, s, { kind: 'library', what: 'surveil', count: 1 }, { kind: 'surveil', grave: ['l1'] });
+  same('701.25a: surveil 1 to the graveyard', [surveiled.you.library.map((card) => card.uid), where(surveiled, 'l1')], [['l2', 'l3'], 'graveyard']);
+  same('while surveil waits, only its answer', refused(L, run(L, s, { kind: 'library', what: 'surveil', count: 1 }), { kind: 'counter', ref: 'b' }), 'Top or graveyard?');
+  const milled = run(L, s, { kind: 'library', what: 'mill', count: 2 });
+  same('701.17a: mill 2 (one at a time, so the second lands on top of the first)', [milled.you.library.map((card) => card.uid), milled.you.graveyard.map((card) => card.uid)], [['l3'], ['l2', 'l1']]);
+  same('Move to: the top and the bottom of the library', [run(L, s, { kind: 'move', ref: 'b', to: 'library', bottom: false }).you.library[0].uid, run(L, s, { kind: 'move', ref: 'b', to: 'library', bottom: true }).you.library.at(-1).uid], ['b', 'b']);
+  same('Move to the zone it is in is refused', refused(L, s, { kind: 'move', ref: 'b', to: 'battlefield' }), 'Already in the battlefield.'); }
+
 console.log(`All ${checks} tutorial combat checks passed.`);

@@ -14,7 +14,7 @@ const check = (label, pass, detail = '') => { checks++; if (!pass) { failures.pu
 const offered = [];
 for (const lesson of LESSONS) {
   let state = start(lesson);
-  const look = (moment) => { for (const zone of ['hand', 'battlefield', 'command']) for (const card of state.you[zone]) for (const choice of choicesFor(state, card.uid)) offered.push({ lesson: lesson.id, moment, card: card.n, uid: card.uid, choice, state }); };
+  const look = (moment) => { for (const zone of ['hand', 'battlefield', 'command']) for (const card of state.you[zone]) for (const choice of choicesFor(state, card.uid, lesson.tools)) offered.push({ lesson: lesson.id, tools: lesson.tools ?? [], moment, card: card.n, uid: card.uid, choice, state }); };
   look(0);
   (lesson.solution ?? []).forEach((action, index) => { state = act(state, action, lesson); look(index + 1); });
 }
@@ -25,6 +25,10 @@ check('no card offers a bare Tap', bad((each) => each.choice.label === 'Tap').le
 check('only a card that makes mana offers a tap', bad((each) => each.choice.action.kind === 'tap' && !Array.isArray(locate(each.state, each.uid)?.card.mn) && !locate(each.state, each.uid)?.card.sacMana).length === 0); // (sacMana: a Treasure, one mana of any color, 2026-12-16)
 check('no card offers Untap', bad((each) => each.choice.action.kind === 'untap').length === 0, bad((each) => each.choice.action.kind === 'untap').slice(0, 3).join('; '));
 check('Equip never offers the creature it is on', bad((each) => each.choice.action.kind === 'equip' && locate(each.state, each.uid)?.card.att === each.choice.action.on).length === 0);
+// the table's own tools (Move to, +1/+1 counter, Exact copy; 2026-12-17) only in a lesson whose tools list names them, and there they are
+const TOOL_LINE = (each) => Boolean(each.choice.under) || ['counter', 'copy'].includes(each.choice.action.kind);
+check('a lesson without tools offers none of the table\'s tools', bad((each) => TOOL_LINE(each) && !each.tools.length).length === 0, bad((each) => TOOL_LINE(each) && !each.tools.length).slice(0, 3).join('; '));
+for (const [tool, test] of [['move', (each) => each.choice.under === 'Move to'], ['counters', (each) => each.choice.action.kind === 'counter'], ['tokens', (each) => each.choice.action.kind === 'copy']]) check(`a lesson with ${tool} offers it`, offered.some((each) => each.tools.includes(tool) && test(each)));
 
 // drawing (504.1): small drills of their own, so a lesson's steps don't decide
 const drill = (setup) => ({ id: 'test-draw', kind: 'drill', title: 'Draw', setup, cards: { Forest: CARDS.Forest }, goal: () => false });

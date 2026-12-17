@@ -233,14 +233,56 @@ const ACTIONS = {
     if (state.stack.length) fail('Resolve the stack first.');
     return advance(state);
   },
-  move(state, { by, ref, to }) {
+  move(state, { by, ref, to, bottom = false }) {
     const found = locate(state, ref);
     if (!found || found.who !== by) fail('Not your card.');
     if (!['hand', 'battlefield', 'graveyard', 'exile', 'library', 'command'].includes(to)) fail('Not a zone.');
     if (to === 'command' && !found.card.commander) fail('Only your commander.'); // (903.9a/b: a commander may go back to the command zone)
+    if (found.zone === to) fail(`Already in ${to === 'library' ? 'your library' : `the ${to}`}.`);
     const card = take(state, ref);
-    put(state, card, to);
-    return `Moved ${card.n} to ${to}.`;
+    put(state, card, to, { top: !bottom }); // (bottom: the table's "Bottom of library")
+    return `Moved ${card.n} to ${to === 'library' ? `the ${bottom ? 'bottom' : 'top'} of your library` : to}.`;
+  },
+  // The table's own tools (the "Using the table" lessons, 2026-12-17): on a real table a player does these by hand, from the menus. Only a lesson whose
+  // tools list names them allows them (TOOL_OF, in allowed); the other lessons keep their menus to real moves of the game.
+  counter(state, { by, ref }) { // the card menu's "+1/+1 counter" (122.1a)
+    const found = locate(state, ref);
+    if (!found || found.who !== by || found.zone !== 'battlefield' || !isCreature(found.card)) fail('Your creature only.');
+    found.card.ct = { ...(found.card.ct ?? {}), p: (found.card.ct?.p ?? 0) + 1 };
+    return `A +1/+1 counter on ${found.card.n}.`;
+  },
+  copy(state, { by, ref }) { // the card menu's "Exact copy": a token copy of it on your battlefield (111.1, 707.2)
+    const found = locate(state, ref);
+    if (!found || found.who !== by || found.zone !== 'battlefield') fail('Not on your battlefield.');
+    state.copies = (state.copies ?? 0) + 1;
+    const { att: _att, dm: _dm, dt: _dt, eo: _eo, ct: _ct, tapped: _tapped, ...card } = clone(found.card);
+    state[by].battlefield.push({ ...card, uid: `${ref}-copy-${state.copies}`, owner: by, token: true, tapped: false, ...(isCreature(card) ? { sick: true } : {}) });
+    return `Made a token copy of ${found.card.n}.`;
+  },
+  token(state, { by, name }, lesson) { // the battlefield menu's "Create token" (111.1), from the lesson's own list
+    if (!(lesson.tokens ?? []).includes(name)) fail('Not a token here.');
+    state.copies = (state.copies ?? 0) + 1;
+    const known = clone(lesson.cards[name]);
+    state[by].battlefield.push({ ...known, n: name, uid: `token-${state.copies}`, owner: by, token: true, tapped: false, ...(isCreature(known) ? { sick: true } : {}) });
+    return `Created a ${name} token.`;
+  },
+  library(state, { by, what, count = 1 }) { // the library menu's Scry, Surveil, and "Move top X cards" > Graveyard (mill)
+    const library = state[by].library;
+    if (!library.length) fail('Your library is empty.');
+    if (!Number.isInteger(count) || count < 1) fail('A whole number.');
+    if (what === 'mill') { const milled = library.splice(0, count); for (const card of milled) put(state, card, 'graveyard'); return `Milled ${milled.map((card) => card.n).join(', ')}.`; } // (701.17a)
+    if (what !== 'scry' && what !== 'surveil') fail('Not a library action.');
+    if (count > 1) fail('One card at a time here.'); // (the panel shows one card; the table's window sorts several)
+    state.choice = { kind: what, who: by, cards: library.slice(0, count).map((card) => card.uid), draw: 0 };
+    return `${what === 'scry' ? 'Scry' : 'Surveil'} ${count}.`;
+  },
+  surveil(state, { by, grave = [] }) { // 701.25a: any number of the cards looked at go to the graveyard, the rest stay on top
+    const choice = state.choice;
+    if (choice?.kind !== 'surveil' || choice.who !== by) fail('Nothing to surveil.');
+    if (!grave.every((uid) => choice.cards.includes(uid))) fail('Only the cards you looked at.');
+    for (const uid of grave) put(state, take(state, uid), 'graveyard');
+    delete state.choice;
+    return `Surveil: ${grave.length ? 'to the graveyard' : 'kept on top'}.`;
   },
   sacrifice(state, { by, ref }) { // 701.21a: not destroyed, so indestructible doesn't help
     const found = locate(state, ref);
@@ -582,13 +624,16 @@ const same = (want, got) => Object.entries(want).every(([key, value]) => (value 
 export const expected = (state, lesson) => (lesson.kind === 'locked' && !state.done ? lesson.steps[state.at]?.expect ?? null : null);
 
 // While a choice is open, only its own actions (and, while paying for ward, tapping for mana: 605.3a).
-const CHOICE_ACTIONS = { legend: ['keep'], ward: ['ward', 'tap'], scry: ['scry'] };
-const CHOICE_WORDS = { legend: 'Choose which to keep.', ward: 'Pay for ward, or don’t.', scry: 'Top or bottom?' };
+const CHOICE_ACTIONS = { legend: ['keep'], ward: ['ward', 'tap'], scry: ['scry'], surveil: ['surveil'] };
+const CHOICE_WORDS = { legend: 'Choose which to keep.', ward: 'Pay for ward, or don’t.', scry: 'Top or bottom?', surveil: 'Top or graveyard?' };
+// The table's tools and the lesson tools that allow them (lesson.tools); life is a tool too, as the pill's − and + buttons
+export const TOOL_OF = { counter: 'counters', copy: 'tokens', token: 'tokens', library: 'library', life: 'life' };
 // Would this action be allowed? { ok: true } or { ok: false, reason }. Never changes the state.
 export function allowed(state, action, lesson) {
   if (state.done) return { ok: false, reason: 'Lesson done.' };
   if (state.lost) return { ok: false, reason: 'Game over. Reset.' };
   if (lesson.kind === 'quiz' && action.kind !== 'answer') return { ok: false, reason: 'Pick an answer.' };
+  if (TOOL_OF[action.kind] && !(lesson.tools ?? []).includes(TOOL_OF[action.kind])) return { ok: false, reason: 'Not in this lesson.' };
   if (state.choice && !CHOICE_ACTIONS[state.choice.kind].includes(action.kind)) return { ok: false, reason: CHOICE_WORDS[state.choice.kind] }; // (704.5j: a state-based action, nothing waits; ward and scry: a payment or a choice inside a resolution)
   const want = expected(state, lesson);
   if (want && !same(want, action)) return { ok: false, reason: lesson.steps[state.at].say };
@@ -627,9 +672,10 @@ export const progress = (state, lesson) => ({ step: Math.min(state.at + 1, lesso
 
 // Some actions to try that differ from the expected one (the lesson test uses them to prove a locked lesson refuses wrong moves).
 export function candidates(state) {
-  const out = [{ kind: 'next' }, { kind: 'pass' }, { kind: 'draw' }, ...(state.choice?.options ?? []).map((ref) => ({ kind: 'keep', ref })), ...(state.choice?.kind === 'ward' ? [{ kind: 'ward', pay: true }, { kind: 'ward', pay: false }] : []), ...(state.choice?.kind === 'scry' ? [{ kind: 'scry', bottom: [] }, { kind: 'scry', bottom: state.choice.cards }] : [])];
+  const out = [...(state.choice?.kind === 'surveil' ? [{ kind: 'surveil', grave: [] }, { kind: 'surveil', grave: state.choice.cards }] : []),
+    ...['scry', 'surveil', 'mill'].map((what) => ({ kind: 'library', what })), { kind: 'life', delta: 1 }, { kind: 'life', delta: -1 },{ kind: 'next' }, { kind: 'pass' }, { kind: 'draw' }, ...(state.choice?.options ?? []).map((ref) => ({ kind: 'keep', ref })), ...(state.choice?.kind === 'ward' ? [{ kind: 'ward', pay: true }, { kind: 'ward', pay: false }] : []), ...(state.choice?.kind === 'scry' ? [{ kind: 'scry', bottom: [] }, { kind: 'scry', bottom: state.choice.cards }] : [])];
   for (const card of [...state.you.battlefield, ...state.you.hand, ...state.you.command]) {
-    out.push({ kind: 'tap', ref: card.uid }, { kind: 'play', ref: card.uid }, { kind: 'cast', ref: card.uid }, { kind: 'attack', ref: card.uid }, { kind: 'activate', ref: card.uid, target: 'opp' });
+    out.push({ kind: 'counter', ref: card.uid }, { kind: 'copy', ref: card.uid }, { kind: 'tap', ref: card.uid }, { kind: 'play', ref: card.uid }, { kind: 'cast', ref: card.uid }, { kind: 'attack', ref: card.uid }, { kind: 'activate', ref: card.uid, target: 'opp' });
     if (opponentsOf(state).length > 1) for (const foe of opponentsOf(state)) out.push({ kind: 'attack', ref: card.uid, target: foe }); // (each player it could attack)
   }
   return out;

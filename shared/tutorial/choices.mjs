@@ -43,7 +43,7 @@ function targetsOf(state, card, want = card.spell?.target) {
 }
 const targetName = (state, uid) => (uid === 'you' ? 'yourself' : playersOf(state).includes(uid) ? state[uid].name ?? 'the opponent' : cardName(state, uid));
 
-export function choicesFor(state, uid) {
+export function choicesFor(state, uid, tools = []) {
   const found = locate(state, uid);
   if (!found || found.who !== 'you' || (state.choice && state.choice.kind !== 'ward')) return []; // (while the legend rule waits for your pick, the page shows only that, 704.5j; while you pay for ward, tapping for mana stays, 605.3a)
   const { card, zone } = found;
@@ -77,7 +77,12 @@ export function choicesFor(state, uid) {
       }
     }
     if (card.grant) for (const body of state.you.battlefield.filter((each) => isCreature(each) && each.uid !== card.att)) out.push({ label: `Equip ${body.n}`, action: { kind: 'equip', ref: uid, on: body.uid } });
+    // the table's own tools, in a lesson that teaches them (lesson.tools; the "Using the table" lessons, 2026-12-17), with the table's words (shared/card-menu.mjs)
+    if (tools.includes('counters') && isCreature(card)) out.push({ label: '+1/+1 counter', action: { kind: 'counter', ref: uid } });
+    if (tools.includes('tokens')) out.push({ label: 'Exact copy', action: { kind: 'copy', ref: uid } });
     // (no free Sacrifice: a player sacrifices only when a cost or an effect says so, 701.21a; it was offered on every permanent, Kevin 2026-12-11)
   }
+  // the table's Move to, from your battlefield or hand (lesson.tools; the card's own zone left out, as on the table)
+  if (tools.includes('move') && (zone === 'battlefield' || zone === 'hand')) for (const [label, to, bottom] of [['Battlefield', 'battlefield'], ['Hand', 'hand'], ['Graveyard', 'graveyard'], ['Exile', 'exile'], ['Top of library', 'library', false], ['Bottom of library', 'library', true]]) if (to !== zone) out.push({ under: 'Move to', label, action: { kind: 'move', ref: uid, to, ...(bottom === undefined ? {} : { bottom }) } });
   return out;
 }
