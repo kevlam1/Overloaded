@@ -352,11 +352,13 @@ const stopSounds = () => { for (const timer of soundTimers.splice(0)) clearTimeo
 const sameAction = (a, b) => Boolean(a && b) && JSON.stringify(a) === JSON.stringify({ ...b, ...a }) && Object.keys(b).every((key) => JSON.stringify(a[key]) === JSON.stringify(b[key]));
 const cardButton = (uid) => document.querySelector(`#lesson .card[data-uid="${CSS.escape(uid)}"]:not(.tut-stack-card)`);
 
+const tools = () => lesson?.tools ?? []; // (the table's own tools, only in the "Using the table" lessons, 2026-12-17)
 function clickCard(uid, event) {
   const want = expected(state, lesson);
   const element = event?.currentTarget ?? cardButton(uid);
-  const options = choicesFor(state, uid);
+  const options = choicesFor(state, uid, tools());
   if (state.choice?.options?.includes(uid) && lesson.kind !== 'locked') { tryAct({ kind: 'keep', ref: uid }, element); return; } // (the legend rule: a click on one of the two keeps it, as its button does)
+  if (lesson.kind === 'locked' && tools().length && want?.ref === uid && options.length) { const box = element?.getBoundingClientRect(); menuFor(uid, { x: box ? box.left + box.width / 2 : 200, y: box ? box.top + box.height / 3 : 200, element }); return; } // (a lesson about the table's menus opens the menu, as the table does, instead of doing the step at once)
   if (lesson.kind === 'locked') {
     // a guided lesson: the highlighted card does its step (a spell with a target is aimed); any other card is refused with the step's words
     if (isAimed({ action: want ?? {} }) && want.ref === uid) { startAim(uid, want.kind); return; }
@@ -389,10 +391,18 @@ function dropFromHand(uid, at) {
   openCardMenu({ title: card?.n ?? 'Card', items: plays.map((option, index) => ({ id: String(index), label: option.label })), x: at.x, y: at.y, onPick: (id) => tryAct(plays[Number(id)].action, cardButton(uid)) });
 }
 function menuFor(uid, { x, y, element, details = false }) {
-  const options = choicesFor(state, uid);
+  const options = choicesFor(state, uid, tools());
   if (!options.length) { if (details) showDetails(uid, element); return; }
   const card = locate(state, uid)?.card;
-  const items = options.map((option, index) => ({ id: String(index), label: option.label })).filter((_, index) => !isAimed(options[index]));
+  const items = [];
+  options.forEach((option, index) => { // (a line with "under" goes in a submenu of that name, as the table's Move to)
+    if (isAimed(option)) return;
+    const line = { id: String(index), label: option.label };
+    if (!option.under) { items.push(line); return; }
+    let head = items.find((item) => item.label === option.under && item.items);
+    if (!head) { head = { id: `under:${option.under}`, label: option.under, items: [] }; items.push(head); }
+    head.items.push(line);
+  });
   const aimKind = options.find(isAimed)?.action.kind;
   if (aimKind) items.unshift({ id: 'aim', label: aimKind === 'activate' ? `${card.ability.cost}: ${card.ability.label}` : aimKind === 'attack' ? 'Attack' : 'Cast' }); // (then choose the target with the arrow)
   if (details) items.push({ id: 'details', label: 'Details' }); // (a right-click, as on the table: the card's rules)
@@ -525,6 +535,13 @@ function buildPlane() {
     const number = make('span', 'plane-pill-life num');
     number.id = `${who}-life`;
     lifeBox.append(number);
+    if (who === 'you') for (const sign of [-1, 1]) { // (the table's life buttons, shown only in a lesson with the life tool)
+      const button = make('button', 'plane-life-step tut-life-step', sign < 0 ? '−' : '+');
+      button.type = 'button'; button.dataset.delta = String(sign); button.hidden = true;
+      button.setAttribute('aria-label', `${sign < 0 ? 'Lose' : 'Gain'} 1 life`);
+      button.addEventListener('click', (event) => tryAct({ kind: 'life', delta: sign }, event.currentTarget));
+      if (sign < 0) lifeBox.prepend(button); else lifeBox.append(button);
+    }
     const counterBox = make('span', 'plane-counters'); // (poison, as on the table's pill: shared/player-counters.mjs chips, 2026-12-16)
     counterBoxes[who] = { box: counterBox, chips: mountCounterChips(counterBox) };
     pill.append(make('span', 'plate-dot'), make('span', 'tut-pill-name', NAME[who]), lifeBox, counterBox);
@@ -660,6 +677,10 @@ function highlight() {
   else if (want.kind === 'pass') element = $('do-pass');
   else if (want.kind === 'draw') { element = $('do-draw'); $('pile-library').classList.add('tut-target'); } // (the library itself draws too)
   else if (want.kind === 'assign') element = $('assign-go');
+  else if (want.kind === 'life') element = document.querySelector(`.tut-life-step[data-delta="${want.delta}"]`);
+  else if (want.kind === 'library') element = $('pile-library');
+  else if (want.kind === 'token') element = $('battlefield');
+  else if (want.kind === 'scry' || want.kind === 'surveil') element = document.querySelector(`#keep button[data-choice="${want.kind === 'scry' ? (want.bottom?.length ? 'bottom' : 'top') : (want.grave?.length ? 'graveyard' : 'top')}"]`);
   else if (want.kind === 'keep') element = document.querySelector(`#keep button[data-ref="${CSS.escape(want.ref)}"]`);
   else if (want.kind === 'look') { element = document.querySelector(`.tut-spot[data-part="${want.part}"]`); document.querySelector(`.tut-part-shape[data-part="${want.part}"]`)?.classList.add('tut-target'); } // (a part of the card in a study lesson: its click area, and its outline glows)
   else if (want.ref) element = cardButton(want.ref);
@@ -796,11 +817,12 @@ function renderKeep() {
     requestAnimationFrame(() => box.scrollIntoView({ block: 'nearest' }));
     return;
   }
-  if (choice.kind === 'scry') {
+  if (choice.kind === 'scry' || choice.kind === 'surveil') { // (surveil, 701.25a: the same panel, with the graveyard instead of the bottom)
     const top = state.you.library.find((card) => card.uid === choice.cards[0]);
-    box.append(make('p', 'tut-assign-title', `Scry ${choice.cards.length}: ${top?.n ?? ''}`));
+    box.append(make('p', 'tut-assign-title', `${choice.kind === 'scry' ? 'Scry' : 'Surveil'} ${choice.cards.length}: ${top?.n ?? ''}`));
     if (top?.i) { const picture = make('img', 'tut-scry-card'); picture.src = imageUrl(top.i, 'normal'); picture.alt = top.n; picture.width = 244; picture.height = 340; box.append(picture); }
-    box.append(choiceButton('Keep on top', 'top', { kind: 'scry', bottom: [] }), choiceButton('Put on the bottom', 'bottom', { kind: 'scry', bottom: choice.cards }));
+    if (choice.kind === 'scry') box.append(choiceButton('Keep on top', 'top', { kind: 'scry', bottom: [] }), choiceButton('Put on the bottom', 'bottom', { kind: 'scry', bottom: choice.cards }));
+    else box.append(choiceButton('Keep on top', 'top', { kind: 'surveil', grave: [] }), choiceButton('Put in the graveyard', 'graveyard', { kind: 'surveil', grave: choice.cards }));
     requestAnimationFrame(() => box.scrollIntoView({ block: 'nearest' }));
     return;
   }
@@ -1220,6 +1242,7 @@ function renderLesson() {
   $('lesson-kind').textContent = KIND_WORDS[lesson.kind];
   $('lesson-kind').className = `tut-kind tut-kind-${lesson.kind}`;
   for (const who of playersOf(state)) { showLife(built.pills[who], state[who].life); built.pills[who].classList.toggle('low', state[who].life <= 5); }
+  for (const button of document.querySelectorAll('.tut-life-step')) button.hidden = !tools().includes('life');
   for (const who of playersOf(state)) { const counters = built.counterBoxes[who]; if (counters) counters.box.hidden = !counters.chips.update(chipEntries(state[who].poison ? { poison: state[who].poison } : {})); }
   renderPool();
   // the battlefield: your cards are the plane's own children, the opponent's are in their layer (table.js renderPlane)
@@ -1350,7 +1373,28 @@ function reorderInHand({ uid, x, picture }) {
 $('do-next').addEventListener('click', (event) => tryAct({ kind: 'next' }, event.currentTarget));
 $('do-pass').addEventListener('click', (event) => tryAct({ kind: 'pass' }, event.currentTarget));
 $('do-draw').addEventListener('click', (event) => tryAct({ kind: 'draw' }, event.currentTarget));
-$('pile-library').addEventListener('click', (event) => { if (lesson && !state.done && lesson.kind !== 'quiz') tryAct({ kind: 'draw' }, event.currentTarget); });
+$('pile-library').addEventListener('click', (event) => {
+  if (!lesson || state.done || lesson.kind === 'quiz') return;
+  if (tools().includes('library')) { libraryMenu(event.currentTarget); return; }
+  tryAct({ kind: 'draw' }, event.currentTarget);
+});
+$('pile-library').addEventListener('contextmenu', (event) => { if (lesson && tools().includes('library')) { event.preventDefault(); libraryMenu(event.currentTarget); } });
+// The table's library menu, its scry and mill lines (shared/pile-menu.mjs): Scry and Surveil with their number box (one card here: the panel shows one), and
+// "Move top X cards" > Graveyard... (mill), which asks how many.
+function libraryMenu(element) {
+  const box = element.getBoundingClientRect();
+  const count = state.you.library.length;
+  const items = [{ id: 'scry', label: 'Scry', number: { key: 'tut-scry', min: 1, max: 1 } }, { id: 'surveil', label: 'Surveil', number: { key: 'tut-surveil', min: 1, max: 1 } },
+    { id: 'movetop', label: 'Move top X cards', items: [{ id: 'mill', label: 'Graveyard...', tip: 'Mill: the top cards go to your graveyard.', ask: { title: 'Mill how many cards?', min: 1, max: Math.max(1, count), unit: 'cards' } }] }];
+  openCardMenu({ title: 'Library', items, x: box.left + box.width / 2, y: box.top + box.height / 3, returnFocus: element, onPick: (id, n) => tryAct({ kind: 'library', what: id, count: n ?? 1 }, element) });
+}
+// The table's battlefield menu (a right-click on your battlefield, not on a card): Create token, here from the lesson's own short list (the table has a search there).
+$('battlefield').addEventListener('contextmenu', (event) => {
+  if (!lesson || !tools().includes('tokens') || event.target.closest('.card')) return;
+  event.preventDefault();
+  openCardMenu({ title: 'Battlefield', items: [{ id: 'token', label: 'Create token', items: (lesson.tokens ?? []).map((name) => ({ id: `token:${name}`, label: name })) }], x: event.clientX, y: event.clientY,
+    onPick: (id) => tryAct({ kind: 'token', name: id.slice('token:'.length) }, $('battlefield')) });
+});
 $('reset').addEventListener('click', () => openLesson(lesson.id));
 $('hint').addEventListener('click', () => { hintsShown += 1; renderLesson(); });
 for (const id of ['back', 'next-lesson', 'continue']) {

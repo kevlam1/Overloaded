@@ -85,7 +85,7 @@ try {
   await tap("document.querySelector('.tut-group[data-category=\"table\"]')");
   await tap("document.getElementById('hide-done')");
   await sleep(200);
-  check('Hide done hides a finished lesson', (await ev("[...document.querySelectorAll('.tut-lesson-link')].map((a) => a.dataset.lesson).join(' ')")) === 'table-steps' && (await ev("document.getElementById('lesson-search').value")) === '');
+  check('Hide done hides a finished lesson', (await ev("[...document.querySelectorAll('.tut-lesson-link')].map((a) => a.dataset.lesson).join(' ')")) === 'table-steps table-move-zones table-life-counters table-tokens-copies table-stack-library' && (await ev("document.getElementById('lesson-search').value")) === '');
   await tap("document.getElementById('hide-done')");
   await ev("(() => { const box = document.getElementById('lesson-search'); box.value = 'respond to a spell'; box.dispatchEvent(new Event('input')); })()");
   await sleep(200);
@@ -469,6 +469,21 @@ try {
     const lib = box(document.querySelector('#piles-section [data-zone="library"]')); const grave = box(document.querySelector('#piles-section [data-zone="graveyard"]'));
     return JSON.stringify({ n: cards.length, left: Math.min(...cards.map((r) => r.left)) - lib.left, right: Math.max(...cards.map((r) => r.right)) - grave.right }); })()`));
   check('two commanders fit under the Library and the Graveyard', partnersFit.n === 2 && partnersFit.left >= -2 && partnersFit.right <= 2, JSON.stringify(partnersFit));
+
+  // the table's tools (2026-12-17) only in the lessons about them: the life buttons, the library's menu, the battlefield's Create token
+  const lifeButtonsShown = () => ev("[...document.querySelectorAll('.tut-life-step')].filter((button) => getComputedStyle(button).display !== 'none').length");
+  await browser.goto(`${BASE}/tutorial/table-life-counters`);
+  await lessonOpen('table-life-counters');
+  check('the life lesson shows your − and +', (await lifeButtonsShown()) === 2);
+  await browser.goto(`${BASE}/tutorial/basics-paying-costs`);
+  await lessonOpen('basics-paying-costs');
+  check('another lesson shows no life buttons', (await lifeButtonsShown()) === 0);
+  await ev("document.getElementById('battlefield').dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 300, clientY: 500 }))");
+  check('another lesson has no Create token', !(await ev("Boolean(document.querySelector('.card-menu'))")));
+  await browser.goto(`${BASE}/tutorial/table-stack-library`);
+  await lessonOpen('table-stack-library');
+  await ev("document.getElementById('pile-library').click()");
+  check('the library lesson’s Library opens its menu', /Scry/.test(await ev("document.querySelector('.card-menu')?.textContent ?? ''")));
 
   // a Commander table of four (cmd-attack-everyone, 2026-12-15): a pill for each player, and back to two in the next lesson opened from the list
   const pillsShown = () => ev("[...document.querySelectorAll('.plane-pill')].filter((pill) => getComputedStyle(pill).display !== 'none').length");

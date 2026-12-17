@@ -72,6 +72,80 @@ export const LESSONS = [
     explain: 'A turn is untap, upkeep, draw, main 1, combat, main 2, end and cleanup. With no attackers, blocks and damage are skipped. The game table shows combat as one step, so its strip has 7 steps.',
     solution: nexts(9),
   },
+  // The table's own tools (2026-12-17, plan part B): a lesson's tools list turns on the table's menus for it (TOOL_OF in runner.mjs); the other lessons keep
+  // their menus to real moves of the game. Each uses the table's words: Move to, +1/+1 counter, Exact copy, Create token, Scry, Surveil, Move top X cards.
+  {
+    id: 'table-move-zones', category: 'table', level: 1, kind: 'locked', tools: ['move'],
+    title: 'Move to: where cards go', teaches: 'Moving cards between zones by hand.',
+    rules: [
+      { cr: '400.1', quote: 'A zone is a place where objects can be during a game. There are normally seven zones: library, hand, battlefield, graveyard, stack, exile, and command.' },
+      { cr: '401.1', quote: 'When a game begins, each player’s deck becomes their library.' },
+    ],
+    setup: { step: 'main1', you: { battlefield: [{ ref: 'bears', name: 'Grizzly Bears' }, { ref: 'giant', name: 'Hill Giant' }], hand: [{ ref: 'elves', name: 'Llanowar Elves' }, { ref: 'shock', name: 'Shock' }] } },
+    steps: [
+      { say: 'Bears: Move to, Graveyard.', expect: { kind: 'move', ref: 'bears', to: 'graveyard' } },
+      { say: 'Giant: Move to, Exile.', expect: { kind: 'move', ref: 'giant', to: 'exile' } },
+      { say: 'Elves: Move to, Top of library.', expect: { kind: 'move', ref: 'elves', to: 'library', bottom: false } },
+      { say: 'Shock: Move to, Bottom of library.', expect: { kind: 'move', ref: 'shock', to: 'library', bottom: true } },
+    ],
+    hints: ['Click the highlighted card.'],
+    explain: 'On the table you move cards yourself, as with paper cards: click or right-click a card and use Move to. Top of library is the next card you draw; Bottom of library is the last.',
+    solution: [{ kind: 'move', ref: 'bears', to: 'graveyard' }, { kind: 'move', ref: 'giant', to: 'exile' }, { kind: 'move', ref: 'elves', to: 'library', bottom: false }, { kind: 'move', ref: 'shock', to: 'library', bottom: true }],
+  },
+  {
+    id: 'table-life-counters', category: 'table', level: 1, kind: 'locked', tools: ['life', 'counters'],
+    title: 'Life and counters', teaches: 'Your life buttons, and a +1/+1 counter.',
+    rules: [
+      { cr: '119.3', quote: 'If an effect causes a player to gain life or lose life, that player’s life total is adjusted accordingly.' },
+      { cr: '122.1a', quote: 'A +X/+Y counter on a creature … adds X to that object’s power and Y to that object’s toughness.' },
+    ],
+    setup: { step: 'main1', you: { life: 20, battlefield: [{ ref: 'bears', name: 'Grizzly Bears' }] } },
+    steps: [
+      { say: 'Lose 1 life: the − on your pill.', expect: { kind: 'life', delta: -1 } },
+      { say: 'Again: −.', expect: { kind: 'life', delta: -1 } },
+      { say: 'Gain 1 back: the +.', expect: { kind: 'life', delta: 1 } },
+      { say: 'Bears: +1/+1 counter.', expect: { kind: 'counter', ref: 'bears' } },
+    ],
+    hints: ['The buttons sit beside your life.'],
+    explain: 'Nobody changes your life for you: when a card says you lose or gain life, press − or + on your own pill. A +1/+1 counter stays on the card and makes it bigger for good; here the Bears are 3/3.',
+    solution: [{ kind: 'life', delta: -1 }, { kind: 'life', delta: -1 }, { kind: 'life', delta: 1 }, { kind: 'counter', ref: 'bears' }],
+  },
+  {
+    id: 'table-tokens-copies', category: 'table', level: 1, kind: 'locked', tools: ['tokens'], tokens: ['Elephant', 'Treasure'],
+    title: 'Tokens and copies', teaches: 'Make a token, and a copy of a card.',
+    rules: [
+      { cr: '111.1', quote: 'Some effects put tokens onto the battlefield. A token is a marker used to represent any permanent that isn’t represented by a card.' },
+      { cr: '707.2', quote: 'When copying an object, the copy acquires the copiable values of the original object’s characteristics …' },
+    ],
+    setup: { step: 'main1', you: { battlefield: [{ ref: 'bears', name: 'Grizzly Bears' }] } },
+    steps: [
+      { say: 'Bears: Exact copy.', expect: { kind: 'copy', ref: 'bears' } },
+      { say: 'Right-click your battlefield.', expect: { kind: 'token', name: 'Elephant' } },
+    ],
+    hints: ['Create token, then Elephant.'],
+    explain: 'A token is a card that isn’t a real card: Create token makes one, and Exact copy makes a token copy of a card. A token that leaves the battlefield is gone. The table lets you search every token; here there are two.',
+    solution: [{ kind: 'copy', ref: 'bears' }, { kind: 'token', name: 'Elephant' }],
+  },
+  {
+    id: 'table-stack-library', category: 'table', level: 1, kind: 'locked', tools: ['library'],
+    title: 'Scry, surveil, mill', teaches: 'The library’s menu: look at and move top cards.',
+    rules: [
+      { cr: '701.22a', quote: 'To “scry N” means to look at the top N cards of your library, then put any number of them on the bottom of your library in any order and the rest on top of your library in any order.' },
+      { cr: '701.25a', quote: 'To “surveil N” means to look at the top N cards of your library, then put any number of them into your graveyard and the rest on top of your library in any order.' },
+      { cr: '701.17a', quote: 'For a player to mill a number of cards, that player puts that many cards from the top of their library into their graveyard.' },
+    ],
+    setup: { step: 'main1', you: { library: [{ ref: 'shock', name: 'Shock' }, { ref: 'forest', name: 'Forest' }, { ref: 'giant', name: 'Hill Giant' }, { ref: 'elves', name: 'Llanowar Elves' }] } },
+    steps: [
+      { say: 'Click your Library: Scry 1.', expect: { kind: 'library', what: 'scry', count: 1 } },
+      { say: 'Put the Shock on the bottom.', expect: { kind: 'scry', bottom: ['shock'] } },
+      { say: 'Library again: Surveil 1.', expect: { kind: 'library', what: 'surveil', count: 1 } },
+      { say: 'Put the Forest in the graveyard.', expect: { kind: 'surveil', grave: ['forest'] } },
+      { say: 'Mill 1: Move top X cards.', expect: { kind: 'library', what: 'mill', count: 1 } },
+    ],
+    hints: ['Mill: Move top X cards, Graveyard.'],
+    explain: 'Scry looks at the top card and may put it on the bottom. Surveil may put it in your graveyard instead. Mill puts the top cards straight into your graveyard, unseen. Your library’s menu does all three.',
+    solution: [{ kind: 'library', what: 'scry', count: 1 }, { kind: 'scry', bottom: ['shock'] }, { kind: 'library', what: 'surveil', count: 1 }, { kind: 'surveil', grave: ['forest'] }, { kind: 'library', what: 'mill', count: 1 }],
+  },
 
   // ---- 1. Basics ----
   {

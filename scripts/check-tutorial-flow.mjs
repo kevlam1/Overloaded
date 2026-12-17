@@ -48,8 +48,8 @@ try {
     const ev = (expression) => browser.eval(expression);
     const pageState = async () => JSON.parse(await ev('JSON.stringify(window.__tutorial.state)'));
     const seen = (selectorJs) => ev(`(${SEEN})(${selectorJs})`);
-    const mouse = async ({ x, y }) => {
-      for (const type of ['mouseMoved', 'mousePressed', 'mouseReleased']) await browser.send('Input.dispatchMouseEvent', { type, x, y, button: 'left', clickCount: 1 });
+    const mouse = async ({ x, y }, button = 'left') => {
+      for (const type of ['mouseMoved', 'mousePressed', 'mouseReleased']) await browser.send('Input.dispatchMouseEvent', { type, x, y, button, clickCount: 1 });
       await sleep(60);
     };
     // a click as a player makes it: only on something on screen and on top
@@ -82,7 +82,8 @@ try {
         let before = await pageState();
         let want = act(structuredClone(before), action, lesson);
         if (lesson.kind === 'locked') {
-          const target = action.kind === 'look' ? `document.querySelector('.tut-spot[data-part="${action.part}"]')` : action.ref && !['assign'].includes(action.kind) ? CARD(action.ref) : `document.getElementById('${{ next: 'do-next', pass: 'do-pass', draw: 'do-draw', assign: 'assign-go' }[action.kind]}')`;
+          const TOOL_TARGET = { life: `document.querySelector('.tut-life-step[data-delta="${action.delta}"]')`, library: "document.getElementById('pile-library')", token: "document.getElementById('battlefield')", surveil: `document.querySelector('#keep button[data-choice="${action.grave?.length ? 'graveyard' : 'top'}"]')`, scry: `document.querySelector('#keep button[data-choice="${action.bottom?.length ? 'bottom' : 'top'}"]')` }; // (the table's tools, 2026-12-17)
+          const target = TOOL_TARGET[action.kind] ?? (action.kind === 'look' ? `document.querySelector('.tut-spot[data-part="${action.part}"]')` : action.ref && !['assign'].includes(action.kind) ? CARD(action.ref) : `document.getElementById('${{ next: 'do-next', pass: 'do-pass', draw: 'do-draw', assign: 'assign-go' }[action.kind]}')`);
           check(`${step}: the highlight is on it`, await ev(`Boolean(${target}?.classList.contains('tut-target'))`));
         }
         let done = false;
@@ -100,15 +101,37 @@ try {
           done = await press(step, `document.querySelector('.tut-spot[data-part="${action.part}"]')`);
         } else if (action.kind === 'keep') { // (the legend rule, 2026-12-16: the Keep panel's button for that card)
           done = await press(step, `document.querySelector('#keep button[data-ref="${action.ref}"]')`);
-        } else if (action.kind === 'ward' || action.kind === 'scry') { // (ward and scry, 2026-12-16: the same panel's Pay / Don't pay, Keep on top / Put on the bottom)
-          const key = action.kind === 'ward' ? (action.pay ? 'pay' : 'decline') : (action.bottom.length ? 'bottom' : 'top');
+        } else if (action.kind === 'ward' || action.kind === 'scry' || action.kind === 'surveil') { // (ward and scry, 2026-12-16: the same panel's Pay / Don't pay, Keep on top / Put on the bottom; surveil's Put in the graveyard, 2026-12-17)
+          const key = action.kind === 'ward' ? (action.pay ? 'pay' : 'decline') : action.kind === 'surveil' ? (action.grave.length ? 'graveyard' : 'top') : (action.bottom.length ? 'bottom' : 'top');
           done = await press(step, `document.querySelector('#keep button[data-choice="${key}"]')`);
+        } else if (action.kind === 'life') { // (the table's tools, 2026-12-17: your pill's − and +)
+          done = await press(step, `document.querySelector('.tut-life-step[data-delta="${action.delta}"]')`);
+        } else if (action.kind === 'library') { // (the library's menu: Scry and Surveil lines, or Move top X cards > Graveyard... and its number box)
+          if (await press(step, "document.getElementById('pile-library')")) {
+            await sleep(80);
+            const line = (text, inside = '.card-menu') => `[...document.querySelectorAll('${inside} [role="menuitem"]')].find((item) => item.textContent.trim().startsWith('${text}'))`;
+            if (action.what === 'mill') {
+              if (await press(`${step} (menu: Move top X cards)`, line('Move top X cards'))) { await sleep(80);
+                if (await press(`${step} (menu: Graveyard...)`, line('Graveyard', '.card-menu-sub'))) { await sleep(80);
+                  await ev(`(() => { const field = document.querySelector('.number-box-input'); field.value = '${action.count}'; field.dispatchEvent(new Event('input')); })()`);
+                  done = await press(`${step} (OK)`, "document.querySelector('.number-box-ok')"); } }
+            } else done = await press(`${step} (menu: ${action.what})`, line(action.what === 'scry' ? 'Scry' : 'Surveil'));
+          }
+        } else if (action.kind === 'token') { // (a right-click on your battlefield where no card is: Create token, then the token)
+          const spot = await ev(`(() => { const field = document.getElementById('battlefield'); const r = field.getBoundingClientRect();
+            for (let y = r.top + 20; y < r.bottom - 20; y += 24) for (let x = r.left + 20; x < r.right - 20; x += 24) { const hit = document.elementFromPoint(x, y); if (hit && field.contains(hit) && !hit.closest('.card, .pile-slot, .plane-pill, button')) return { x, y }; }
+            return null; })()`);
+          if (check(`${step}: an empty spot on your battlefield`, Boolean(spot))) {
+            await mouse(spot, 'right'); await sleep(80);
+            const line = (text) => `[...document.querySelectorAll('.card-menu [role="menuitem"]')].find((item) => item.textContent.trim() === '${text}')`;
+            if (await press(`${step} (menu: Create token)`, line('Create token'))) { await sleep(80); done = await press(`${step} (menu: ${action.name})`, line(action.name)); }
+          }
         } else if (action.kind === 'assign') {
           await ev(`(() => { for (const input of document.querySelectorAll('#assign input')) { input.value = String(${JSON.stringify(action.to)}[input.dataset.key] ?? 0); input.dispatchEvent(new Event('input')); } })()`);
           done = await press(step, "document.getElementById('assign-go')");
         } else {
           // a card: click it; with more than one thing to do, a menu opens and the line for this step is picked
-          const options = choicesFor(before, action.ref);
+          const options = choicesFor(before, action.ref, lesson.tools);
           const index = options.findIndex((option) => JSON.stringify(option.action) === JSON.stringify(action) || Object.keys(action).every((key) => JSON.stringify(option.action[key]) === JSON.stringify(action[key])));
           if (!check(`${step}: the card offers this`, index !== -1, options.map((o) => o.label).join(' | '))) break;
           const aimedCast = ['cast', 'activate', 'attack'].includes(action.kind) && Boolean(action.target); // (an attack at a table of four is aimed at a player too, 2026-12-15; a spell or an ability with a target: Cast, or the ability's line, starts the arrow, and the target is clicked, Kevin 2026-12-12)
@@ -123,7 +146,11 @@ try {
             await sleep(80);
             // a guided lesson does its highlighted step at once; a drill opens the menu when the card can do more than one thing
             const moved = JSON.stringify(await pageState()) !== JSON.stringify(before);
-            if (options.length > 1 && !moved) {
+            const menuOpen = await ev("Boolean(document.querySelector('.card-menu'))"); // (a lesson about the table's menus opens one even for a card with one line, 2026-12-17)
+            if ((options.length > 1 || menuOpen) && !moved && options[index].under) { // (a line in a submenu, the table's Move to: open it, then the line)
+              const line = (text, inside) => `[...document.querySelectorAll('${inside} [role="menuitem"]')].find((item) => item.textContent.trim() === '${text}')`;
+              if (await press(`${step} (menu: ${options[index].under})`, line(options[index].under, '.card-menu'))) { await sleep(80); done = await press(`${step} (menu: ${options[index].label})`, line(options[index].label, '.card-menu-sub:not([hidden])')); }
+            } else if ((options.length > 1 || menuOpen) && !moved) {
               const label = options[index].label.replace(/\{[^}]*\}/g, '').trim();
               // (lines that differ only by a mana symbol, such as a Treasure's five "Sacrifice for" lines: the line at this option's place in the menu, which lists the options in order)
               const aimed = (option) => ['cast', 'activate', 'attack'].includes(option.action.kind) && Boolean(option.action.target);

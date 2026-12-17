@@ -12164,7 +12164,28 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - The Extras are skipped (dungeons, day/night, the Ring, cascade and the rest). The ones already built stay.
 - Turn to Frog and partners are quizzes, because the practice engine has no "loses all abilities" effect, and the partner rule is about the tax, which a question shows as well as a drill would.
 
+## 568. The "Using the table" lessons (2026-12-17)
+
+**What I asked for**
+- The second half of the plan I approved for entry 567: the tutorial's "Using the table" lessons, which teach the site's own controls instead of a rule.
+
+**What changed**
+- Four guided lessons. Move to: where cards go (a card's Move to menu, including the top and bottom of the library). Life and counters (the − and + on your life, and a +1/+1 counter). Tokens and copies (Exact copy, and Create token from a right-click on your battlefield). Scry, surveil, mill (the library's own menu).
+- These controls use the real table's words and places, and they only turn on in these four lessons. Every other lesson still offers only real moves of the game, as I asked on 2026-12-11.
+- One difference from the table: the life buttons stay shown in the life lesson, where the table shows them only while the pointer is over your life. Otherwise the highlighted button would be hidden.
+- The tutorial's practice engine learned counters, copies, tokens, surveil and mill, and moving a card to the bottom of the library.
+
+**What I checked**
+- The engine tests (119, one per new tool, and that other lessons refuse them), the lesson tests (2870, 103 lessons), the menu tests (15, tool lines only where a lesson asks for them), the unit suites (138) and the page checks (107, four new) pass.
+- The flow check played all 103 lessons by clicking (2547 checks), including the life buttons, the library's menu and number box, a right-click on the battlefield and the Move to submenu. The try-everything check made 290 tries in the four lessons with no page errors. A broken copy that always showed the life buttons failed the page check, and the file came back unchanged. The build passes.
+- Claude looked at screenshots at desktop size of each lesson and of every new menu open.
+
+**Decisions**
+- The tutorial's Create token offers a short list for the lesson (Elephant and Treasure); the table's has a search.
+- Scry and surveil look at one card here, because the tutorial's panel shows one card.
+
 ## Where AI misread me, or I had to correct course
+- (2026-12-17, entry 568) Claude's first run of the new flow checks failed twice on its own assumptions: it thought a card with one menu line acts at once (in these lessons a menu opens), and it had not noticed that an older style hid the life buttons in every lesson. It also expected milled cards in the wrong order in its own test; the engine was right.
 - (2026-12-17, entry 567) Claude told me some of my friends' feedback was still open without checking the feedback file; all of List 9 was done, and an old to-do line had misled it. In the lessons, its first fix for paying mana still spent the red when green and red were tied, which its own test caught, and its first screenshot of the partner lesson showed the two commanders lying over the board, which no check had caught.
 - (2026-12-17, entry 566) Claude's plan had the Paladin lesson solved with Diabolic Edict, which "Edict vs hexproof" already teaches, and it only noticed while building, so the lesson became one about blocking. Its new card check also failed at first because it read the rules files with the wrong field name, and it cut its own try-everything run short with a 10-minute limit before the run could print its result, so it ran it again.
 - (2026-12-16, entry 565) Claude's Control Magic lesson first used Mind Control with five Islands, and its own screenshot showed the fifth Island lying over my Library, because a line holds four cards. It switched to Control Magic, which needs four, and added a test that no lesson puts more than four cards in a line. The same screenshots showed the counters lesson with no counters anywhere: the tutorial had never passed counters to the card drawing. Its first counter mark then covered the power and toughness on the opponent's smaller card. Its first Treasure picture came from the Star Trek token set, which it caught by printing the set names. It also wrote one engine test expecting the Wall at 0/5 when it is -3/5, and its first flow check run failed on two lessons because the check script didn't know the Keep panel and picked the wrong Treasure color.

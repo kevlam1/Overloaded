@@ -99,7 +99,8 @@ body.tut-in-lesson .site-header { display: none; }
 
 /* the camera stays put (tutorial.js fitCamera): no grab hand, and the plane never pans */
 body.tut-in-lesson #my-board, body.tut-in-lesson #my-board.can-pan { cursor: default; }
-body.tut-in-lesson .plane-life-step { display: none !important; }
+body.tut-in-lesson .plane-life-step:not(.tut-life-step), body.tut-in-lesson .tut-life-step[hidden] { display: none !important; }
+body.tut-in-lesson .plane-pill .tut-life-step:not([hidden]) { display: grid; } /* (the life lesson, 2026-12-17: the table shows them while the pointer is over the pill; here they stay, so the highlighted one shows) */
 
 /* a lesson's small table (tutorial.js PLANE): each pile column is a two by two block beside its home, and the life pills are placed by their middle */
 body.playing.seats.tut-in-lesson .plane-piles :is(.piles-section, .opp-zones) { grid-template-areas: "exile cmd" "library graveyard"; column-gap: 16px; row-gap: 22px; }

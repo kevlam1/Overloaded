@@ -9,7 +9,8 @@ import { tableUse } from '../shared/tutorial/table-use.mjs';
 
 // What the page does with a click on a card in a guided lesson (frontend/pages/tutorial/tutorial.js clickCard): one of the card's offered
 // actions that matches the expected step, or the step itself when the card offers nothing. A step a click can't do can only be done with Enter.
-const clickDoes = (state, want) => { const options = choicesFor(state, want.ref); return options.some((option) => Object.keys(want).every((key) => JSON.stringify(option.action[key]) === JSON.stringify(want[key]))) || options.length === 0; };
+const clickDoes = (state, want, tools = []) => { const options = choicesFor(state, want.ref, tools); // (tools: the lesson's table tools, 2026-12-17)
+ return options.some((option) => Object.keys(want).every((key) => JSON.stringify(option.action[key]) === JSON.stringify(want[key]))) || options.length === 0; };
 
 let checks = 0;
 function ok(label, pass, detail = '') {
@@ -56,7 +57,7 @@ for (const lesson of LESSONS) {
       const before = JSON.stringify(state);
       ok(`${name}: step ${index + 1} refuses every other move`, wrong.every((each) => !allowed(state, each, lesson).ok), JSON.stringify(wrong.find((each) => allowed(state, each, lesson).ok)));
       ok(`${name}: ...and checking them changes nothing`, JSON.stringify(state) === before);
-      if (action.ref && !['assign'].includes(action.kind)) ok(`${name}: step ${index + 1} can be done by clicking its card`, clickDoes(state, action), JSON.stringify({ action, offered: choicesFor(state, action.ref).map((o) => o.label) }));
+      if (action.ref && !['assign'].includes(action.kind)) ok(`${name}: step ${index + 1} can be done by clicking its card`, clickDoes(state, action, lesson.tools), JSON.stringify({ action, offered: choicesFor(state, action.ref, lesson.tools).map((o) => o.label) }));
     }
     if (lesson.kind === 'quiz') for (const pick of lesson.choices.keys()) if (pick !== lesson.answer) {
       const after = act(state, { kind: 'answer', pick }, lesson);
