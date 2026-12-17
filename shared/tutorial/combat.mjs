@@ -4,7 +4,8 @@
 //
 // A card here has the game card's shape (shared/zones.mjs) plus the tutorial's own fields: { uid, owner: 'you' | 'opp', n, t, k, pt: "2/2",
 // tapped, sick, ct (counters), mp/mt (a change), eo (until end of turn: { p, t, k }), att (the uid of the creature an Equipment is attached to),
-// dm (damage marked), dt (dealt damage by a source with deathtouch since the last check), grant (an Equipment's bonus: { p, t, k }) }.
+// dm (damage marked), dt (dealt damage by a source with deathtouch since the last check), grant (an Equipment's bonus: { p, t, k }), aura (an Aura's: { p, t, k,
+// noAttack, noBlock, control }, att is the creature it enchants), ctl (on a creature someone took control of: the uid of the Aura that took it) }.
 import { netChange } from '../zones.mjs';
 import { KEYWORD_COUNTERS } from '../counter-catalog.mjs';
 
@@ -12,15 +13,17 @@ const word = (text) => String(text).toLowerCase();
 export const isCreature = (card) => /\bCreature\b/.test(String(card?.t ?? '').split('—')[0]);
 export const isLand = (card) => /\bLand\b/.test(String(card?.t ?? '').split('—')[0]);
 
-// The Equipment attached to a card (cards: every card on the battlefield).
-export const attachedTo = (card, cards) => (cards ?? []).filter((each) => each.att === card.uid && each.grant);
+// The Equipment and Auras attached to a card (cards: every card on the battlefield), and what one of them gives it.
+export const attachedTo = (card, cards) => (cards ?? []).filter((each) => each.att === card.uid && (each.grant || each.aura));
+const bonusOf = (gear) => gear.grant ?? gear.aura ?? {};
+const stopped = (card, cards, what) => attachedTo(card, cards).some((gear) => gear.aura?.[what]); // (Pacifism: "Enchanted creature can't attack or block.")
 
 // Every keyword a card has now, lowercased: printed (k), keyword counters (rule 122.1b), until end of turn (eo.k), and from its Equipment.
 export function keywordsOf(card, cards = []) {
   const out = new Set((card?.k ?? []).map(word));
   for (const [key, count] of Object.entries(card?.ct ?? {})) if (KEYWORD_COUNTERS.includes(key) && count > 0) out.add(word(key).replace(/-/g, ' '));
   for (const key of card?.eo?.k ?? []) out.add(word(key).replace(/-/g, ' '));
-  for (const gear of attachedTo(card, cards)) for (const key of gear.grant.k ?? []) out.add(word(key));
+  for (const gear of attachedTo(card, cards)) for (const key of bonusOf(gear).k ?? []) out.add(word(key));
   return out;
 }
 export const has = (card, keyword, cards = []) => keywordsOf(card, cards).has(word(keyword));
@@ -31,7 +34,7 @@ export function statsOf(card, cards = []) {
   const net = netChange(card);
   let power = p + net.power;
   let toughness = t + net.toughness;
-  for (const gear of attachedTo(card, cards)) { power += gear.grant.p ?? 0; toughness += gear.grant.t ?? 0; }
+  for (const gear of attachedTo(card, cards)) { power += bonusOf(gear).p ?? 0; toughness += bonusOf(gear).t ?? 0; }
   return { power, toughness };
 }
 
@@ -40,6 +43,7 @@ export function attackProblem(card, cards = []) {
   if (!isCreature(card)) return 'Only creatures attack.';
   if (card.tapped) return 'Tapped creatures can’t attack.';
   if (has(card, 'defender', cards)) return 'Defender can’t attack.';
+  if (stopped(card, cards, 'noAttack')) return 'Its Aura says it can’t attack.';
   if (card.sick && !has(card, 'haste', cards)) return 'Summoning sick.';
   return null;
 }
@@ -50,6 +54,7 @@ export const attackTaps = (card, cards = []) => !has(card, 'vigilance', cards);
 export function blockProblem(blocker, attacker, cards = []) {
   if (!isCreature(blocker)) return 'Only creatures block.';
   if (blocker.tapped) return 'Tapped creatures can’t block.';
+  if (stopped(blocker, cards, 'noBlock')) return 'Its Aura says it can’t block.';
   if (has(attacker, 'flying', cards) && !has(blocker, 'flying', cards) && !has(blocker, 'reach', cards)) return 'Needs flying or reach.';
   return null;
 }
@@ -123,24 +128,31 @@ export function defaultAssignment(attacker, blockers, cards = []) {
   return to;
 }
 
+// Damage to a creature (120.3): marked on it (120.6), or with wither as that many -1/-1 counters, which don't wear off (702.80a, 120.3d); deathtouch
+// flags it (702.2b). Changes the card it is given.
+export function hurtCreature(target, amount, keywords) {
+  if (keywords.has('wither')) target.ct = { ...(target.ct ?? {}), m: (target.ct?.m ?? 0) + amount };
+  else target.dm = (target.dm ?? 0) + amount;
+  if (keywords.has('deathtouch')) target.dt = true;
+}
+
 // 510.2: all combat damage in a step is dealt at once. hits: [{ source, to: { [uid or 'player']: n }, player: 'you' | 'opp' (the player the source
-// would hit) }]. Damage to a creature is marked on it (120.6), deathtouch flags it (702.2b), damage to a player takes life, and lifelink gives its
-// controller that much life at the same moment (702.15b). Returns { cards (new copies), life: { you, opp } changes }.
+// would hit), by: the source's controller }]. Damage to a creature is marked on it (hurtCreature), damage to a player takes life, and lifelink gives
+// the source's controller that much life at the same moment (702.15b). Returns { cards (new copies), life: { you, opp } changes }.
 export function dealDamage(cards, hits) {
   const byUid = new Map(cards.map((card) => [card.uid, { ...card }]));
   const life = {}; // (by player: you, opp, and at a bigger table opp2 and opp3)
-  for (const { source, to, player } of hits) {
+  for (const { source, to, player, by = source.owner } of hits) {
     let dealt = 0;
     for (const [key, amount] of Object.entries(to)) {
       if (!(amount > 0)) continue;
       if (key === 'player') { life[player] = (life[player] ?? 0) - amount; dealt += amount; continue; }
       const target = byUid.get(key);
       if (!target) continue;
-      target.dm = (target.dm ?? 0) + amount;
-      if (has(source, 'deathtouch', cards)) target.dt = true;
+      hurtCreature(target, amount, keywordsOf(source, cards));
       dealt += amount;
     }
-    if (dealt > 0 && has(source, 'lifelink', cards)) life[source.owner] = (life[source.owner] ?? 0) + dealt;
+    if (dealt > 0 && has(source, 'lifelink', cards)) life[by] = (life[by] ?? 0) + dealt;
   }
   return { cards: cards.map((card) => byUid.get(card.uid)), life };
 }
@@ -154,7 +166,7 @@ export function deadCreatures(cards) {
     const { toughness } = statsOf(card, cards);
     if (toughness <= 0) { out.push(card.uid); continue; }
     if (has(card, 'indestructible', cards)) continue;
-    if ((card.dm ?? 0) >= toughness || (card.dt && (card.dm ?? 0) > 0)) out.push(card.uid);
+    if ((card.dm ?? 0) >= toughness || card.dt) out.push(card.uid); // (dt is set only by deathtouch damage dealt, marked or as wither's counters)
   }
   return out;
 }

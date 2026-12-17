@@ -37,6 +37,8 @@ export function tableUse(lesson, { cap = 4 } = {}) {
     note();
   }
   if (fixedPath) for (const who of players) Object.assign(out[who], { lands: Math.min(cap, most[who].lands), others: Math.min(cap, most[who].others) });
+  // (a drill counts what its solution puts down too: a creature taken from the other side isn't owned, 2026-12-16, Control Magic)
+  else for (const who of players) Object.assign(out[who], { lands: Math.max(out[who].lands, Math.min(cap, most[who].lands)), others: Math.max(out[who].others, Math.min(cap, most[who].others)) });
   for (const who of players) out[who].piles = PILES.filter((zone) => out[who].piles.has(zone));
   return out;
 }

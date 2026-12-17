@@ -22,7 +22,7 @@ const bad = (test) => offered.filter(test).map((each) => `${each.lesson} ${each.
 check('menus were looked at', offered.length > 100, String(offered.length));
 check('no card offers Sacrifice', bad((each) => each.choice.action.kind === 'sacrifice').length === 0, bad((each) => each.choice.action.kind === 'sacrifice').slice(0, 3).join('; '));
 check('no card offers a bare Tap', bad((each) => each.choice.label === 'Tap').length === 0, bad((each) => each.choice.label === 'Tap').slice(0, 3).join('; '));
-check('only a card that makes mana offers a tap', bad((each) => each.choice.action.kind === 'tap' && !Array.isArray(locate(each.state, each.uid)?.card.mn)).length === 0);
+check('only a card that makes mana offers a tap', bad((each) => each.choice.action.kind === 'tap' && !Array.isArray(locate(each.state, each.uid)?.card.mn) && !locate(each.state, each.uid)?.card.sacMana).length === 0); // (sacMana: a Treasure, one mana of any color, 2026-12-16)
 check('no card offers Untap', bad((each) => each.choice.action.kind === 'untap').length === 0, bad((each) => each.choice.action.kind === 'untap').slice(0, 3).join('; '));
 check('Equip never offers the creature it is on', bad((each) => each.choice.action.kind === 'equip' && locate(each.state, each.uid)?.card.att === each.choice.action.on).length === 0);
 

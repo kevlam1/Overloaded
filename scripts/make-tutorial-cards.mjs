@@ -6,8 +6,10 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { LESSON_CARD_NAMES } from '../shared/tutorial/lessons/index.mjs';
 import { shardOf, printingsOf } from '../shared/card-prints.mjs';
+import { readTokens } from '../shared/card-tokens.mjs';
 
 export const LIST = 'frontend/public/data/cards.json';
+export const TOKEN_LIST = 'frontend/public/data/tokens.json'; // (a lesson card that isn't a card, such as Treasure, comes from the token list, 2026-12-16)
 export const OUT = 'shared/tutorial/card-data.mjs';
 const FIELDS = ['i', 't', 'm', 'k', 'pt', 'mn', 'lo']; // (lo: a planeswalker's printed loyalty, 306.5b)
 
@@ -38,13 +40,29 @@ export function pictureFor(name, listId, prints) {
   return plain[0].id;
 }
 
-// The file's text for a card list (an array of entries): the lesson cards in name order, each with the fields above in that order.
-export function cardDataText(list, names = LESSON_CARD_NAMES, prints = null) {
+// A token's fields, for a name the card list doesn't have: of the tokens with that name, the one with the most printings (the plain one, as the
+// table's token menu picks), its picture from a preferred set, else the newest printing outside the crossover sets. A token set's code is its set's with a "t"
+// in front (tfdn: Foundations' tokens; ttrk, Star Trek's, was the first pick before this), so both are read through the set. { i, t, k, pt?, token: true }, or null.
+export function tokenFields(tokens, name, prints = null) {
+  const token = (tokens?.tokens ?? []).filter((each) => !each.emblem && each.name === name).sort((a, b) => b.printings.length - a.printings.length || a.index - b.index)[0];
+  if (!token) return null;
+  const preferred = PREFERRED_SETS.map((set) => token.printings.find((row) => row.set === set || row.set === `t${set}`)).find(Boolean);
+  const setName = (code) => prints?.setName(code) || prints?.setName(code.replace(/^t/, '')) || '';
+  const plain = token.printings.find((row) => !CROSSOVER.test(setName(row.set)));
+  return { i: (preferred ?? plain ?? token.printings[0]).id, t: token.type, k: [], ...(token.pt ? { pt: token.pt } : {}), token: true };
+}
+export const readTokenFile = (path = TOKEN_LIST) => (existsSync(path) ? readTokens(JSON.parse(readFileSync(path, 'utf8'))) : null);
+
+// The file's text for a card list (an array of entries): the lesson cards in name order, each with the fields above in that order; a name the list
+// doesn't have is looked up among the tokens.
+export function cardDataText(list, names = LESSON_CARD_NAMES, prints = null, tokens = null) {
   const byName = new Map();
   for (const card of list) if (!byName.has(card.n)) byName.set(card.n, card);
-  const missing = names.filter((name) => !byName.has(name));
+  const fromTokens = new Map(names.filter((name) => !byName.has(name)).map((name) => [name, tokenFields(tokens, name, prints)]).filter(([, fields]) => fields));
+  const missing = names.filter((name) => !byName.has(name) && !fromTokens.has(name));
   if (missing.length) throw new Error(`Not in the card list: ${missing.join(', ')}`);
   const lines = [...names].sort().map((name) => {
+    if (fromTokens.has(name)) return `  ${JSON.stringify(name)}: ${JSON.stringify(fromTokens.get(name))},`;
     const card = byName.get(name);
     const fields = Object.fromEntries(FIELDS.filter((field) => card[field] !== undefined).map((field) => [field, card[field]]));
     fields.i = pictureFor(name, card.i, prints);
@@ -64,7 +82,7 @@ if (process.argv[1]?.endsWith('make-tutorial-cards.mjs')) { // (run as a script,
   if (!existsSync(LIST)) { console.error(`No card list at ${LIST}. Run \`npm run cards\` first.`); process.exit(1); }
   const prints = localPrints();
   if (!prints) console.warn(`No printings at ${PRINTS_DIR}: the card list's own pictures are used (run \`npm run cards\`).`);
-  const text = cardDataText(JSON.parse(readFileSync(LIST, 'utf8')), LESSON_CARD_NAMES, prints);
+  const text = cardDataText(JSON.parse(readFileSync(LIST, 'utf8')), LESSON_CARD_NAMES, prints, readTokenFile());
   const now = existsSync(OUT) ? readFileSync(OUT, 'utf8').replace(/\r\n/g, '\n') : '';
   if (process.argv.includes('--check')) {
     if (now !== text) { console.error(`${OUT} is out of date with the card list: run node scripts/make-tutorial-cards.mjs`); process.exit(1); }

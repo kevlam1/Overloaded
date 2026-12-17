@@ -45,7 +45,7 @@ const targetName = (state, uid) => (uid === 'you' ? 'yourself' : playersOf(state
 
 export function choicesFor(state, uid) {
   const found = locate(state, uid);
-  if (!found || found.who !== 'you') return [];
+  if (!found || found.who !== 'you' || state.choice) return []; // (while the legend rule waits for your pick, the page shows only that, 704.5j)
   const { card, zone } = found;
   const out = [];
   if (zone === 'hand' && isLand(card)) out.push({ label: 'Play', action: { kind: 'play', ref: uid } });
@@ -57,7 +57,8 @@ export function choicesFor(state, uid) {
   }
   if (zone === 'battlefield') {
     // (no Untap: permanents untap in their controller's untap step, 502.3; the draw lesson once had one, and it stayed after the lesson stopped using it)
-    if (card.tapped) { /* nothing to tap */ } else if (Array.isArray(card.mn) && card.mn.length > 1) for (const mana of card.mn) out.push({ label: `Tap for ${manaWords(mana)}`, action: { kind: 'tap', ref: uid, mana } });
+    if (card.tapped) { /* nothing to tap */ } else if (card.sacMana) for (const mana of ['W', 'U', 'B', 'R', 'G']) out.push({ label: `Sacrifice for ${manaWords(mana)}`, action: { kind: 'tap', ref: uid, mana } }); // (a Treasure, 111.10a)
+    else if (Array.isArray(card.mn) && card.mn.length > 1) for (const mana of card.mn) out.push({ label: `Tap for ${manaWords(mana)}`, action: { kind: 'tap', ref: uid, mana } });
     else if (Array.isArray(card.mn)) out.push({ label: `Tap for ${manaWords(card.mn[0])}`, action: { kind: 'tap', ref: uid } }); // (no bare Tap: tapping a card that makes no mana is not a move of the game; attacking taps by itself, 508.1f)
     if (isCreature(card)) {
       if (state.step === 'attackers' && state.active === 'you') { // (with a choice, at a table of three or more or with a planeswalker to attack: one line for each, chosen with the arrow on the page)

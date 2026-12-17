@@ -218,4 +218,66 @@ same('119.4: {G/P} can’t be paid at 1 life with no mana', payWithLife({}, pars
   const shot = run(L, start(L), { kind: 'cast', ref: 'sh', target: 'pw', free: true }, { kind: 'pass' });
   same('115.4, 120.3c: a spell that deals damage to any target can hit a planeswalker', shot.opp.battlefield[0].ct.loyalty, 1); }
 
+// Wither (702.80a, 120.3d): its damage to a creature is -1/-1 counters, which stay after cleanup (514.2 removes only damage)
+{ const Gang = C('3/3', ['Haste', 'Wither']);
+  const L = lesson({ step: 'blockers', you: { battlefield: [{ ref: 'g', name: 'Gang', tapped: true }] }, opp: { battlefield: [{ ref: 'w', name: 'Wall' }] }, combat: { attacks: { g: 'opp' }, blocks: { w: 'g' } } });
+  L.cards = { ...cards, Gang };
+  const hit = run(L, start(L), { kind: 'next' });
+  same('702.80a: wither damage is three -1/-1 counters, no damage marked', [hit.opp.battlefield[0].ct, hit.opp.battlefield[0].dm ?? 0], [{ m: 3 }, 0]);
+  const later = run(L, hit, { kind: 'next' }, { kind: 'next' }, { kind: 'next' }, { kind: 'next' }, { kind: 'next' });
+  same('120.3d: the counters stay after cleanup: the 0/8 Wall is -3/5', statsNow(later, 'w'), { power: -3, toughness: 5 }); }
+// 704.5q: +1/+1 and -1/-1 counters cancel; a 2/2 with two +1/+1 counters blocking a 3/3 wither creature lives as a 1/1
+{ const Gang = C('3/3', ['Wither']);
+  const L = lesson({ turn: 2, active: 'opp', step: 'blockers', you: { battlefield: [{ ref: 'b', name: 'Bear', ct: { p: 2 } }] }, opp: { battlefield: [{ ref: 'g', name: 'Gang', tapped: true }] }, combat: { attacks: { g: 'you' }, blocks: { b: 'g' } } });
+  L.cards = { ...cards, Gang };
+  const e = run(L, start(L), { kind: 'next' });
+  same('704.5q: two +1/+1 and three -1/-1 leave one -1/-1: a 1/1', [e.you.battlefield[0]?.ct, statsNow(e, 'b')], [{ m: 1 }, { power: 1, toughness: 1 }]); }
+// Auras (303.4b, 704.5m): Unholy Strength enchants; when the creature dies the Aura goes too, an Equipment stays (704.5n); Pacifism stops attacks
+{ const Strength = { t: 'Enchantment — Aura', m: '', k: ['Enchant'], spell: { target: 'creature' }, aura: { p: 2, t: 1 } };
+  const Pacifism = { t: 'Enchantment — Aura', m: '', k: ['Enchant'], spell: { target: 'creature' }, aura: { noAttack: true, noBlock: true } };
+  const Collar = { t: 'Artifact — Equipment', m: '', k: [], grant: { k: ['Lifelink'] } };
+  const L = lesson({ step: 'main1', you: { battlefield: [{ ref: 'b', name: 'Bear' }, { ref: 'c', name: 'Collar', att: 'b' }], hand: [{ ref: 's', name: 'Strength' }, { ref: 'p', name: 'Pacifism' }] }, opp: { hand: [{ ref: 'sh', name: 'Shock' }] } });
+  L.cards = { ...cards, Strength, Pacifism, Collar };
+  const on = run(L, start(L), { kind: 'cast', ref: 's', target: 'b' }, { kind: 'pass' });
+  same('303.4b: the Aura enters attached: the Bears are 4/3', [on.you.battlefield.find((c) => c.uid === 's')?.att, statsNow(on, 'b')], ['b', { power: 4, toughness: 3 }]);
+  const L2 = lesson({ step: 'main1', you: { battlefield: [{ ref: 'b', name: 'Elf' }, { ref: 'c', name: 'Collar', att: 'b' }, { ref: 's', name: 'Strength', att: 'b' }] }, opp: { hand: [{ ref: 'sh', name: 'Shock' }] } });
+  L2.cards = L.cards;
+  const dead = run(L2, start(L2), { kind: 'cast', by: 'opp', ref: 'sh', target: 'b', free: true }, { kind: 'pass' });
+  same('704.5m and 704.5n: the creature dies; the Aura goes to the graveyard, the Equipment stays unattached', [where(dead, 'b'), where(dead, 's'), where(dead, 'c'), dead.you.battlefield.find((c) => c.uid === 'c')?.att ?? null], ['graveyard', 'graveyard', 'battlefield', null]);
+  const L3 = lesson({ step: 'attackers', you: { battlefield: [{ ref: 'b', name: 'Bear' }] }, opp: { battlefield: [{ ref: 'p', name: 'Pacifism', att: 'b' }] } });
+  L3.cards = L.cards;
+  same('Pacifism: the enchanted creature can’t attack', refused(L3, start(L3), { kind: 'attack', ref: 'b' }), 'Its Aura says it can’t attack.'); }
+// Control Magic (302.6): the creature changes sides and can't attack this turn; it stays yours through combat damage; it goes back when the Aura leaves
+{ const Control = { t: 'Enchantment — Aura', m: '', k: ['Enchant'], spell: { target: 'creature' }, aura: { control: true } };
+  const L = lesson({ step: 'main1', you: { battlefield: [{ ref: 'b', name: 'Bear' }], hand: [{ ref: 'mc', name: 'Control' }] }, opp: { battlefield: [{ ref: 'g', name: 'Giant' }] } });
+  L.cards = { ...cards, Control };
+  const taken = run(L, start(L), { kind: 'cast', ref: 'mc', target: 'g' }, { kind: 'pass' });
+  same('the Giant is on your side now, still owned by them', [taken.you.battlefield.some((c) => c.uid === 'g'), taken.you.battlefield.find((c) => c.uid === 'g')?.owner], [true, 'opp']);
+  const attacking = run(L, taken, { kind: 'next' }, { kind: 'next' });
+  same('302.6: the taken Giant can’t attack this turn', refused(L, attacking, { kind: 'attack', ref: 'g' }), 'Just taken: can’t attack yet.');
+  const fought = run(L, attacking, { kind: 'attack', ref: 'b' }, { kind: 'next' }, { kind: 'next' });
+  same('after combat damage the Giant stays on your side, and the Bears hit for 2', [fought.you.battlefield.some((c) => c.uid === 'g'), fought.opp.life], [true, 18]);
+  const back = run(L, taken, { kind: 'move', ref: 'mc', to: 'graveyard' });
+  same('when the Aura leaves, the Giant goes back to its owner', [back.opp.battlefield.some((c) => c.uid === 'g'), back.you.battlefield.some((c) => c.uid === 'g')], [true, false]); }
+// 704.5j: the legend rule; you choose which to keep, and nothing else happens until you do
+{ const Legend = C('2/2', [], 'Legendary Creature — Dog');
+  const L = lesson({ step: 'main1', you: { battlefield: [{ ref: 'old', name: 'Legend' }], hand: [{ ref: 'new', name: 'Legend' }] } });
+  L.cards = { ...cards, Legend };
+  const two = run(L, start(L), { kind: 'cast', ref: 'new', free: true }, { kind: 'pass' });
+  same('704.5j: a second one with the same name asks which to keep', two.choice, { kind: 'legend', who: 'you', options: ['old', 'new'] });
+  same('704.5j: nothing else is allowed until you choose', refused(L, two, { kind: 'next' }), 'Choose which to keep.');
+  const kept = run(L, two, { kind: 'keep', ref: 'new' });
+  same('704.5j: the one kept stays; the other goes to the graveyard', [where(kept, 'new'), where(kept, 'old'), kept.choice ?? null], ['battlefield', 'graveyard', null]);
+  const Pacifism = { t: 'Enchantment — Aura', m: '', k: ['Enchant'], spell: { target: 'creature' }, aura: { noAttack: true, noBlock: true } };
+  const L2 = lesson({ step: 'main1', you: { battlefield: [{ ref: 'old', name: 'Legend' }], hand: [{ ref: 'new', name: 'Legend' }] }, opp: { battlefield: [{ ref: 'pac', name: 'Pacifism', att: 'old' }] } });
+  L2.cards = { ...L.cards, Pacifism };
+  const freed = run(L2, start(L2), { kind: 'cast', ref: 'new', free: true }, { kind: 'pass' }, { kind: 'keep', ref: 'new' });
+  same('704.5m: the Pacifism on the one that left goes to its owner’s graveyard', where(freed, 'pac'), 'graveyard'); }
+// Treasure (111.10a, 605.1a): sacrificed for one mana of any color, no stack; the token then ceases to exist (111.7)
+{ const Treasure = { t: 'Token Artifact — Treasure', m: '', k: [], token: true, sacMana: true };
+  const L = lesson({ step: 'main1', you: { battlefield: [{ ref: 't', name: 'Treasure' }] } });
+  L.cards = { ...cards, Treasure };
+  const e = run(L, start(L), { kind: 'tap', ref: 't', mana: 'U' });
+  same('605.1a: the Treasure gives {U} at once and is gone, in no graveyard', [e.you.pool, e.stack.length, where(e, 't')], [{ U: 1 }, 0, null]); }
+
 console.log(`All ${checks} tutorial combat checks passed.`);

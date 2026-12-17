@@ -5,7 +5,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { CARDS, LESSON_CARD_NAMES } from '../shared/tutorial/lessons/index.mjs';
 import { CARD_DATA } from '../shared/tutorial/card-data.mjs';
-import { cardDataText, LIST, OUT, localPrints, CROSSOVER } from './make-tutorial-cards.mjs';
+import { cardDataText, LIST, OUT, localPrints, CROSSOVER, readTokenFile } from './make-tutorial-cards.mjs';
 
 let checks = 0;
 const failures = [];
@@ -18,7 +18,7 @@ check('the generated file has no card that no lesson uses', Object.keys(CARD_DAT
 if (existsSync(LIST)) {
   const list = JSON.parse(readFileSync(LIST, 'utf8'));
   const prints = localPrints();
-  check(`${OUT} is what the card list gives (run node scripts/make-tutorial-cards.mjs)`, readFileSync(OUT, 'utf8').replace(/\r\n/g, '\n') === cardDataText(list, undefined, prints));
+  check(`${OUT} is what the card list gives (run node scripts/make-tutorial-cards.mjs)`, readFileSync(OUT, 'utf8').replace(/\r\n/g, '\n') === cardDataText(list, undefined, prints, readTokenFile()));
   if (prints) { // (Kevin, 2026-12-12: no crossover art in lessons; Shock from M21)
     const setOf = (name) => prints.rowsOf(name).find((row) => row.id === CARD_DATA[name].i)?.set;
     const crossover = Object.keys(CARD_DATA).filter((name) => CROSSOVER.test(prints.setName(setOf(name) ?? '')));
@@ -29,7 +29,10 @@ if (existsSync(LIST)) {
   const PRINTS = '.vercel/cache/overloaded/prints.json';
   if (existsSync(PRINTS)) {
     const prints = JSON.parse(readFileSync(PRINTS, 'utf8')).cards;
-    for (const name of LESSON_CARD_NAMES) check(`${name}'s picture is a paper printing`, (prints[name] ?? []).some((row) => row[2] === CARDS[name].i));
+    for (const name of LESSON_CARD_NAMES.filter((each) => !CARDS[each].token)) check(`${name}'s picture is a paper printing`, (prints[name] ?? []).some((row) => row[2] === CARDS[name].i));
+    // (a token, such as Treasure, isn't in that file: its picture is one of its printings in the token list)
+    const tokens = readTokenFile();
+    for (const name of LESSON_CARD_NAMES.filter((each) => CARDS[each].token)) check(`${name}'s picture is one of its printings in the token list`, (tokens?.tokens ?? []).some((token) => token.name === name && token.printings.some((row) => row.id === CARDS[name].i)));
   }
 } else console.log('(the card list is not built here: the comparison with it is skipped. Run `npm run cards`.)');
 
