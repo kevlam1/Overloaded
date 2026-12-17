@@ -124,6 +124,24 @@ for (const lesson of LESSONS.filter((each) => each.setup?.opp2 || each.setup?.op
   const borrowed = LESSONS.find((each) => each.id === 'combat-borrowed-giant');
   const taken = play('combat-borrowed-giant', [1, 2, 3, 4].map((n) => ({ kind: 'tap', ref: `island-${n}` })).concat([{ kind: 'cast', ref: 'control-magic', target: 'giant' }, { kind: 'pass' }, NEXT, NEXT]));
   ok('combat-borrowed-giant: the Giant just taken can’t attack', allowed(taken, { kind: 'attack', ref: 'giant' }, borrowed).reason === 'Just taken: can’t attack yet.');
+  // (the engine step of 2026-12-16, ideas 14 to 18)
+  const later = {
+    'kw-protection': [NEXT, NEXT], // (no block: the Paladin's first-strike 2 takes your last 2)
+    'kw-ward': [{ kind: 'tap', ref: 'mountain-1' }, { kind: 'cast', ref: 'goblin' }, { kind: 'pass' }, { kind: 'tap', ref: 'mountain-2' }, { kind: 'cast', ref: 'shock', target: 'guard' }, { kind: 'pass' }, { kind: 'ward', pay: false }], // (the Goblin first: {2} left short)
+    'extras-scry': [{ kind: 'tap', ref: 'island' }, { kind: 'cast', ref: 'opt' }, { kind: 'pass' }, { kind: 'scry', bottom: [] }], // (keeps the Forest and draws it)
+    'kw-infect': [{ kind: 'attack', ref: 'elf' }, { kind: 'attack', ref: 'giant' }, NEXT, { kind: 'tap', ref: 'forest' }, { kind: 'cast', ref: 'growth', target: 'giant' }, { kind: 'pass' }, NEXT], // (Growth on the Giant: 6 life, 9 poison)
+  };
+  for (const [id, actions] of Object.entries(later)) { const after = play(id, actions); ok(`${id}: the wrong move fails it`, after.failed && !after.done, JSON.stringify({ failed: after.failed, done: after.done, step: after.step })); }
+  const paladin = LESSONS.find((each) => each.id === 'kw-protection');
+  const blocking = play('kw-protection', [NEXT]);
+  ok('kw-protection: the red Goblin can’t block it', allowed(blocking, { kind: 'block', ref: 'goblin', on: 'paladin' }, paladin).reason === 'Protection from red: can’t block it.');
+  ok('kw-protection: the red Shock can’t target it', allowed(blocking, { kind: 'cast', ref: 'shock', target: 'paladin' }, paladin).reason === 'Protection from red.');
+  const ward = LESSONS.find((each) => each.id === 'kw-ward');
+  const short = play('kw-ward', later['kw-ward'].slice(0, -1).concat([{ kind: 'tap', ref: 'mountain-3' }]));
+  ok('kw-ward: with one Mountain left, paying {2} is refused', allowed(short, { kind: 'ward', pay: true }, ward).reason === 'Tap for {2} first.');
+  const scry = LESSONS.find((each) => each.id === 'extras-scry');
+  const looking = play('extras-scry', later['extras-scry'].slice(0, -1));
+  ok('extras-scry: while you look, Next is refused', allowed(looking, NEXT, scry).reason === 'Top or bottom?');
   const collar = LESSONS.find((each) => each.id === 'trick-equipment-stays');
   ok('trick-equipment-stays: equipping before the Shock resolves is refused', !allowed(start(collar), { kind: 'equip', ref: 'collar', on: 'elves', free: true }, collar).ok);
 }

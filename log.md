@@ -12124,7 +12124,28 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - Claude looked at screenshots of all six lessons at desktop size, played with real clicks from start to Done.
 - The flow check played all 85 lessons by clicking (2098 checks), and the try-everything check tried every click, key and drag at each moment of the six new lessons (879 tries, no page errors). The build passes.
 
+## 566. Protection, ward, scry, copies and poison (2026-12-17)
+
+**What I asked for**
+- "continue", for the next part of Claude's second list (ideas 14 to 18: protection, ward, scry, a copy isn't cast, infect). Claude showed me the plan first, because it changes the tutorial's engine again, and I approved it.
+
+**What changed**
+- Five lessons. Their Paladin en-Vec: it attacks me at 2 life, and protection from red means my Shock can't target it and my red Goblin can't block it, so only the green Bears can. Their Honor Guard: Shock it and keep {2} open for ward, because casting the Goblin first leaves too little and the Shock gets countered. Two to go, one Opt: scry the Forest to the bottom and draw the Shock that wins. Twincast copies their Bolt: a quiz on why a copy isn't cast. Eight poison counters: Giant Growth on the infect Elf wins with poison, while on the Giant it only takes life.
+- The practice engine now knows a card's colors from its cost, and protection stops targeting, damage (Pyroclasm too) and blocking by that color. Ward puts a trigger on the stack, and when it resolves a panel asks "Pay ② for ward?" with Pay and Don't pay; I can still tap lands while it waits. Opt opens the same panel with the top card's picture, Keep on top or Put on the bottom. Infect deals poison counters to players and -1/-1 counters to creatures, and ten poison loses.
+- Poison shows on the life pill and in the players panel, with the same chip as on the real table.
+- One change from the plan: the Paladin lesson was going to be solved with Diabolic Edict, but "Edict vs hexproof" already teaches that, so it became a blocking lesson.
+
+**What I checked**
+- The combat tests (104, 20 new, one per rule), the lesson tests (2516, with a wrong way for each drill), the card tests (130, including ward's cost and protection's colors against the cards' real text), the unit suites (138) and the page checks (102, 5 new) pass.
+- The flow check played all 90 lessons by clicking (2248 checks), including paying for ward and scrying with the panel's buttons. The try-everything check tried every click, key and drag at each moment of the five new lessons (844 tries, no page errors). A broken copy with the scry panel hidden failed the page check, and the file came back unchanged. The build passes.
+- Claude looked at screenshots of the five lessons at desktop size with the real card pictures, at their key moments: the Paladin attacking, the ward trigger on the stack and the pay panel, the scry panel with the Forest, the quiz, and poison going from 8 to 12.
+
+**Decisions**
+- Scry is scry 1 only (Opt). Ordering several cards needs a picker, and Opt is the scry card people meet most.
+- The copy rule is a quiz, not a drill, because copying spells would need a copy effect on the stack just to show that a copy isn't cast.
+
 ## Where AI misread me, or I had to correct course
+- (2026-12-17, entry 566) Claude's plan had the Paladin lesson solved with Diabolic Edict, which "Edict vs hexproof" already teaches, and it only noticed while building, so the lesson became one about blocking. Its new card check also failed at first because it read the rules files with the wrong field name, and it cut its own try-everything run short with a 10-minute limit before the run could print its result, so it ran it again.
 - (2026-12-16, entry 565) Claude's Control Magic lesson first used Mind Control with five Islands, and its own screenshot showed the fifth Island lying over my Library, because a line holds four cards. It switched to Control Magic, which needs four, and added a test that no lesson puts more than four cards in a line. The same screenshots showed the counters lesson with no counters anywhere: the tutorial had never passed counters to the card drawing. Its first counter mark then covered the power and toughness on the opponent's smaller card. Its first Treasure picture came from the Star Trek token set, which it caught by printing the set names. It also wrote one engine test expecting the Wall at 0/5 when it is -3/5, and its first flow check run failed on two lessons because the check script didn't know the Keep panel and picked the wrong Treasure color.
 - (2026-12-16, entry 563) Claude's first screenshot run said three of the new lessons failed. The lessons were fine: its script clicked hand cards whose middle was below the window, so the clicks missed. It looked at the screenshots before changing anything, then made the script hover the hand first like a player does. It had also put a stray Shock on the battlefield in one of its test setups.
 - (2026-12-15, entry 562) Claude was supposed to show me a plan before changing the tutorial's engine for more players, because it changes the architecture, and it built it without showing one. It kept the change additive and the old lessons' tests all passed. Its first engine check expected combat to be cleared right after damage (it clears in Main 2), and the screenshots showed my life pill against Cy's and the bubble saying "Click a target" while the side said "Click a player". It fixed all three.

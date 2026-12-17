@@ -432,6 +432,36 @@ try {
   await ev("document.querySelector('#keep button[data-ref=\"isamaru-new\"]').click()"); await sleep(300);
   check('keeping the new one closes the panel and finishes the drill', !(await shown('keep')) && (await ev('window.__tutorial.state.done === true')));
 
+  // ward (kw-ward, 2026-12-16): the ward trigger resolves into the same panel; Pay, after tapping two Mountains, lets the Shock resolve
+  await browser.goto(`${BASE}/tutorial/kw-ward`);
+  await lessonOpen('kw-ward');
+  await clickUid('mountain-1'); await sleep(200);
+  await drag('shock'); await sleep(200);
+  await clickEl("window.__tutorial.aimEl('guard')"); await sleep(300);
+  await ev("document.getElementById('do-pass').click()"); await sleep(400);
+  check('ward asks to pay {2}, with Pay and Don’t pay', (await shown('keep')) && (await ev("document.querySelectorAll('#keep button[data-choice]').length")) === 2, await ev("document.getElementById('keep').textContent"));
+  await clickUid('mountain-2'); await sleep(200); await clickUid('mountain-3'); await sleep(200);
+  await shot('ward');
+  await ev("document.querySelector('#keep button[data-choice=\"pay\"]').click()"); await sleep(300);
+  await ev("document.getElementById('do-pass').click()"); await sleep(400);
+  check('Pay, then the Shock resolves and the drill is done', !(await shown('keep')) && (await ev('window.__tutorial.state.done === true')));
+
+  // scry (extras-scry): Opt shows the top card; Put on the bottom draws the Shock under it
+  await browser.goto(`${BASE}/tutorial/extras-scry`);
+  await lessonOpen('extras-scry');
+  await clickUid('island'); await sleep(200);
+  await clickEl("document.querySelector('#hand > .card[data-uid=\"opt\"]')"); await sleep(300);
+  await ev("document.getElementById('do-pass').click()"); await sleep(400);
+  check('Opt shows the Forest on top, with its picture', (await shown('keep')) && (await ev("Boolean(document.querySelector('#keep img.tut-scry-card'))")) && /Forest/.test(await ev("document.getElementById('keep').textContent")));
+  await shot('scry');
+  await ev("document.querySelector('#keep button[data-choice=\"bottom\"]').click()"); await sleep(300);
+  check('Put on the bottom draws the Shock', !(await shown('keep')) && (await ev("window.__tutorial.state.you.hand.map((card) => card.uid).join() === 'shock'")));
+
+  // poison (kw-infect): their 8 poison counters show as a chip on their life pill
+  await browser.goto(`${BASE}/tutorial/kw-infect`);
+  await lessonOpen('kw-infect');
+  check('their 8 poison counters show on their life pill', /8/.test(await ev("document.querySelector('.plane-pill:not(.mine) .plane-counters')?.textContent ?? ''")) && (await ev("!document.querySelector('.plane-pill:not(.mine) .plane-counters').hidden")));
+
   // a Commander table of four (cmd-attack-everyone, 2026-12-15): a pill for each player, and back to two in the next lesson opened from the list
   const pillsShown = () => ev("[...document.querySelectorAll('.plane-pill')].filter((pill) => getComputedStyle(pill).display !== 'none').length");
   await browser.goto(`${BASE}/tutorial/cmd-attack-everyone`);

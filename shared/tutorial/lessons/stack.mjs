@@ -15,6 +15,8 @@ export const CARDS = {
   Counterspell: { spell: { speed: 'instant', target: 'spell', effect: { counter: true } } },
   'Liliana of the Veil': {},
   'Prodigal Pyromancer': { ability: { cost: '{T}', target: 'any', effect: { damage: 1 }, label: '1 damage' } },
+  'Lightning Bolt': { spell: { speed: 'instant', target: 'any', effect: { damage: 3 } } },
+  Twincast: { spell: { speed: 'instant', target: 'spell', effect: {} } }, // (quiz only: the tutorial has no copy effect, and a quiz allows only an answer)
 };
 
 export const LESSONS = [
@@ -212,5 +214,23 @@ export const LESSONS = [
     hints: ['The ping is already on the stack.'],
     explain: 'Your Shock resolved first and the Pyromancer died, but its ability was already on the stack, on its own. It still dealt 1 damage, and the Elves died. Killing the source doesn’t stop what it already started.',
     solution: [{ kind: 'tap', ref: 'mountain' }, { kind: 'cast', ref: 'shock', target: 'pyromancer' }, { kind: 'pass' }, { kind: 'pass' }],
+  },
+  {
+    id: 'stack-copy-not-cast', category: 'stack', level: 2, kind: 'quiz',
+    title: 'Twincast copies their Bolt', picture: 'Twincast', teaches: 'Is a copy of a spell cast?',
+    rules: [
+      { cr: '707.10', quote: 'To copy a spell, activated ability, or triggered ability means to put a copy of it onto the stack; a copy of a spell isn’t cast and a copy of an activated ability isn’t activated.' },
+      { cr: '112.1a', quote: 'A copy of a spell is also a spell, even if it has no card associated with it.' },
+    ],
+    setup: {
+      turn: 2, active: 'opp', step: 'main1',
+      you: { battlefield: [{ ref: 'island-1', name: 'Island' }, { ref: 'island-2', name: 'Island' }], hand: [{ ref: 'twincast', name: 'Twincast' }] },
+      opp: { hand: [{ ref: 'bolt', name: 'Lightning Bolt' }] },
+      opening: [{ kind: 'cast', ref: 'bolt', target: 'you', free: true }],
+    },
+    question: 'You Twincast their Bolt. Did you cast the copy?', choices: ['Yes: a spell you cast', 'No: it’s put on the stack', 'Only if you pay its {R}'], answer: 1,
+    hints: ['Read Twincast: “copy”, not “cast”.'],
+    explain: 'A copy of a spell is put on the stack, not cast. You pay none of its costs, and “whenever you cast” abilities don’t see it. It’s still a spell, so a Counterspell can counter it.',
+    solution: [{ kind: 'answer', pick: 1 }],
   },
 ];

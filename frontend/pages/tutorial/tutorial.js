@@ -24,6 +24,8 @@ import { manaNode } from '../../src/mana-pips.js';
 import { mountPileStack } from '../../src/pile-stack.js';
 import { mountPhaseStrip } from '../../src/phase-strip.js';
 import { mountPlayersPanel } from '../../src/players-panel.js';
+import { mountCounterChips } from '../../src/counter-chips.js';
+import { chipEntries } from '../../../shared/player-counters.mjs';
 import { createToolDocks } from '../../src/tool-dock.js';
 import { mountBoardDrag } from '../../src/board-drag.js';
 import { tableUse, PILES } from '../../../shared/tutorial/table-use.mjs';
@@ -354,7 +356,7 @@ function clickCard(uid, event) {
   const want = expected(state, lesson);
   const element = event?.currentTarget ?? cardButton(uid);
   const options = choicesFor(state, uid);
-  if (state.choice?.options.includes(uid) && lesson.kind !== 'locked') { tryAct({ kind: 'keep', ref: uid }, element); return; } // (the legend rule: a click on one of the two keeps it, as its button does)
+  if (state.choice?.options?.includes(uid) && lesson.kind !== 'locked') { tryAct({ kind: 'keep', ref: uid }, element); return; } // (the legend rule: a click on one of the two keeps it, as its button does)
   if (lesson.kind === 'locked') {
     // a guided lesson: the highlighted card does its step (a spell with a target is aimed); any other card is refused with the step's words
     if (isAimed({ action: want ?? {} }) && want.ref === uid) { startAim(uid, want.kind); return; }
@@ -515,6 +517,7 @@ function buildPlane() {
   const centre = make('div', 'plane-centre plane-keep');
   const pills = {};
   const pillBoxes = {};
+  const counterBoxes = {};
   for (const who of SEATS) {
     const pill = make('div', `plane-pill tut-pill${who === 'you' ? ' mine' : ''}`);
     pillBoxes[who] = pill;
@@ -522,7 +525,9 @@ function buildPlane() {
     const number = make('span', 'plane-pill-life num');
     number.id = `${who}-life`;
     lifeBox.append(number);
-    pill.append(make('span', 'plate-dot'), make('span', 'tut-pill-name', NAME[who]), lifeBox);
+    const counterBox = make('span', 'plane-counters'); // (poison, as on the table's pill: shared/player-counters.mjs chips, 2026-12-16)
+    counterBoxes[who] = { box: counterBox, chips: mountCounterChips(counterBox) };
+    pill.append(make('span', 'plate-dot'), make('span', 'tut-pill-name', NAME[who]), lifeBox, counterBox);
     pill.style.setProperty('--seat-color', COLOR[who]);
     pill.dataset.name = NAME[who];
     pill.title = `${NAME[who]}: life`;
@@ -556,7 +561,7 @@ function buildPlane() {
   float.hidden = true;
   centre.append(float);
   board.append(wraps.you, wraps.opp, centre);
-  built = { layer, pills, frames, oppPiles, commons, pillBoxes, wraps, oppZones, float };
+  built = { layer, pills, frames, oppPiles, commons, pillBoxes, counterBoxes, wraps, oppZones, float };
 }
 
 // Sizes and places the plane's pieces for a lesson (planeFor), and shows only the piles it uses: each side's piles two to a row, the rest left out.
@@ -680,7 +685,7 @@ function renderTurn() {
 
 function renderPlayers() {
   const row = (who) => ({ uid: who, seat: SEAT[who], color: COLOR[who], name: playerName(who), mine: who === 'you', life: state[who].life, active: state.active === who, next: state.active !== who, focused: false, clickable: false,
-    status: { short: '', long: '' }, commanders: [], hand: state[who].hand.length, library: state[who].library.length, chips: [], summary: '' });
+    status: { short: '', long: '' }, commanders: [], hand: state[who].hand.length, library: state[who].library.length, chips: chipEntries(state[who].poison ? { poison: state[who].poison } : {}), summary: '' });
   playersPanel.update([...playersOf(state).filter((who) => who !== 'you').map(row), row('you')]);
 }
 
@@ -772,13 +777,32 @@ function renderAssign() {
 
 // The legend rule (704.5j, 2026-12-16): two legendary permanents with one name on your side, and you choose which stays. Nothing else can happen until you do,
 // so the panel shows one button per card ("Isamaru 1", numbered as on the cards) and both cards glow; a click on either card keeps it too.
+// The same panel asks the other choices made in the middle of a spell (2026-12-16): ward's payment (702.21a: "Pay {2}" once the mana is tapped, or let the
+// spell be countered) and scry (701.22a: the top card shown, kept on top or put on the bottom).
+const choiceButton = (label, key, action) => { const button = make('button', 'secondary', label); button.type = 'button'; button.dataset.choice = key; button.addEventListener('click', () => tryAct(action, button)); return button; };
 function renderKeep() {
   const box = $('keep');
-  const choice = state.choice?.kind === 'legend' ? state.choice : null;
+  const choice = state.choice ?? null;
   for (const old of document.querySelectorAll('.tut-keep-card')) old.classList.remove('tut-keep-card');
   box.hidden = !choice;
   box.replaceChildren();
+  box.dataset.kind = choice?.kind ?? '';
   if (!choice) return;
+  if (choice.kind === 'ward') {
+    box.append(make('p', 'tut-assign-title', `Pay {${choice.cost}} for ward?`), make('p', 'tut-assign-total', 'Tap lands first. If not, it’s countered.'));
+    setRich(box.firstChild, `Pay {${choice.cost}} for ward?`);
+    box.append(choiceButton('Pay', 'pay', { kind: 'ward', pay: true }), choiceButton('Don’t pay', 'decline', { kind: 'ward', pay: false }));
+    requestAnimationFrame(() => box.scrollIntoView({ block: 'nearest' }));
+    return;
+  }
+  if (choice.kind === 'scry') {
+    const top = state.you.library.find((card) => card.uid === choice.cards[0]);
+    box.append(make('p', 'tut-assign-title', `Scry ${choice.cards.length}: ${top?.n ?? ''}`));
+    if (top?.i) { const picture = make('img', 'tut-scry-card'); picture.src = imageUrl(top.i, 'normal'); picture.alt = top.n; picture.width = 244; picture.height = 340; box.append(picture); }
+    box.append(choiceButton('Keep on top', 'top', { kind: 'scry', bottom: [] }), choiceButton('Put on the bottom', 'bottom', { kind: 'scry', bottom: choice.cards }));
+    requestAnimationFrame(() => box.scrollIntoView({ block: 'nearest' }));
+    return;
+  }
   const short = (locate(state, choice.options[0])?.card.n ?? '').split(',')[0];
   box.append(make('p', 'tut-assign-title', `Keep which ${short}?`), make('p', 'tut-assign-total', 'The other goes to the graveyard.'));
   for (const uid of choice.options) {
@@ -1195,6 +1219,7 @@ function renderLesson() {
   $('lesson-kind').textContent = KIND_WORDS[lesson.kind];
   $('lesson-kind').className = `tut-kind tut-kind-${lesson.kind}`;
   for (const who of playersOf(state)) { showLife(built.pills[who], state[who].life); built.pills[who].classList.toggle('low', state[who].life <= 5); }
+  for (const who of playersOf(state)) { const counters = built.counterBoxes[who]; if (counters) counters.box.hidden = !counters.chips.update(chipEntries(state[who].poison ? { poison: state[who].poison } : {})); }
   renderPool();
   // the battlefield: your cards are the plane's own children, the opponent's are in their layer (table.js renderPlane)
   yours.place($('battlefield'), state.you.battlefield.map(view), { battlefield: true, cells: planeCells('you'), sharp: 'large' });

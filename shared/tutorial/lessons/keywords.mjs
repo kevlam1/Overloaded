@@ -24,12 +24,17 @@ export const CARDS = {
   Shock: { spell: { speed: 'instant', target: 'any', effect: { damage: 2 } } },
   'Boggart Ram-Gang': {},
   'Wall of Stone': {},
+  'Paladin en-Vec': { protection: ['B', 'R'] }, // (its text: "protection from black and from red"; test-tutorial-cards checks it)
+  'Tomakul Honor Guard': { ward: 2 }, // (its text: "Ward {2}")
+  'Glistener Elf': {},
+  'Giant Growth': { spell: { speed: 'instant', target: 'creature', effect: { pump: [3, 3] } } },
 };
 
 const NEXT = { kind: 'next' };
 const nexts = (n) => Array.from({ length: n }, () => NEXT);
 const gone = (state, who, uid) => state[who].graveyard.some((card) => card.uid === uid);
 const inHand = (state, uid) => state.you.hand.some((card) => card.uid === uid);
+const pastDamage = (state) => ['damage', 'end-combat', 'main2', 'end', 'cleanup'].includes(state.step) || state.turn > 2;
 
 export const LESSONS = [
   {
@@ -285,5 +290,59 @@ export const LESSONS = [
     hints: ['Cleanup removes damage.'],
     explain: 'Wither’s 3 damage became three -1/-1 counters on the Wall. Cleanup removes damage, not counters, so on their turn the 0/8 Wall is still -3/5. Wither shrinks a creature for good.',
     solution: [{ kind: 'attack', ref: 'ram-gang' }, NEXT, NEXT],
+  },
+  {
+    id: 'kw-protection', category: 'keywords', level: 2, kind: 'drill',
+    title: 'Their Paladin en-Vec', picture: 'Paladin en-Vec', aim: 'Survive the attack.', teaches: 'What does protection stop?',
+    rules: [
+      { cr: '702.16b', quote: 'A permanent or player with protection can’t be targeted by spells with the stated quality and can’t be targeted by abilities from a source with the stated quality.' },
+      { cr: '702.16f', quote: 'Attacking creatures with protection can’t be blocked by creatures that have the stated quality.' },
+    ],
+    setup: {
+      turn: 2, active: 'opp', step: 'attackers',
+      you: { life: 2, battlefield: [{ ref: 'goblin', name: 'Raging Goblin' }, { ref: 'bears', name: 'Grizzly Bears' }, { ref: 'mountain', name: 'Mountain' }], hand: [{ ref: 'shock', name: 'Shock' }] },
+      opp: { battlefield: [{ ref: 'paladin', name: 'Paladin en-Vec', tapped: true }] },
+      combat: { attacks: { paladin: 'you' } },
+    },
+    goal: (state) => pastDamage(state) && state.you.life > 0,
+    hints: ['Read its protection colors.', 'Block with the green Bears.'],
+    explain: 'Paladin en-Vec has protection from black and from red. Nothing red can target it (your Shock), block it (your Goblin) or damage it. Your green Bears could block. Protection stops Damage, Enchanting or Equipping, Blocking and Targeting: DEBT.',
+    solution: [NEXT, { kind: 'block', ref: 'bears', on: 'paladin' }, NEXT, NEXT], // (first strike: two damage steps, 510.4)
+  },
+  {
+    id: 'kw-ward', category: 'keywords', level: 2, kind: 'drill',
+    title: 'Their Honor Guard', picture: 'Tomakul Honor Guard', aim: 'Get rid of their Honor Guard.', teaches: 'What does ward ask of you?',
+    rules: [
+      { cr: '702.21a', quote: 'Ward [cost] means “Whenever this permanent becomes the target of a spell or ability an opponent controls, counter that spell or ability unless that player pays [cost].”' },
+      { cr: '605.3a', quote: 'A player may activate an activated mana ability ... whenever a rule or effect asks for a mana payment' },
+    ],
+    setup: {
+      step: 'main1',
+      you: { battlefield: [1, 2, 3].map((n) => ({ ref: `mountain-${n}`, name: 'Mountain' })), hand: [{ ref: 'goblin', name: 'Raging Goblin' }, { ref: 'shock', name: 'Shock' }] },
+      opp: { battlefield: [{ ref: 'guard', name: 'Tomakul Honor Guard' }] },
+    },
+    goal: (state) => gone(state, 'opp', 'guard'),
+    fail: (state) => !gone(state, 'opp', 'guard') && (gone(state, 'you', 'shock') || state.step !== 'main1'),
+    hints: ['Ward {2}: pay, or it’s countered.', 'Keep two Mountains for ward.'],
+    explain: 'Ward {2} triggered when your Shock targeted the Guard: pay {2}, or the Shock is countered. Three Mountains were enough, as long as none went to the Goblin first. Against ward, keep its cost open.',
+    solution: [{ kind: 'tap', ref: 'mountain-1' }, { kind: 'cast', ref: 'shock', target: 'guard' }, { kind: 'pass' }, { kind: 'tap', ref: 'mountain-2' }, { kind: 'tap', ref: 'mountain-3' }, { kind: 'ward', pay: true }, { kind: 'pass' }],
+  },
+  {
+    id: 'kw-infect', category: 'keywords', level: 2, kind: 'drill',
+    title: 'Eight poison counters', picture: 'Glistener Elf', aim: 'Win this turn.', teaches: 'What does infect do to a player?',
+    rules: [
+      { cr: '702.90b', quote: 'Damage dealt to a player by a source with infect doesn’t cause that player to lose life. Rather, it causes that source’s controller to give the player that many poison counters.' },
+      { cr: '704.5c', quote: 'If a player has ten or more poison counters, that player loses the game.' },
+    ],
+    setup: {
+      turn: 2, step: 'attackers',
+      you: { battlefield: [{ ref: 'elf', name: 'Glistener Elf' }, { ref: 'giant', name: 'Hill Giant' }, { ref: 'forest', name: 'Forest' }], hand: [{ ref: 'growth', name: 'Giant Growth' }] },
+      opp: { poison: 8 },
+    },
+    goal: (state) => state.lost === 'opp',
+    fail: (state) => pastDamage(state) && state.lost !== 'opp',
+    hints: ['Poison counts to ten, not life.', 'Giant Growth on the Elf.'],
+    explain: 'Infect damage to a player is poison counters, not lost life, and ten poison counters lose the game whatever the life. Giant Growth on the Elf made 4 poison: 12. On the Giant it was only 6 life off 20.',
+    solution: [{ kind: 'attack', ref: 'elf' }, { kind: 'attack', ref: 'giant' }, NEXT, { kind: 'tap', ref: 'forest' }, { kind: 'cast', ref: 'growth', target: 'elf' }, { kind: 'pass' }, NEXT],
   },
 ];

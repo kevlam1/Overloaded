@@ -6,6 +6,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { CARDS, LESSON_CARD_NAMES } from '../shared/tutorial/lessons/index.mjs';
 import { CARD_DATA } from '../shared/tutorial/card-data.mjs';
 import { cardDataText, LIST, OUT, localPrints, CROSSOVER, readTokenFile } from './make-tutorial-cards.mjs';
+import { shardOf, rulesOf } from '../shared/card-rules.mjs';
 
 let checks = 0;
 const failures = [];
@@ -35,6 +36,17 @@ if (existsSync(LIST)) {
     for (const name of LESSON_CARD_NAMES.filter((each) => CARDS[each].token)) check(`${name}'s picture is one of its printings in the token list`, (tokens?.tokens ?? []).some((token) => token.name === name && token.printings.some((row) => row.id === CARDS[name].i)));
   }
 } else console.log('(the card list is not built here: the comparison with it is skipped. Run `npm run cards`.)');
+
+// ward and protection are typed in the lesson files (the card list has the keyword, not its cost or colors): each must say what the card's own rules
+// text says, read from the card rules files (built with the card list, not in git)
+const RULES = (name) => `frontend/public/data/rules/${shardOf(name)}.json`;
+const COLOR_WORDS = { W: 'white', U: 'blue', B: 'black', R: 'red', G: 'green' };
+for (const name of LESSON_CARD_NAMES.filter((each) => CARDS[each].ward || CARDS[each].protection)) {
+  if (!existsSync(RULES(name))) { console.log(`(the card rules files are not built here: ${name}'s text is not checked)`); continue; }
+  const text = rulesOf(JSON.parse(readFileSync(RULES(name), 'utf8')), name)?.f?.[0]?.x ?? '';
+  if (CARDS[name].ward) check(`${name}: ward: ${CARDS[name].ward} matches its text`, text.includes(`Ward {${CARDS[name].ward}}`), text);
+  if (CARDS[name].protection) check(`${name}: protection matches its text`, new RegExp(`protection from ${CARDS[name].protection.map((color) => COLOR_WORDS[color]).join(' and from ')}(?! and)`, 'i').test(text), text);
+}
 
 if (failures.length) { console.error(`FAILED: ${failures.length} tutorial card checks:\n${failures.join('\n')}`); process.exit(1); }
 console.log(`All ${checks} tutorial card checks passed (${LESSON_CARD_NAMES.length} cards).`);

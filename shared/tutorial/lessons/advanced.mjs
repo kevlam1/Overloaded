@@ -37,6 +37,7 @@ export const CARDS = {
   Pacifism: { spell: { target: 'creature' }, aura: { noAttack: true, noBlock: true } },
   'Unholy Strength': { spell: { target: 'creature' }, aura: { p: 2, t: 1 } },
   'Boggart Ram-Gang': {},
+  Opt: { spell: { speed: 'instant', target: null, effect: { scry: 1, draw: 1 } } },
   Treasure: { sacMana: true }, // (a token: its fields come from the token list, scripts/make-tutorial-cards.mjs)
 };
 
@@ -469,5 +470,22 @@ export const LESSONS = [
     hints: ['Counterspell costs two blue.', 'The Treasure makes any color.'],
     explain: 'A Treasure is an artifact token: tap and sacrifice it for one mana of any color. That’s a mana ability, so it doesn’t use the stack and works any time you can pay, even in a response. It paid Counterspell’s second blue.',
     solution: [{ kind: 'tap', ref: 'island' }, { kind: 'tap', ref: 'treasure', mana: 'U' }, { kind: 'cast', ref: 'counterspell', target: 'shock' }, { kind: 'pass' }],
+  },
+  {
+    id: 'extras-scry', category: 'extras', level: 1, kind: 'drill',
+    title: 'Two to go, one Opt', picture: 'Opt', aim: 'Deal the last 2.', teaches: 'What does scry let you do?',
+    rules: [
+      { cr: '701.22a', quote: 'To “scry N” means to look at the top N cards of your library, then put any number of them on the bottom of your library in any order and the rest on top of your library in any order.' },
+    ],
+    setup: {
+      step: 'main1',
+      you: { battlefield: [{ ref: 'island', name: 'Island' }, { ref: 'mountain', name: 'Mountain' }], hand: [{ ref: 'opt', name: 'Opt' }], library: [{ ref: 'forest', name: 'Forest' }, { ref: 'shock', name: 'Shock' }, { ref: 'island-2', name: 'Island' }] },
+      opp: { life: 2 },
+    },
+    goal: (state) => state.opp.life <= 0,
+    fail: (state) => inHand(state, 'forest') || state.step !== 'main1',
+    hints: ['Can a Forest deal 2?', 'Put the Forest on the bottom.'],
+    explain: 'Scry 1 showed you the top card before you drew. The Forest couldn’t win, so it went to the bottom, and Opt drew the Shock under it. Opt’s text says scry, then draw, so you choose before you draw.',
+    solution: [{ kind: 'tap', ref: 'island' }, { kind: 'cast', ref: 'opt' }, { kind: 'pass' }, { kind: 'scry', bottom: ['forest'] }, { kind: 'tap', ref: 'mountain' }, { kind: 'cast', ref: 'shock', target: 'opp' }, { kind: 'pass' }],
   },
 ];

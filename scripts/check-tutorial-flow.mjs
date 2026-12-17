@@ -100,6 +100,9 @@ try {
           done = await press(step, `document.querySelector('.tut-spot[data-part="${action.part}"]')`);
         } else if (action.kind === 'keep') { // (the legend rule, 2026-12-16: the Keep panel's button for that card)
           done = await press(step, `document.querySelector('#keep button[data-ref="${action.ref}"]')`);
+        } else if (action.kind === 'ward' || action.kind === 'scry') { // (ward and scry, 2026-12-16: the same panel's Pay / Don't pay, Keep on top / Put on the bottom)
+          const key = action.kind === 'ward' ? (action.pay ? 'pay' : 'decline') : (action.bottom.length ? 'bottom' : 'top');
+          done = await press(step, `document.querySelector('#keep button[data-choice="${key}"]')`);
         } else if (action.kind === 'assign') {
           await ev(`(() => { for (const input of document.querySelectorAll('#assign input')) { input.value = String(${JSON.stringify(action.to)}[input.dataset.key] ?? 0); input.dispatchEvent(new Event('input')); } })()`);
           done = await press(step, "document.getElementById('assign-go')");
