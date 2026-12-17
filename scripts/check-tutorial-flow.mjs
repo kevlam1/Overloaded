@@ -98,6 +98,8 @@ try {
           done = await press(step, `document.querySelector('#quiz-choices [data-pick="${action.pick}"]')`);
         } else if (action.kind === 'look') { // (a part of the card in a study lesson, Read a card)
           done = await press(step, `document.querySelector('.tut-spot[data-part="${action.part}"]')`);
+        } else if (action.kind === 'keep') { // (the legend rule, 2026-12-16: the Keep panel's button for that card)
+          done = await press(step, `document.querySelector('#keep button[data-ref="${action.ref}"]')`);
         } else if (action.kind === 'assign') {
           await ev(`(() => { for (const input of document.querySelectorAll('#assign input')) { input.value = String(${JSON.stringify(action.to)}[input.dataset.key] ?? 0); input.dispatchEvent(new Event('input')); } })()`);
           done = await press(step, "document.getElementById('assign-go')");
@@ -120,7 +122,10 @@ try {
             const moved = JSON.stringify(await pageState()) !== JSON.stringify(before);
             if (options.length > 1 && !moved) {
               const label = options[index].label.replace(/\{[^}]*\}/g, '').trim();
-              const line = `[...document.querySelectorAll('.card-menu [role="menuitem"]')].find((item) => item.textContent.replace(/\\s+/g, ' ').trim().startsWith(${JSON.stringify(label.replace(/\s+/g, ' ').split(' ').slice(0, 3).join(' '))}) && item.textContent.replace(/\\s+/g, ' ').includes(${JSON.stringify(label.replace(/\s+/g, ' ').split(' ').slice(-1)[0])}))`;
+              // (lines that differ only by a mana symbol, such as a Treasure's five "Sacrifice for" lines: the line at this option's place in the menu, which lists the options in order)
+              const aimed = (option) => ['cast', 'activate', 'attack'].includes(option.action.kind) && Boolean(option.action.target);
+              const place = options.filter((option) => !aimed(option)).indexOf(options[index]) + (options.some(aimed) ? 1 : 0); // (an aiming line, when there is one, comes first)
+              const line = /\{/.test(options[index].label) ? `document.querySelectorAll('.card-menu [role="menuitem"]')[${place}]` : `[...document.querySelectorAll('.card-menu [role="menuitem"]')].find((item) => item.textContent.replace(/\\s+/g, ' ').trim().startsWith(${JSON.stringify(label.replace(/\s+/g, ' ').split(' ').slice(0, 3).join(' '))}) && item.textContent.replace(/\\s+/g, ' ').includes(${JSON.stringify(label.replace(/\s+/g, ' ').split(' ').slice(-1)[0])}))`;
               done = await press(`${step} (menu: ${options[index].label})`, line);
             } else done = true;
           }

@@ -5,6 +5,7 @@ import { LESSONS, CATEGORIES, CARDS } from '../shared/tutorial/lessons/index.mjs
 import { start, act, allowed, candidates, expected } from '../shared/tutorial/runner.mjs';
 import { LESSON_ID } from '../shared/tutorial/route.mjs';
 import { choicesFor } from '../shared/tutorial/choices.mjs';
+import { tableUse } from '../shared/tutorial/table-use.mjs';
 
 // What the page does with a click on a card in a guided lesson (frontend/pages/tutorial/tutorial.js clickCard): one of the card's offered
 // actions that matches the expected step, or the step itself when the card offers nothing. A step a click can't do can only be done with Enter.
@@ -109,8 +110,28 @@ for (const lesson of LESSONS.filter((each) => each.setup?.opp2 || each.setup?.op
     'cmd-counter-commander': [{ kind: 'pass' }], // (Isamaru resolves)
   };
   for (const [id, actions] of Object.entries(wrong)) { const after = play(id, actions); ok(`${id}: the wrong move fails it`, after.failed && !after.done, JSON.stringify({ failed: after.failed, done: after.done, step: after.step })); }
+  // (the engine step of 2026-12-16: ideas 8 to 13)
+  const more = {
+    'trick-legend-rule': [{ kind: 'tap', ref: 'plains' }, { kind: 'cast', ref: 'isamaru-new' }, { kind: 'pass' }, { kind: 'keep', ref: 'isamaru-old' }], // (keeps the one with Pacifism)
+    'extras-counters-cancel': [NEXT, { kind: 'block', ref: 'giant', on: 'ram-gang' }, NEXT], // (the 3/3 blocks: three -1/-1 counters kill it)
+    'combat-borrowed-giant': [NEXT, NEXT, { kind: 'attack', ref: 'bears' }, NEXT, NEXT], // (attacks without Control Magic: the Giant blocks)
+    'extras-treasure': [{ kind: 'pass' }], // (the Shock resolves)
+  };
+  for (const [id, actions] of Object.entries(more)) { const after = play(id, actions); ok(`${id}: the wrong move fails it`, after.failed && !after.done, JSON.stringify({ failed: after.failed, done: after.done, step: after.step })); }
+  const legend = LESSONS.find((each) => each.id === 'trick-legend-rule');
+  const choosing = play('trick-legend-rule', [{ kind: 'tap', ref: 'plains' }, { kind: 'cast', ref: 'isamaru-new' }, { kind: 'pass' }]);
+  ok('trick-legend-rule: while the choice is open, nothing else is allowed', allowed(choosing, NEXT, legend).reason === 'Choose which to keep.');
+  const borrowed = LESSONS.find((each) => each.id === 'combat-borrowed-giant');
+  const taken = play('combat-borrowed-giant', [1, 2, 3, 4].map((n) => ({ kind: 'tap', ref: `island-${n}` })).concat([{ kind: 'cast', ref: 'control-magic', target: 'giant' }, { kind: 'pass' }, NEXT, NEXT]));
+  ok('combat-borrowed-giant: the Giant just taken can’t attack', allowed(taken, { kind: 'attack', ref: 'giant' }, borrowed).reason === 'Just taken: can’t attack yet.');
   const collar = LESSONS.find((each) => each.id === 'trick-equipment-stays');
   ok('trick-equipment-stays: equipping before the Shock resolves is refused', !allowed(start(collar), { kind: 'equip', ref: 'collar', on: 'elves', free: true }, collar).ok);
+}
+// No lesson puts more than 4 cards in a line of a home: the page draws 4 places a line (LINE_PLACES in frontend/pages/tutorial/tutorial.js), and a fifth card
+// lay over the Library (2026-12-16: a lesson with five Islands; Claude's screenshot showed it)
+for (const lesson of LESSONS) {
+  const use = tableUse(lesson, { cap: Infinity });
+  ok(`${lesson.id}: at most 4 cards in a line`, Object.values(use).every((side) => side.lands <= 4 && side.others <= 4), JSON.stringify(use));
 }
 // A lesson's picture (the card the lesson list shows) is a card in the lesson as it starts: in a zone or on the stack
 for (const lesson of LESSONS.filter((each) => each.picture)) {

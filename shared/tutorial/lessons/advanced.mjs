@@ -33,11 +33,19 @@ export const CARDS = {
   'Viscera Seer': {},
   'Act of Treason': {},
   'Prodigal Pyromancer': { ability: { cost: '{T}', target: 'any', effect: { damage: 1 }, label: '1 damage' } },
+  'Isamaru, Hound of Konda': {},
+  Pacifism: { spell: { target: 'creature' }, aura: { noAttack: true, noBlock: true } },
+  'Unholy Strength': { spell: { target: 'creature' }, aura: { p: 2, t: 1 } },
+  'Boggart Ram-Gang': {},
+  Treasure: { sacMana: true }, // (a token: its fields come from the token list, scripts/make-tutorial-cards.mjs)
 };
 
 const gone = (state, who, uid) => state[who].graveyard.some((card) => card.uid === uid);
 const exiled = (state, who, uid) => state[who].exile.some((card) => card.uid === uid);
 const inHand = (state, uid) => state.you.hand.some((card) => card.uid === uid);
+const NEXT = { kind: 'next' };
+const mine = (state, uid) => state.you.battlefield.some((card) => card.uid === uid);
+const pastDamage = (state) => ['damage', 'end-combat', 'main2', 'end', 'cleanup'].includes(state.step) || state.turn > 2;
 
 export const LESSONS = [
   {
@@ -385,5 +393,81 @@ export const LESSONS = [
     hints: ['Let the Shock resolve first.', 'The Collar stays. Equip it again.'],
     explain: 'The Bears died, but the Collar didn’t. Equipment stays on the battlefield when its creature leaves, just unattached, and you can pay its equip cost again to move it onto another of your creatures, as a sorcery.',
     solution: [{ kind: 'pass' }, { kind: 'tap', ref: 'forest-1' }, { kind: 'tap', ref: 'forest-2' }, { kind: 'equip', ref: 'collar', on: 'elves' }],
+  },
+  // (2026-12-16, Kevin: "continue", the engine step Claude planned for ideas 8 to 13: the legend rule, Auras, wither, counters cancelling, a borrowed creature, Treasure)
+  {
+    id: 'trick-legend-rule', category: 'rules', level: 2, kind: 'drill',
+    title: 'A second Isamaru', picture: 'Isamaru, Hound of Konda', aim: 'Get an Isamaru that can attack.', teaches: 'Two of the same legend: what happens?',
+    rules: [
+      { cr: '704.5j', quote: 'If two or more legendary permanents with the same name are controlled by the same player, that player chooses one of them, and the rest are put into their owners’ graveyards.' },
+      { cr: '704.5m', quote: 'If an Aura is attached to an illegal object or player, or is not attached to an object or player, that Aura is put into its owner’s graveyard.' },
+    ],
+    setup: {
+      turn: 2, step: 'main1',
+      you: { battlefield: [{ ref: 'plains', name: 'Plains' }, { ref: 'isamaru-old', name: 'Isamaru, Hound of Konda' }], hand: [{ ref: 'isamaru-new', name: 'Isamaru, Hound of Konda' }] },
+      opp: { battlefield: [{ ref: 'pacifism', name: 'Pacifism', att: 'isamaru-old' }] },
+    },
+    goal: (state) => mine(state, 'isamaru-new') && gone(state, 'opp', 'pacifism'),
+    fail: (state) => gone(state, 'you', 'isamaru-new'),
+    hints: ['Read Isamaru’s type line.', 'Cast the second one, then keep it.'],
+    explain: 'You can’t control two legendary permanents with the same name. You chose which one stayed, at once, with no chance to respond, and the other went to the graveyard. Pacifism was on the old one, so it went too: an Aura on nothing goes to the graveyard.',
+    solution: [{ kind: 'tap', ref: 'plains' }, { kind: 'cast', ref: 'isamaru-new' }, { kind: 'pass' }, { kind: 'keep', ref: 'isamaru-new' }],
+  },
+  {
+    id: 'trick-aura-leaves', category: 'rules', level: 1, kind: 'locked',
+    title: 'Unholy Strength and a Collar', picture: 'Unholy Strength', teaches: 'Its creature dies: what stays?',
+    rules: [
+      { cr: '704.5m', quote: 'If an Aura is attached to an illegal object or player, or is not attached to an object or player, that Aura is put into its owner’s graveyard.' },
+      { cr: '704.5n', quote: 'If an Equipment or Fortification is attached to an illegal permanent or to a player, it becomes unattached from that permanent or player. It remains on the battlefield.' },
+    ],
+    setup: {
+      turn: 2, step: 'attackers',
+      you: { battlefield: [{ ref: 'bears', name: 'Grizzly Bears' }, { ref: 'strength', name: 'Unholy Strength', att: 'bears' }, { ref: 'collar', name: 'Basilisk Collar', att: 'bears' }] },
+      opp: { battlefield: [{ ref: 'giant', name: 'Hill Giant' }] },
+    },
+    steps: [
+      { say: 'Attack with the Bears.', expect: { kind: 'attack', ref: 'bears' }, then: [NEXT, { kind: 'block', ref: 'giant', on: 'bears' }] },
+      { say: 'The Giant blocks. Next: Damage.', expect: NEXT },
+    ],
+    hints: ['Watch both attachments.'],
+    explain: 'Both creatures died. Unholy Strength went to the graveyard with the Bears, because an Aura with nothing to enchant goes too. Basilisk Collar stayed on the battlefield, unattached, ready to equip again. Auras leave with their creature; Equipment stays.',
+    solution: [{ kind: 'attack', ref: 'bears' }, NEXT],
+  },
+  {
+    id: 'extras-counters-cancel', category: 'extras', level: 2, kind: 'drill',
+    title: 'Ram-Gang swings at you', picture: 'Boggart Ram-Gang', aim: 'Survive, and lose no creature.', teaches: 'What do +1/+1 and -1/-1 counters do together?',
+    rules: [
+      { cr: '702.80a', quote: 'Damage dealt to a creature by a source with wither isn’t marked on that creature. Rather, it causes that source’s controller to put that many -1/-1 counters on that creature.' },
+      { cr: '704.5q', quote: 'If a permanent has both a +1/+1 counter and a -1/-1 counter on it, N +1/+1 and N -1/-1 counters are removed from it' },
+    ],
+    setup: {
+      turn: 2, active: 'opp', step: 'attackers',
+      you: { life: 3, battlefield: [{ ref: 'bears', name: 'Grizzly Bears', ct: { p: 2 } }, { ref: 'giant', name: 'Hill Giant' }] },
+      opp: { battlefield: [{ ref: 'ram-gang', name: 'Boggart Ram-Gang', tapped: true }] },
+      combat: { attacks: { 'ram-gang': 'you' } },
+    },
+    goal: (state) => pastDamage(state) && mine(state, 'bears') && mine(state, 'giant'),
+    fail: (state) => gone(state, 'you', 'bears') || gone(state, 'you', 'giant'),
+    hints: ['Wither’s damage is -1/-1 counters.', 'Block with the 4/4 Bears.'],
+    explain: 'Wither put three -1/-1 counters on your Bears. They already had two +1/+1 counters, so two of each came off, leaving one -1/-1: a 1/1. The 3/3 Giant would have died, since three -1/-1 counters make it 0/0.',
+    solution: [NEXT, { kind: 'block', ref: 'bears', on: 'ram-gang' }, NEXT],
+  },
+  {
+    id: 'extras-treasure', category: 'extras', level: 2, kind: 'drill',
+    title: 'Their Shock, your last 2 life', picture: 'Treasure', aim: 'Stay alive.', teaches: 'What can a Treasure pay for, and when?',
+    rules: [
+      { cr: '111.10a', quote: 'A Treasure token is a colorless Treasure artifact token with “{T}, Sacrifice this token: Add one mana of any color.”' },
+      { cr: '605.3b', quote: 'An activated mana ability doesn’t go on the stack, so it can’t be targeted, countered, or otherwise responded to.' },
+    ],
+    setup: {
+      turn: 2, active: 'opp', step: 'main1',
+      you: { life: 2, battlefield: [{ ref: 'island', name: 'Island' }, { ref: 'treasure', name: 'Treasure' }], hand: [{ ref: 'counterspell', name: 'Counterspell' }] },
+      opp: { hand: [{ ref: 'shock', name: 'Shock' }] },
+      opening: [{ kind: 'cast', ref: 'shock', target: 'you', free: true }], // (their Shock at you is on the stack as the lesson starts)
+    },
+    goal: (state) => gone(state, 'opp', 'shock') && state.you.life > 0,
+    hints: ['Counterspell costs two blue.', 'The Treasure makes any color.'],
+    explain: 'A Treasure is an artifact token: tap and sacrifice it for one mana of any color. That’s a mana ability, so it doesn’t use the stack and works any time you can pay, even in a response. It paid Counterspell’s second blue.',
+    solution: [{ kind: 'tap', ref: 'island' }, { kind: 'tap', ref: 'treasure', mana: 'U' }, { kind: 'cast', ref: 'counterspell', target: 'shock' }, { kind: 'pass' }],
   },
 ];

@@ -354,6 +354,7 @@ function clickCard(uid, event) {
   const want = expected(state, lesson);
   const element = event?.currentTarget ?? cardButton(uid);
   const options = choicesFor(state, uid);
+  if (state.choice?.options.includes(uid) && lesson.kind !== 'locked') { tryAct({ kind: 'keep', ref: uid }, element); return; } // (the legend rule: a click on one of the two keeps it, as its button does)
   if (lesson.kind === 'locked') {
     // a guided lesson: the highlighted card does its step (a spell with a target is aimed); any other card is refused with the step's words
     if (isAimed({ action: want ?? {} }) && want.ref === uid) { startAim(uid, want.kind); return; }
@@ -403,7 +404,7 @@ function clickTheirs(uid, event) {
   else refuse('That is their card. Target it from your spell.', element);
 }
 
-// Extra marks the card drawing doesn't have: power and toughness now, damage, what an Equipment is on, a number for twins.
+// Extra marks the card drawing doesn't have: power and toughness now, damage, counters, what an Equipment or Aura is on, a number for twins.
 function decorate(button, card) {
   for (const old of button.querySelectorAll(':scope > .tut-mark')) old.remove();
   const add = (className, text) => { const mark = make('span', `tut-mark ${className}`, text); button.append(mark); return mark; };
@@ -419,6 +420,8 @@ function decorate(button, card) {
   }
   if (isPlaneswalker(card) && onField) { const mark = add('tut-pt tut-loyalty', String(loyaltyOf(card))); mark.title = 'Loyalty'; } // (306.5c: its loyalty; damage to it removes loyalty, 120.3c)
   if (card.dm) add('tut-dmg', `${card.dm} damage`);
+  // +1/+1 and -1/-1 counters (2026-12-16: wither and the counters lesson; view() gives the card drawing no counters, so its chips never showed here)
+  if (onField) for (const [key, label, kind] of [['p', '+1/+1', 'plus'], ['m', '-1/-1', 'minus']]) if (card.ct?.[key] > 0) { const mark = add(`tut-counter ${kind}`, `${label} \u00d7${card.ct[key]}`); mark.title = `${card.ct[key]} ${label} counter${card.ct[key] > 1 ? 's' : ''}`; }
   const twin = onField ? twinNumber(state, card.uid) : 0;
   if (twin) add('tut-twin', String(twin)); // (two cards with one name: the menus and the damage panel say "Hill Giant 2")
   // (attacking and blocking are drawn by the combat lanes and Block arrows, as on the table: src/combat-lanes.js gives the cards .attacking and .blocking)
@@ -651,6 +654,7 @@ function highlight() {
   else if (want.kind === 'pass') element = $('do-pass');
   else if (want.kind === 'draw') { element = $('do-draw'); $('pile-library').classList.add('tut-target'); } // (the library itself draws too)
   else if (want.kind === 'assign') element = $('assign-go');
+  else if (want.kind === 'keep') element = document.querySelector(`#keep button[data-ref="${CSS.escape(want.ref)}"]`);
   else if (want.kind === 'look') { element = document.querySelector(`.tut-spot[data-part="${want.part}"]`); document.querySelector(`.tut-part-shape[data-part="${want.part}"]`)?.classList.add('tut-target'); } // (a part of the card in a study lesson: its click area, and its outline glows)
   else if (want.ref) element = cardButton(want.ref);
   element?.classList.add('tut-target');
@@ -764,6 +768,27 @@ function renderAssign() {
   box.append(total, go);
   // (in a short window the coach scrolls: bring the panel and its button into view, so a player sees it without knowing to scroll)
   if (box.dataset.shown !== need.uid) { box.dataset.shown = need.uid; requestAnimationFrame(() => go.scrollIntoView({ block: 'nearest' })); }
+}
+
+// The legend rule (704.5j, 2026-12-16): two legendary permanents with one name on your side, and you choose which stays. Nothing else can happen until you do,
+// so the panel shows one button per card ("Isamaru 1", numbered as on the cards) and both cards glow; a click on either card keeps it too.
+function renderKeep() {
+  const box = $('keep');
+  const choice = state.choice?.kind === 'legend' ? state.choice : null;
+  for (const old of document.querySelectorAll('.tut-keep-card')) old.classList.remove('tut-keep-card');
+  box.hidden = !choice;
+  box.replaceChildren();
+  if (!choice) return;
+  const short = (locate(state, choice.options[0])?.card.n ?? '').split(',')[0];
+  box.append(make('p', 'tut-assign-title', `Keep which ${short}?`), make('p', 'tut-assign-total', 'The other goes to the graveyard.'));
+  for (const uid of choice.options) {
+    const button = make('button', 'secondary', `Keep ${short} ${twinNumber(state, uid)}`); // ("Keep Isamaru 1": the number on the card; the full name made each button two lines)
+    button.type = 'button'; button.dataset.ref = uid;
+    button.addEventListener('click', () => tryAct({ kind: 'keep', ref: uid }, button));
+    box.append(button);
+    cardButton(uid)?.classList.add('tut-keep-card');
+  }
+  requestAnimationFrame(() => box.scrollIntoView({ block: 'nearest' }));
 }
 
 // A study lesson (Read a card, 2026-12-15): the lesson's card shown large over the table, with a click area on each of its parts (lesson.study.parts, measured on the
@@ -1202,6 +1227,7 @@ function renderLesson() {
   renderQuiz();
   renderStudy();
   renderAssign();
+  renderKeep();
   const result = $('result');
   const resultWasHidden = result.hidden;
   result.hidden = !state.done && !state.failed;

@@ -420,6 +420,18 @@ try {
   await press('d');
   check('D draws in the draw step', await ev('window.__tutorial.state.you.hand.length === 1'));
 
+  // the legend rule (trick-legend-rule, 2026-12-16): a second Isamaru opens the Keep panel; its button keeps one and the lesson is done
+  await browser.goto(`${BASE}/tutorial/trick-legend-rule`);
+  await lessonOpen('trick-legend-rule');
+  const clickUid = (uid) => ev(`document.querySelector('#lesson .card[data-uid="${uid}"]:not(.tut-stack-card)').click()`);
+  await clickUid('plains'); await sleep(200);
+  await clickUid('isamaru-new'); await sleep(300);
+  await ev("document.getElementById('do-pass').click()"); await sleep(400);
+  check('two Isamarus open the Keep panel with a button for each', (await shown('keep')) && (await ev("document.querySelectorAll('#keep button[data-ref]').length")) === 2, await ev("document.getElementById('keep').textContent"));
+  await shot('keep');
+  await ev("document.querySelector('#keep button[data-ref=\"isamaru-new\"]').click()"); await sleep(300);
+  check('keeping the new one closes the panel and finishes the drill', !(await shown('keep')) && (await ev('window.__tutorial.state.done === true')));
+
   // a Commander table of four (cmd-attack-everyone, 2026-12-15): a pill for each player, and back to two in the next lesson opened from the list
   const pillsShown = () => ev("[...document.querySelectorAll('.plane-pill')].filter((pill) => getComputedStyle(pill).display !== 'none').length");
   await browser.goto(`${BASE}/tutorial/cmd-attack-everyone`);

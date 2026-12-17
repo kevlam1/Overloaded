@@ -22,6 +22,8 @@ export const CARDS = {
   'Darksteel Myr': {},
   'Gladecover Scout': {},
   Shock: { spell: { speed: 'instant', target: 'any', effect: { damage: 2 } } },
+  'Boggart Ram-Gang': {},
+  'Wall of Stone': {},
 };
 
 const NEXT = { kind: 'next' };
@@ -261,5 +263,27 @@ export const LESSONS = [
     hints: ['Flying limits blockers, not blocking.', 'Block with the Drake.'],
     explain: 'Flying only limits what can block the flyer. A flyer can block any creature, with or without flying, so your Drake stopped the Bears. Both were 2/2, so both died, and you kept your 2 life.',
     solution: [{ kind: 'block', ref: 'drake', on: 'bears' }, NEXT],
+  },
+  // (2026-12-16: the engine step for ideas 8 to 13; this one follows "Damage wears off")
+  {
+    id: 'kw-wither', category: 'keywords', level: 2, kind: 'locked',
+    title: 'Ram-Gang meets a Wall', picture: 'Boggart Ram-Gang', teaches: 'Does wither’s damage wear off?',
+    rules: [
+      { cr: '702.80a', quote: 'Damage dealt to a creature by a source with wither isn’t marked on that creature. Rather, it causes that source’s controller to put that many -1/-1 counters on that creature.' },
+      { cr: '514.2', quote: 'all damage marked on permanents (including phased-out permanents) is removed and all “until end of turn” and “this turn” effects end.' },
+    ],
+    setup: {
+      turn: 2, step: 'attackers',
+      you: { battlefield: [{ ref: 'ram-gang', name: 'Boggart Ram-Gang' }] },
+      opp: { battlefield: [{ ref: 'wall', name: 'Wall of Stone' }] },
+    },
+    steps: [
+      { say: 'Attack with Ram-Gang.', expect: { kind: 'attack', ref: 'ram-gang' }, then: [NEXT, { kind: 'block', ref: 'wall', on: 'ram-gang' }] },
+      { say: 'The Wall blocks. Next: Damage.', expect: NEXT },
+      { say: 'Next: end your turn.', expect: NEXT, then: nexts(5) },
+    ],
+    hints: ['Cleanup removes damage.'],
+    explain: 'Wither’s 3 damage became three -1/-1 counters on the Wall. Cleanup removes damage, not counters, so on their turn the 0/8 Wall is still -3/5. Wither shrinks a creature for good.',
+    solution: [{ kind: 'attack', ref: 'ram-gang' }, NEXT, NEXT],
   },
 ];

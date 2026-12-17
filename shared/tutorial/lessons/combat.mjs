@@ -16,6 +16,8 @@ export const CARDS = {
   Plains: {},
   'Ashcoat Bear': {},
   'Liliana of the Veil': {},
+  Island: {},
+  'Control Magic': { spell: { target: 'creature' }, aura: { control: true } },
   Shock: { spell: { speed: 'instant', target: 'any', effect: { damage: 2 } } },
   'Pressure Point': { spell: { speed: 'instant', target: 'creature', effect: { tap: true, draw: 1 } } },
   'Giant Growth': { spell: { speed: 'instant', target: 'creature', effect: { pump: [3, 3] } } },
@@ -230,5 +232,30 @@ export const LESSONS = [
     hints: ['Attackers can pick a planeswalker.', 'Send the Giant at Liliana.'],
     explain: 'When you attack, each creature can attack a player or one of that player’s planeswalkers. Damage to a planeswalker removes that many loyalty counters, and at 0 it goes to the graveyard. Liliana had 3, so the Giant’s 3 was enough.',
     solution: [{ kind: 'attack', ref: 'giant', target: 'liliana' }, { kind: 'attack', ref: 'bears', target: 'opp' }, NEXT, NEXT],
+  },
+  // (2026-12-16: the engine step for ideas 8 to 13)
+  {
+    id: 'combat-borrowed-giant', category: 'combat', level: 2, kind: 'drill',
+    title: 'Their Giant stands guard', picture: 'Control Magic', aim: 'Win this turn.', teaches: 'Can a creature you just took attack?',
+    rules: [
+      { cr: '302.6', quote: 'A creature can’t attack unless it has been under its controller’s control continuously since their most recent turn began.' },
+      BLOCKING,
+    ],
+    setup: {
+      turn: 3, step: 'main1',
+      you: { battlefield: [1, 2, 3, 4].map((n) => ({ ref: `island-${n}`, name: 'Island' })).concat([{ ref: 'bears', name: 'Grizzly Bears' }]), hand: [{ ref: 'control-magic', name: 'Control Magic' }] },
+      opp: { life: 2, battlefield: [{ ref: 'giant', name: 'Hill Giant' }] },
+    },
+    // their Giant blocks your first attacker if it is still theirs
+    react: (state) => {
+      const attacker = Object.keys(state.combat?.attacks ?? {})[0];
+      const theirs = state.opp.battlefield.some((card) => card.uid === 'giant' && !card.tapped);
+      return state.step === 'blockers' && state.active === 'you' && attacker && theirs && !state.combat.blocks.giant ? [{ kind: 'block', ref: 'giant', on: attacker }] : [];
+    },
+    goal: (state) => state.opp.life <= 0,
+    fail: (state) => ['damage', 'end-combat', 'main2', 'end', 'cleanup'].includes(state.step) && state.opp.life > 0,
+    hints: ['Their Giant is their only blocker.', 'Take it: then it can’t block.'],
+    explain: 'Control Magic gave you their Giant, but it couldn’t attack: a creature must have been yours since your turn began, unless it has haste. Taking it still won. With their only blocker gone, the Bears hit for the last 2.',
+    solution: [1, 2, 3, 4].map((n) => ({ kind: 'tap', ref: `island-${n}` })).concat([{ kind: 'cast', ref: 'control-magic', target: 'giant' }, { kind: 'pass' }, NEXT, NEXT, { kind: 'attack', ref: 'bears' }, NEXT, NEXT]),
   },
 ];
