@@ -344,4 +344,15 @@ same('119.4: {G/P} can’t be paid at 1 life with no mana', payWithLife({}, pars
   L3.cards = { ...cards, Elf };
   same('704.5c: ten poison counters lose the game', run(L3, start(L3), { kind: 'next' }).lost, 'opp'); }
 
+// 601.2h: the player chooses how to pay; the tutorial pays generic mana with the spell's own colors first, then from the biggest pile
+same('601.2h: {G}{G}{R} pays {1}{G} with green and keeps the red', pay({ G: 2, R: 1 }, parseCost('{1}{G}')), { R: 1 });
+same('601.2h: {W}{R}{R} pays {1}{W} with red from the bigger pile', pay({ W: 1, R: 2 }, parseCost('{1}{W}')), { R: 1 });
+// Unsummon: a creature goes to its owner's hand; a token ceases to exist (704.5d, 111.8)
+{ const Bounce = { t: 'Instant', m: '{U}', k: [], spell: { speed: 'instant', target: 'creature', effect: { bounce: true } } };
+  const Token = { t: 'Token Creature — Elephant', k: [], pt: '3/3', token: true };
+  const L = lesson({ step: 'main1', you: { hand: [{ ref: 'u1', name: 'Bounce' }, { ref: 'u2', name: 'Bounce' }] }, opp: { battlefield: [{ ref: 'g', name: 'Giant' }, { ref: 't', name: 'Token' }] } });
+  L.cards = { ...cards, Bounce, Token };
+  const e = run(L, start(L), { kind: 'cast', ref: 'u1', target: 'g', free: true }, { kind: 'pass' }, { kind: 'cast', ref: 'u2', target: 't', free: true }, { kind: 'pass' });
+  same('the Giant goes back to its owner’s hand; the token is in no zone', [where(e, 'g'), where(e, 't')], ['hand', null]); }
+
 console.log(`All ${checks} tutorial combat checks passed.`);

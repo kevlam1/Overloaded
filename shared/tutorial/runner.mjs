@@ -366,6 +366,7 @@ function resolve(state, { by, card, target }) {
   }
   if (effect.tap && victim) { victim.tapped = true; words = `${card.n} taps ${victim.n}.`; } // (a tapped attacker stays attacking, 506.4)
   if (effect.destroy && !has(victim, 'indestructible', battlefield(state))) put(state, take(state, victim.uid), 'graveyard');
+  if (effect.bounce && victim) { put(state, take(state, victim.uid), 'hand'); words = victim.token ? `${victim.n} is a token: it ceases to exist.` : `${victim.n} goes back to its owner’s hand.`; } // (Unsummon; a token that leaves the battlefield ceases to exist, 704.5d, 111.8)
   if (effect.exile) {
     const power = statsOf(victim, battlefield(state)).power;
     const owner = victim.owner;

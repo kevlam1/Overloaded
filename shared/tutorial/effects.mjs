@@ -44,7 +44,10 @@ export function pay(pool, cost) {
     left[color] = (left[color] ?? 0) - need;
   }
   let generic = cost.generic;
-  for (const color of ['C', 'W', 'U', 'B', 'R', 'G']) { const take = Math.min(generic, left[color] ?? 0); left[color] = (left[color] ?? 0) - take; generic -= take; }
+  // (generic mana comes from the spell's own colors first, then from the biggest pile, as a careful player pays: {G}{G}{R} pays Bears' {1}{G} with green and
+  // keeps the red for a Shock, 601.2h; ties in this order)
+  const own = (color) => (cost[color] ? 1 : 0);
+  while (generic > 0) { const color = ['C', 'W', 'U', 'B', 'R', 'G'].filter((each) => left[each] > 0).sort((a, b) => own(b) - own(a) || left[b] - left[a])[0]; if (!color) break; left[color] -= 1; generic -= 1; }
   if (generic > 0) return null;
   for (const color of COLORS) if (!left[color]) delete left[color];
   return left;
