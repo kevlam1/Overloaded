@@ -12227,6 +12227,9 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - Claude read "step" as the turn's steps, not the lesson's numbered steps, because the turn's steps change in every lesson and the guide already moves with each lesson step.
 - The band is darker and half as tall as the turn's, with no sparks or letter-by-letter pop, so a turn still feels bigger than a step.
 
+**Follow-up**
+- I said the thin line under the step's name looked a tad awkward: "make it more prominent, more pointed in the ends". It is now a blade, thickest and brightest in the middle and tapering to a sharp point at each end, three times as thick with a stronger glow. Claude looked at a close-up screenshot of its tip, and the tutorial page checks (118) and the build pass.
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-17, entry 570) Claude's first step-band check expected the sliding animation, but the tutorial's page checks run with reduced motion, where the band only fades; it fixed the check, not the page. It also saved one check's output in the TCSS 490 folder outside the repo, then deleted it.
 - (2026-12-17, entry 569) Claude's own screenshots of the new menus missed that the guide's ring drew over them; I caught it from a screenshot. Its Move to also offered to put an instant on the battlefield, which the rules don't allow. Its first drag check pressed a hand card where the next card covered it and blamed the page, and it put the drag checks between a click and the check for that click before moving them.

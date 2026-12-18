@@ -202,7 +202,10 @@
 .vfx-step-words span { font-size: 0.62rem; font-weight: 700; letter-spacing: 0.2em; text-transform: uppercase; color: color-mix(in srgb, var(--vfx-color) 70%, #fff); }
 .vfx-step-words strong { font-size: 1.15rem; font-weight: 750; letter-spacing: 0.03em; }
 .vfx-step-words strong::before { content: "\203A\00A0"; color: var(--vfx-color); font-weight: 800; }
-.vfx-step-line { position: absolute; left: 22%; right: 22%; bottom: 2px; height: 2px; border-radius: 1px; background: linear-gradient(90deg, transparent, var(--vfx-color) 20%, var(--vfx-color) 80%, transparent); box-shadow: 0 0 8px color-mix(in srgb, var(--vfx-color) 70%, transparent); transform-origin: 0 50%; animation: vfx-step-line 1.2s cubic-bezier(0.2, 0.8, 0.3, 1) forwards; }
+.vfx-step-line { position: absolute; left: 18%; right: 18%; bottom: 1px; height: 6px; filter: drop-shadow(0 0 3px var(--vfx-color)) drop-shadow(0 0 9px color-mix(in srgb, var(--vfx-color) 65%, transparent)); transform-origin: 0 50%; animation: vfx-step-line 1.2s cubic-bezier(0.2, 0.8, 0.3, 1) forwards; }
+/* the line is a blade (Kevin, 2026-12-17: "more prominent, more pointed in the ends"): thickest in the middle, tapering to a sharp point at each end, white-hot at its centre; the glow
+   is on the line itself, so the blade's clipped shape keeps it */
+.vfx-step-line::before { content: ""; position: absolute; inset: 0; clip-path: polygon(0 50%, 10% 30%, 50% 0, 90% 30%, 100% 50%, 90% 70%, 50% 100%, 10% 70%); background: linear-gradient(90deg, var(--vfx-color), color-mix(in srgb, var(--vfx-color) 45%, #fff) 50%, var(--vfx-color)); }
 .vfx-step.still :is(.vfx-step-words, .vfx-step-line) { animation: none; }
 @keyframes vfx-step-band { 0% { opacity: 0; } 15%, 78% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes vfx-step-words { 0% { translate: -40px 0; opacity: 0; } 22% { translate: 0 0; opacity: 1; } 78% { translate: 0 0; opacity: 1; } 100% { translate: 40px 0; opacity: 0; } }
