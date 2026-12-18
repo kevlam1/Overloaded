@@ -30,6 +30,30 @@ export const CHAT_GROUPS = [{ id: 'talk', title: 'Talk' }, { id: 'game', title: 
 export const BUBBLE_MS = 4000; // how long a bubble shows
 export const SAY_FRESH_MS = 10000; // older than this (by the database's clock) and it is not shown
 
+// The chat wheel (Kevin, 2026-12-17: hold B and "a wheel ... pops out from the center of the pointer", two pages of ten): one page per group, its ten presets as slices,
+// the first at the top and going clockwise (src/quick-chat.js draws it).
+export const WHEEL_PAGES = CHAT_GROUPS.map((group) => ({ ...group, presets: CHAT_PRESETS.filter((preset) => preset.group === group.id) }));
+export const WHEEL_DEAD_ZONE = 40; // pixels from the middle where no slice is picked (letting go there sends nothing)
+
+// The slice a pointer dx, dy pixels from the wheel's middle points at (y grows downward, as on a screen): 0 is the one at the top, then clockwise; null in the dead zone.
+// Any distance past it counts, so a flick toward a slice picks it even when the pointer ends outside the wheel.
+export function wheelSlice(dx, dy, count, deadZone = WHEEL_DEAD_ZONE) {
+  if (!(count > 0) || !Number.isFinite(dx) || !Number.isFinite(dy) || Math.hypot(dx, dy) < deadZone) return null;
+  const turn = (Math.atan2(dx, -dy) / (2 * Math.PI) + 1 + 0.5 / count) % 1; // (0 at the top, a quarter at the right; half a slice on, so a slice's middle is its own)
+  return Math.floor(turn * count) % count;
+}
+
+// The page `step` pages on from `page`, round and round.
+export const flipPage = (page, step, count) => (count > 0 ? (((page + step) % count) + count) % count : 0);
+
+// The middle of a wheel `radius` wide opened at `point`, moved in so all of it is inside a window `width` by `height` (`margin` from each edge); the window's middle with no point.
+export function wheelCentre(point, radius, width, height, margin = 8) {
+  const place = (value, size) => (size < 2 * (radius + margin) ? size / 2 : Math.max(radius + margin, Math.min(value, size - radius - margin)));
+  const x = Number.isFinite(point?.x) ? point.x : width / 2;
+  const y = Number.isFinite(point?.y) ? point.y : height / 2;
+  return { x: place(x, width), y: place(y, height) };
+}
+
 const byId = new Map(CHAT_PRESETS.map((preset) => [preset.id, preset]));
 export const chatText = (id) => byId.get(id)?.text ?? null;
 

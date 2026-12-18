@@ -219,12 +219,15 @@ try {
     record('Bob presses End effect: the effect is gone from her card on both pages', Boolean(ended), JSON.stringify({ eo: await bearEffect(), alice: await alice.eval(`document.getElementById('status').textContent`) }));
   }
   await escapeOn(bob);
-  // ---- Quick chat (Kevin, 2026-12-08), in Grid view: Bob presses T, the preset window opens; he picks GG. After the paste both pages show a bubble by Bob's life and Alice's
-  // history says it; before it, the database refuses and Bob is told so. ----
-  await bob.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 't', code: 'KeyT', text: 't', windowsVirtualKeyCode: 84 }); await bob.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 't', code: 'KeyT', windowsVirtualKeyCode: 84 }); await sleep(300);
-  const chatWindow = await bob.eval(`(() => { const m = document.querySelector('.chat-menu'); return m ? { presets: m.querySelectorAll('button[data-chat]').length, groups: [...m.querySelectorAll('.chat-group-title')].map((g) => g.textContent), expanded: document.getElementById('quick-chat').getAttribute('aria-expanded') } : null; })()`);
+  // ---- Quick chat (Kevin, 2026-12-08), in Grid view: Bob holds B (the chat wheel, 2026-12-17), swipes toward GG and lets go. After the paste both pages show a bubble by
+  // Bob's life and Alice's history says it; before it, the database refuses and Bob is told so. ----
+  await bob.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 560, y: 380 }); await sleep(60);
+  await bob.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'b', code: 'KeyB', text: 'b', windowsVirtualKeyCode: 66 }); await sleep(400);
+  const chatWindow = await bob.eval(`(() => { const w = document.querySelector('.chat-wheel'); if (!w) return null; const r = w.getBoundingClientRect(); return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2), presets: w.querySelectorAll('[data-chat]').length, page: w.querySelector('.wheel-hub-title').textContent, expanded: document.getElementById('quick-chat').getAttribute('aria-expanded') }; })()`);
+  if (chatWindow) for (let n = 1; n <= 6; n++) { await bob.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: chatWindow.x + Math.sin(0.3 * 2 * Math.PI) * n * 20, y: chatWindow.y - Math.cos(0.3 * 2 * Math.PI) * n * 20 }); await sleep(25); } // (GG is the fourth slice of Talk, 108 degrees round)
+  await sleep(200);
   if (process.argv.includes('--screenshot')) await bob.screenshot('scratch-chat-menu.png');
-  await bob.eval(`document.querySelector('.chat-menu button[data-chat="gg"]').click()`);
+  await bob.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'b', code: 'KeyB', windowsVirtualKeyCode: 66 });
   const bobUid = await uidOf(bob);
   const bobChatLogged = async () => Object.values((await rest('GET', `tables/${code}/public/${bobUid}/log`, aliceToken)).json ?? {}).some((entry) => entry?.t === `said ${String.fromCharCode(0x201c)}GG${String.fromCharCode(0x201d)}`);
   const bubbleOf = (page) => page.eval(`(() => { const b = document.querySelector('.chat-bubble[data-uid="${bobUid}"]'); return b ? b.querySelector('.chat-who').textContent + ': ' + b.querySelector('.chat-text').textContent : null; })()`);
@@ -238,10 +241,10 @@ try {
   if (chatOutcome === 'unpublished') {
     console.log('NOTE  rules batch 5 is not published yet: the next check is the "before the paste" one.');
     if (process.argv.includes('--screenshot')) { await alice.eval(`import('/src/quick-chat.js').then((m) => m.chatBubble('look', document.querySelector('#players-panel .pp-row:not([data-uid="${aliceUid}"])') ?? document.querySelector('.opponent .opp-life-box'), { who: 'Bob', text: 'GG', color: 'teal' }))`); await sleep(400); await alice.screenshot('scratch-chat-bubble.png'); }
-    record("(before the paste) Bob presses T: the quick chat window opens with 20 presets in two groups; he picks GG, the database refuses it, and he is told the rules need updating", chatWindow?.presets === 20 && JSON.stringify(chatWindow.groups) === '["Talk","Game"]' && chatWindow.expanded === 'true' && (await bob.eval(`!document.querySelector('.chat-menu')`)), JSON.stringify({ chatWindow, bob: await bob.eval(`document.getElementById('status').textContent`) }));
+    record("(before the paste) Bob holds B: the chat wheel opens at his pointer with the ten Talk presets; he swipes to GG and lets go, the database refuses it, and he is told the rules need updating", chatWindow?.presets === 10 && chatWindow.x === 560 && chatWindow.y === 380 && chatWindow.page === 'Talk' && chatWindow.expanded === 'true' && (await bob.eval(`!document.querySelector('.chat-wheel:not(.sending)')`)), JSON.stringify({ chatWindow, bob: await bob.eval(`document.getElementById('status').textContent`) }));
   } else {
     if (process.argv.includes('--screenshot')) await alice.screenshot('scratch-chat-bubble.png');
-    record("Bob presses T and picks GG: both pages show a bubble by Bob's life (\"You: GG\" on his), and Alice's history says Bob said “GG”", chatOutcome === 'published' && chatWindow?.presets === 20, JSON.stringify({ chatOutcome, chatWindow, chatSeen }));
+    record("Bob holds B, swipes to GG and lets go: the wheel opened at his pointer, both pages show a bubble by Bob's life (\"You: GG\" on his), and Alice's history says Bob said “GG”", chatOutcome === 'published' && chatWindow?.presets === 10 && chatWindow.x === 560 && chatWindow.y === 380, JSON.stringify({ chatOutcome, chatWindow, chatSeen }));
     // (2026-12-08) the chat showed twice: the bubble and the dice banner at the top. Now the banner stays away and a screen reader gets "Bob: GG" from a hidden line.
     const once = { banner: await alice.eval(`document.querySelector('.roll-banner.shown')?.textContent ?? null`), spoken: await alice.eval(`document.querySelector('.chat-spoken')?.textContent ?? null`) };
     record("Alice sees Bob's GG once, in the bubble: no banner at the top, and a screen reader is told \"Bob: GG\"", once.banner === null && once.spoken === 'Bob: GG', JSON.stringify(once));

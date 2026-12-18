@@ -112,7 +112,7 @@ import { openDiceWindow, showRoll, announce } from '../../src/dice.js';
 import { setLook, watchLooks } from '../../src/db.js';
 import { looksOf, lookStyleText, readLook } from '../../../shared/look.mjs';
 import { pictureFromFile, myLook, keepMyLook, othersLookOn, mountOthersLookSwitch, mountMatSetting } from '../../src/look-pictures.js';
-import { openQuickChat, chatBubble, speakChat } from '../../src/quick-chat.js';
+import { openChatWheel, chatBubble, speakChat } from '../../src/quick-chat.js';
 import { chatText, chatLine, newSays } from '../../../shared/quick-chat.mjs';
 import { priorityRound, asksMe, roundWords, nextAboveAnswers } from '../../../shared/priority.mjs';
 import { rollText, newRolls } from '../../../shared/dice.mjs';
@@ -730,7 +730,8 @@ function showChats() {
     if (!mine) speakChat(`${name}: ${said.text}`); // (for a screen reader only: the bubble is the one thing seen)
   }
 }
-$('quick-chat').addEventListener('click', () => openQuickChat({ anchor: $('quick-chat'), onPick: sendChat }));
+const isChatKey = (event) => keybinds.match('table', event) === 'chat';
+$('quick-chat').addEventListener('click', () => openChatWheel({ anchor: $('quick-chat'), isChatKey, color: playerColor(myUid), onPick: sendChat })); // (the chat wheel, 2026-12-17: around the button, a click sends)
 function renderHistory() {
   const names = Object.fromEntries(Object.entries(members).map(([uid, member]) => [uid, member.name]));
   historyBar.set(mergeHistory(publicAll, { names, me: myUid, match: meta?.match ?? null }));
@@ -2832,7 +2833,7 @@ noteMessage = (message, options) => { if (document.body.classList.contains('play
 // The stack window (src/stack-window.js, as on the solo table), shared by the table (shared/stack-sync.mjs): every change here is stored whole, every stored change is shown. Its arrows can point at any
 // player's card; every player's cards are numbered from c1, so an arrow to a card says whose it is.
 let storedStack = null;
-const keyHints = makeKeyHints(); // (the Keys box at the foot of the stack window: src/key-hints.js, Kevin 2026-12-17)
+const keyHints = makeKeyHints({ chat: true }); // (the Keys box at the foot of the stack window: src/key-hints.js, Kevin 2026-12-17)
 const stackWindow = mountStackWindow({
   root: $('stack-window'), foot: keyHints, say, printedStats: (card) => printedOf(card, lookup), store, docking: toolDocks.dockingFor('stack'), room: columnRoom, placeKey: 'overloaded.seatsStackPlace',
   realCardSelector: '.battlefield .card[data-uid]',
@@ -3029,7 +3030,7 @@ document.addEventListener('keydown', (event) => {
   if (action === null || action === 'settings') return;
   if (event.target instanceof Element && event.target.closest('input, select, textarea, [contenteditable]')) return; // typing a number or a search is not a tap
   if (action === 'draw') { if (game) { event.preventDefault(); drawOne(); } return; }
-  if (action === 'chat') { if (game) { event.preventDefault(); openQuickChat({ anchor: $('quick-chat'), onPick: sendChat }); } return; }
+  if (action === 'chat') { if (game) { event.preventDefault(); openChatWheel({ at: pointerAt, held: event.code, isChatKey, anchor: $('quick-chat'), color: playerColor(myUid), onPick: sendChat }); } return; } // (held: at the pointer, letting go sends)
   if (action === 'attack') { if (game && meta?.status === 'playing') { const cards = attackersNow(); if (cards.length) { event.preventDefault(); chooseDefender(cards, pointerAt); } else say('Pick cards on your battlefield, then press it.'); } return; } // (combat lanes)
   if (action === 'nextTurn') { const button = $('pass-turn'); if (game && button && !button.disabled && !button.hidden) { event.preventDefault(); passTurn(); } return; }
   if (action === 'untapAll') { const button = $('untap-all'); if (game && button && !button.disabled) { event.preventDefault(); button.click(); } return; }

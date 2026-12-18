@@ -176,6 +176,7 @@ if (!quick) {
   suites.push({ name: 'Play face down and its 2/2 list in headless Chrome (needs the card list)', cmd: node, args: ['scripts/check-face-down-ui.mjs'] });
   suites.push({ name: 'the first-time help of a view in headless Chrome (needs the card list)', cmd: node, args: ['scripts/check-view-help-ui.mjs'] });
   suites.push({ name: 'effects in headless Chrome: the commander burst and the hand hop (needs the card list)', cmd: node, args: ['scripts/check-effects-ui.mjs'] });
+  suites.push({ name: 'the chat wheel in headless Chrome: hold B, swipe, let go (needs the card list)', cmd: node, args: ['scripts/check-chat-wheel-ui.mjs'] });
   suites.push({ name: 'mana from tapping a land in headless Chrome (needs the card list)', cmd: node, args: ['scripts/check-tap-mana-ui.mjs'] });
   suites.push({ name: 'mana from rocks, creatures and Treasure in headless Chrome (needs the card list)', cmd: node, args: ['scripts/check-rock-mana-ui.mjs'] });
   suites.push({ name: 'Search my decks in headless Chrome (needs the card list)', cmd: node, args: ['scripts/check-deck-search-ui.mjs'] });

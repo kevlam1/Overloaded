@@ -1,5 +1,5 @@
 // Tests for shared/quick-chat.mjs: the presets, reading a stored say, which says a page shows, and the history line. Run: node scripts/test-quick-chat.mjs
-import { CHAT_PRESETS, CHAT_GROUPS, chatText, chatLine, readSay, newSays, SAY_FRESH_MS } from '../shared/quick-chat.mjs';
+import { CHAT_PRESETS, CHAT_GROUPS, chatText, chatLine, readSay, newSays, SAY_FRESH_MS, WHEEL_PAGES, WHEEL_DEAD_ZONE, wheelSlice, flipPage, wheelCentre } from '../shared/quick-chat.mjs';
 import { cleanText, MAX_TEXT } from '../shared/live-history.mjs';
 
 let checks = 0;
@@ -19,6 +19,20 @@ same('every history line fits the history as it is', CHAT_PRESETS.every((preset)
 same('the text of an id', chatText('gg'), 'GG');
 same('an id we do not know has none', chatText('hack'), null);
 same('the history line', chatLine('GG'), 'said “GG”');
+
+// the chat wheel (2026-12-17): two pages of ten, which slice the pointer points at, flipping pages, staying in the window
+same('the wheel has a page per group, ten slices each, every preset once', WHEEL_PAGES.map((page) => [page.title, page.presets.length]).concat([[WHEEL_PAGES.flatMap((page) => page.presets).length]]), [['Talk', 10], ['Game', 10], [20]]);
+same('the pointer straight up is the first slice', wheelSlice(0, -100, 10), 0);
+same('straight right is a quarter of the way round', wheelSlice(100, 0, 8), 2);
+same('straight down is halfway round', wheelSlice(0, 100, 10), 5);
+same('just left of the top is the last slice, not the first', wheelSlice(-40, -100, 10), 9);
+same('a slice holds its middle: 108 degrees round is the fourth (GG on the Talk page)', [wheelSlice(Math.sin(1.885) * 100, -Math.cos(1.885) * 100, 10), WHEEL_PAGES[0].presets[3].id], [3, 'gg']);
+same('inside the dead zone nothing is picked', wheelSlice(10, -WHEEL_DEAD_ZONE + 15, 10), null);
+same('far outside the wheel still points at a slice', wheelSlice(0, -900, 10), 0);
+same('flipping from the last page goes back to the first, and back again', [flipPage(1, 1, 2), flipPage(0, -1, 2)], [0, 1]);
+same('a wheel opened by the left edge is moved in', wheelCentre({ x: 20, y: 400 }, 180, 1366, 768), { x: 188, y: 400 });
+same('a wheel opened in the middle stays at the pointer', wheelCentre({ x: 600, y: 300 }, 180, 1366, 768), { x: 600, y: 300 });
+same('with no pointer it opens in the middle of the window', wheelCentre(null, 180, 1366, 768), { x: 683, y: 384 });
 
 // reading a stored say
 same('a say', readSay({ i: 'gg', at: 1000 }), { id: 'gg', text: 'GG', at: 1000 });

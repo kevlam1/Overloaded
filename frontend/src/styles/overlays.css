@@ -616,11 +616,47 @@ body .mat-row.drop-over .mat-preview { border-color: var(--accent); }
 .recap-tip-name { overflow: hidden; max-width: 11rem; color: var(--muted); text-overflow: ellipsis; white-space: nowrap; }
 .recap-name { display: inline-block; overflow: hidden; max-width: 11rem; text-overflow: ellipsis; vertical-align: bottom; }
 
-/* Quick chat (src/quick-chat.js, 2026-12-08): the preset window under the top bar's speech button, and a player's bubble beside their row */
-.chat-menu { position: fixed; z-index: 80; width: min(20rem, calc(100vw - 1rem)); padding: 4px 12px 12px; border: 1px solid var(--line-strong); border-radius: 12px; background: var(--surface-1); color: var(--text); box-shadow: var(--win-shadow); }
-.chat-menu .chat-group-title { margin: 10px 0 6px; color: var(--text-2); font-size: var(--text-xs); font-weight: 650; letter-spacing: 0.06em; text-transform: uppercase; }
-.chat-menu .chat-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
-.chat-menu .chat-preset { min-height: 30px; padding: 0 8px; font-size: var(--text-sm); white-space: nowrap; }
+/* Quick chat (src/quick-chat.js): a player's bubble beside their row (2026-12-08), and the chat wheel (2026-12-17, Kevin: "should be well animated and bubbly"). The wheel
+   pops open with a springy overshoot, its slices and words pop in one after another, the lit slice swells outward in the player's color with a little needle on the middle
+   pointing at it, and a slice sent bursts outward with a few bubbles while the wheel shrinks away. With Effects off or reduced motion (.still) it only fades in. */
+.chat-wheel { --wheel-color: var(--gold); --spring: cubic-bezier(0.34, 1.56, 0.64, 1); position: fixed; z-index: 80; width: 360px; height: 360px; border-radius: 50%; outline: none; user-select: none; -webkit-user-select: none; animation: wheel-in 420ms var(--spring) backwards; }
+.chat-wheel::before { content: ''; position: absolute; inset: 14px; border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--wheel-color) 16%, transparent) 0 28%, rgb(8 10 14 / 0.5) 29% 100%); box-shadow: 0 20px 60px rgb(0 0 0 / 0.5); backdrop-filter: blur(6px); }
+.chat-wheel svg { position: absolute; inset: 0; overflow: visible; }
+.chat-wheel .wheel-slice { transform-box: view-box; transform-origin: 180px 180px; transform: translate(var(--dx, 0px), var(--dy, 0px)); transition: transform 280ms var(--spring); animation: wheel-slice-in 460ms var(--spring) backwards; animation-delay: calc(50ms + var(--i) * 26ms); }
+.chat-wheel .wheel-slice path { fill: rgb(30 34 44 / 0.94); stroke: rgb(30 34 44 / 0.94); transition: fill 160ms ease, stroke 160ms ease; }
+.chat-wheel .wheel-slice.on { transform: translate(var(--dx), var(--dy)) scale(1.05); filter: drop-shadow(0 0 12px color-mix(in srgb, var(--wheel-color) 70%, transparent)); }
+.chat-wheel .wheel-slice.on path { fill: var(--wheel-color); stroke: var(--wheel-color); }
+.chat-wheel .wheel-labels { position: absolute; inset: 0; pointer-events: none; }
+.chat-wheel .wheel-label { position: absolute; width: 74px; color: var(--text-2); font-size: 13px; font-weight: 650; line-height: 1.15; text-align: center; transform: translate(-50%, -50%) translate(var(--dx, 0px), var(--dy, 0px)); transition: transform 280ms var(--spring), color 160ms ease; animation: wheel-label-in 420ms var(--spring) backwards; animation-delay: calc(110ms + var(--i) * 26ms); }
+.chat-wheel .wheel-label.on { color: #fff; text-shadow: 0 1px 3px rgb(0 0 0 / 0.65); transform: translate(-50%, -50%) translate(var(--dx), var(--dy)) scale(1.14); }
+.chat-wheel .wheel-hub { position: absolute; left: 50%; top: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; width: 100px; height: 100px; padding: 0; border: 2px solid color-mix(in srgb, var(--wheel-color) 65%, transparent); border-radius: 50%; background: radial-gradient(circle at 35% 28%, color-mix(in srgb, var(--wheel-color) 38%, #2b303c) 0, #161922 72%); color: var(--text); box-shadow: inset 0 2px 8px rgb(255 255 255 / 0.12), 0 6px 20px rgb(0 0 0 / 0.45); cursor: pointer; transform: translate(-50%, -50%); transition: transform 220ms var(--spring); animation: wheel-hub-in 520ms var(--spring) backwards; }
+.chat-wheel .wheel-hub:hover { transform: translate(-50%, -50%) scale(1.06); }
+.chat-wheel .wheel-hub-title { font-size: 15px; font-weight: 750; letter-spacing: 0.02em; }
+.chat-wheel .wheel-dots { display: flex; gap: 6px; margin-top: 7px; }
+.chat-wheel .wheel-dots i { width: 7px; height: 7px; border-radius: 50%; background: rgb(255 255 255 / 0.25); transition: background 160ms ease, transform 220ms var(--spring); }
+.chat-wheel .wheel-dots i.on { background: var(--wheel-color); transform: scale(1.3); }
+.chat-wheel .wheel-needle { position: absolute; left: 50%; top: 50%; width: 0; height: 0; opacity: 0; transform: rotate(var(--turn, 0turn)); transition: transform 240ms var(--spring), opacity 140ms ease; pointer-events: none; }
+.chat-wheel .wheel-needle::before { content: ''; position: absolute; left: -7px; top: -65px; border-right: 7px solid transparent; border-bottom: 10px solid var(--wheel-color); border-left: 7px solid transparent; filter: drop-shadow(0 0 4px var(--wheel-color)); }
+.chat-wheel.aiming .wheel-needle { opacity: 1; }
+.chat-wheel.flipped .wheel-hub { animation: wheel-hub-bump 380ms var(--spring); }
+.chat-wheel.closing { pointer-events: none; animation: wheel-out 180ms ease-in forwards; }
+.chat-wheel.sending { pointer-events: none; animation: wheel-out 260ms 140ms ease-in forwards; }
+.chat-wheel .wheel-slice.sent { animation: wheel-slice-sent 320ms ease-out forwards; }
+.chat-wheel .wheel-label.sent { animation: wheel-label-sent 320ms ease-out forwards; }
+.chat-wheel.still { animation: wheel-fade 120ms ease-out backwards; }
+.chat-wheel.still *, .chat-wheel.still svg * { animation: none; transition: none; }
+.wheel-burst { position: fixed; z-index: 81; width: 0; height: 0; pointer-events: none; }
+.wheel-burst i { position: absolute; left: -6px; top: -6px; width: 12px; height: 12px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, rgb(255 255 255 / 0.8) 0, var(--wheel-color, var(--gold)) 60%); opacity: 0; animation: wheel-bubble 600ms cubic-bezier(0.2, 0.8, 0.3, 1) forwards; }
+@keyframes wheel-in { from { opacity: 0; transform: scale(0.3) rotate(-28deg); } to { opacity: 1; transform: none; } }
+@keyframes wheel-fade { from { opacity: 0; } }
+@keyframes wheel-out { to { opacity: 0; transform: scale(0.55) rotate(12deg); } }
+@keyframes wheel-slice-in { from { opacity: 0; transform: scale(0.5); } }
+@keyframes wheel-label-in { from { opacity: 0; transform: translate(-50%, -50%) scale(0.3); } }
+@keyframes wheel-hub-in { from { transform: translate(-50%, -50%) scale(0.2); } }
+@keyframes wheel-hub-bump { 40% { transform: translate(-50%, -50%) scale(1.14); } }
+@keyframes wheel-slice-sent { 0% { transform: translate(var(--dx), var(--dy)) scale(1.05); } 40% { transform: translate(calc(var(--dx) * 2.4), calc(var(--dy) * 2.4)) scale(1.16); } 100% { opacity: 0; transform: translate(calc(var(--dx) * 3), calc(var(--dy) * 3)) scale(1.1); } }
+@keyframes wheel-label-sent { 40% { transform: translate(-50%, -50%) translate(calc(var(--dx) * 2.4), calc(var(--dy) * 2.4)) scale(1.3); } 100% { opacity: 0; transform: translate(-50%, -50%) translate(calc(var(--dx) * 3), calc(var(--dy) * 3)) scale(1.2); } }
+@keyframes wheel-bubble { 0% { opacity: 0; transform: translate(0, 0) scale(0.3); } 25% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--x), var(--y)) scale(var(--s)); } }
 .chat-bubble { position: fixed; z-index: 61; display: flex; flex-direction: column; gap: 1px; max-width: 13rem; padding: 6px 12px 7px; border: 1px solid var(--chat-color, var(--line-strong)); border-radius: 14px; background: var(--surface-1); color: var(--text); box-shadow: var(--win-shadow); pointer-events: none; animation: chat-in 0.18s ease-out; }
 .chat-bubble .chat-who { color: var(--chat-color, var(--text-2)); font-size: var(--text-xs); font-weight: 650; }
 .chat-bubble .chat-text { font-size: 1rem; font-weight: 650; line-height: 1.25; }

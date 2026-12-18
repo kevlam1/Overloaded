@@ -11,7 +11,7 @@ const mac = isMacPlatform(globalThis.navigator);
 
 // The lines, [key, words]: the first key of each action as the player set it, the big picture key as their Hold or Toggle choice. `doStep` adds the tutorial's Enter line;
 // `attack: false` leaves Attack out (the solo table has no combat).
-export function keyHintLines({ doStep = false, attack = true } = {}) {
+export function keyHintLines({ doStep = false, attack = true, chat = false } = {}) {
   const toggle = store.get('overloaded.altMode') === 'toggle';
   const keyOf = (id) => keybinds.labels(id).filter(Boolean)[0] ?? '';
   return [
@@ -22,6 +22,7 @@ export function keyHintLines({ doStep = false, attack = true } = {}) {
     ...(attack ? [[keyOf('attack'), 'Attack']] : []),
     [keyOf('nextPhase'), 'Next step'],
     [keyOf('view'), 'Details'],
+    ...(chat && keyOf('chat') ? [[`Hold ${keyOf('chat')}`, 'Quick chat']] : []), // (the chat wheel, live table only, 2026-12-17)
   ].filter(([key]) => key);
 }
 
@@ -41,7 +42,7 @@ export function fillKeyList(list, lines) {
 export const keyHintsOn = () => store.get(KEY_HINTS_KEY) !== 'off';
 
 // The tables' box: <div class="key-hints"> with a title and the list, kept up to date when the keys or the picture choice change. Returns the element.
-export function makeKeyHints({ attack = true } = {}) {
+export function makeKeyHints({ attack = true, chat = false } = {}) {
   const box = document.createElement('div');
   box.className = 'key-hints';
   box.setAttribute('role', 'note');
@@ -51,7 +52,7 @@ export function makeKeyHints({ attack = true } = {}) {
   title.textContent = 'Keys';
   const list = document.createElement('dl');
   box.append(title, list);
-  const draw = () => fillKeyList(list, keyHintLines({ attack }));
+  const draw = () => fillKeyList(list, keyHintLines({ attack, chat }));
   draw();
   keybinds.onChange(draw);
   document.addEventListener('change', (event) => { if (event.target?.id === 'alt-mode-pick') draw(); }); // (the Big card picture choice in Settings)
