@@ -12260,7 +12260,33 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - Two live checks expected the old look on purpose: an arrow's start in the middle of a carried card (now its edge) and exactly half a resting hand card in Grid view (now the cap). Claude changed what they expect, not the page.
 - The lobby live check still expected the card menu from before it was grouped on 2026-12-10, so two of its checks had failed since then with nobody running it. Claude confirmed they failed on the untouched code too, then updated them to today's menu.
 
+## 572. A chat wheel instead of the chat window (2026-12-17)
+
+**What I asked for**
+- "no need for numbers for same-name cards." That was half of part 2 of the plan in entry 571; the damage marks stay.
+- "i want you to also add a quick-chat wheel instead of what we have right now. players can hold b and wherever the user's cursor is, a wheel (similar to fortnite's emote wheel) pops out from the center of the pointer. users can swipe their cursor to one of the sections and it does the quick chat. should be well animated and bubbly"
+- Claude said how it read it (letting go of B sends, so a swipe across the wheel never sends by accident; the speech button stays and opens the same wheel) and asked how 20 presets should fit. I picked two pages of ten.
+
+**What changed**
+- Holding B on the table opens a round wheel of ten quick chats centred on my pointer. Pointing toward one lights it in my color, and letting go of B sends it; letting go in the middle sends nothing. A quick tap of B, or the speech button, leaves it open so I can click one instead.
+- Talk and Game are two pages: the mouse wheel or a click on the middle flips between them, and it opens on the page I used last. Arrow keys and Enter work too, and Escape, a right click or a click outside closes it. Near an edge of the window it moves in so all of it shows.
+- It springs open with a little overshoot, the slices pop in one after another, the lit one swells outward with a glow and a small needle in the middle turns to it, and sending one bursts it outward with a few bubbles as the wheel shrinks away. With Effects off or reduced motion it only fades.
+- B is the new default chat key instead of T (it can still be changed in Settings), and the Keys box on the table lists "Hold B: Quick chat". The bubbles, the history line and what is saved are the same as before, so no database change.
+
+**What I checked**
+- A new page check (15) opens the real wheel with real keys and mouse: it opens at the pointer, a swipe to GG and letting go sends GG, the middle sends nothing, a tap stays open, scrolling flips to Game, a click sends, keys go round it and none reach the table, Escape and a right click close it, it stays inside the window from a corner and from a button, and under reduced motion it only fades. It is part of `npm test` now.
+- With two real browsers against the real project, Bob held B, swiped to GG and let go: the wheel opened at his pointer, and both pages showed his bubble and Alice's history said it (28 of 28).
+- Broken copies (letting go no longer sending, and the right click's menu let through) each failed their check, and the file came back with the same hash.
+- The unit suites (139, the quick chat tests up to 36), the solo (484) and tutorial (118) page checks, the source check and the build pass. Claude looked at screenshots of the wheel opening, GG lit, the Game page, a sent slice's bubbles, the wheel moved in from a corner, and Bob's wheel on the real table.
+- The stack window check failed about one run in three. Claude showed it fails on the code from before the wheel too: the random hand sometimes puts an arrow's target at the very top of the board, so the arrow runs behind the top bar where the check can't find it. It is in the to-do list.
+
+**Decisions**
+- Two pages of ten keep all twenty presets; one wheel of eight would have cut twelve.
+- Letting go sends, not just reaching a slice, so passing over one on the way to another never sends it.
+- A browser that saved its own keys before keeps them, so mine may still say T until I change it in Settings.
+
 ## Where AI misread me, or I had to correct course
+- (2026-12-17, entry 572) Claude's first right click to close the wheel also opened the table's own right-click menu under it; its own screenshot showed it, and it fixed it with a check that fails without the fix.
 - (2026-12-17, entry 571) Claude's first hand cap measured the hand's whole box, as the tutorial does, but the tables' box is a different shape, so in Grid view the resting hand rose to 86% showing; the seats live check caught it and Claude switched to measuring a hand card. It also ran two page checks at once that use the same port, so one crashed and had to run again.
 - (2026-12-17, entry 570) Claude's first step-band check expected the sliding animation, but the tutorial's page checks run with reduced motion, where the band only fades; it fixed the check, not the page. It also saved one check's output in the TCSS 490 folder outside the repo, then deleted it.
 - (2026-12-17, entry 569) Claude's own screenshots of the new menus missed that the guide's ring drew over them; I caught it from a screenshot. Its Move to also offered to put an instant on the battlefield, which the rules don't allow. Its first drag check pressed a hand card where the next card covered it and blamed the page, and it put the drag checks between a click and the check for that click before moving them.
@@ -12419,3 +12445,4 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - (2026-12-09, entry 476) I kept the "Others’ sleeves and playmats" switch in Settings, Look, which was Claude's idea. It is on by default, and off it shows the usual back and felt for everyone else on my screen only, so I can hide a picture someone else uploaded.
 - (2026-12-09, entry 506) I dropped the fan content disclaimer on every page (Settings and the README are enough) and the credits for the sound files.
 - (2026-12-09, entry 508) Folders for saved decks were dropped: decks are capped at 20, and search (entry 507) finds one quickly.
+- (2026-12-17, entry 572) I dropped the numbers for cards with the same name (part 2 of the plan in entry 571); the damage marks stay.
