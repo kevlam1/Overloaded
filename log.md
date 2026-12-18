@@ -12285,7 +12285,29 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - Letting go sends, not just reaching a slice, so passing over one on the way to another never sends it.
 - A browser that saved its own keys before keeps them, so mine may still say T until I change it in Settings.
 
+## 573. A smaller, calmer chat wheel with three pages of eight (2026-12-18)
+
+**What I asked for**
+- "woah we dont need any actual bubbles from the quickchat wheel. i think the fluidness is good but the wheel itself doesn't look too good, i think its a bit too much. its also too big, maybe make it 50% smaller but allow the option to make it 100% in settings which is what we have today."
+- Claude said that at half the width the words would not fit in the slices and asked how to shrink it, and which parts were too much. I picked half the area and a plain middle, and added: "reduce from 10 on each wheel to 8. game removes 'not you', 'your turn', 'my turn?'; add "Response" talk is now called chat #1, add chat #2, both will have 8 sections too, reorganize them well. there's also too much space in each section, needs better fitting of text too."
+
+**What changed**
+- The wheel is about half the area it was (256 px across instead of 360), and Settings, Look & sound has a "Large chat wheel" switch for the old size. Both sizes have a tighter ring, so the words fill their slices more.
+- Three pages of eight: Chat #1 (Hello!, Good luck, Thanks, Sorry!, Well played, Rematch?, GG, Bye!), Chat #2 (Nice!, Wow!, Yes, LOL, Ouch, Oops, No, Brb) and Game (Thinking..., Respond?, Wait!, Response, No responses, One sec, Go ahead, Attacking you). Sorry!, Rematch?, Bye!, Wow!, Yes and No are new, picked by Claude to fill the two chat pages, and Response is new on Game.
+- No more bubbles when a chat is sent, and the middle is a plain dark circle. The motion is the same.
+- The Key hints switch from entry 571 now really shows in Settings, Look & sound (see below).
+
+**What I checked**
+- The wheel's page check (18) now also checks that every word lies inside its slice on all three pages at both sizes, that the switch makes the next wheel large, and that no bubbles appear. That check caught two words poking out ("Attacking you" at the first font size, then "Well played" on one line in a corner slice), so the small words are 11 px and Well played moved to the bottom.
+- With two real browsers against the real project, Bob held B, swiped to GG on Chat #1 and let go, and both pages showed it (28 of 28); the table's Settings shows both the Key hints and Large chat wheel rows (81 of 81).
+- A broken copy with Key hints left out of the solo page's Settings list failed the new solo check, and the file came back with the same hash. The unit suites (139, quick chat 39), solo (484), tutorial (118), the source check and the build pass. Claude looked at screenshots of all three pages small, the large one, GG lit on the real table, and the Settings rows.
+
+**Decisions**
+- Half the area instead of half the width, so the words still fit inside the slices.
+- I kept the dark disc, the glow on the lit slice and the needle; only the fancy middle went.
+
 ## Where AI misread me, or I had to correct course
+- (2026-12-18, entry 573) In entry 571 Claude said Settings had a Key hints switch, but it never showed: Settings only shows rows it is told to list, and Claude's check clicked the switch from a script instead of looking for it on screen. It found this while adding the chat wheel switch, fixed both, and changed the check to click the row Settings shows. It also put Settings in "General" in its notes when that section is Look & sound.
 - (2026-12-17, entry 572) Claude's first right click to close the wheel also opened the table's own right-click menu under it; its own screenshot showed it, and it fixed it with a check that fails without the fix.
 - (2026-12-17, entry 571) Claude's first hand cap measured the hand's whole box, as the tutorial does, but the tables' box is a different shape, so in Grid view the resting hand rose to 86% showing; the seats live check caught it and Claude switched to measuring a hand card. It also ran two page checks at once that use the same port, so one crashed and had to run again.
 - (2026-12-17, entry 570) Claude's first step-band check expected the sliding animation, but the tutorial's page checks run with reduced motion, where the band only fades; it fixed the check, not the page. It also saved one check's output in the TCSS 490 folder outside the repo, then deleted it.
