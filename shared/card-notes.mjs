@@ -4,6 +4,7 @@ import { keywordNotes, keywordNote } from './keyword-glossary.mjs';
 import { COUNTER_WORDS } from './zones.mjs';
 import { PT_COUNTERS, counterLabel, counterMenuIcon } from './counter-catalog.mjs';
 import { effectNotes } from './end-of-turn.mjs';
+import { isDamageKey } from './damage.mjs';
 
 // (log entry 502: the icons come from shared/counter-catalog.mjs, the same map as the chips on the card; a copy of three here had drifted)
 
@@ -22,9 +23,10 @@ export function cardNotes(card) {
   if (card.sick === true) notes.push({ name: 'Summoning sick', text: "Can't attack or use its tap abilities until your next turn.", icon: 'ability-summoning-sickness', state: true });
   if (card.ph === 1 || card.phased === true) notes.push({ name: 'Phased out', text: "Treated as though it doesn't exist. Phases in at your untap step.", icon: 'untap', state: true }); // (log entry 522)
   if (card.nu === true || card.noUntap === true) notes.push({ name: "Doesn't untap", text: 'Stays tapped when you untap all.', icon: 'untap', state: true });
+  if (card.dm > 0) notes.push({ name: `${card.dm} damage`, text: 'Marked this turn. Gone when the turn ends.', icon: null, state: true }); // (shared/damage.mjs withDamage)
   notes.push(...effectNotes(card.eo)); // (until end of turn: grouped under its own heading in the preview, Kevin 2026-12-08)
   for (const [kind, count] of Object.entries(card.ct && typeof card.ct === 'object' ? card.ct : {})) {
-    if (!Number.isInteger(count) || count <= 0) continue;
+    if (!Number.isInteger(count) || count <= 0 || isDamageKey(kind)) continue;
     const words = Object.hasOwn(COUNTER_WORDS, kind) ? COUNTER_WORDS[kind] : counterLabel(kind);
     const keyword = keywordNote(counterLabel(kind)); // (by its words: the key is first-strike, the keyword First strike; log entry 502) a keyword counter (flying, trample...) gives the card that keyword
     const one = PT_COUNTERS[kind]; // (+1/+0 and the like, 2026-12-04)

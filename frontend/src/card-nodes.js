@@ -19,6 +19,17 @@ import { counterIcon, counterLabel } from '../../shared/counter-catalog.mjs';
 import { hourglassIcon } from './hourglass.js';
 import { cardFrame, fillFrame } from './card-frame.js';
 import { frameLook } from '../../shared/card-frame.mjs';
+import { withDamage, damageKey } from '../../shared/damage.mjs';
+
+// The table's turn now, set by the page before it draws (setDamageTurn): damage marked in this turn shows, damage from an earlier one does not (shared/damage.mjs).
+let damageTurn = 0;
+export function setDamageTurn(turn) { damageTurn = Number.isInteger(turn) ? turn : 0; }
+
+// What each card button last showed (src/marks-pop.js reads it: the marks that spring out beside a card under the pointer), and a call after each card is drawn, so an open pop-out follows a change.
+const drawnCards = new WeakMap();
+export const drawnOf = (button) => drawnCards.get(button) ?? null;
+let drawnHook = null;
+export function onCardDrawn(hook) { drawnHook = typeof hook === 'function' ? hook : null; }
 
 function make(tag, className, content) {
   const element = document.createElement(tag);
@@ -48,6 +59,7 @@ function updateMarks(button, card, interactive, printed, onBattlefield) {
   const stats = statsOf(card, printed);
   const showBox = Boolean(stats) && (Boolean(parts) || onBattlefield); // (other players' creatures too since 2026-12-03 feedback: "I can't see my opponents P/T"; shown like yours, by the Settings choice)
   let box = button.querySelector(':scope > .marks');
+  const hurt = showBox && card.dm > 0 ? card.dm : 0; // (damage this turn: the toughness left in red and an "N damage" tag, as in the tutorial)
   if (!chips.length && !eoKeywords.length && !parts && !showBox && !loyal) { if (box) box.remove(); return; }
   if (!box) {
     box = make('span', 'marks');
@@ -95,12 +107,13 @@ function updateMarks(button, card, interactive, printed, onBattlefield) {
   }
   if (showBox) {
     const shiftClass = (shift) => (shift > 0 ? ' up' : shift < 0 ? ' down' : '');
-    const ptbox = make('span', `${parts ? 'ptbox' : 'ptbox idle'}${eoPT ? ' eot' : ''}`); // (eot: part of the change lasts until end of turn, drawn in the accent color)
+    const ptbox = make('span', `${parts || hurt ? 'ptbox' : 'ptbox idle'}${eoPT ? ' eot' : ''}`); // (eot: part of the change lasts until end of turn, drawn in the accent color)
     ptbox.append(
       piece(`pt power${shiftClass(stats.shift.power)}`, shortNumber(stats.power), 'power'),
       piece('pt both', '/', 'both'),
-      piece(`pt toughness${shiftClass(stats.shift.toughness)}`, shortNumber(stats.toughness), 'toughness'),
+      piece(`pt toughness${shiftClass(stats.shift.toughness)}${hurt ? ' hurt' : ''}`, shortNumber(stats.toughness - hurt), 'toughness'),
     );
+    if (hurt) { const tag = piece('chip chip-dmg', `${shortNumber(hurt)} damage`, 'chip', damageKey(damageTurn)); tag.title = `${hurt} damage this turn`; nodes.push(tag); }
     nodes.push(ptbox);
   } else if (parts) {
     const change = make('span', eoPT ? 'change eot' : 'change');
@@ -245,6 +258,7 @@ export function makeCardNodes({ onSelect = () => {}, isSelected = () => false, r
   const nodes = new Map(); // uid -> its button
 
   function nodeFor(card, onBattlefield = false) {
+    if (onBattlefield) card = withDamage(card, damageTurn); // (dm: this turn's damage; no damage counter is drawn as a counter)
     let button = nodes.get(card.uid);
     // a number used again for another card (Undo gives back the numbers of the cards it takes away): the button was built for the old card, with its picture, so it is built
     // again (2026-12-05, log entry 411: a note made after an Undo showed the undone copy's picture)
@@ -353,6 +367,8 @@ export function makeCardNodes({ onSelect = () => {}, isSelected = () => false, r
     button.setAttribute('aria-label', `${readOnly && card.faceDown ? 'A face-down card' : card.n}${card.faceDown ? ', face down' : ''}${card.foil ? ', foil' : ''}${card.phased ? ', phased out' : ''}${card.xd ? ', exiled face down' : ''}${card.turned && (!card.tok || card.b === 1) ? ', turned over' : ''}${card.tapped ? ', tapped' : ''}${card.noUntap ? ", doesn't untap" : ''}${card.sick ? ', summoning sick' : ''}${card.eo ? `, until end of turn: ${effectWords(card.eo).join(', ')}` : ''}${marks ? `. ${marks}` : ''}`);
     updateBadges(button, card, Boolean(onBadge) && !readOnly, isCopy(card), isBearer(card));
     updateMarks(button, card, Boolean(onMark) && !readOnly, printed, onBattlefield);
+    drawnCards.set(button, { card, printed, onBattlefield });
+    drawnHook?.(button);
     // a tag on a card in a graveyard or exile (Kevin, 2026-11-29): a strip across the bottom of the card, the whole words in its title; as text, never markup (it is another player's text)
     let tag = button.querySelector(':scope > .card-tag');
     const tagWords = !onBattlefield && typeof card.nt === 'string' ? card.nt : '';

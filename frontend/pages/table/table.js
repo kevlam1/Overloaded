@@ -52,7 +52,8 @@ import { autoTax, taxAction, taxEntries, otherCommandSlots, COMMANDER_TAX_PUBLIS
 import { pileMenuItems, pileAction } from '../../../shared/pile-menu.mjs';
 import { revealMenuItems, commanderColors } from '../../../shared/library-reveal.mjs';
 import { runLibraryLine } from '../../src/library-reveal-ui.js';
-import { mountAltModeSetting, mountCardHover } from '../../src/card-hover.js';
+import { mountAltModeSetting, mountCardHover, bigPictureShown } from '../../src/card-hover.js';
+import { mountMarksPop, mountMarksPopSetting } from '../../src/marks-pop.js';
 import { cardNotes } from '../../../shared/card-notes.mjs';
 import { mountBoardDrag } from '../../src/board-drag.js';
 import { mountHand } from '../../src/hand-view.js';
@@ -60,7 +61,8 @@ import { createSpotlight } from '../../src/spotlight.js';
 import { canPing, makePing, newPings, pingSentence, readPing, closedPing, seenBy } from '../../../shared/ping.mjs';
 import { createDealer, SHUFFLE_PAUSE_MS } from '../../../shared/deal-sequence.mjs';
 import { loadCardList } from '../../src/card-list.js';
-import { makeCardNodes, sharpenPicture } from '../../src/card-nodes.js';
+import { makeCardNodes, sharpenPicture, setDamageTurn } from '../../src/card-nodes.js';
+import { withDamage, damageOn } from '../../../shared/damage.mjs';
 import { mountMarksPanel } from '../../src/marks-panel.js';
 import { openCardMenu, closeCardMenu } from '../../src/card-menu.js';
 import { mountFacing } from '../../src/facing.js';
@@ -511,6 +513,7 @@ function renderCounters() {
 }
 
 function render() {
+  setDamageTurn(currentTurnInfo().turn); // (damage marked this turn shows; shared/damage.mjs)
   if (opening.isOpen()) opening.update(game); // (the opening-hand screen follows the hand)
   if (multi.size > 0 && [...multi].some((each) => findCard(each)?.zone !== multiZone)) multi.clear(); // (a picked card has left the zone it was picked in: the group is over)
   renderTurn();
@@ -589,7 +592,7 @@ function renderSelected() {
     return;
   }
   const { card, zone } = found;
-  const marks = marksSentence(card, printedOf(card, lookup));
+  const marks = marksSentence(zone === 'battlefield' ? withDamage(card, currentTurnInfo().turn) : card, printedOf(card, lookup));
   // The corner shows the selected card (a ping in it is left alone while the same card stays selected: a new selection replaces it).
   if (selected !== cornerUid || cornerMode === 'selected') showInCorner(card, marks, selected);
   // The details of the selected card are for a screen reader (this line is not drawn); the picture on hover is how they are seen, and everything you can do with the card is in its right-click menu.
@@ -822,7 +825,14 @@ function openMenuFor(uid, where) {
   if (found.zone === 'hand' && multi.size > 1 && multi.has(uid)) { openGroupMenu(where); return; } // (several cards of the hand picked: the menu is for all of them)
   select(uid);
   menuPoint = Number.isFinite(where?.x) && Number.isFinite(where?.y) ? { x: where.x, y: where.y } : null;
-  openCardMenu({ title: found.card.n, items: menuItems(found.card, found.zone, { ring: ringOption(found), deletable: canDelete(found.card, deckEnd), live: true, details: true, peek: true, stack: true, counters: NAMED_COUNTERS_LIVE, arrows: found.zone === 'battlefield' ? arrowsFrom(myArrows(), found.card.uid).length : 0, defenders: found.zone === 'battlefield' && meta?.status === 'playing' ? defendersOf() : null, attacking: found.zone === 'battlefield' && myAttacks().has(found.card.uid) }), x: where.x, y: where.y, returnFocus: where.element, onPick: (id, amount) => pickFromMenu(uid, id, amount) });
+  openCardMenu({ title: found.card.n, items: menuItems(found.card, found.zone, { ring: ringOption(found), damage: damageOption(found), deletable: canDelete(found.card, deckEnd), live: true, details: true, peek: true, stack: true, counters: NAMED_COUNTERS_LIVE, arrows: found.zone === 'battlefield' ? arrowsFrom(myArrows(), found.card.uid).length : 0, defenders: found.zone === 'battlefield' && meta?.status === 'playing' ? defendersOf() : null, attacking: found.zone === 'battlefield' && myAttacks().has(found.card.uid) }), x: where.x, y: where.y, returnFocus: where.element, onPick: (id, amount) => pickFromMenu(uid, id, amount) });
+}
+
+// "Mark damage..." in a card's menu (shared/damage.mjs): for a card of mine on the battlefield with a printed power and toughness, once the match is on.
+function damageOption(found) {
+  const turn = currentTurnInfo().turn;
+  if (found.zone !== 'battlefield' || meta?.status !== 'playing' || !(turn >= 1) || !statsOf(found.card, printedOf(found.card, lookup))) return null;
+  return { marked: damageOn(found.card, turn) };
 }
 
 // The menu of the picked cards of the hand (shared/group-menu.mjs): Play, Discard, Exile, Top and Bottom of library (each asks for the order first) and Move to. The cards go in the order they have in the hand.
@@ -922,7 +932,7 @@ function pickFromMenu(uid, id, amount) {
     const near = /^copy/.test(id) ? menuCell(true) : null;
     menuPoint = null; // (used once)
     const before = game;
-    const action = menuAction(id, found.card, amount, { printed: printedOf(found.card, lookup), deckEnd, near: sharedOn ? null : near });
+    const action = menuAction(id, found.card, amount, { printed: printedOf(found.card, lookup), deckEnd, near: sharedOn ? null : near, turn: currentTurnInfo().turn });
     if (!action) return;
     const made = apply(() => (id === 'tap' ? onPlane(action.run) : action.run(game)), action.message);
     if (made && near) placeMade(before, near);
@@ -1345,6 +1355,7 @@ async function renderOpponents() {
   const theirExits = []; // their cards that went to a graveyard or exile (src/vfx.js cardExit), shown once everything is drawn
   const turnNow = game !== null ? currentTurnInfo() : null; // worked out once for all the panels, not once per player
   const tableTurnNow = (turnNow ?? currentTurnInfo()).turn;
+  setDamageTurn(tableTurnNow);
   for (const [uid, member] of others) {
     const panel = opponentPanel(uid);
     panel.title.textContent = `Seat ${member.seat}: ${member.name}`; // names are other people's text: put in as text, never as markup
@@ -2667,6 +2678,8 @@ function sendMat(url, words) {
 function myBack(size) { return mySleeve ?? cardBackUrl(size); }
 mountEffectSettings($('look-settings'));
 mountKeyHintsSetting($('look-settings'), { onChange: (on) => { keyHints.hidden = !on; } });
+mountMarksPopSetting($('look-settings'));
+mountMarksPop({ blocked: () => bigPictureShown() || Boolean(document.querySelector('.card-menu')) }); // (a card's marks spring out beside it under the pointer: src/marks-pop.js)
 mountChatWheelSetting($('look-settings')); // (small by default, Kevin 2026-12-17; on: today's size)
 mountSoundSettings($('sound-settings'));
 const turnClock = mountTurnClock({ element: $('turn-clock'), store, serverOffset: () => serverOffset });
@@ -3258,9 +3271,9 @@ mountCardHover(document, { notesFor: (button) => { // a larger picture of any ca
   const uid = button.dataset.uid;
   if (!uid) return null;
   const owner = ownerOf(button); // (every player's cards are numbered from c1: another player's card is found in their own zones; their commander showed MY commander's notes, List 9)
-  if (owner && owner !== myUid) { const view = opponents.get(owner)?.view; const card = view ? Object.values(view.zones).flat().find((c) => c.uid === uid) : null; return card ? cardNotes(card) : null; }
+  if (owner && owner !== myUid) { const view = opponents.get(owner)?.view; const card = view ? Object.values(view.zones).flat().find((c) => c.uid === uid) : null; return card ? cardNotes(withDamage(card, currentTurnInfo().turn)) : null; }
   const found = game ? findCard(uid) : null;
-  return found ? cardNotes(found.card) : null;
+  return found ? cardNotes(withDamage(found.card, currentTurnInfo().turn)) : null;
 } });
 // ---- the battlefield grid: drag and drop, Auto-arrange and Alt+arrow keys (shared/board-grid.mjs, src/board-drag.js) ----
 // A card dropped on a cell of your battlefield: from the hand it is played there (a taken cell is refused); from the battlefield it moves there, or swaps places with the card that is there.

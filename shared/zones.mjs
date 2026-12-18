@@ -27,6 +27,7 @@ import { validCell, cellOf, cellOf as boardCellOf, cellOrder, firstEmptyCell, ce
 import { stackKey, stackCellFor, snapToStack } from './stacks.mjs';
 import { isDayNightToken, DAY_NIGHT_NAME } from './day-night.mjs';
 import { readEffect, addEffect, withLiveEffects, effectWords } from './end-of-turn.mjs';
+import { dropOldDamage } from './damage.mjs';
 import { isTracker, isUndercityToken, UNDERCITY_TOKEN, setRingBearer } from './trackers.mjs';
 
 const SCRYFALL_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -339,7 +340,7 @@ export function adjustLife(game, delta) {
 export function beginTurn(game, turn = game.turn + 1) {
   if (!Number.isInteger(turn) || turn < 1 || turn > MAX_TURN) throw new Error('That is not a turn number.');
   const battlefield = withLiveEffects(game.zones.battlefield, turn).map((card) => { if (!('sick' in card)) return card; const { sick: _gone, ...rest } = card; return rest; }); // (effects until end of turn from an earlier turn end too)
-  return { ...game, turn, zones: { ...game.zones, battlefield } };
+  return dropOldDamage({ ...game, turn, zones: { ...game.zones, battlefield } }, turn); // (damage from an earlier turn is gone: shared/damage.mjs)
 }
 // A whole turn start for a game with no table to pass to (the solo table's "Next turn" button, pressed by the player): the turn begins, the
 // untap step runs (cards marked "doesn't untap" stay tapped) and one card is drawn. Returns { game, drawn, short }.

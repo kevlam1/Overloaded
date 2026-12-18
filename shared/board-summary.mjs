@@ -2,6 +2,7 @@
 // grouped by kind (creatures, other permanents, lands) and, inside a kind, by what they are: the face that shows, token or not, and the same counters.
 // Each row says how many there are and how many are tapped. A face-down card is never named (only "Face-down card"). Plain data, no browser code.
 import { faceName, isLandCard, isCreatureCard, COUNTER_KINDS, COUNTER_WORDS } from './zones.mjs';
+import { isDamageKey } from './damage.mjs';
 
 export const SUMMARY_GROUPS = [['creatures', 'Creatures'], ['other', 'Other'], ['lands', 'Lands']];
 
@@ -10,7 +11,7 @@ export function countersText(ct) {
   if (!ct || typeof ct !== 'object') return '';
   const rank = (kind) => { const at = COUNTER_KINDS.indexOf(kind); return at === -1 ? COUNTER_KINDS.length : at; };
   return Object.entries(ct)
-    .filter(([, count]) => Number.isInteger(count) && count > 0)
+    .filter(([kind, count]) => Number.isInteger(count) && count > 0 && !isDamageKey(kind)) // (damage is not a counter: shared/damage.mjs)
     .sort(([a], [b]) => rank(a) - rank(b) || a.localeCompare(b))
     .map(([kind, count]) => `${Object.hasOwn(COUNTER_WORDS, kind) ? COUNTER_WORDS[kind] : kind} ×${count}`)
     .join(', ');

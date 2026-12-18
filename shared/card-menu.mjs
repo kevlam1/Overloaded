@@ -6,6 +6,7 @@ import { canPing } from './ping.mjs';
 import { isDayNightToken } from './day-night.mjs';
 import { trackerShortcut } from './trackers.mjs';
 import { counterMenuItems, counterLabel, COUNTER_GROUPS } from './counter-catalog.mjs';
+import { DAMAGE_ASK, markDamage, damageOn } from './damage.mjs';
 
 export const ZONE_NAMES = { library: 'your library', hand: 'your hand', battlefield: 'the battlefield', graveyard: 'your graveyard', exile: 'exile', command: 'the command zone', sideboard: 'your sideboard' };
 export const MOVE_TARGETS = [['hand', 'Hand'], ['battlefield', 'Battlefield'], ['graveyard', 'Graveyard'], ['exile', 'Exile'], ['command', 'Command zone'], ['sideboard', 'Sideboard']];
@@ -46,7 +47,7 @@ export const playBackLabel = (card) => `Play ${backNameOf(card) ?? 'its back fac
 // live: this is a table with other players, so a card in a public zone can also be pinged to them (shared/ping.mjs); the solo table has nobody to ping.
 export const STACK_ZONES = ['hand', 'battlefield', 'graveyard', 'exile', 'command']; // a card here can be copied onto the stack window (not the library or the sideboard: their cards are hidden or not in the game)
 export const TAG_ZONES = ['graveyard', 'exile'];
-export function menuItems(card, zone, { live = false, peek = false, details = false, counters = false, stack = false, deletable = false, arrows = 0, defenders = null, attacking = false, ring = null } = {}) { // arrows: how many of my target arrows come from this card; defenders: [{ uid, name }] the players it can attack (a live table in a match), attacking: it attacks now
+export function menuItems(card, zone, { live = false, peek = false, details = false, counters = false, stack = false, deletable = false, arrows = 0, defenders = null, attacking = false, ring = null, damage = null } = {}) { // arrows: how many of my target arrows come from this card; defenders: [{ uid, name }] the players it can attack (a live table in a match), attacking: it attacks now
   const shortcut = zone === 'battlefield' || zone === 'command' ? trackerShortcut(card) : null; // (a dungeon, the Undercity token or The Ring opens the Dungeon and Ring window: log entry 491)
   const opener = shortcut ? [{ id: `trackers:${shortcut}`, label: shortcut === 'ring' ? 'Open the Ring' : 'Open dungeon' }] : [];
   if (zone === 'command' && isEmblem(card)) return [...opener, ...(emblemCount(card) > 1 ? [{ id: 'emblem-remove', label: 'Remove one' }, { id: 'emblem-remove-all', label: 'Remove all' }] : [{ id: 'emblem-remove', label: 'Remove emblem' }])]; // (an emblem only goes away: it cannot be moved, copied or counted)
@@ -78,6 +79,8 @@ export function menuItems(card, zone, { live = false, peek = false, details = fa
     ] });
     items.push({ id: 'counter', label: '+1/+1 counter', sec: 'counters' });
     items.push({ id: 'counter', label: '+1/+1 counters X...', ask: { ...COUNTER_ASK }, sec: 'counters' });
+    // damage: { marked } from the page, for a card with a printed power and toughness, once there is a turn (shared/damage.mjs)
+    if (damage) items.push({ id: 'damage', label: 'Mark damage...', ask: { ...DAMAGE_ASK }, sec: 'counters' }, ...(damage.marked > 0 ? [{ id: 'damage-clear', label: 'Remove damage', sec: 'counters' }] : []));
     if (counters) items.push({ id: 'counters', label: 'Add counter', searchable: true, columns: 2, groups: COUNTER_GROUPS, items: counterMenuItems(), sec: 'counters' }); // (Kevin, 2026-11-15: flying, trample, lore, stun and the rest)
     if (live && Array.isArray(defenders)) { // (combat lanes, 2026-12-08: a player, or a planeswalker or battle pointed at; shared/combat.mjs)
       items.push({ id: 'attack', label: 'Attack', sec: 'combat', items: [...defenders.map(({ uid, name }) => ({ id: `attack:${uid}`, label: String(name ?? 'A player') })), { id: 'attack:pw', label: 'A planeswalker or battle...' }] });
@@ -126,7 +129,7 @@ const MOVES = Object.fromEntries([
 // What a choice does to a card: { run(game) -> game, message, toast? }, or null for an id the page handles itself ("modify") or
 // that is not a choice at all. run throws what the game logic throws (a card that is not there, a card not on the battlefield).
 // printed (optional): the printed power and toughness of the face that shows, as text, for "Create copy" (the page knows it from the card list).
-export function menuAction(id, card, amount = 1, { printed = null, deckEnd = null, near = null } = {}) {
+export function menuAction(id, card, amount = 1, { printed = null, deckEnd = null, near = null, turn = null } = {}) {
   if (typeof id !== 'string' || !card) return null;
   const name = card.n;
   if (id === 'emblem-remove') return { run: (game) => removeEmblem(game, card.uid), message: emblemCount(card) > 1 ? `Removed one ${name} (${emblemCount(card) - 1} left).` : `Removed ${name}.` };
@@ -166,6 +169,14 @@ export function menuAction(id, card, amount = 1, { printed = null, deckEnd = nul
       message: `Added ${amount} +1/+1 counter${amount === 1 ? '' : 's'} to ${name}.`,
       toast: { text: `+${amount}/+${amount}`, tone: 'up' },
     };
+  }
+  if (id === 'damage') { // (turn: the table's turn now, shared/damage.mjs)
+    if (!Number.isInteger(amount) || amount < 1 || amount > DAMAGE_ASK.max) throw new Error(`Mark from 1 to ${DAMAGE_ASK.max} damage.`);
+    return { run: (game) => markDamage(game, card.uid, amount, turn), message: `Marked ${amount} damage on ${name}.`, toast: { text: `${amount} damage`, tone: 'down' } };
+  }
+  if (id === 'damage-clear') {
+    const marked = damageOn(card, turn);
+    return { run: (game) => (marked ? markDamage(game, card.uid, -marked, turn) : game), message: `Took the damage off ${name}.` };
   }
   const add = /^counteradd:(.+)$/.exec(id);
   if (add) { // one counter of a kind from the "Add counter" menu (the line that types a name is the page's)

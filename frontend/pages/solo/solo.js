@@ -56,7 +56,8 @@ import { makeRulesLoader } from '../../src/card-rules.js';
 import { makeRulingsLoader } from '../../src/card-rulings.js';
 import { applyScry, topCards } from '../../../shared/scry.mjs';
 import { openScryWindow } from '../../src/scry-window.js';
-import { mountAltModeSetting, mountCardHover } from '../../src/card-hover.js';
+import { mountAltModeSetting, mountCardHover, bigPictureShown } from '../../src/card-hover.js';
+import { mountMarksPop, mountMarksPopSetting } from '../../src/marks-pop.js';
 import { cardNotes } from '../../../shared/card-notes.mjs';
 import { mountBoardDrag } from '../../src/board-drag.js';
 import { mountHand } from '../../src/hand-view.js';
@@ -68,7 +69,8 @@ import { loadCardList } from '../../src/card-list.js';
 import { LIBRARY_KEY, LEGACY_KEY, SOLO_PRECON_KEY, readLibrary, selectedEntry } from '../../../shared/deck-library.mjs';
 import { makeLookup } from '../../../shared/card-lookup.mjs';
 import { cardBackUrl } from '../../../shared/card-image.mjs';
-import { makeCardNodes } from '../../src/card-nodes.js';
+import { makeCardNodes, setDamageTurn } from '../../src/card-nodes.js';
+import { withDamage, damageOn } from '../../../shared/damage.mjs';
 import { mountMarksPanel } from '../../src/marks-panel.js';
 import { openCardMenu, closeCardMenu } from '../../src/card-menu.js';
 import { loadTokens } from '../../src/token-data.js';
@@ -85,7 +87,7 @@ import { attachKind, attachCard, attachmentsOf, carryAttachments } from '../../.
 import { mountAttachUi } from '../../src/attach-ui.js';
 import { flyAway, flyDraw, shuffleAnimation, gatherIntoPile, reducedMotion } from '../../src/card-fly.js';
 import { menuItems, menuAction, turnLabel, turnMessage, playBackLabel, PLAY_BACK_ZONES, noUntapLabel, sickLabel, untapMessage } from '../../../shared/card-menu.mjs';
-import { marksSentence, markClick, printedOf } from '../../../shared/marks.mjs';
+import { marksSentence, markClick, printedOf, statsOf } from '../../../shared/marks.mjs';
 import { chipEntries, counterPanelRows, stepAction } from '../../../shared/player-counters.mjs';
 import { createCounterPanel } from '../../src/counter-panel.js';
 import { createTrackerWindow } from '../../src/trackers.js';
@@ -294,6 +296,7 @@ function keepShownOrder() {
 
 // ---- drawing the whole table ----
 function render() {
+  setDamageTurn(game?.turn); // (damage marked this turn shows; shared/damage.mjs)
   if (opening.isOpen()) opening.update(game); // (the opening-hand screen follows the hand)
   if (multi.size > 0 && [...multi].some((each) => findCard(each)?.zone !== multiZone)) multi.clear(); // (a picked card has left the zone it was picked in, with the others or alone: the group is over)
   $('turn').textContent = String(game.turn);
@@ -358,7 +361,7 @@ function renderSelected() {
     return;
   }
   const { card, zone } = found;
-  const marks = marksSentence(card, printedOf(card, lookup));
+  const marks = marksSentence(zone === 'battlefield' ? withDamage(card, game.turn) : card, printedOf(card, lookup));
   // The details of the selected card are for a screen reader (this line is not drawn); the picture on hover is how they are seen, and everything you can do with the card is in its right-click menu.
   $('selected-line').textContent = `${card.n}${card.t ? `: ${card.t}` : ''}, in ${ZONE_WORDS[zone]}${card.turned && !card.tok ? ' (turned over)' : ''}${card.tapped ? ' (tapped)' : ''}.${marks ? ` ${marks}` : ''}`;
   if (zone !== 'battlefield') modifyOpen = false; // counters and the power/toughness change belong to a card on the battlefield
@@ -462,7 +465,13 @@ function openMenuFor(uid, where) {
   if (found.zone === 'hand' && multi.size > 1 && multi.has(uid)) { openGroupMenu(where); return; } // (several cards of the hand picked: the menu is for all of them)
   select(uid);
   menuPoint = Number.isFinite(where?.x) && Number.isFinite(where?.y) ? { x: where.x, y: where.y } : null;
-  openCardMenu({ title: found.card.n, items: menuItems(found.card, found.zone, { ring: ringOption(found), deletable: canDelete(found.card, deckEnd), peek: true, details: true, counters: true, stack: true }), x: where.x, y: where.y, returnFocus: where.element, onPick: (id, amount) => pickFromMenu(uid, id, amount) });
+  openCardMenu({ title: found.card.n, items: menuItems(found.card, found.zone, { ring: ringOption(found), damage: damageOption(found), deletable: canDelete(found.card, deckEnd), peek: true, details: true, counters: true, stack: true }), x: where.x, y: where.y, returnFocus: where.element, onPick: (id, amount) => pickFromMenu(uid, id, amount) });
+}
+
+// "Mark damage..." in a card's menu (shared/damage.mjs): a card on the battlefield with a printed power and toughness.
+function damageOption(found) {
+  if (found.zone !== 'battlefield' || !(game?.turn >= 1) || !statsOf(found.card, printedOf(found.card, lookup))) return null;
+  return { marked: damageOn(found.card, game.turn) };
 }
 
 // The menu of the picked cards of the hand: Play, Discard, Exile, Top and Bottom of library (each asks for the order first) and Move to. The cards go in the order they have in the hand.
@@ -549,7 +558,7 @@ function pickFromMenu(uid, id, amount) {
   try {
     const near = /^copy/.test(id) ? menuCell(true) : null;
     menuPoint = null; // (used once)
-    const action = menuAction(id, found.card, amount, { printed: printedOf(found.card, lookup), deckEnd, near });
+    const action = menuAction(id, found.card, amount, { printed: printedOf(found.card, lookup), deckEnd, near, turn: game.turn });
     if (!action) return;
     const made = apply(() => action.run(game), action.message);
     if (!made && id === 'move:command' && !mayEnterCommand(game, found.card)) cardNodes.flash(uid, NOT_A_COMMANDER_TOAST); // (the reason, on the card: entry 402)
@@ -804,6 +813,8 @@ $('next-step').addEventListener('click', () => { if (phaseStep === 0 && game) { 
 mountLookSettings($('look-settings'));
 mountEffectSettings($('look-settings'));
 mountKeyHintsSetting($('look-settings'), { onChange: (on) => { keyHints.hidden = !on; } });
+mountMarksPopSetting($('look-settings'));
+mountMarksPop({ blocked: () => bigPictureShown() || Boolean(document.querySelector('.card-menu')) }); // (a card's marks spring out beside it under the pointer: src/marks-pop.js)
 mountSoundSettings($('sound-settings'));
 // ---- piles drawn diagonally or horizontally (shared/pile-style.mjs), a double click taps a card, a click on empty space deselects ----
 mountPileStyle($('pile-style-settings'));
@@ -1342,7 +1353,7 @@ document.addEventListener('click', (event) => {
   render();
 });
 
-mountCardHover(document, { notesFor: (button) => { const uid = button.dataset.uid; const found = uid && game ? findCard(uid) : null; return found ? cardNotes(found.card) : null; } }); // a larger picture of any card the pointer is on while Alt is held, with what its keywords, counters and state mean
+mountCardHover(document, { notesFor: (button) => { const uid = button.dataset.uid; const found = uid && game ? findCard(uid) : null; return found ? cardNotes(withDamage(found.card, game.turn)) : null; } }); // a larger picture of any card the pointer is on while Alt is held, with what its keywords, counters and state mean
 // ---- the battlefield grid: drag and drop and Alt+arrow keys (the Auto-arrange button was taken out on 2026-11-14) (shared/board-grid.mjs, src/board-drag.js) ----
 // A card dropped on a cell of your battlefield: from the hand it is played there (a taken cell is refused); from the battlefield it moves there, or swaps places with the card that is there.
 // Attaching (2026-12-02): an Aura, Equipment or Fortification let go on a card it can go on is put behind it (shared/attach.mjs); what is attached follows its card.

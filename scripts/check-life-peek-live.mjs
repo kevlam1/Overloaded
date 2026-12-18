@@ -348,6 +348,25 @@ try {
     const endItem = await pressItem(alice, 'End combat');
     const ended = await waitFor(async () => ((await atkOf()) === null && !(await laneOn(alice)) && !(await laneOn(bob)) && (await tagOn(bob)) === null && !(await attackingOn(bob, bearOn.bob)) && !(await bob.eval(`Boolean(document.querySelector('.card.blocking'))`))) || null, 15000, 150).catch(() => false);
     record('Alice picks End combat: the lane, the rings and the words go on both pages, and nothing is stored', endItem && Boolean(ended), JSON.stringify({ endItem, stored: await atkOf(), lanes: [await laneOn(alice), await laneOn(bob)] }));
+    // ---- Damage (2026-12-18, shared/damage.mjs): Alice marks 2 on her Bears from its menu; Bob sees the toughness left and the tag, and the pointer on it springs its marks out
+    // beside it (src/marks-pop.js). Both stop drawing it once the turn passes, below. ----
+    await alice.eval(`(() => { const c = document.querySelector('${bearOn.alice}'); const r = c.getBoundingClientRect(); c.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: r.x + r.width / 2, clientY: r.y + r.height / 2 })); })()`); await sleep(300);
+    const damageItem = await pressItem(alice, 'Mark damage...');
+    await sleep(300);
+    await alice.eval("document.querySelector('.number-box input').select()"); await alice.send('Input.insertText', { text: '2' });
+    await alice.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13, text: String.fromCharCode(13) }); await alice.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 });
+    const hurtOn = (page, selector) => page.eval(`(() => { const c = document.querySelector('${selector}'); return c ? { pt: c.querySelector('.ptbox')?.textContent ?? null, tag: c.querySelector('.chip-dmg')?.textContent ?? null } : null; })()`);
+    const bobSees = await waitFor(async () => { const seen = await hurtOn(bob, bearOn.bob); return seen?.tag === '2 damage' ? seen : null; }, 15000, 150).catch(() => null);
+    const storedDamage = Object.keys((await rest('GET', `tables/${code}/public/${aliceUid}/battlefield`, aliceToken)).json ? Object.values((await rest('GET', `tables/${code}/public/${aliceUid}/battlefield`, aliceToken)).json).find((c) => c?.u === bearUid)?.ct ?? {} : {});
+    record("Alice marks 2 damage on her Bears from its menu: Bob's page shows 2/0 and the \"2 damage\" tag, stored as one counter named for this turn", damageItem && bobSees?.pt === '2/0' && storedDamage.length === 1 && /^dmg[0-9]+$/.test(storedDamage[0]), JSON.stringify({ damageItem, bobSees, storedDamage }));
+    const theirAt = await bob.eval(`(() => { const r = document.querySelector('${bearOn.bob}').getBoundingClientRect(); return { x: r.x + r.width * 0.75, y: r.y + r.height * 0.8 }; })()`); // (off the middle, where his Block arrow ends)
+    const glide = (x, y) => bob.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y, button: 'none', buttons: 0 }); // (no button held: mouse() moves with the left one down, a drag, and the tags stay away during a drag)
+    await glide(theirAt.x + 200, theirAt.y - 200); await sleep(200); await glide(theirAt.x, theirAt.y); await sleep(700);
+    const bobPop = await bob.eval(`[...document.querySelectorAll('.marks-pop:not(.out) .pop-tag')].map((t) => t.textContent)`);
+    const under = await bob.eval(`(() => { const e = document.elementFromPoint(${theirAt.x}, ${theirAt.y}); return e ? (e.closest('.card')?.getAttribute('aria-label') ?? e.className?.baseVal ?? e.className) : null; })()`);
+    if (process.argv.includes('--screenshot')) await bob.screenshot('scratch-pop-theirs.png');
+    record("Bob's pointer on Alice's Bears springs its marks out beside it", bobPop.includes('2 damage') && bobPop.includes('2/0'), JSON.stringify({ bobPop, under }));
+    await glide(20, 300); await sleep(200);
     // An attack is over when the turn passes: Alice attacks again and passes; her page deletes it and both stop drawing it
     await pressA(); // (Bob's Block arrow stays: it is his)
     const again = await waitFor(async () => ((await atkOf())?.a?.[bearUid] === bobUid && (await laneOn(bob))) || null, 15000, 150).catch(() => false);
@@ -356,6 +375,8 @@ try {
     await click(alice, 'pass-turn');
     const cleared = await waitFor(async () => ((await atkOf()) === null && !(await laneOn(alice)) && !(await laneOn(bob))) || null, 20000, 150).catch(() => false);
     record('Alice attacks again and passes the turn: her page deletes the attack, and neither page draws it', Boolean(again) && Boolean(cleared), JSON.stringify({ again, cleared, stored: await atkOf(), label: await passLabel() }));
+    const healed = await waitFor(async () => { const mine = await hurtOn(alice, bearOn.alice); const theirs = await hurtOn(bob, bearOn.bob); return mine && theirs && !mine.tag && !theirs.tag && mine.pt === '2/2' && theirs.pt === '2/2' ? true : null; }, 15000, 150).catch(() => false);
+    record('the turn passes: the damage is gone from the Bears on both pages (2/2)', Boolean(healed), JSON.stringify({ alice: await hurtOn(alice, bearOn.alice), bob: await hurtOn(bob, bearOn.bob) }));
   }
   // ---- Bob asks to see Alice's library; she allows it (the test browser says yes to every confirm box); Bob sees her cards, the top first ----
   await bob.eval("document.querySelector('.opponent .opp-pile').click()");

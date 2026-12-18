@@ -716,3 +716,35 @@ body .mat-row.drop-over .mat-preview { border-color: var(--accent); }
 .tracker-window .tk-others { display: flex; flex-direction: column; gap: 3px; margin: 0; padding: 0; list-style: none; font-size: var(--text-sm); }
 @media (prefers-reduced-motion: reduce) { .tracker-window .tk-map.pick .tk-room.next { animation: none; box-shadow: 0 0 0 2px color-mix(in srgb, var(--gold) 55%, transparent); } }
 .counter-chip[data-kind="dungeon"].in { color: var(--gold); border-color: color-mix(in srgb, var(--gold) 60%, transparent); }
+
+/* ---- the marks that spring out beside a card under the pointer (src/marks-pop.js, shared/marks-pop.mjs; Kevin 2026-12-18: bouncy, outwards, floating back) ----
+   --from: -1 when the tags sit on the card's right (they fly out of its right edge), 1 on its left. --i: a tag's place, --n: how many. --tilt and --nudge: each tag a little crooked and
+   further out than the last, a ragged edge. The words are slanted back upright so they read easily. */
+.marks-pop { position: fixed; z-index: 85; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; pointer-events: none; }
+.marks-pop.left { align-items: flex-end; }
+.marks-pop .pop-tag {
+  --tone: #ececf2;
+  --rest: translateX(calc(var(--nudge) * var(--from) * -1)) rotate(var(--tilt)) skewX(-12deg);
+  --home: translateX(calc(var(--from) * 64px)) rotate(0deg) skewX(-12deg) scale(0.3);
+  display: inline-flex; align-items: center; padding: 3px 13px 3px 11px; border: 2px solid var(--tone); background: #0b0c10; color: #fff;
+  box-shadow: calc(var(--from) * -4px) 4px 0 var(--tone);
+  font: 800 0.78rem/1.25 var(--font-ui); letter-spacing: 0.05em; text-transform: uppercase; white-space: nowrap;
+  transform: var(--rest);
+  animation: pop-spring 0.44s cubic-bezier(0.34, 1.75, 0.5, 1) both; animation-delay: calc(var(--i) * 38ms);
+}
+.marks-pop .pop-words { display: inline-flex; align-items: center; gap: 5px; transform: skewX(12deg); }
+.marks-pop .pop-words .mana-icon { width: 1.2em; height: 1.2em; }
+.marks-pop .tone-up { --tone: #39d98a; }
+.marks-pop .tone-down { --tone: #ff5a4e; }
+.marks-pop .tone-hurt { --tone: #ff4438; background: #3a0e0a; }
+.marks-pop .tone-count { --tone: #6fb7ff; }
+.marks-pop .tone-eot { --tone: var(--accent); }
+.marks-pop .tone-state { --tone: #a8adbd; color: #dfe1e8; }
+.marks-pop.out .pop-tag { animation: pop-float-back 0.26s cubic-bezier(0.45, 0, 0.7, 0.2) both; animation-delay: calc((var(--n) - 1 - var(--i)) * 30ms); }
+.marks-pop.settled .pop-tag { animation: none; }
+.marks-pop.still .pop-tag { animation: pop-fade 0.12s both; animation-delay: 0s; }
+.marks-pop.still.out .pop-tag { animation: pop-fade 0.12s reverse both; }
+@keyframes pop-spring { from { opacity: 0; transform: var(--home); } 55% { opacity: 1; } to { opacity: 1; transform: var(--rest); } }
+@keyframes pop-float-back { from { opacity: 1; transform: var(--rest); } to { opacity: 0; transform: var(--home); } }
+@keyframes pop-fade { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .marks-pop .pop-tag, .marks-pop.out .pop-tag { animation: pop-fade 0.12s both; animation-delay: 0s; } .marks-pop.out .pop-tag { animation-direction: reverse; } }

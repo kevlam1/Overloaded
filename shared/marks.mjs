@@ -2,6 +2,7 @@
 // text out, no browser code, so Node tests can load it (scripts/test-marks.mjs).
 import { COUNTER_KINDS, COUNTER_WORDS, NUMBER_LIMIT, netChange, changeCounter, changeModifier, isCounterKind } from './zones.mjs';
 import { counterLabel, counterIcon } from './counter-catalog.mjs';
+import { isDamageKey, markDamage } from './damage.mjs';
 
 // How a counter is written: the fixed kinds as before, a named counter from the catalog ("First strike") or from its key.
 const labelOf = (kind) => (Object.hasOwn(COUNTER_WORDS, kind) ? COUNTER_WORDS[kind] : counterLabel(kind));
@@ -45,7 +46,7 @@ export function changeParts(card, short = true) {
 // The counters on a card, as chips for the card and in the order of COUNTER_KINDS, then the named counters by name: [{ kind, word, count, text, icon? }] (icon: the name of a Mana icon, when the counter has one).
 export function counterChips(card) {
   const counters = card?.ct ?? {};
-  const named = Object.keys(counters).filter((kind) => !COUNTER_KINDS.includes(kind) && counters[kind] > 0).sort();
+  const named = Object.keys(counters).filter((kind) => !COUNTER_KINDS.includes(kind) && !isDamageKey(kind) && counters[kind] > 0).sort(); // (damage is drawn on the P/T, shared/damage.mjs)
   return [...COUNTER_KINDS.filter((kind) => counters[kind] > 0), ...named].map((kind) => ({
     kind,
     word: labelOf(kind),
@@ -94,6 +95,7 @@ export function marksSentence(card, printed = null) {
   if (change) parts.push(`Change: ${change}.`);
   const stats = change ? statsOf(card, printed) : null;
   if (stats) parts.push(`Now ${stats.power.toLocaleString('en-US')}/${stats.toughness.toLocaleString('en-US')}.`);
+  if (card?.dm > 0) parts.push(`${card.dm.toLocaleString('en-US')} damage.`); // (this turn's, shared/damage.mjs withDamage)
   return parts.join(' ');
 }
 
@@ -104,6 +106,13 @@ export function markClick(hit) {
   const step = hit.big ? 10 : 1;
   const delta = hit.remove ? -step : step;
   const verb = hit.remove ? 'Removed' : 'Added';
+  if (hit.mark === 'chip' && isDamageKey(hit.kind)) { // (the "N damage" tag: this turn's damage, shared/damage.mjs)
+    const turn = Number(hit.kind.slice(3));
+    return {
+      run: (game, uid) => markDamage(game, uid, delta, turn),
+      message: (name) => `${hit.remove ? 'Took' : 'Marked'} ${step} damage ${hit.remove ? 'off' : 'on'} ${name}.`,
+    };
+  }
   if (hit.mark === 'chip') {
     if (!isCounterKind(hit.kind)) throw new Error('That is not a kind of counter.');
     return {
@@ -125,6 +134,7 @@ export function markClick(hit) {
 export function markToast(hit) {
   const step = hit.big ? 10 : 1;
   const sign = hit.remove ? '-' : '+';
+  if (hit.mark === 'chip' && isDamageKey(hit.kind)) return { text: `${sign}${step} damage`, tone: hit.remove ? 'up' : 'down' };
   if (hit.mark === 'chip') {
     if (hit.kind === 'p' || hit.kind === 'm') {
       const stronger = (hit.kind === 'p') === !hit.remove;
