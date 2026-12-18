@@ -1,4 +1,4 @@
-// Writes shared/tutorial/card-data.mjs: the card-list fields (i, t, m, k, pt, mn) of every card the tutorial's lessons name, taken from the
+// Writes shared/tutorial/card-data.mjs: the card-list fields (i, t, m, k, pt, ci, mn) of every card the tutorial's lessons name, taken from the
 // built card list (frontend/public/data/cards.json; run `npm run cards` first). The lesson files hold only what the tutorial adds (spell,
 // grant), so the pictures and stats are never typed by hand a second time (Kevin, 2026-12-11, log entry 538: a hand-copied id kept
 // Raging Goblin's Arena picture). The tutorial page loads this small file, not the whole list.
@@ -11,7 +11,7 @@ import { readTokens } from '../shared/card-tokens.mjs';
 export const LIST = 'frontend/public/data/cards.json';
 export const TOKEN_LIST = 'frontend/public/data/tokens.json'; // (a lesson card that isn't a card, such as Treasure, comes from the token list, 2026-12-16)
 export const OUT = 'shared/tutorial/card-data.mjs';
-const FIELDS = ['i', 't', 'm', 'k', 'pt', 'mn', 'lo']; // (lo: a planeswalker's printed loyalty, 306.5b)
+const FIELDS = ['i', 't', 'm', 'k', 'pt', 'ci', 'mn', 'lo']; // (lo: a planeswalker's printed loyalty, 306.5b; ci: the color identity the Details window shows, 2026-12-17)
 
 // Which printing's picture a lesson card shows (Kevin, 2026-12-12: "consider using art from foundations or a more normal set. like for shock i dont want the marvel universes
 // beyond art but perhaps m21 or either strixhaven sets"): the first of these sets that has the card (its regular numbered printing, not a foil-only one), else the card
@@ -49,7 +49,7 @@ export function tokenFields(tokens, name, prints = null) {
   const preferred = PREFERRED_SETS.map((set) => token.printings.find((row) => row.set === set || row.set === `t${set}`)).find(Boolean);
   const setName = (code) => prints?.setName(code) || prints?.setName(code.replace(/^t/, '')) || '';
   const plain = token.printings.find((row) => !CROSSOVER.test(setName(row.set)));
-  return { i: (preferred ?? plain ?? token.printings[0]).id, t: token.type, k: [], ...(token.pt ? { pt: token.pt } : {}), token: true };
+  return { i: (preferred ?? plain ?? token.printings[0]).id, t: token.type, k: [], ...(token.pt ? { pt: token.pt } : {}), ...(token.colors ? { ci: token.colors } : {}), token: true }; // (a token's color identity is its colors: no mana cost)
 }
 export const readTokenFile = (path = TOKEN_LIST) => (existsSync(path) ? readTokens(JSON.parse(readFileSync(path, 'utf8'))) : null);
 
