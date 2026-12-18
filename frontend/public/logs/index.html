@@ -13,8 +13,8 @@
 <header class="top">
   <div class="wrap">
     <p class="crumb"><a href="/">Overloaded</a> / build log</p>
-    <h1>Build log <span class="version">Version 0.574</span></h1>
-    <p class="lede">574 entries, Oct 25 to Dec 18, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
+    <h1>Build log <span class="version">Version 0.575</span></h1>
+    <p class="lede">575 entries, Oct 25 to Dec 18, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
   </div>
 </header>
 
@@ -28,7 +28,7 @@
 <a class="week-link" href="#week-3" data-target="week-3"><span class="wl-name">Week 3</span><span class="wl-range">Nov 23 to Nov 29</span><span class="wl-count">60</span></a>
 <a class="week-link" href="#week-4" data-target="week-4"><span class="wl-name">Week 4</span><span class="wl-range">Nov 30 to Dec 6</span><span class="wl-count">117</span></a>
 <a class="week-link" href="#week-5" data-target="week-5"><span class="wl-name">Week 5</span><span class="wl-range">Dec 7 to Dec 13</span><span class="wl-count">108</span></a>
-<a class="week-link" href="#week-6" data-target="week-6"><span class="wl-name">Week 6</span><span class="wl-range">Dec 14 to Dec 20</span><span class="wl-count">20</span></a>
+<a class="week-link" href="#week-6" data-target="week-6"><span class="wl-name">Week 6</span><span class="wl-range">Dec 14 to Dec 20</span><span class="wl-count">21</span></a>
 <a class="week-link" href="#reflection" data-target="reflection"><span class="wl-name">Reflection</span><span class="wl-range">misreads and decisions</span></a>
 <a class="week-link" href="#feedback" data-target="feedback"><span class="wl-name">Feedback</span><span class="wl-range">180 things friends asked for</span></a>
 <a class="week-link" href="#todo" data-target="todo"><span class="wl-name">To-do list</span><span class="wl-range">40 open, 124 done</span></a>
@@ -9416,7 +9416,7 @@
 </div>
 </section>
 <section class="week collapsed" id="week-6" aria-labelledby="week-6-title">
-<h2 class="week-head" id="week-6-title"><button type="button" aria-expanded="false" aria-controls="week-6-days"><span class="wname">Week 6</span><span class="range">Dec 14 to Dec 20</span><span class="week-count">20 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
+<h2 class="week-head" id="week-6-title"><button type="button" aria-expanded="false" aria-controls="week-6-days"><span class="wname">Week 6</span><span class="range">Dec 14 to Dec 20</span><span class="week-count">21 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
 <div class="days" id="week-6-days">
 <div class="day">
 <h3 class="day-title">Tuesday 15 December <span class="day-count">8</span></h3>
@@ -9728,7 +9728,7 @@
 </div>
 </div>
 <div class="day">
-<h3 class="day-title">Friday 18 December <span class="day-count">2</span></h3>
+<h3 class="day-title">Friday 18 December <span class="day-count">3</span></h3>
 <div class="entries">
 <article class="entry" id="entry-573" data-n="573">
   <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-573-body">
@@ -9760,6 +9760,21 @@
 <ul><li>A lit slice's words now move and grow exactly as much as the slice does. Before, the words grew by 14% while the slice grew by 5%, so long words like &quot;Go ahead&quot; ran over its edge.</li></ul>
 <p class="sub"><strong>What I checked</strong></p>
 <ul><li>The wheel's fit check now lights every slice in turn, on all three pages at both sizes, and checks its words stay inside it. With the old sizes put back it failed on &quot;Go ahead&quot;, &quot;Thinking...&quot; and &quot;Well played&quot;, as in my screenshot, and both files came back unchanged; with the fix all 18 checks pass. Claude looked at close-ups of &quot;Go ahead&quot; lit on the small wheel and &quot;No&quot; on the large one. The source check and the build pass.</li></ul>
+  </div></div></div>
+</article>
+<article class="entry" id="entry-575" data-n="575">
+  <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-575-body">
+    <span class="num">575</span>
+    <span class="head-text"><span class="title">A lighter CLAUDE.md, and auto mode by default</span><span class="sum">I ran Claude Code's /doctor health check and picked &quot;Clean up everything&quot; and &quot;Apply it&quot; for its two recommendations.</span></span>
+    <span class="caret" aria-hidden="true"></span>
+  </button></h4>
+  <div class="body" id="entry-575-body"><div class="body-in"><div class="body-pad">
+<p class="sub"><strong>What I asked for</strong></p>
+<ul><li>I ran Claude Code's <code>/doctor</code> health check and picked &quot;Clean up everything&quot; and &quot;Apply it&quot; for its two recommendations.</li></ul>
+<p class="sub"><strong>What changed</strong></p>
+<ul><li><code>CLAUDE.md</code> went from about 34,400 characters to about 26,200, under its own 30 KB limit, so every session reads about 2,000 fewer tokens. The &quot;Planned scope&quot; and &quot;Open questions&quot; sections moved word for word to the new <code>docs/scope-and-questions.md</code>, with a pointer in &quot;Where the details are&quot;, and six lines listing folders that the code already shows were cut.</li><li>My own Claude Code settings (outside the repo) now start every session in auto mode.</li></ul>
+<p class="sub"><strong>What I checked</strong></p>
+<ul><li>A script compared the old and new files line by line: every line is either still in <code>CLAUDE.md</code>, moved to the new file, or one of the six cut lines; only the two &quot;see Open questions&quot; pointers changed wording. The rest of the check found nothing else to fix: Claude Code is the latest version, installed once, every settings file parses, and no unused extensions or read-only commands to pre-approve.</li></ul>
   </div></div></div>
 </article>
 </div>

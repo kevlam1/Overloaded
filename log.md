@@ -12317,6 +12317,18 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 **What I checked**
 - The wheel's fit check now lights every slice in turn, on all three pages at both sizes, and checks its words stay inside it. With the old sizes put back it failed on "Go ahead", "Thinking..." and "Well played", as in my screenshot, and both files came back unchanged; with the fix all 18 checks pass. Claude looked at close-ups of "Go ahead" lit on the small wheel and "No" on the large one. The source check and the build pass.
 
+## 575. A lighter CLAUDE.md, and auto mode by default (2026-12-18)
+
+**What I asked for**
+- I ran Claude Code's `/doctor` health check and picked "Clean up everything" and "Apply it" for its two recommendations.
+
+**What changed**
+- `CLAUDE.md` went from about 34,400 characters to about 26,200, under its own 30 KB limit, so every session reads about 2,000 fewer tokens. The "Planned scope" and "Open questions" sections moved word for word to the new `docs/scope-and-questions.md`, with a pointer in "Where the details are", and six lines listing folders that the code already shows were cut.
+- My own Claude Code settings (outside the repo) now start every session in auto mode.
+
+**What I checked**
+- A script compared the old and new files line by line: every line is either still in `CLAUDE.md`, moved to the new file, or one of the six cut lines; only the two "see Open questions" pointers changed wording. The rest of the check found nothing else to fix: Claude Code is the latest version, installed once, every settings file parses, and no unused extensions or read-only commands to pre-approve.
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-18, entry 573) In entry 571 Claude said Settings had a Key hints switch, but it never showed: Settings only shows rows it is told to list, and Claude's check clicked the switch from a script instead of looking for it on screen. It found this while adding the chat wheel switch, fixed both, and changed the check to click the row Settings shows. It also put Settings in "General" in its notes when that section is Look & sound.
 - (2026-12-17, entry 572) Claude's first right click to close the wheel also opened the table's own right-click menu under it; its own screenshot showed it, and it fixed it with a check that fails without the fix.
