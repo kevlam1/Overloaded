@@ -108,6 +108,7 @@ const suites = [
   { name: 'life options: gain, drain, exchange, notation', cmd: node, args: ['scripts/test-life-moves.mjs'] },
   { name: 'life change effect: gain, loss, big hit, the roll', cmd: node, args: ['scripts/test-life-fx.mjs'] },
   { name: 'turn handoff: when it shows and what it says', cmd: node, args: ['scripts/test-turn-handoff.mjs'] },
+  { name: 'table sounds: which move makes which sound', cmd: node, args: ['scripts/test-table-sounds.mjs'] },
   { name: 'death and exile: which cards left the battlefield', cmd: node, args: ['scripts/test-card-exits.mjs'] },
   { name: 'game over and the recap: who won, what was gathered', cmd: node, args: ['scripts/test-match-recap.mjs'] },
   { name: 'the Monarch token: who holds it, whose mark changes', cmd: node, args: ['scripts/test-monarch.mjs'] },

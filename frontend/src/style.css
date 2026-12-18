@@ -904,7 +904,7 @@ body.playing:is(.solo, .seats) .cmd-slot .tax { height: 1.7rem; } /* the same he
 .pip-hybrid[class*="p1-"]:not([class*="p2-"]) { background: linear-gradient(135deg, #cbc2bf 50%, var(--c1) 50%); } /* {2/W}: generic on one half, the color on the other */
 .pip-phyrexian { background: var(--c1); }
 .pip-phyrexian.p2-W, .pip-phyrexian.p2-U, .pip-phyrexian.p2-B, .pip-phyrexian.p2-R, .pip-phyrexian.p2-G { background: linear-gradient(135deg, var(--c1) 50%, var(--c2) 50%); }
-.pip-colorless { background: #d6d2cf; } .pip-snow { background: #cfe9f6; } .pip-x, .pip-generic { background: #cbc2bf; } .pip-other { width: auto; padding: 0 0.3rem; border-radius: 0.6rem; background: #cbc2bf; }
+.pip-colorless { background: #d6d2cf; } .pip-snow { background: #cfe9f6; } .pip-x, .pip-generic { background: #cbc2bf; } .pip-other { width: auto; padding: 0 0.3rem; border-radius: 0.6rem; background: #cbc2bf; } .pip-tap { background: #cbc2bf; } /* (the tap symbol, when its picture doesn't load) */
 .cost-or { color: var(--muted); font-size: 0.75rem; }
 .pip-img { display: block; width: 1.1rem; height: 1.1rem; }
 
@@ -1657,6 +1657,16 @@ body.playing:is(.solo, .seats) .pile-head .pile-caret { width: 1.05rem; height: 
 .stack-tab-word { writing-mode: vertical-rl; letter-spacing: 0.08em; font-size: 0.85rem; font-weight: 600; }
 .stack-tab-count { min-width: 1.3rem; padding: 0 0.3rem; border-radius: 0.7rem; background: var(--accent); color: var(--accent-text); font-size: 0.75rem; font-weight: 700; text-align: center; }
 .stack-list { list-style: none; margin: 0; padding: 0.2rem 0.1rem; display: flex; flex-direction: column; gap: 0.5rem; overflow-y: auto; overflow-x: hidden; min-height: 0; flex: 1 1 auto; }
+/* the Keys box at the foot of the stack window (src/key-hints.js; from the tutorial, Kevin 2026-12-17): each key in its cap, plain words beside it. It steps aside when the panel is
+   short (.no-room, set by src/stack-window.js) and when Settings turn it off ([hidden]) */
+.key-hints { flex: none; margin-top: auto; padding: 8px 10px; border: 1px solid var(--line); border-radius: 0.6rem; background: var(--surface-2); font-size: 0.8rem; }
+.key-hints:is([hidden], .no-room) { display: none; }
+.key-hints-title { margin: 0 0 6px; color: var(--muted, #a49c88); font-size: 0.7rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; }
+.key-hints dl { display: grid; grid-template-columns: 5.6rem 1fr; gap: 5px 10px; align-items: center; margin: 0; }
+.key-hints dt, .key-hints dd { margin: 0; }
+.key-hints dt { white-space: nowrap; }
+.key-hints dd { color: var(--muted, #a49c88); }
+.key-hints kbd { display: inline-block; min-width: 1.7rem; padding: 0 7px; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 5px; background: var(--surface-3, rgb(255 255 255 / 0.06)); color: var(--text, #e9e2c8); font: 600 0.72rem/1.55 var(--font-ui, inherit); text-align: center; }
 .stack-item { position: relative; border-radius: 0.5rem; touch-action: pan-y; }
 .stack-item:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
 .stack-card { width: 9.5rem; align-self: center; flex: none; cursor: grab; }

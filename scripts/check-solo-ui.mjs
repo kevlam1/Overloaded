@@ -1916,6 +1916,38 @@ const mouseAt = (type, p, buttons) => browser.send('Input.dispatchMouseEvent', {
     await open(MARKS_DECK);
   }
 
+  // ---- from the tutorial (Kevin, 2026-12-17): the step band, the Keys box, the resting hand in a short window ----
+  await open();
+  await waitFor(async () => (await count('#hand > .card')) === 7 || null, 8000, 25);
+  await sleep(600);
+  await ev("window.__steps = []; new MutationObserver((list) => { for (const m of list) for (const n of m.addedNodes) if (n.classList?.contains('vfx-step')) window.__steps.push(n.querySelector('strong')?.textContent ?? ''); }).observe(document.body, { childList: true, subtree: true })");
+  await press('next-step'); // (in Untap it untaps and moves on to Upkeep)
+  await sleep(200);
+  await press('next-step');
+  await sleep(200);
+  check('the step band names each new step: Upkeep, then Draw', JSON.stringify(await ev('window.__steps')) === '["Upkeep","Draw"]', JSON.stringify(await ev('window.__steps')));
+  await nextTurn();
+  await sleep(300);
+  check('a new turn shows the turn band, not a step band', JSON.stringify(await ev('window.__steps')) === '["Upkeep","Draw","End"]' && (await count('.vfx-step')) <= 1, JSON.stringify(await ev('window.__steps')));
+  const keysBox = () => ev("(() => { const k = document.querySelector('#stack-window .key-hints'); return k ? { shown: getComputedStyle(k).display !== 'none', lines: [...k.querySelectorAll('dd')].map((d) => d.textContent) } : null; })()");
+  const keysNow = await keysBox();
+  check('the Keys box shows at the foot of the stack window, without Attack (no combat here)', Boolean(keysNow?.shown) && keysNow.lines.includes('Tap / untap') && !keysNow.lines.includes('Attack'), JSON.stringify(keysNow));
+  await ev("document.getElementById('key-hints-on').click()");
+  check('the Key hints switch in Settings hides it, and it stays off', !(await keysBox()).shown && (await ev("localStorage.getItem('overloaded.keyHints')")) === 'off');
+  await ev("document.getElementById('key-hints-on').click()");
+  // a short window: small hand cards rest less lowered, so a pointer 3rem under a resting card's top still has it when the hand rises (shared/hand-rest.mjs cappedRestHidden)
+  await browser.send('Emulation.setDeviceMetricsOverride', { width: 1366, height: 560, deviceScaleFactor: 1, mobile: false });
+  await sleep(900);
+  await browser.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 300, y: 5 }); await sleep(900);
+  const short = JSON.parse(await ev("JSON.stringify((() => { const cs = [...document.querySelectorAll('#hand > .card')]; const c = cs[cs.length - 1]; const r = c.getBoundingClientRect(); const rem = parseFloat(getComputedStyle(document.documentElement).fontSize); return { uid: c.dataset.uid, x: r.left + r.width / 2, y: r.top + 3 * rem, shown: (innerHeight - r.top) / c.offsetHeight, want: 1 - Math.min(0.5, 1 - 5.8 * rem / c.offsetHeight) }; })())"));
+  check('in a window 560 tall the resting hand shows more of its small cards, as much as the cap says', Math.abs(short.shown - short.want) <= 0.03 && short.shown > 0.55, JSON.stringify(short));
+  await browser.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: short.x, y: short.y }); await sleep(250);
+  await browser.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: short.x + 1, y: short.y }); await sleep(700);
+  const under = await ev(`(() => { const e = document.elementFromPoint(${short.x + 1}, ${short.y}); const card = e?.closest('.card'); return card ? (card.dataset.copyOf ?? card.dataset.uid ?? 'a card') : (e?.className ?? 'nothing'); })()`);
+  check('...and a pointer 3rem below its resting top is still over that card once the hand rises', under === short.uid, `${under} vs ${short.uid}`);
+  await browser.send('Emulation.clearDeviceMetricsOverride');
+  await sleep(600);
+
   // ---- storage blocked ----
   const blockedScript = await browser.send('Page.addScriptToEvaluateOnNewDocument', { source: `Object.defineProperty(window, 'localStorage', { get() { throw new DOMException('blocked', 'SecurityError'); } });` }); // (its id is taken from the answer: other scripts are added to every page too, and the id was once assumed to be 1)
   await browser.goto(PAGE);

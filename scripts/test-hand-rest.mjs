@@ -1,5 +1,5 @@
 // Tests for shared/hand-rest.mjs: how much of a card shows when the hand is resting, and the setting that keeps it.
-import { REST_KEY, DEFAULT_REST_VISIBLE, MIN_REST_VISIBLE, MAX_REST_VISIBLE, REST_STEP, cleanRestVisible, readRestVisible, writeRestVisible, restHiddenShare, restWords } from '../shared/hand-rest.mjs';
+import { REST_KEY, DEFAULT_REST_VISIBLE, MIN_REST_VISIBLE, MAX_REST_VISIBLE, REST_STEP, cleanRestVisible, readRestVisible, writeRestVisible, restHiddenShare, restWords, cappedRestHidden } from '../shared/hand-rest.mjs';
 
 let checks = 0;
 const fail = (label, detail) => { console.log(`FAILED CHECK: ${label}: ${detail}`); process.exit(1); };
@@ -29,5 +29,12 @@ same('the shares have no rounding noise (a multiple of 0.05)', [20, 25, 30, 35, 
 
 // words
 same('what the slider says', [restWords(50), restWords(100), restWords(33), restWords('x')], ['50% of a card shows', '100% of a card shows', '35% of a card shows', '50% of a card shows']);
+
+// capped for small cards (2026-12-17): a hovered card never rises out from under the pointer
+same('a big card keeps the setting', cappedRestHidden(0.5, 300, 16), 0.5);
+same('a small card rests less lowered: 1 - 5.8rem / height', Math.round(cappedRestHidden(0.5, 116, 16) * 1000) / 1000, 0.2);
+same('a card smaller than 5.8rem rests fully up', cappedRestHidden(0.5, 80, 16), 0);
+same('the cap never lowers it more than the setting', cappedRestHidden(0.2, 300, 16), 0.2);
+same('no card height: the setting stands', [cappedRestHidden(0.5, 0, 16), cappedRestHidden(0.5, NaN, 16)], [0.5, 0.5]);
 
 console.log(`All ${checks} hand rest checks passed.`);

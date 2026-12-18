@@ -1,5 +1,5 @@
 // Tests for shared/turn-handoff.mjs: when the turn handoff sweep shows, and what it says.
-import { handoffStep } from '../shared/turn-handoff.mjs';
+import { handoffStep, stepSeen } from '../shared/turn-handoff.mjs';
 
 let checks = 0;
 const same = (label, actual, expected) => {
@@ -21,5 +21,16 @@ same('nobody in the seat (they left): nothing', handoffStep({ match: 1, turn: 2 
 same('a player with no name: nothing', handoffStep({ match: 1, turn: 2 }, turn(3, 'u-x', '  '), me).show, null);
 same('no turn number: nothing, and what was seen is kept', handoffStep({ match: 1, turn: 2 }, { match: 1 }, me), { seen: { match: 1, turn: 2 }, show: null });
 same('the solo table (no match, my turn every turn)', handoffStep({ match: null, turn: 1 }, { match: null, turn: 2, uid: me, name: '' }, me).show, { mine: true, uid: me, title: 'Your turn', line: 'Turn 2' });
+
+// the step band (2026-12-17)
+const at = (step, n = 3, uid = 'u-bob', match = 1) => ({ match, turn: n, uid, step });
+const look = stepSeen(null, at(0));
+same('the step band: a first look only remembers', look, { seen: { match: 1, turn: 3, uid: 'u-bob', step: 0 }, show: null });
+same('the step band: the same step again shows nothing', stepSeen(look.seen, at(0)).show, null);
+same('the step band: the next step of the same turn shows it', stepSeen(look.seen, at(1)).show, { uid: 'u-bob', step: 1 });
+same('the step band: a step picked back on the strip shows too', stepSeen(stepSeen(look.seen, at(4)).seen, at(3)).show, { uid: 'u-bob', step: 3 });
+same('the step band: a new turn shows nothing (the turn band shows)', stepSeen(look.seen, at(0, 4, 'u-me')).show, null);
+same('the step band: a new match shows nothing', stepSeen(look.seen, at(1, 3, 'u-bob', 2)).show, null);
+same('the step band: no step number keeps what was seen', stepSeen(look.seen, { match: 1, turn: 3, uid: 'u-bob' }), { seen: look.seen, show: null });
 
 console.log(`All ${checks} turn handoff checks passed.`);

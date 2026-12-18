@@ -19,7 +19,7 @@ function pip(symbol) {
 
 function fillPip(element, symbol) {
   symbol.colors.slice(0, 2).forEach((color, index) => element.classList.add(`p${index + 1}-${color}`));
-  if (symbol.kind === 'color' || symbol.kind === 'colorless' || symbol.kind === 'generic' || symbol.kind === 'x' || symbol.kind === 'snow' || symbol.kind === 'other') element.textContent = symbol.text;
+  if (symbol.kind === 'color' || symbol.kind === 'colorless' || symbol.kind === 'generic' || symbol.kind === 'x' || symbol.kind === 'snow' || symbol.kind === 'other' || symbol.kind === 'tap') element.textContent = symbol.text;
   else if (symbol.kind === 'phyrexian') element.textContent = 'Φ'; // a phi, for "or 2 life"
   else if (symbol.kind === 'hybrid' && symbol.text.startsWith('2/')) element.textContent = '2';
   else if (symbol.kind === 'hybrid' && symbol.text.startsWith('C/')) element.textContent = 'C'; // (colorless hybrid, when its picture does not load)

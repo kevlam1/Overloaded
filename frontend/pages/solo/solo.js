@@ -6,12 +6,14 @@ import { mountSnapSetting, snapToCards } from '../../src/snap-setting.js';
 import { pickClick, isMacPlatform as isMacForPick } from '../../../shared/platform-keys.mjs';
 import '../../src/tooltip.js'; // (styled hover tips in place of the browser's own)
 import { mountLookSettings } from '../../src/look-settings.js';
-import { commanderBurst, sortHop, mountEffectSettings, turnSweep, cardPlace, cardExitsShown, MAX_EXITS } from '../../src/vfx.js';
+import { commanderBurst, sortHop, mountEffectSettings, turnSweep, stepSweep, cardPlace, cardExitsShown, MAX_EXITS } from '../../src/vfx.js';
+import { stepSeen } from '../../../shared/turn-handoff.mjs';
 import { cardExits } from '../../../shared/card-exits.mjs';
 import { commanderArrivals } from '../../../shared/effects.mjs';
 import { askConfirm } from '../../src/confirm-box.js';
 import { makeSafeStore } from '../../src/safe-store.js';
-import { play, mountSoundSettings } from '../../src/sound.js';
+import { play, mountSoundSettings, playMoveSounds } from '../../src/sound.js';
+import { zoneSounds, stackSounds } from '../../../shared/table-sounds.mjs';
 import { placesOf, glideFrom } from '../../src/gather-glide.js';
 import { mountPileStyle } from '../../src/pile-style.js';
 import { mountPtSetting } from '../../src/pt-setting.js';
@@ -19,7 +21,7 @@ import { mountAttachSetting, attachSide } from '../../src/attach-setting.js';
 import { mountManaPool } from '../../src/mana-pool.js';
 import { mountTapMana, mountLandManaSetting } from '../../src/tap-mana.js';
 import { mountCastGlow, mountCastGlowSetting } from '../../src/cast-glow.js';
-import { restHidden, mountHandRestSetting } from '../../src/hand-rest.js';
+import { restHiddenIn, mountHandRestSetting } from '../../src/hand-rest.js';
 import { mountHandSizeSetting } from '../../src/hand-size.js';
 import { mountPileViewer } from '../../src/pile-viewer.js';
 import { mountStackWindow } from '../../src/stack-window.js';
@@ -27,6 +29,7 @@ import { mountHistoryBar } from '../../src/history-bar.js';
 import { drawPause } from '../../../shared/draw-pace.mjs';
 import { mountSettingsMenu } from '../../src/settings-menu.js';
 import { keybinds } from '../../src/keybinds.js';
+import { makeKeyHints, mountKeyHintsSetting } from '../../src/key-hints.js';
 import { mountKeybindSettings } from '../../src/keybind-settings.js';
 import { mountRailSlim } from '../../src/rail-slim.js';
 import { createHandSort } from '../../src/hand-sort-ui.js';
@@ -296,6 +299,7 @@ function render() {
   $('turn').textContent = String(game.turn);
   $('undo').disabled = !canUndo(undoState);
   phaseStrip.update({ step: phaseStep, mine: true });
+  { const stepped = stepSeen(stepBandSeen, { match: soloMatch, turn: game.turn, uid: 'me', step: phaseStep }); stepBandSeen = stepped.seen; if (stepped.show) stepSweep($('my-board'), { title: PHASES[phaseStep].name, color: 'var(--gold)' }); } // (the step band, Kevin 2026-12-17: a new step of this turn)
   $('next-step').querySelector('.act-label').textContent = `${PHASES[phaseStep].name} »`; // (the step you are on; a click moves to the next: Kevin's friends, 2026-11-26)
   $('next-step').disabled = phaseStep >= LAST_PHASE;
   { const words = phaseStep < LAST_PHASE ? 'Skip to end step' : 'Next turn'; const label = $('next-turn').querySelector('.act-label'); if (label) label.textContent = words; $('next-turn').title = words; }
@@ -405,6 +409,7 @@ function apply(run, message = '') {
   render();
   if (made) tapMana?.seen(before, game); // (a land I tapped adds its mana; one I untapped takes it back)
   if (made && before) celebrate(before, game);
+  if (made && before && game) playMoveSounds(zoneSounds(before, game)); // (the tutorial's sounds, Kevin 2026-12-17: a land played, a creature dying, life down or up; shared/table-sounds.mjs)
   cardExitsShown(exits);
   return made;
 }
@@ -798,6 +803,7 @@ $('untap-all').addEventListener('click', () => { const step = phaseStep; play('t
 $('next-step').addEventListener('click', () => { if (phaseStep === 0 && game) { $('untap-all').click(); return; } phaseStep = nextStep(phaseStep); if (game) render(); }); // (in Untap it untaps, Kevin 2026-11-28; in Draw it only moves on, it does not draw, Kevin 2026-11-28 later)
 mountLookSettings($('look-settings'));
 mountEffectSettings($('look-settings'));
+mountKeyHintsSetting($('look-settings'), { onChange: (on) => { keyHints.hidden = !on; } });
 mountSoundSettings($('sound-settings'));
 // ---- piles drawn diagonally or horizontally (shared/pile-style.mjs), a double click taps a card, a click on empty space deselects ----
 mountPileStyle($('pile-style-settings'));
@@ -832,6 +838,7 @@ mountSnapSetting($('pile-style-settings')); // (snap to other cards, off by defa
 // ---- Undo and the step of the turn (the redesign, step 4: shared/undo.mjs, shared/phase.mjs) ----
 let undoState = emptyUndo();
 let phaseStep = 0; // the step of the turn you are on (solo: kept in the page)
+let stepBandSeen = null; // the step render() last drew, for the step band (shared/turn-handoff.mjs stepSeen)
 function doUndo() {
   if (!game) return;
   const back = takeBack(undoState);
@@ -866,7 +873,7 @@ const SOLO_COLS = 112;
 function boardBottom() {
   const box = $('hand'); const style = getComputedStyle(box); const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
   const cardHeight = Math.max(0, box.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom) - 2.8 * rem); // (from the hand's box, as src/hand-view.js sizes its cards: steady while cards are dealt, picked or carried)
-  const handShows = cardHeight * (1 - Number(restHidden()));
+  const handShows = cardHeight * (1 - Number(restHiddenIn(box)())); // (capped for small cards, as the hand rests: src/hand-rest.js)
   const piles = document.querySelector('.side-panels').getBoundingClientRect();
   const pileRow = piles.height ? window.innerHeight - piles.top : 0;
   return Math.round(Math.max(handShows, pileRow) + 6);
@@ -925,7 +932,9 @@ function lifeMove(id, x) {
 // Roll dice / Flip coin (2026-12-02): the dice tumble on the battlefield, a banner says the result, and the history keeps it.
 const rollOnTable = () => openDiceWindow({ returnFocus: $('battlefield'), onRoll: (roll) => { const text = `You ${rollText(roll)}.`; showRoll(roll, $('my-board')).then(() => { announce(text); record(text); }); } });
 noteMessage = (message, options) => { if (document.body.classList.contains('playing')) historyBar.note(message, options); }; // (outside a game the line itself shows)
-const stackWindow = stackWindowRef = mountStackWindow({ root: $('stack-window'), printedStats: (card) => printedOf(card, lookup), say, store, docking: toolDocks.dockingFor('stack'), room: railRoom });
+let stackCount = 0; // (how many items the stack held: one more plays the cast sound, one fewer the resolve sound)
+const keyHints = makeKeyHints({ attack: false }); // (no Attack: the solo table has no combat; the Keys box at the foot of the stack window: src/key-hints.js, Kevin 2026-12-17)
+const stackWindow = stackWindowRef = mountStackWindow({ root: $('stack-window'), foot: keyHints, onChange: (stack) => { playMoveSounds(stackSounds(stackCount, stack.items.length)); stackCount = stack.items.length; }, printedStats: (card) => printedOf(card, lookup), say, store, docking: toolDocks.dockingFor('stack'), room: railRoom });
 floatingBars.push(stackWindow); // (Kevin, 2026-11-17: a window that slides out from the left with copies of cards, text boxes and arrows; a visual aid, the game is not touched)
 mountHandRestSetting($('hand-rest-settings'), { onChange: () => { handView.arrange(); if (fitBoard() && game) render(); } }); // (the hand is made further down, but the slider only works after it is)
 mountHandSizeSetting($('hand-rest-settings'), { onChange: () => handView.arrange() });
@@ -1479,7 +1488,7 @@ function dropOnPile({ uid, from, to, slot = null, element = null, flying = null,
   apply(() => moveCard(game, uid, to, to === 'command' ? {} : { position: 'top' }), `Moved ${name} to ${ZONE_WORDS[to]}.`);
 }
 // Your hand as a fan: the page draws the cards, the hand view places them and shows their mana costs; a card of the hand dragged within it opens a gap and is put there when let go.
-const handView = mountHand({ container: $('hand'), restHidden, costOf: (uid) => { const card = game?.zones.hand.find((c) => c.uid === uid); const known = card ? lookup?.(card) : null; return known?.m ?? ''; } });
+const handView = mountHand({ container: $('hand'), restHidden: restHiddenIn($('hand')), costOf: (uid) => { const card = game?.zones.hand.find((c) => c.uid === uid); const known = card ? lookup?.(card) : null; return known?.m ?? ''; } });
 function reorderInHand({ uid, x, picture }) {
   if (!game || !game.zones.hand.some((c) => c.uid === uid)) return;
   const to = handView.holeFor(uid, x); // the place it was last shown over

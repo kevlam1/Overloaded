@@ -436,6 +436,9 @@ try {
     const drawn = await waitFor(async () => (await bob.eval(`(() => { const g = document.querySelector('.target-arrows g.target-arrow[data-owner="${aliceUid}"]'); return g && !g.classList.contains('arrow-gone') && g.querySelector('.target-arrow-line')?.getAttribute('d') ? getComputedStyle(g).color : null; })()`)) || null, 15000, 250).catch(() => null);
     const aliceColor = await bob.eval("getComputedStyle(document.querySelector('#battlefield .plane-pill[data-name=\"Alice\"] .plate-dot')).backgroundColor");
     record("...her arrow is stored and Bob's page draws it, in her colour", Boolean(drawn) && drawn === aliceColor, JSON.stringify({ status: aimSteps.after.status, drawn, aliceColor }));
+    const litPill = await waitFor(async () => (await alice.eval("(() => { const p = document.querySelector('#battlefield .plane-pill[data-name=\"Bob\"].arrow-targeted'); return p ? getComputedStyle(p).boxShadow : null; })()")) || null, 5000, 100);
+    if (process.argv.includes('--screenshot')) await alice.screenshot('scratch-shared-arrow-lit.png');
+    record("...and Bob's life pill lights up in her colour where her arrow ends (tidy arrows, from the tutorial, 2026-12-17)", Boolean(litPill) && litPill !== 'none', String(litPill));
     const bobPlate = await alice.eval("(() => { const r = document.querySelector('#battlefield .plane-pill[data-name=\"Bob\"] .plate-dot').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()");
     await rightAt(alice, bobPlate); await pickMenuLine(alice, 'Poke');
     const poked = await waitFor(async () => ((await bob.eval("document.getElementById('status').textContent")) === 'Alice poked you.' ? true : null), 15000, 250).catch(() => null);
@@ -475,12 +478,15 @@ try {
       await sleep(150);
       const ends = await pathEnds(alice, aliceUid);
       const ghost = await cardCentre(alice, '.drag-ghost');
+      const ghostBox = await alice.eval("(() => { const r = document.querySelector('.drag-ghost')?.getBoundingClientRect(); return r ? { l: r.left, t: r.top, r: r.right, b: r.bottom } : null; })()");
       if (process.argv.includes('--screenshot')) await alice.screenshot('scratch-shared-arrow-drag.png');
       for (let n = 9; n >= 0; n--) { await mouse(alice, 'mouseMoved', fresh.x + 9 * n, fresh.y - 4 * n, 1); await sleep(20); }
       await mouse(alice, 'mouseReleased', fresh.x, fresh.y); await sleep(400);
-      carried = { ends, ghost };
+      carried = { ends, ghost, ghostBox };
     }
-    record("...she drags her card: the arrow's start goes with it while it is carried", near(carried?.ends?.start, carried?.ghost, 3) && !near(carried?.ends?.start, fresh, 20), JSON.stringify(carried));
+    // (since 2026-12-17 the table's arrows are tidy, as the tutorial's: the line leaves from the edge of the card's box, not its middle; so the start must be on the carried card's edge)
+    const onEdge = (p, box) => Boolean(p && box) && p.x >= box.l - 4 && p.x <= box.r + 4 && p.y >= box.t - 4 && p.y <= box.b + 4 && Math.min(Math.abs(p.x - box.l), Math.abs(p.x - box.r), Math.abs(p.y - box.t), Math.abs(p.y - box.b)) <= 4;
+    record("...she drags her card: the arrow's start goes with it while it is carried (it leaves from the carried card's edge)", onEdge(carried?.ends?.start, carried?.ghostBox) && !near(carried?.ends?.start, fresh, 20), JSON.stringify(carried));
     let fromCard = null;
     if (atCard?.ends) {
       const at = await cardCentre(alice, `#battlefield > .card[data-uid="${fresh.uid}"]`);

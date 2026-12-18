@@ -27,7 +27,7 @@ const reduced = () => typeof matchMedia === 'function' && matchMedia('(prefers-r
 // finds the element of a real card an arrow points at, and targetOf(element) says which real card an element is ({ card, owner }); on the solo table these are only your own battlefield.
 // Moving and folding (2026-11-26 feedback, step 4): with `docking` (src/tool-dock.js dockingFor('stack')) the title is a handle like Game history's: a click folds the window up to its title or opens it
 // again, a drag takes it out of the rail to float (src/floating-bar.js, its place kept under `placeKey`), and let go over the rail it docks again. Folded is kept in the browser too.
-export function mountStackWindow({ root, printedStats = () => null, say = () => {}, onChange = null, realCard = null, targetOf = null, realCardSelector = '#battlefield .card[data-uid]', store = null, docking = null, room = null, placeKey = 'overloaded.stackPlace' }) {
+export function mountStackWindow({ root, foot = null, printedStats = () => null, say = () => {}, onChange = null, realCard = null, targetOf = null, realCardSelector = '#battlefield .card[data-uid]', store = null, docking = null, room = null, placeKey = 'overloaded.stackPlace' }) {
   let stack = emptyStack();
   // every change made in this window goes through here: it is drawn, and on the live table it is stored
   const set = (next) => { stack = next; draw(); onChange?.(stack); };
@@ -79,6 +79,14 @@ export function mountStackWindow({ root, printedStats = () => null, say = () => 
   // Shift and the wheel over the list scrolls it up and down (Shift makes the wheel scroll sideways in Chrome, and the list does not scroll sideways)
   list.addEventListener('wheel', (event) => { if (!event.shiftKey) return; event.preventDefault(); list.scrollTop += event.deltaY || event.deltaX; }, { passive: false });
   panel.append(head, live, list);
+  // An element at the foot of the panel (the tables' Keys box, src/key-hints.js, 2026-12-17). It steps aside (.no-room) when the panel has less than FOOT_ROOM pixels for
+  // everything else, so a short rail (four players at 768 tall) keeps its room for the stack itself.
+  const FOOT_ROOM = 300;
+  if (foot) {
+    panel.append(foot);
+    const roomy = () => foot.classList.toggle('no-room', panel.clientHeight - (foot.classList.contains('no-room') || foot.hidden ? 0 : foot.offsetHeight) < FOOT_ROOM);
+    new ResizeObserver(roomy).observe(panel);
+  }
   root.replaceChildren(panel, tab);
 
   const FOLD_KEY = 'overloaded.stackFolded';

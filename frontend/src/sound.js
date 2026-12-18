@@ -1,6 +1,7 @@
 // Sound effects for the table pages: play(name) and the small settings control (Sound on or off, and a volume slider), remembered in this browser.
 // A sound that fails to load or play (a blocked autoplay, a missing file) never breaks the page: it is simply silent.
 import { makeSafeStore } from './safe-store.js';
+import { soundsToPlay, SOUND_GAP_MS } from '../../shared/table-sounds.mjs';
 import { SOUND_KEY, SOUND_FILES, readSoundSettings, writeSoundSettings, soundLevel, SOUND_GROUPS, TURN_SOUNDS, turnSoundFor, victorySoundFor } from '../../shared/sound-settings.mjs';
 
 const store = makeSafeStore();
@@ -134,4 +135,13 @@ export function mountSoundSettings(host, { simple = false } = {}) {
 
   group.append(onLabel, volumeLabel, ...(simple ? [] : [...levels.map((level) => level.label), turnLabel]));
   host.replaceChildren(group);
+}
+
+// The tables' move sounds (shared/table-sounds.mjs; Kevin 2026-12-17): the sounds named in one moment (a move, or one change that arrived from the database) are gathered
+// and play together, each once, at most three, SOUND_GAP_MS apart, as the tutorial plays a move's sounds.
+let pending = [];
+export function playMoveSounds(names) {
+  if (!names?.length) return;
+  if (!pending.length) setTimeout(() => { soundsToPlay(pending).forEach((name, index) => setTimeout(() => play(name), index * SOUND_GAP_MS)); pending = []; }, 0);
+  pending.push(...names);
 }

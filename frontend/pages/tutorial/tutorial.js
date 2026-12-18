@@ -51,7 +51,7 @@ import { makeRulingsLoader } from '../../src/card-rulings.js';
 import { mountHistoryBar } from '../../src/history-bar.js';
 import { writePlace, MARGIN } from '../../../shared/bar-place.mjs';
 import { keybinds } from '../../src/keybinds.js';
-import { isMacPlatform, platformText } from '../../../shared/platform-keys.mjs';
+import { keyHintLines, fillKeyList } from '../../src/key-hints.js';
 import '../../src/tooltip.js';
 
 const $ = (id) => document.getElementById(id);
@@ -69,25 +69,12 @@ function rich(text) {
   const out = document.createDocumentFragment();
   for (const part of String(text ?? '').split(SYMBOL)) {
     if (!part) continue;
-    if (part === '{T}') out.append(tapSymbol()); // (the shared symbol parser keeps {T} as an unknown symbol, a plain "T"; a lesson shows the real tap symbol)
-    else if (SYMBOL.test(part) && part.length <= 6) { const node = manaNode(part); node.classList.add('tut-inline-mana'); out.append(node); } else out.append(document.createTextNode(part));
+    if (SYMBOL.test(part) && part.length <= 6) { const node = manaNode(part); node.classList.add('tut-inline-mana'); out.append(node); } else out.append(document.createTextNode(part));
   }
   return out;
 }
 const setRich = (element, text) => element.replaceChildren(rich(text));
-// The tap symbol {T}, as the mana symbols are drawn (Scryfall's symbol pictures, src/mana-pips.js); a plain "T" in a circle if the picture doesn't load.
-function tapSymbol() {
-  const holder = make('span', 'cost tut-inline-mana');
-  holder.setAttribute('role', 'img'); holder.setAttribute('aria-label', 'tap');
-  const pips = make('span', 'pips');
-  const image = new Image(20, 20);
-  image.className = 'pip-img'; image.alt = ''; image.title = 'tap'; image.draggable = false;
-  image.addEventListener('error', () => image.replaceWith(make('span', 'pip pip-other', 'T')));
-  image.src = 'https://svgs.scryfall.io/card-symbols/T.svg';
-  pips.append(image);
-  holder.append(pips);
-  return holder;
-}
+// ({T} is drawn as the real tap symbol by the shared mana drawing since 2026-12-17: shared/mana-cost.mjs, kind 'tap'; the tables show it too.)
 
 // The card a lesson is about (for its picture in the picker): the first non-land card you hold, then on your battlefield, then theirs.
 function keyCard(lesson) {
@@ -1017,22 +1004,7 @@ $('guide-on').addEventListener('change', () => { guideOn = $('guide-on').checked
 mountAltModeSetting($('tut-alt-mode'));
 // The key hints at the foot of the side panel: the player's own keys (Settings > Keybinds on the table), Alt first, as Option on a Mac; on or off in Settings
 const KEYS_KEY = 'overloaded.tutorial.keys';
-const mac = isMacPlatform(globalThis.navigator);
-function renderKeyHints() {
-  const toggle = settingsStore.get('overloaded.altMode') === 'toggle';
-  const keyOf = (id) => keybinds.labels(id).filter(Boolean)[0] ?? '';
-  // (tidied, Kevin 2026-12-12: "key legend description is a bit silly, needs tidying": the key alone in its cap, plain words beside it)
-  const lines = [
-    [platformText('Alt', mac), toggle ? 'Enlarge card (press)' : 'Enlarge card (hold)'],
-    ['Right-click', 'Card menu'],
-    ['Enter', 'Do the step'],
-    [keyOf('tap'), 'Tap / untap'],
-    [keyOf('attack'), 'Attack'],
-    [keyOf('nextPhase'), 'Next step'],
-    [keyOf('view'), 'Details'],
-  ].filter(([key]) => key);
-  $('key-list').replaceChildren(...lines.flatMap(([key, words]) => { const term = make('dt'); term.append(make('kbd', '', key)); return [term, make('dd', '', words)]; }));
-}
+function renderKeyHints() { fillKeyList($('key-list'), keyHintLines({ doStep: true })); } // (the lines are shared with the tables' Keys box: src/key-hints.js)
 const keysOn = () => settingsStore.get(KEYS_KEY) !== 'off';
 $('keys-on').checked = keysOn();
 $('key-hints').hidden = !keysOn();

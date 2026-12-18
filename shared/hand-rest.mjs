@@ -23,3 +23,14 @@ export const writeRestVisible = (value) => String(cleanRestVisible(value));
 export const restHiddenShare = (visible) => Math.round(100 - cleanRestVisible(visible)) / 100;
 // What the slider says.
 export const restWords = (visible) => `${cleanRestVisible(visible)}% of a card shows`;
+
+// The resting share, capped for small cards (from the tutorial, log entry 536; on the tables 2026-12-17). Hovering raises the hand by the hidden share of a card plus 2.8rem
+// (src/hand-view.js), so with small cards (a short window, a zoomed browser) a lowered card rose out from under the pointer and a click hit the "Hand" line. The share is at
+// most what still leaves the card under a pointer 3rem below its resting top (5.8rem of the card's height), and never more than the player's own setting.
+// share: the setting's hidden share (0.5); cardPx: a hand card's height in pixels; remPx: the root font size in pixels. Without a card height the setting stands.
+export function cappedRestHidden(share, cardPx, remPx = 16) {
+  const wanted = Number.isFinite(share) ? share : 0.5;
+  if (!Number.isFinite(cardPx) || cardPx <= 0 || !Number.isFinite(remPx) || remPx <= 0) return wanted;
+  return Math.max(0, Math.min(wanted, 1 - (5.8 * remPx) / cardPx));
+}
+

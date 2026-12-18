@@ -9,10 +9,11 @@ import '../../src/tooltip.js'; // (styled hover tips in place of the browser's o
 import { mountLookSettings } from '../../src/look-settings.js';
 import { showClosedTable } from '../../src/closed-table.js';
 import { setMyColor } from '../../src/accent.js';
-import { commanderBurst, sortHop, mountEffectSettings, turnSweep, cardPlace, cardExitsShown, MAX_EXITS, winBurst } from '../../src/vfx.js';
+import { commanderBurst, sortHop, mountEffectSettings, turnSweep, stepSweep, cardPlace, cardExitsShown, MAX_EXITS, winBurst } from '../../src/vfx.js';
 import { cardExits } from '../../../shared/card-exits.mjs';
 import { commanderArrivals } from '../../../shared/effects.mjs';
-import { handoffStep } from '../../../shared/turn-handoff.mjs';
+import { handoffStep, stepSeen } from '../../../shared/turn-handoff.mjs';
+import { zoneSounds, stackSounds, combatSounds } from '../../../shared/table-sounds.mjs';
 import { gameOverState, gameOverWords, newRecap, noteRecap, endRecap, reopenRecap, recapView, readRecap, RECAP_KEY } from '../../../shared/match-recap.mjs';
 import { showGameOver, hideGameOver, showRecap } from '../../src/recap.js';
 import { isMonarchToken, monarchTokens, monarchHolder, monarchMarkChange } from '../../../shared/monarch.mjs';
@@ -23,7 +24,7 @@ import { poke, watchPokes, sendMove, watchInbox, clearMove, sendEffect, watchEff
 import { startKeepAlive } from '../../src/keep-alive.js';
 import { makeSafeStore } from '../../src/safe-store.js';
 import { cardBackUrl } from '../../../shared/card-image.mjs';
-import { play, playYourTurn, playVictory, mountSoundSettings } from '../../src/sound.js';
+import { play, playYourTurn, playVictory, mountSoundSettings, playMoveSounds } from '../../src/sound.js';
 import { placesOf, glideFrom } from '../../src/gather-glide.js';
 import { mountTargetArrows } from '../../src/target-arrows.js';
 import { readArrows, addArrow, readTarget, arrowsFrom, targetKey } from '../../../shared/target-arrows.mjs';
@@ -42,6 +43,7 @@ import { mountCastGlow, mountCastGlowSetting } from '../../src/cast-glow.js';
 import { mountPileViewer } from '../../src/pile-viewer.js';
 import { mountSettingsMenu } from '../../src/settings-menu.js';
 import { keybinds } from '../../src/keybinds.js';
+import { makeKeyHints, mountKeyHintsSetting } from '../../src/key-hints.js';
 import { mountKeybindSettings } from '../../src/keybind-settings.js';
 import { mountRailSlim } from '../../src/rail-slim.js';
 import { mountPileStack } from '../../src/pile-stack.js';
@@ -66,7 +68,7 @@ import { loadTokens } from '../../src/token-data.js';
 import { openTokenPicker } from '../../src/token-picker.js';
 import { mountCounterChips } from '../../src/counter-chips.js';
 import { mountLifeControl } from '../../src/life-control.js';
-import { restHidden, mountHandRestSetting } from '../../src/hand-rest.js';
+import { restHiddenIn, mountHandRestSetting } from '../../src/hand-rest.js';
 import { mountHandSizeSetting, setHandSizeView } from '../../src/hand-size.js';
 import { createCounterPanel } from '../../src/counter-panel.js';
 import { createTrackerWindow } from '../../src/trackers.js';
@@ -759,9 +761,13 @@ function apply(run, message = '', { note = null } = {}) {
   if (made) tapMana?.seen(before, game); // (a land I tapped adds its mana; one I untapped takes it back)
   if (made) logMove(before, game, note);
   if (made && before && game) celebrate(myUid, before.zones, game.zones);
+  if (made && before && game) moveSounds(zoneSounds(before, game)); // (a land played, a creature dying, my life down or up: shared/table-sounds.mjs)
   cardExitsShown(exits);
   return made;
 }
+// The tutorial's move sounds on the table (Kevin, 2026-12-17: "Everyone's moves"; before, the table played sounds only for a player's own draws and taps): src/sound.js
+// playMoveSounds gathers the sounds of one moment (a move of mine, or one change of another player's branch, the stack or combat).
+function moveSounds(names) { playMoveSounds(names); } // (a function, not a const: apply() may run before this line is reached)
 // Death and exile (2026-12-08): the cards of `owner` that left the battlefield for a graveyard or exile between two snapshots of their zones, each with its place on the
 // screen now (so call this BEFORE the move is drawn) and the pile it goes to: mine, or theirs (the same buttons on the Shared view's plane).
 const pileOf = (owner, zone) => (owner === myUid ? $(`pile-${zone}`) : document.querySelector(`.opp-pile[data-owner="${owner}"][data-zone="${zone}"]`));
@@ -1010,6 +1016,7 @@ const baseTitle = document.title;
 let turnNote = ''; // what starting my turn did, for the banner
 let lastStartTried = null; // the turn my page last tried to start, so a refused start is not tried again in a loop
 let lastStartMatch = null; // the match that number belongs to: a new match starts the memory afresh
+let stepBandSeen = null; // the step this page last drew, for the step band (shared/turn-handoff.mjs stepSeen; Kevin 2026-12-17: the tutorial's band, on the tables)
 let handoffSeen = null; // the turn this page last drew, for the turn handoff (shared/turn-handoff.mjs): the first one is only remembered, so a refresh never replays it
 // Where the handoff sweeps: the whole table I can see on the Shared view, else my seat or theirs (the table when their seat is not drawn).
 const handoffArea = (uid) => (sharedOn ? $('my-board') : uid === myUid ? $('seat-me') : document.querySelector(`.opponent[data-uid="${uid}"]`) ?? $('seats-stage'));
@@ -1074,6 +1081,10 @@ function renderTurn() {
   const handoff = handoffStep(handoffSeen, { match: meta?.match ?? null, turn: info.turn, uid: info.uid, name: info.name }, myUid);
   handoffSeen = handoff.seen;
   if (handoff.show && !introRunning) turnSweep(handoffArea(handoff.show.uid), { ...handoff.show, color: playerColor(handoff.show.uid) }); // (the turn handoff, src/vfx.js; 2026-12-08)
+  // a new step of the same turn, mine or another player's (their step arrives with their public branch): the slimmer step band over that player's area
+  const stepped = stepSeen(stepBandSeen, { match: meta?.match ?? null, turn: info.turn, uid: info.uid, step: phaseNow(info) });
+  stepBandSeen = stepped.seen;
+  if (stepped.show && !handoff.show && !introRunning) stepSweep(handoffArea(stepped.show.uid), { title: PHASES[stepped.show.step]?.name ?? '', color: playerColor(stepped.show.uid) });
   $('turn').textContent = String(info.turn);
   $('turn-whose').textContent = capital(whoseWords(info, myUid));
   const nextSeat = nextSeatAfter(members, info.seat, conceded);
@@ -1347,6 +1358,7 @@ async function renderOpponents() {
     const dealt = publicAll[uid]?.match === meta.match ? readPublic(publicAll[uid], known) : null;
     const lastSeen = dealt ? seenZones.get(uid) : null; // (death and exile: their cards that left, with their places, read before this redraws their board or the plane)
     if (lastSeen?.match === meta.match) theirExits.push(...exitsOf(uid, lastSeen.zones, dealt.zones));
+    if (lastSeen?.match === meta.match) moveSounds(zoneSounds(lastSeen, dealt)); // (their land, their creature dying, their life: the same sounds as mine)
     const view = dealt ?? readPublic({ life: meta?.format === 'commander' ? 40 : 20 }, known);
     view.zones.battlefield = withLiveEffects(view.zones.battlefield, tableTurnNow); // (until end of turn: an effect from an earlier turn is not drawn, even before its owner's page takes it off)
     panel.view = view;
@@ -1381,7 +1393,7 @@ async function renderOpponents() {
     if (dealt) { // (only a real game of this match; the first one this page sees is only remembered, so a refresh never replays an old cast)
       const seen = seenZones.get(uid);
       if (seen?.match === meta.match) arrivals.push([uid, seen.zones, dealt.zones]);
-      seenZones.set(uid, { match: meta.match, zones: dealt.zones });
+      seenZones.set(uid, { match: meta.match, zones: dealt.zones, life: dealt.life });
     }
   }
   for (const [uid, panel] of opponents) if (!others.some(([other]) => other === uid)) { opponents.delete(uid); panel.section.remove(); }
@@ -2653,6 +2665,7 @@ function sendMat(url, words) {
 // The back of my library's cards in the draw and shuffle animations: my sleeve, else the usual back.
 function myBack(size) { return mySleeve ?? cardBackUrl(size); }
 mountEffectSettings($('look-settings'));
+mountKeyHintsSetting($('look-settings'), { onChange: (on) => { keyHints.hidden = !on; } });
 mountSoundSettings($('sound-settings'));
 const turnClock = mountTurnClock({ element: $('turn-clock'), store, serverOffset: () => serverOffset });
 turnClock.mountSetting($('turn-clock-settings'));
@@ -2819,8 +2832,9 @@ noteMessage = (message, options) => { if (document.body.classList.contains('play
 // The stack window (src/stack-window.js, as on the solo table), shared by the table (shared/stack-sync.mjs): every change here is stored whole, every stored change is shown. Its arrows can point at any
 // player's card; every player's cards are numbered from c1, so an arrow to a card says whose it is.
 let storedStack = null;
+const keyHints = makeKeyHints(); // (the Keys box at the foot of the stack window: src/key-hints.js, Kevin 2026-12-17)
 const stackWindow = mountStackWindow({
-  root: $('stack-window'), say, printedStats: (card) => printedOf(card, lookup), store, docking: toolDocks.dockingFor('stack'), room: columnRoom, placeKey: 'overloaded.seatsStackPlace',
+  root: $('stack-window'), foot: keyHints, say, printedStats: (card) => printedOf(card, lookup), store, docking: toolDocks.dockingFor('stack'), room: columnRoom, placeKey: 'overloaded.seatsStackPlace',
   realCardSelector: '.battlefield .card[data-uid]',
   // whose card it is comes from ownerOf: in the Shared view another player's cards are in their layer on the table, not in a panel (they were taken as yours, entry 406)
   targetOf: (element) => ({ card: element.dataset.uid, owner: ownerOf(element) }),
@@ -2829,7 +2843,15 @@ const stackWindow = mountStackWindow({
 });
 stackWindowRef = stackWindow;
 floatingBars.push(stackWindow);
-function showStoredStack() { stackWindow.replace(readStack(storedStack, lookup ?? (() => null), meta?.match ?? null)); renderPriority(); }
+let stackSoundSeen = null; // { match, count } of the stack as last drawn: the first look is only remembered, so a refresh plays nothing
+function showStoredStack() {
+  const stack = readStack(storedStack, lookup ?? (() => null), meta?.match ?? null);
+  const count = stack.items.length;
+  if (stackSoundSeen?.match === (meta?.match ?? null)) moveSounds(stackSounds(stackSoundSeen.count, count)); // (anyone's spell going on the stack, or leaving it)
+  stackSoundSeen = { match: meta?.match ?? null, count };
+  stackWindow.replace(stack);
+  renderPriority();
+}
 // Priority (Kevin, 2026-12-08: "Priority ping is good; ensure it works well with our current stack function; consider upgrading it if needed."; shared/priority.mjs, rules batch 5):
 // when a card is on top of the stack, every other player still in the game is asked under the top bar, "Bob put Lightning Bolt on the stack.", Pass or Respond, with a ping.
 // The answer is public/{me}/pr = { s, r }. The stack window says where each player stands, and the caster's Resolve top is lit once everyone else passed. Nothing resolves by itself.
@@ -3409,7 +3431,7 @@ function dropOnPile({ uid, from, to, slot = null, element = null, flying = null,
 }
 // Your hand as a fan: the page draws the cards, the hand view places them and shows their mana costs; a card of the hand dragged within it opens a gap and is put there when let go.
 // (in the Shared view the table reaches under the hand, so the hand rises wherever it is pointed at: raiseFloor null, Kevin 2026-11-28)
-const handView = mountHand({ container: $('hand'), restHidden, wide: () => document.body.dataset.view === 'grid' && document.body.dataset.seats === '4', raiseFloor: () => ($('hand-section').classList.contains('docked') || sharedOn ? null : $('battlefield').getBoundingClientRect().bottom), costOf: (uid) => { const card = game?.zones.hand.find((c) => c.uid === uid); const known = card ? lookup?.(card) : null; return known?.m ?? ''; } });
+const handView = mountHand({ container: $('hand'), restHidden: restHiddenIn($('hand')), wide: () => document.body.dataset.view === 'grid' && document.body.dataset.seats === '4', raiseFloor: () => ($('hand-section').classList.contains('docked') || sharedOn ? null : $('battlefield').getBoundingClientRect().bottom), costOf: (uid) => { const card = game?.zones.hand.find((c) => c.uid === uid); const known = card ? lookup?.(card) : null; return known?.m ?? ''; } });
 function reorderInHand({ uid, x, picture }) {
   if (!game || !game.zones.hand.some((c) => c.uid === uid)) return;
   const to = handView.holeFor(uid, x); // the place it was last shown over
@@ -3526,6 +3548,7 @@ const targetArrows = mountTargetArrows({
   colorOf: (owner) => playerColor(owner) || 'var(--accent)',
   targetAt: arrowTargetAt,
   me: () => myUid,
+  tidy: true, // (Kevin 2026-12-17, from the tutorial: the line leaves the card's edge, bows at most 48 px, ends beside a player's pill, and that player lights up)
   onAim: ({ from, kind, target }) => {
     if (kind === 'x') { const cards = attackAiming.length ? attackAiming : [from]; attackAiming = []; attackWith(cards, target); return; } // (an attack on a planeswalker or battle, combat lanes)
     const added = addArrow(myArrows(), { from, target, kind, me: myUid });
@@ -3635,8 +3658,12 @@ function pickAttack(cards, id, at) {
   attackWith(cards, { owner: id.slice('attack:'.length) });
 }
 // Drawn again with every stored change; my own entry is tidied: the next turn deletes it, and cards that left my battlefield stop attacking.
+let combatSoundSeen = null; // { match, turn, attacks, blocks } as last drawn, for the attack and block sounds (the first look is only remembered)
 function syncCombat() {
   combat.sync();
+  { const lanes = lanesNow(); const now = { match: meta?.match ?? null, turn: game ? currentTurnInfo().turn : null, attacks: lanes.reduce((sum, lane) => sum + lane.cards.length, 0), blocks: blocksNow().length };
+    if (combatSoundSeen && combatSoundSeen.match === now.match && combatSoundSeen.turn === now.turn) moveSounds(combatSounds(combatSoundSeen, now)); // (anyone's attack or block)
+    combatSoundSeen = now; }
   if (!game || !myUid || meta?.status !== 'playing' || combatTidying) return;
   const raw = publicAll[myUid]?.atk;
   const turn = currentTurnInfo().turn;

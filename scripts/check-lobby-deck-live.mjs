@@ -550,7 +550,7 @@ try {
   await alice.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: cardAt.x, y: cardAt.y, button: 'right', buttons: 0, clickCount: 1 });
   await sleep(150);
   const aliceMenu = await menuOf(alice);
-  record("a right click on Alice's card opens its menu on the table page (Modify, Tap, Flip, Rotate 90, the two marks, the counters, Create copy, Add to the stack, View details, Ping card, Attack, Choose Target, Block Target, Move to: log entries 428 and 474)", Boolean(aliceMenu) && JSON.stringify(aliceMenu.items) === JSON.stringify(['Modify...', 'Tap', 'Flip', 'Rotate 90°', "Doesn't untap", 'Summoning sick', 'Phase out', '+1/+1 counter', '+1/+1 counters X...', 'Add counter', 'Create copy', 'Add to the stack', 'View details', 'Ping card', 'Attack', 'Choose Target', 'Block Target', 'Move to']), JSON.stringify(aliceMenu));
+  record("a right click on Alice's card opens its menu on the table page (Tap, View details, Modify, Flip, Card state, the counters, Attack, Choose Target, Block Target, Create copy, Add to the stack, Ping card, Move to: log entries 428 and 474, grouped since 2026-12-10)", Boolean(aliceMenu) && JSON.stringify(aliceMenu.items) === JSON.stringify(['Tap', 'View details', 'Modify...', 'Flip', 'Card state', '+1/+1 counter', '+1/+1 counters X...', 'Add counter', 'Attack', 'Choose Target', 'Block Target', 'Create copy', 'Add to the stack', 'Ping card', 'Move to']), JSON.stringify(aliceMenu));
   const attackKey = await alice.eval(`[...document.querySelectorAll('.card-menu .has-sub')].find((b) => b.textContent.trim().startsWith('Attack'))?.dataset.key ?? null`);
   record('...and its Attack line shows its key, A (log entry 493)', attackKey === 'A', JSON.stringify(attackKey));
   if (process.argv.includes('--screenshot')) await alice.screenshot('scratch-attack-key.png');
@@ -566,7 +566,7 @@ try {
   await alice.send('Input.dispatchMouseEvent', { type: 'mousePressed', x: tappedAt.x, y: tappedAt.y, button: 'right', buttons: 2, clickCount: 1 });
   await alice.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: tappedAt.x, y: tappedAt.y, button: 'right', buttons: 0, clickCount: 1 });
   await sleep(150);
-  record('the menu then offers Untap, and choosing it untaps the card in the database', (await menuOf(alice))?.items[1] === 'Untap' && (await clickMenuText(alice, 'Untap'), Boolean(await waitFor(async () => (await tappedInDb()) === false ? true : null, 15000, 250))));
+  record('the menu then offers Untap, and choosing it untaps the card in the database', (await menuOf(alice))?.items[0] === 'Untap' && (await clickMenuText(alice, 'Untap'), Boolean(await waitFor(async () => (await tappedInDb()) === false ? true : null, 15000, 250))));
 
   const handBeforeRefresh = Object.values((await rest('GET', pathOf('private/hand'), cleanup.alice.token)).json).map((card) => card.u).sort().join();
   await alice.goto(`http://127.0.0.1:${PORT}/table/${code}`);
@@ -903,6 +903,7 @@ try {
   const aliceSkipWords = (await turnFacts(alice)).pass;
   // (every turn handoff band each page draws from here on, 2026-12-08)
   for (const page of [alice, bob]) await page.eval("window.__sweeps = []; new MutationObserver((list) => { for (const m of list) for (const n of m.addedNodes) if (n.classList?.contains('vfx-turn')) window.__sweeps.push({ mine: n.classList.contains('mine'), words: [...n.querySelectorAll('strong, span')].map((x) => x.textContent), width: Math.round(n.getBoundingClientRect().width) }); }).observe(document.body, { childList: true, subtree: true })");
+  for (const page of [alice, bob]) await page.eval("window.__steps = []; new MutationObserver((list) => { for (const m of list) for (const n of m.addedNodes) if (n.classList?.contains('vfx-step')) window.__steps.push(n.querySelector('strong')?.textContent ?? ''); }).observe(document.body, { childList: true, subtree: true })"); // (the step band, 2026-12-17)
   await click(alice, 'pass-turn');
   record('on your turn the button first reads Skip to end step, and then Next turn', aliceSkipWords === 'Skip to end step' && (await waitFor(async () => ((await turnFacts(alice)).pass === 'Next turn') || null, 10000, 200).catch(() => false)) === true, aliceSkipWords);
   await click(alice, 'pass-turn');
@@ -920,6 +921,8 @@ try {
   const aliceAfterPass = await waitFor(async () => { const f = await turnFacts(alice); return f.banner === "Turn 2: Bob's turn" && !f.mine && f.whose === "Bob's turn" ? f : null; }, 20000, 250);
   record("Alice's banner is plain again (Turn 2: Bob's turn), her button now skips Bob's turn, she can take her pass back, and her title is the plain one", Boolean(aliceAfterPass) && aliceAfterPass.pass === "Skip Bob's turn" && aliceAfterPass.takeBack && !/^Your turn/.test(aliceAfterPass.title) && aliceAfterPass.turn === '2', JSON.stringify(aliceAfterPass));
   const sweeps = { alice: await alice.eval('window.__sweeps'), bob: await bob.eval('window.__sweeps') };
+  const steps = { alice: await alice.eval('window.__steps'), bob: await bob.eval('window.__steps') };
+  record("the step band: Alice skipping to her End step shows one band saying End on both pages, and the turn passing shows none (the turn band shows)", JSON.stringify(steps.alice) === '["End"]' && JSON.stringify(steps.bob) === '["End"]', JSON.stringify(steps));
   record("the turn handoff: Bob's page sweeps \"Your turn\" with the turn number once, Alice's a thinner \"Bob's turn\" once", JSON.stringify(sweeps.bob.map((s) => [s.mine, s.words])) === JSON.stringify([[true, ['Your turn', 'Turn 2']]]) && JSON.stringify(sweeps.alice.map((s) => [s.mine, s.words])) === JSON.stringify([[false, ["Bob's turn"]]]) && sweeps.bob[0].width > 200 && sweeps.alice[0].width > 200, JSON.stringify(sweeps));
   // The turn clock (2026-11-20): counts up from the pass, from the database's clock, the same on every page.
   const clockSecs = (page) => page.eval(`(() => { const e = document.getElementById('turn-clock'); const m = e && !e.hidden ? /(\\d+):(\\d\\d)/.exec(e.textContent) : null; return m ? Number(m[1]) * 60 + Number(m[2]) : null; })()`);
