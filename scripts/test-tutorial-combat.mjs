@@ -375,6 +375,8 @@ same('601.2h: {W}{R}{R} pays {1}{W} with red from the bigger pile', pay({ W: 1, 
   const milled = run(L, s, { kind: 'library', what: 'mill', count: 2 });
   same('701.17a: mill 2 (one at a time, so the second lands on top of the first)', [milled.you.library.map((card) => card.uid), milled.you.graveyard.map((card) => card.uid)], [['l3'], ['l2', 'l1']]);
   same('Move to: the top and the bottom of the library', [run(L, s, { kind: 'move', ref: 'b', to: 'library', bottom: false }).you.library[0].uid, run(L, s, { kind: 'move', ref: 'b', to: 'library', bottom: true }).you.library.at(-1).uid], ['b', 'b']);
-  same('Move to the zone it is in is refused', refused(L, s, { kind: 'move', ref: 'b', to: 'battlefield' }), 'Already in the battlefield.'); }
+  same('Move to the zone it is in is refused', refused(L, s, { kind: 'move', ref: 'b', to: 'battlefield' }), 'Already in the battlefield.');
+  const withShock = { ...L, setup: { ...L.setup, you: { ...L.setup.you, hand: [{ ref: 'sh', name: 'Shock' }] } } };
+  same('304.4: an instant can’t be moved onto the battlefield', refused(withShock, start(withShock), { kind: 'move', ref: 'sh', to: 'battlefield' }), 'Only permanents go there.'); }
 
 console.log(`All ${checks} tutorial combat checks passed.`);

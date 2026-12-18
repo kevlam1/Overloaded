@@ -239,6 +239,7 @@ const ACTIONS = {
     if (!['hand', 'battlefield', 'graveyard', 'exile', 'library', 'command'].includes(to)) fail('Not a zone.');
     if (to === 'command' && !found.card.commander) fail('Only your commander.'); // (903.9a/b: a commander may go back to the command zone)
     if (found.zone === to) fail(`Already in ${to === 'library' ? 'your library' : `the ${to}`}.`);
+    if (to === 'battlefield' && /Instant|Sorcery/.test(found.card.t ?? '')) fail('Only permanents go there.'); // (304.4, 307.4)
     const card = take(state, ref);
     put(state, card, to, { top: !bottom }); // (bottom: the table's "Bottom of library")
     return `Moved ${card.n} to ${to === 'library' ? `the ${bottom ? 'bottom' : 'top'} of your library` : to}.`;

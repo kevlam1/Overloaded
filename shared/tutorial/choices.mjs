@@ -83,6 +83,6 @@ export function choicesFor(state, uid, tools = []) {
     // (no free Sacrifice: a player sacrifices only when a cost or an effect says so, 701.21a; it was offered on every permanent, Kevin 2026-12-11)
   }
   // the table's Move to, from your battlefield or hand (lesson.tools; the card's own zone left out, as on the table)
-  if (tools.includes('move') && (zone === 'battlefield' || zone === 'hand')) for (const [label, to, bottom] of [['Battlefield', 'battlefield'], ['Hand', 'hand'], ['Graveyard', 'graveyard'], ['Exile', 'exile'], ['Top of library', 'library', false], ['Bottom of library', 'library', true]]) if (to !== zone) out.push({ under: 'Move to', label, action: { kind: 'move', ref: uid, to, ...(bottom === undefined ? {} : { bottom }) } });
+  if (tools.includes('move') && (zone === 'battlefield' || zone === 'hand')) for (const [label, to, bottom] of [...(/Instant|Sorcery/.test(card.t ?? '') ? [] : [['Battlefield', 'battlefield']]), ['Hand', 'hand'], ['Graveyard', 'graveyard'], ['Exile', 'exile'], ['Top of library', 'library', false], ['Bottom of library', 'library', true]]) if (to !== zone) out.push({ under: 'Move to', label, action: { kind: 'move', ref: uid, to, ...(bottom === undefined ? {} : { bottom }) } });
   return out;
 }
