@@ -12306,6 +12306,17 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - Half the area instead of half the width, so the words still fit inside the slices.
 - I kept the dark disc, the glow on the lit slice and the needle; only the fancy middle went.
 
+## 574. The lit chat words stay inside their slice (2026-12-18)
+
+**What I asked for**
+- "ALMOST perfect, very good, can you do something about text spilling out when its section is hovered? its really close to perfection." My screenshot showed "Go ahead" running past the edge of its lit slice.
+
+**What changed**
+- A lit slice's words now move and grow exactly as much as the slice does. Before, the words grew by 14% while the slice grew by 5%, so long words like "Go ahead" ran over its edge.
+
+**What I checked**
+- The wheel's fit check now lights every slice in turn, on all three pages at both sizes, and checks its words stay inside it. With the old sizes put back it failed on "Go ahead", "Thinking..." and "Well played", as in my screenshot, and both files came back unchanged; with the fix all 18 checks pass. Claude looked at close-ups of "Go ahead" lit on the small wheel and "No" on the large one. The source check and the build pass.
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-18, entry 573) In entry 571 Claude said Settings had a Key hints switch, but it never showed: Settings only shows rows it is told to list, and Claude's check clicked the switch from a script instead of looking for it on screen. It found this while adding the chat wheel switch, fixed both, and changed the check to click the row Settings shows. It also put Settings in "General" in its notes when that section is Look & sound.
 - (2026-12-17, entry 572) Claude's first right click to close the wheel also opened the table's own right-click menu under it; its own screenshot showed it, and it fixed it with a check that fails without the fix.

@@ -13,8 +13,8 @@
 <header class="top">
   <div class="wrap">
     <p class="crumb"><a href="/">Overloaded</a> / build log</p>
-    <h1>Build log <span class="version">Version 0.573</span></h1>
-    <p class="lede">573 entries, Oct 25 to Dec 18, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
+    <h1>Build log <span class="version">Version 0.574</span></h1>
+    <p class="lede">574 entries, Oct 25 to Dec 18, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
   </div>
 </header>
 
@@ -28,7 +28,7 @@
 <a class="week-link" href="#week-3" data-target="week-3"><span class="wl-name">Week 3</span><span class="wl-range">Nov 23 to Nov 29</span><span class="wl-count">60</span></a>
 <a class="week-link" href="#week-4" data-target="week-4"><span class="wl-name">Week 4</span><span class="wl-range">Nov 30 to Dec 6</span><span class="wl-count">117</span></a>
 <a class="week-link" href="#week-5" data-target="week-5"><span class="wl-name">Week 5</span><span class="wl-range">Dec 7 to Dec 13</span><span class="wl-count">108</span></a>
-<a class="week-link" href="#week-6" data-target="week-6"><span class="wl-name">Week 6</span><span class="wl-range">Dec 14 to Dec 20</span><span class="wl-count">19</span></a>
+<a class="week-link" href="#week-6" data-target="week-6"><span class="wl-name">Week 6</span><span class="wl-range">Dec 14 to Dec 20</span><span class="wl-count">20</span></a>
 <a class="week-link" href="#reflection" data-target="reflection"><span class="wl-name">Reflection</span><span class="wl-range">misreads and decisions</span></a>
 <a class="week-link" href="#feedback" data-target="feedback"><span class="wl-name">Feedback</span><span class="wl-range">180 things friends asked for</span></a>
 <a class="week-link" href="#todo" data-target="todo"><span class="wl-name">To-do list</span><span class="wl-range">40 open, 124 done</span></a>
@@ -9416,7 +9416,7 @@
 </div>
 </section>
 <section class="week collapsed" id="week-6" aria-labelledby="week-6-title">
-<h2 class="week-head" id="week-6-title"><button type="button" aria-expanded="false" aria-controls="week-6-days"><span class="wname">Week 6</span><span class="range">Dec 14 to Dec 20</span><span class="week-count">19 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
+<h2 class="week-head" id="week-6-title"><button type="button" aria-expanded="false" aria-controls="week-6-days"><span class="wname">Week 6</span><span class="range">Dec 14 to Dec 20</span><span class="week-count">20 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
 <div class="days" id="week-6-days">
 <div class="day">
 <h3 class="day-title">Tuesday 15 December <span class="day-count">8</span></h3>
@@ -9728,7 +9728,7 @@
 </div>
 </div>
 <div class="day">
-<h3 class="day-title">Friday 18 December <span class="day-count">1</span></h3>
+<h3 class="day-title">Friday 18 December <span class="day-count">2</span></h3>
 <div class="entries">
 <article class="entry" id="entry-573" data-n="573">
   <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-573-body">
@@ -9745,6 +9745,21 @@
 <ul><li>The wheel's page check (18) now also checks that every word lies inside its slice on all three pages at both sizes, that the switch makes the next wheel large, and that no bubbles appear. That check caught two words poking out (&quot;Attacking you&quot; at the first font size, then &quot;Well played&quot; on one line in a corner slice), so the small words are 11 px and Well played moved to the bottom.</li><li>With two real browsers against the real project, Bob held B, swiped to GG on Chat #1 and let go, and both pages showed it (28 of 28); the table's Settings shows both the Key hints and Large chat wheel rows (81 of 81).</li><li>A broken copy with Key hints left out of the solo page's Settings list failed the new solo check, and the file came back with the same hash. The unit suites (139, quick chat 39), solo (484), tutorial (118), the source check and the build pass. Claude looked at screenshots of all three pages small, the large one, GG lit on the real table, and the Settings rows.</li></ul>
 <p class="sub"><strong>Decisions</strong></p>
 <ul><li>Half the area instead of half the width, so the words still fit inside the slices.</li><li>I kept the dark disc, the glow on the lit slice and the needle; only the fancy middle went.</li></ul>
+  </div></div></div>
+</article>
+<article class="entry" id="entry-574" data-n="574">
+  <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-574-body">
+    <span class="num">574</span>
+    <span class="head-text"><span class="title">The lit chat words stay inside their slice</span><span class="sum">&quot;ALMOST perfect, very good, can you do something about text spilling out when its section is hovered?</span></span>
+    <span class="caret" aria-hidden="true"></span>
+  </button></h4>
+  <div class="body" id="entry-574-body"><div class="body-in"><div class="body-pad">
+<p class="sub"><strong>What I asked for</strong></p>
+<ul><li>&quot;ALMOST perfect, very good, can you do something about text spilling out when its section is hovered? its really close to perfection.&quot; My screenshot showed &quot;Go ahead&quot; running past the edge of its lit slice.</li></ul>
+<p class="sub"><strong>What changed</strong></p>
+<ul><li>A lit slice's words now move and grow exactly as much as the slice does. Before, the words grew by 14% while the slice grew by 5%, so long words like &quot;Go ahead&quot; ran over its edge.</li></ul>
+<p class="sub"><strong>What I checked</strong></p>
+<ul><li>The wheel's fit check now lights every slice in turn, on all three pages at both sizes, and checks its words stay inside it. With the old sizes put back it failed on &quot;Go ahead&quot;, &quot;Thinking...&quot; and &quot;Well played&quot;, as in my screenshot, and both files came back unchanged; with the fix all 18 checks pass. Claude looked at close-ups of &quot;Go ahead&quot; lit on the small wheel and &quot;No&quot; on the large one. The source check and the build pass.</li></ul>
   </div></div></div>
 </article>
 </div>
