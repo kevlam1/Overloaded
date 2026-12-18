@@ -58,7 +58,7 @@ try {
   const gone = async () => Boolean(await waitFor(async () => (await ev(`!document.querySelector('.chat-wheel')`)) || null, 2000, 40).catch(() => false));
   const [chat1, chat2, game] = WHEEL_PAGES.map((page) => page.presets.map((preset) => preset.text));
   // the words of each slice that are not all inside it: each line's corners, tested against the slice's own shape (its fill, or the stroke that rounds its corners)
-  const misfits = () => ev(`(() => { const w = document.querySelector('.chat-wheel'); const box = w.getBoundingClientRect(); const paths = [...w.querySelectorAll('.wheel-slice path')]; return [...w.querySelectorAll('.wheel-label')].filter((label, n) => { const range = document.createRange(); range.selectNodeContents(label); return [...range.getClientRects()].some((r) => [[r.left, r.top], [r.right, r.top], [r.left, r.bottom], [r.right, r.bottom]].some(([x, y]) => { const at = new DOMPoint(x - box.left, y - box.top); return !paths[n].isPointInFill(at) && !paths[n].isPointInStroke(at); })); }).map((label) => label.textContent); })()`);
+  const misfits = (onlyLit = false) => ev(`((onlyLit) => { const w = document.querySelector('.chat-wheel'); const box = w.getBoundingClientRect(); const paths = [...w.querySelectorAll('.wheel-slice path')]; return [...w.querySelectorAll('.wheel-label')].filter((label, n) => !onlyLit || label.classList.contains('on')).filter((label) => { const n = [...w.querySelectorAll('.wheel-label')].indexOf(label); const into = paths[n].getCTM().inverse(); const range = document.createRange(); range.selectNodeContents(label); return [...range.getClientRects()].some((r) => [[r.left, r.top], [r.right, r.top], [r.left, r.bottom], [r.right, r.bottom]].some(([x, y]) => { const at = new DOMPoint(x - box.left, y - box.top).matrixTransform(into); return !paths[n].isPointInFill(at) && !paths[n].isPointInStroke(at); })); }).map((label) => label.textContent); })(${onlyLit})`);
   const scroll = async () => { await browser.send('Input.dispatchMouseEvent', { type: 'mouseWheel', x: 600, y: 400, deltaX: 0, deltaY: 120 }); await sleep(600); };
 
   await motion('no-preference');
@@ -134,11 +134,12 @@ try {
   check('from a button in the top right corner it opens whole inside the window, and a click on its top slice sends it', Boolean(byButton) && byButton.top >= 8 && byButton.right <= 1366 - 8 && expanded === 'true' && JSON.stringify(await ev('window.__picked.splice(0)')) === JSON.stringify([firstOf?.id]), JSON.stringify({ byButton, expanded }));
   await gone();
   // every word inside its slice, on every page, small and then large (Settings' switch, mounted here as the table mounts it)
-  const fitAll = async () => { const out = []; await bDown(); await sleep(80); await bUp(); await sleep(650); for (let n = 0; n < 3; n++) { out.push(...(await misfits())); await scroll(); } await key('keyDown', 'Escape', 'Escape', 27); await gone(); return out; };
+  // (and each slice lit in turn, by the arrow keys: Kevin, 2026-12-18, the words of a lit slice spilled out of it)
+  const fitAll = async () => { const out = []; await bDown(); await sleep(80); await bUp(); await sleep(650); for (let n = 0; n < 3; n++) { out.push(...(await misfits())); for (let k = 0; k < 8; k++) { await key('keyDown', 'ArrowRight', 'ArrowRight', 39); await sleep(450); out.push(...(await misfits(true)).map((text) => `${text} (lit)`)); } await scroll(); } await key('keyDown', 'Escape', 'Escape', 27); await gone(); return out; };
   await mouse(600, 400);
   const smallMisfits = await fitAll();
   if (SHOTS) { await bDown(); await sleep(80); await bUp(); await sleep(650); for (let n = 0; n < 3; n++) { await browser.screenshot(`scratch-wheel-small-${n + 1}.png`, { clip: { x: 600 - 140, y: 400 - 140, width: 280, height: 280, scale: 2 } }); await scroll(); } await key('keyDown', 'Escape', 'Escape', 27); await gone(); }
-  check('on the small wheel every word of every page lies inside its slice', smallMisfits.length === 0, JSON.stringify(smallMisfits));
+  check('on the small wheel every word of every page lies inside its slice, lit or not', smallMisfits.length === 0, JSON.stringify(smallMisfits));
   await ev(`(async () => { const m = await import('/src/quick-chat.js'); const host = document.createElement('div'); host.id = 'test-settings'; document.body.append(host); m.mountChatWheelSetting(host); })()`);
   await ev(`document.getElementById('chat-wheel-large').click()`);
   await bDown(); await sleep(80); await bUp(); await sleep(650);
@@ -147,7 +148,7 @@ try {
   check('Settings\' "Large chat wheel" makes the next wheel today\'s size (360 px), and is remembered', large?.size === 360 && (await ev(`localStorage.getItem('overloaded.chatWheelLarge')`)) === 'on', JSON.stringify({ size: large?.size }));
   const largeMisfits = await fitAll();
   if (SHOTS) { await bDown(); await sleep(80); await bUp(); await sleep(650); await browser.screenshot('scratch-wheel-large.png', { clip: { x: 600 - 190, y: 400 - 190, width: 380, height: 380, scale: 1 } }); await key('keyDown', 'Escape', 'Escape', 27); await gone(); }
-  check('on the large wheel every word of every page lies inside its slice', largeMisfits.length === 0, JSON.stringify(largeMisfits));
+  check('on the large wheel every word of every page lies inside its slice, lit or not', largeMisfits.length === 0, JSON.stringify(largeMisfits));
   await ev(`document.getElementById('chat-wheel-large').click()`);
   // reduced motion: it only fades in
   await motion('reduce');

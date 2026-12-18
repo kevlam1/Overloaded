@@ -32,6 +32,7 @@ const wheelSize = () => SIZES[store.get(WHEEL_LARGE_KEY) === 'on' ? 'large' : 's
 const TAP_MS = 300; // a key let go sooner than this, with no slice lit, leaves the wheel open for a click
 const FLIP_MS = 220; // one page flip per this long, for a mouse wheel that sends many steps at once
 const SVG = 'http://www.w3.org/2000/svg';
+const LIT_GROW = 0.05; // how much the lit slice, and its words with it, grow (styles/overlays.css: scale(1.05) on both)
 
 let wheelOpen = null; // the open wheel's close(), or null
 
@@ -106,7 +107,9 @@ export function openChatWheel({ at = null, anchor = null, held = null, isChatKey
       label.style.top = `${size.box / 2 - Math.cos(mid) * at}px`;
       labels.append(label);
       const out = size === SIZES.large ? 9 : 6; // (the lit slice's step outward)
-      slices.push({ group, label, dx: Math.sin(mid) * out, dy: -Math.cos(mid) * out });
+      // the words move and grow exactly as their slice does (2026-12-18, Kevin: text spilled out of a lit slice): the slice steps out and grows by LIT_GROW from the
+      // wheel's middle, which carries the words' middle out by LIT_GROW of its distance too; then the words grow by the same LIT_GROW about their own middle
+      slices.push({ group, label, dx: Math.sin(mid) * out, dy: -Math.cos(mid) * out, lx: Math.sin(mid) * (out + LIT_GROW * at), ly: -Math.cos(mid) * (out + LIT_GROW * at) });
     });
     hubTitle.textContent = WHEEL_PAGES[page].title;
     [...dots.children].forEach((dot, n) => dot.classList.toggle('on', n === page));
@@ -124,8 +127,8 @@ export function openChatWheel({ at = null, anchor = null, held = null, isChatKey
       slice.label.classList.toggle('on', on);
       slice.group.style.setProperty('--dx', `${on ? slice.dx : 0}px`);
       slice.group.style.setProperty('--dy', `${on ? slice.dy : 0}px`);
-      slice.label.style.setProperty('--dx', `${on ? slice.dx : 0}px`);
-      slice.label.style.setProperty('--dy', `${on ? slice.dy : 0}px`);
+      slice.label.style.setProperty('--dx', `${on ? slice.lx : 0}px`);
+      slice.label.style.setProperty('--dy', `${on ? slice.ly : 0}px`);
     });
     wheel.classList.toggle('aiming', n !== null);
     if (n === null) wheel.removeAttribute('aria-activedescendant');
