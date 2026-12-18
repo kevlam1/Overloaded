@@ -382,6 +382,7 @@ function clickCard(uid, event) {
 // Cards already on the battlefield stay where the lesson puts them, so dragging one does nothing.
 function dropFromHand(uid, at) {
   if (!lesson || state.done || locate(state, uid)?.zone !== 'hand') return;
+  if (dragMoves()) { dropMove(uid, { to: 'battlefield' }); return; } // (a lesson about moving cards: a drop is Move to, Battlefield)
   if (lesson.kind === 'locked' || lesson.kind === 'quiz') { clickCard(uid); return; }
   const plays = choicesFor(state, uid).filter((option) => option.action.kind === 'play' || option.action.kind === 'cast');
   if (plays.length && plays.every(isAimed)) { startAim(uid); return; } // (a spell with a target: aim it from where it was dropped)
@@ -389,6 +390,13 @@ function dropFromHand(uid, at) {
   if (!plays.length) { clickCard(uid); return; }
   const card = locate(state, uid)?.card;
   openCardMenu({ title: card?.n ?? 'Card', items: plays.map((option, index) => ({ id: String(index), label: option.label })), x: at.x, y: at.y, onPick: (id) => tryAct(plays[Number(id)].action, cardButton(uid)) });
+}
+// In a guided lesson, Cast (or an ability, or Attack) that isn't the step is refused with the step's words, as a click on the wrong card is; it used to start the
+// arrow and say nothing (Kevin, 2026-12-17). A drill keeps it: casting is a move worth trying there.
+function aimOrRefuse(uid, kind, element) {
+  const want = lesson.kind === 'locked' ? expected(state, lesson) : null;
+  if (lesson.kind === 'locked' && !(want && want.ref === uid && want.kind === kind && isAimed({ action: want }))) { refuse(want ? lesson.steps[state.at].say : 'Lesson done.', element); return; }
+  startAim(uid, kind);
 }
 function menuFor(uid, { x, y, element, details = false }) {
   const options = choicesFor(state, uid, tools());
@@ -406,7 +414,7 @@ function menuFor(uid, { x, y, element, details = false }) {
   const aimKind = options.find(isAimed)?.action.kind;
   if (aimKind) items.unshift({ id: 'aim', label: aimKind === 'activate' ? `${card.ability.cost}: ${card.ability.label}` : aimKind === 'attack' ? 'Attack' : 'Cast' }); // (then choose the target with the arrow)
   if (details) items.push({ id: 'details', label: 'Details' }); // (a right-click, as on the table: the card's rules)
-  openCardMenu({ title: card?.n ?? 'Card', items, x, y, returnFocus: element, onPick: (id) => (id === 'details' ? showDetails(uid, element) : id === 'aim' ? startAim(uid, aimKind) : tryAct(options[Number(id)].action, element)) });
+  openCardMenu({ title: card?.n ?? 'Card', items, x, y, returnFocus: element, onPick: (id) => (id === 'details' ? showDetails(uid, element) : id === 'aim' ? aimOrRefuse(uid, aimKind, element) : tryAct(options[Number(id)].action, element)) });
   for (const item of document.querySelectorAll('.card-menu [role="menuitem"]')) if (SYMBOL.test(item.textContent)) setRich(item, item.textContent); // (mana symbols in "Tap for {G}")
 }
 function clickTheirs(uid, event) {
@@ -1351,11 +1359,26 @@ function go(id, { push = true } = {}) {
 }
 
 // Dragging a card of the hand onto the table (src/board-drag.js, as on the table pages). Only the hand starts a drag: a press anywhere else is a plain click.
-let pressInHand = false; let dropAt = { x: 200, y: 200 };
-document.addEventListener('pointerdown', (event) => { pressInHand = Boolean(event.target.closest?.('#hand > .card')); }, true);
+// In a lesson about moving cards (the move tool), a card of your battlefield can be dragged too, and a drag does what Move to does, as on the table (Kevin, 2026-12-17:
+// "allow dragging since thats also a feature along side right click card -> move to"): onto your Graveyard, Exile or Library (on top, as the table puts it), back into
+// your hand, or from your hand onto the battlefield.
+let pressInHand = false; let pressOnBoard = false; let dropAt = { x: 200, y: 200 };
+document.addEventListener('pointerdown', (event) => { pressInHand = Boolean(event.target.closest?.('#hand > .card')); pressOnBoard = Boolean(event.target.closest?.('#battlefield > .card')); }, true);
+const dragMoves = () => tools().includes('move');
+// (a refused drop redraws the page, so the card goes back to where it was instead of staying where it was let go)
+const dropMove = (uid, where) => { if (!tryAct({ kind: 'move', ref: uid, ...where }, cardButton(uid))) renderLesson(); };
+function pileUnder(x, y) {
+  if (!dragMoves()) return null;
+  const element = document.elementsFromPoint(x, y).find((each) => !each.closest('#hand, .hand-lift-layer')); // (a card of the hand over a pile doesn't hide it)
+  const pile = element?.closest?.('#piles-section [data-zone]');
+  return pile && ['graveyard', 'exile', 'library'].includes(pile.dataset.zone) ? { zone: pile.dataset.zone, element: pile } : null;
+}
 document.addEventListener('pointerup', (event) => { dropAt = { x: event.clientX, y: event.clientY }; }, true);
 // (let go over the hand: the card takes its new place there, as on the table. Without onReorderHand it was left where it was let go, over the battlefield: Kevin, 2026-12-11)
-mountBoardDrag({ board: () => $('battlefield'), hand: () => $('hand-section'), isEnabled: () => pressInHand && Boolean(lesson) && !state?.done, onDrop: ({ uid, from }) => { if (from === 'hand') dropFromHand(uid, dropAt); },
+mountBoardDrag({ board: () => $('battlefield'), hand: () => $('hand-section'), isEnabled: () => (pressInHand || (pressOnBoard && dragMoves())) && Boolean(lesson) && !state?.done,
+  onDrop: ({ uid, from }) => { if (from === 'hand') dropFromHand(uid, dropAt); else renderLesson(); }, // (a card moved about the battlefield: the lesson places its own cards)
+  pileAt: pileUnder, onDropPile: ({ uid, to, flying }) => { flying?.remove(); dropMove(uid, to === 'library' ? { to, bottom: false } : { to }); },
+  onDropHand: ({ uid, from }) => { if (from === 'battlefield' && dragMoves()) dropMove(uid, { to: 'hand' }); else renderLesson(); },
   onHandOver: (over) => handView.carry(over), onReorderHand: reorderInHand, handZone: () => handView.zone(), handHit: (x, y) => handView.over(x, y) });
 // The order of your hand is yours to choose; it changes nothing in the lesson.
 function reorderInHand({ uid, x, picture }) {

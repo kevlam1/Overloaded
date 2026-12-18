@@ -485,6 +485,52 @@ try {
   await ev("document.getElementById('pile-library').click()");
   check('the library lesson’s Library opens its menu', /Scry/.test(await ev("document.querySelector('.card-menu')?.textContent ?? ''")));
 
+  // pop-ups above the guide (Kevin, 2026-12-17: the pulsing ring drew over a card's menu): the open menu, and each pop-up the page can show, stack over the guide layer
+  const guideZ = Number(await ev("getComputedStyle(document.querySelector('.guide-layer')).zIndex"));
+  check('an open menu is above the guide’s ring', Number(await ev("getComputedStyle(document.querySelector('.card-menu')).zIndex")) > guideZ);
+  const popupZ = JSON.parse(await ev(`JSON.stringify(['card-peek', 'details-overlay', 'number-box', 'card-hover-notes', 'confirm-overlay', 'tip-bubble'].map((name) => { const box = document.createElement('div'); box.className = name; document.body.append(box); const z = Number(getComputedStyle(box).zIndex); box.remove(); return [name, z]; }))`));
+  check('every pop-up is above the guide', popupZ.every(([, z]) => z > guideZ), JSON.stringify(popupZ));
+
+  // in a guided lesson, Cast that isn't the step is refused with the step's words (it used to start the arrow and say nothing, 2026-12-17)
+  await browser.goto(`${BASE}/tutorial/table-move-zones`);
+  await lessonOpen('table-move-zones');
+  for (const uid of ['bears', 'giant', 'elves']) {
+    await clickEl(`document.querySelector('#lesson .card[data-uid="${uid}"]')`);
+    await clickEl(`[...document.querySelectorAll('.card-menu [role="menuitem"]')].find((item) => item.textContent.trim() === 'Move to')`);
+    await clickEl(`[...document.querySelectorAll('.card-menu-sub:not([hidden]) [role="menuitem"]')].find((item) => item.textContent.trim() === '${uid === 'bears' ? 'Graveyard' : uid === 'giant' ? 'Exile' : 'Top of library'}')`);
+  }
+  await clickEl(`document.querySelector('#lesson .card[data-uid="shock"]')`);
+  await clickEl(`[...document.querySelectorAll('.card-menu [role="menuitem"]')].find((item) => item.textContent.trim() === 'Cast')`);
+  check('a guided lesson refuses Cast that isn’t the step, with its words', !(await aiming()) && (await ev("document.getElementById('coach-refused').textContent")) === 'Shock: Move to, Bottom of library.', await ev("document.getElementById('coach-refused').textContent"));
+
+  // dragging is Move to, in a lesson about moving cards (Kevin, 2026-12-17: "allow dragging since thats also a feature along side right click card -> move to")
+  const dragBetween = async (fromJs, toJs) => {
+    const at = async (js) => JSON.parse(await ev(`(() => { const r = (${js}).getBoundingClientRect(); return JSON.stringify({ x: r.left + r.width / 2, y: Math.min(r.top + r.height / 2, innerHeight - 4) }); })()`));
+    const from = /#hand/.test(fromJs) ? JSON.parse(await ev(`(() => { const r = (${fromJs}).getBoundingClientRect(); return JSON.stringify({ x: r.left + r.width * 0.3, y: Math.min(r.top + 20, innerHeight - 4) }); })()`)) : await at(fromJs); // (a hand card: near its top left, the part the next card doesn't cover)
+    const to = await at(toJs);
+    await browser.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: from.x, y: from.y });
+    await browser.send('Input.dispatchMouseEvent', { type: 'mousePressed', x: from.x, y: from.y, button: 'left', buttons: 1, clickCount: 1 });
+    for (let i = 1; i <= 10; i++) { await browser.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: from.x + (to.x - from.x) * i / 10, y: from.y + (to.y - from.y) * i / 10, button: 'left', buttons: 1 }); await sleep(20); }
+    await browser.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: to.x, y: to.y, button: 'left', buttons: 0, clickCount: 1 });
+    await sleep(400);
+  };
+  const where = (uid) => ev(`['hand', 'battlefield', 'graveyard', 'exile', 'library'].find((zone) => window.__tutorial.state.you[zone].some((card) => card.uid === '${uid}')) ?? 'none'`);
+  const onBoard = (uid) => `document.querySelector('#battlefield > .card[data-uid="${uid}"]')`;
+  await browser.goto(`${BASE}/tutorial/table-move-zones`);
+  await lessonOpen('table-move-zones');
+  await dragBetween(onBoard('bears'), "document.getElementById('pile-graveyard')");
+  check('dragging the Bears onto the Graveyard moves them there', (await where('bears')) === 'graveyard', await where('bears'));
+  await dragBetween(onBoard('giant'), "document.getElementById('pile-graveyard')");
+  check('a drag that isn’t the step is refused, and the card stays', (await where('giant')) === 'battlefield' && (await ev("document.getElementById('coach-refused').textContent")) === 'Giant: Move to, Exile.' && (await ev(`Boolean(${onBoard('giant')})`)));
+  await dragBetween(onBoard('giant'), "document.getElementById('pile-exile')");
+  check('dragging the Giant onto Exile exiles it', (await where('giant')) === 'exile', await where('giant'));
+  await dragBetween(`document.querySelector('#hand > .card[data-uid="elves"]')`, "document.getElementById('pile-library')");
+  check('dragging the Elves from the hand onto the Library puts them on top', (await ev("window.__tutorial.state.you.library[0]?.uid")) === 'elves', `${await where('elves')} | ${await ev("document.getElementById('coach-refused').textContent")}`);
+  await browser.goto(`${BASE}/tutorial/basics-paying-costs`);
+  await lessonOpen('basics-paying-costs');
+  await dragBetween(`document.querySelector('#battlefield > .card[data-uid="mountain"]')`, "document.getElementById('pile-graveyard')");
+  check('in another lesson a battlefield card can’t be dragged to a pile', (await where('mountain')) === 'battlefield');
+
   // a Commander table of four (cmd-attack-everyone, 2026-12-15): a pill for each player, and back to two in the next lesson opened from the list
   const pillsShown = () => ev("[...document.querySelectorAll('.plane-pill')].filter((pill) => getComputedStyle(pill).display !== 'none').length");
   await browser.goto(`${BASE}/tutorial/cmd-attack-everyone`);

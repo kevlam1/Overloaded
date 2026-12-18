@@ -298,6 +298,12 @@ body.tut-in-lesson #stack-window { display: none !important; }
 .guide-tip { filter: drop-shadow(0 0 5px var(--guide)); }
 .guide-ring { position: fixed; border-radius: 12px; box-shadow: 0 0 0 3px var(--guide), 0 0 22px 4px color-mix(in srgb, var(--guide) 55%, transparent); }
 .guide-ring[hidden] { display: none; }
+/* Pop-ups go above the guide (Kevin, 2026-12-17: the pulsing ring drew over a card's menu): the guide layer is 900, so in a lesson each pop-up is lifted over it, in the same order as among themselves */
+body.tutorial :is(.card-peek, .details-overlay) { z-index: 950; }
+body.tutorial :is(.number-box, .card-menu) { z-index: 952; }
+body.tutorial .card-hover-notes { z-index: 953; }
+body.tutorial .confirm-overlay { z-index: 955; }
+body.tutorial .tip-bubble { z-index: 960; }
 .guide-bubble { position: fixed; left: 0; top: 0; display: flex; align-items: flex-start; gap: 8px; max-width: min(320px, 80vw); padding: 12px 34px 12px 14px; border-radius: 18px;
   background: linear-gradient(160deg, color-mix(in srgb, var(--guide) 22%, #232019), #17150f 70%); color: #fbf7ec; font-size: 0.98rem; font-weight: 650; line-height: 1.35;
   box-shadow: 0 0 0 2px var(--guide), 0 14px 34px rgb(0 0 0 / 0.55), 0 0 30px color-mix(in srgb, var(--guide) 35%, transparent); transform-origin: 50% 100%; }

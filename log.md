@@ -12184,7 +12184,32 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - The tutorial's Create token offers a short list for the lesson (Elephant and Treasure); the table's has a search.
 - Scry and surveil look at one card here, because the tutorial's panel shows one card.
 
+## 569. Menus above the tutorial's glow, Cast that isn't the step, and dragging as Move to (2026-12-17)
+
+**What I asked for**
+- With a screenshot of the Bears' menu: "can you go back and ensure the glowing ui doesn't go above the ui menu? go back and make sure". The tutorial's pulsing gold ring was drawn over the card's menu.
+- Claude had asked whether a guided lesson should refuse Cast when casting isn't the step (in the Move to lesson, Cast on the Shock started the aiming arrow and said nothing). I said "sure".
+- Then: "when relevant, allow dragging since thats also a feature along side right click cark -> move to".
+
+**What changed**
+- Every pop-up the tutorial can show now sits above the guide's ring, bubble and line: card menus and their submenus, the number box, Details, the enlarged card and its notes, the confirm box and tooltips. The guide was stacked above all of them.
+- In a guided lesson, picking Cast (or an ability, or Attack) that isn't the step is refused with the step's words, like clicking the wrong card. Drills still let you try it.
+- In the Move to lesson, dragging works like on the table: a card onto your Graveyard, Exile or Library (on top), a battlefield card back into your hand, or a hand card onto the battlefield. A drag that isn't the step is refused and the card goes back. Other lessons drag the way they did. The lesson's hint and explanation now mention dragging.
+- Move to offered "Battlefield" for the Shock, an instant. Instants and sorceries can't go on the battlefield, so that's refused now.
+
+**What I checked**
+- Page checks (115, eight new): the open menu and every pop-up are above the guide; Cast on the Shock is refused with "Shock: Move to, Bottom of library."; dragging the Bears to the Graveyard, the Giant to Exile and the Elves from the hand to the top of the Library each work; a drag that isn't the step is refused and the card stays; in another lesson a battlefield card can't be dragged to a pile.
+- The engine tests (120, one new for the instant), the menu tests (15), the lesson tests (2870), the unit suites (138) and the build pass. The flow check played every lesson by clicking (2547 checks) after the menu change, and the four table lessons again after the drag change. The try-everything check made 421 tries in four guided lessons, then 484 in three lessons with dragging, with no page errors.
+- A broken copy with pile drops switched off failed four page checks, and the file came back unchanged.
+- Claude looked at close-up screenshots of the card, library, battlefield and counter menus next to the ring, full screenshots of the number box and Details, and the Bears being dragged over the Graveyard and after the drop.
+
+**Decisions**
+- Lift the pop-ups above the guide instead of hiding the guide while a menu is open, so the step's words stay readable while choosing.
+- Dragging is on only in the lesson about moving cards. The other lessons' drags stay as they were (a hand card onto the table plays or casts it).
+- Found while checking, not fixed: the Details window says tutorial cards have a colorless color identity (the Grizzly Bears showed "Colorless"), because the tutorial's card data doesn't carry it.
+
 ## Where AI misread me, or I had to correct course
+- (2026-12-17, entry 569) Claude's own screenshots of the new menus missed that the guide's ring drew over them; I caught it from a screenshot. Its Move to also offered to put an instant on the battlefield, which the rules don't allow. Its first drag check pressed a hand card where the next card covered it and blamed the page, and it put the drag checks between a click and the check for that click before moving them.
 - (2026-12-17, entry 568) Claude's first run of the new flow checks failed twice on its own assumptions: it thought a card with one menu line acts at once (in these lessons a menu opens), and it had not noticed that an older style hid the life buttons in every lesson. It also expected milled cards in the wrong order in its own test; the engine was right.
 - (2026-12-17, entry 567) Claude told me some of my friends' feedback was still open without checking the feedback file; all of List 9 was done, and an old to-do line had misled it. In the lessons, its first fix for paying mana still spent the red when green and red were tied, which its own test caught, and its first screenshot of the partner lesson showed the two commanders lying over the board, which no check had caught.
 - (2026-12-17, entry 566) Claude's plan had the Paladin lesson solved with Diabolic Edict, which "Edict vs hexproof" already teaches, and it only noticed while building, so the lesson became one about blocking. Its new card check also failed at first because it read the rules files with the wrong field name, and it cut its own try-everything run short with a 10-minute limit before the run could print its result, so it ran it again.

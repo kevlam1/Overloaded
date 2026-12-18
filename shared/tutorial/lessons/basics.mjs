@@ -88,8 +88,8 @@ export const LESSONS = [
       { say: 'Elves: Move to, Top of library.', expect: { kind: 'move', ref: 'elves', to: 'library', bottom: false } },
       { say: 'Shock: Move to, Bottom of library.', expect: { kind: 'move', ref: 'shock', to: 'library', bottom: true } },
     ],
-    hints: ['Click the highlighted card.'],
-    explain: 'On the table you move cards yourself, as with paper cards: click or right-click a card and use Move to. Top of library is the next card you draw; Bottom of library is the last.',
+    hints: ['Click the highlighted card.', 'Or drag it onto the pile.'],
+    explain: 'On the table you move cards yourself, as with paper cards: click or right-click a card and use Move to, or drag it onto a pile. A card dropped on your library goes on top. Top of library is the next card you draw; Bottom of library is the last.',
     solution: [{ kind: 'move', ref: 'bears', to: 'graveyard' }, { kind: 'move', ref: 'giant', to: 'exile' }, { kind: 'move', ref: 'elves', to: 'library', bottom: false }, { kind: 'move', ref: 'shock', to: 'library', bottom: true }],
   },
   {
