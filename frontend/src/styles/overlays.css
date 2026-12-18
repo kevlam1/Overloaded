@@ -196,16 +196,17 @@
 
 /* a step changed inside the turn (vfx.js stepSweep, the tutorial; Kevin 2026-12-17): the turn band's cousin, slimmer and quicker. A darker band fades in, a chevron and the
    step's name slide in from the left, a line in the player's color draws itself under them from the left, then everything slides on to the right and fades. Reduced motion: a fade. */
-.vfx-step { height: 46px; translate: 0 -50%; display: grid; place-items: center; background: linear-gradient(90deg, transparent, rgb(0 0 0 / 0.5) 30%, rgb(0 0 0 / 0.5) 70%, transparent); animation: vfx-step-band 1.2s ease-out forwards; }
+.vfx-step { height: 54px; box-sizing: border-box; padding-bottom: 12px; translate: 0 -50%; display: grid; place-items: center; background: linear-gradient(90deg, transparent, rgb(0 0 0 / 0.5) 30%, rgb(0 0 0 / 0.5) 70%, transparent); animation: vfx-step-band 1.2s ease-out forwards; }
 .vfx-step.still { animation: vfx-turn-fade 1.2s linear forwards; }
 .vfx-step-words { display: grid; justify-items: center; gap: 0; color: var(--text); text-shadow: 0 1px 3px rgb(0 0 0 / 0.85); white-space: nowrap; animation: vfx-step-words 1.2s cubic-bezier(0.2, 0.8, 0.3, 1) forwards; }
 .vfx-step-words span { font-size: 0.62rem; font-weight: 700; letter-spacing: 0.2em; text-transform: uppercase; color: color-mix(in srgb, var(--vfx-color) 70%, #fff); }
 .vfx-step-words strong { font-size: 1.15rem; font-weight: 750; letter-spacing: 0.03em; }
 .vfx-step-words strong::before { content: "\203A\00A0"; color: var(--vfx-color); font-weight: 800; }
-.vfx-step-line { position: absolute; left: 18%; right: 18%; bottom: 1px; height: 6px; filter: drop-shadow(0 0 3px var(--vfx-color)) drop-shadow(0 0 9px color-mix(in srgb, var(--vfx-color) 65%, transparent)); transform-origin: 0 50%; animation: vfx-step-line 1.2s cubic-bezier(0.2, 0.8, 0.3, 1) forwards; }
-/* the line is a blade (Kevin, 2026-12-17: "more prominent, more pointed in the ends"): thickest in the middle, tapering to a sharp point at each end, white-hot at its centre; the glow
-   is on the line itself, so the blade's clipped shape keeps it */
-.vfx-step-line::before { content: ""; position: absolute; inset: 0; clip-path: polygon(0 50%, 10% 30%, 50% 0, 90% 30%, 100% 50%, 90% 70%, 50% 100%, 10% 70%); background: linear-gradient(90deg, var(--vfx-color), color-mix(in srgb, var(--vfx-color) 45%, #fff) 50%, var(--vfx-color)); }
+.vfx-step-line { position: absolute; left: 26%; right: 26%; bottom: 5px; height: 6px; filter: drop-shadow(0 0 3px var(--vfx-color)) drop-shadow(0 0 9px color-mix(in srgb, var(--vfx-color) 65%, transparent)); transform-origin: 0 50%; animation: vfx-step-line 1.2s cubic-bezier(0.2, 0.8, 0.3, 1) forwards; }
+/* the line is a blade (Kevin, 2026-12-17: "more prominent, more pointed in the ends"): thickest in the middle, tapering to a sharp point at each end; then ("lower its width by 25%, make it one shape since its colors seem chopped") a quarter narrower,
+   one smooth curve (a parabola, 32 points) in one colour lightening gently to the middle, and inside the band instead of on its edge, where the band's dark half and the
+   board's light half split it. The glow is on the line itself, so the clipped shape keeps it */
+.vfx-step-line::before { content: ""; position: absolute; inset: 0; clip-path: polygon(0% 50%, 6.25% 38.28%, 12.5% 28.13%, 18.75% 19.53%, 25% 12.5%, 31.25% 7.03%, 37.5% 3.13%, 43.75% 0.78%, 50% 0%, 56.25% 0.78%, 62.5% 3.13%, 68.75% 7.03%, 75% 12.5%, 81.25% 19.53%, 87.5% 28.13%, 93.75% 38.28%, 100% 50%, 93.75% 61.72%, 87.5% 71.88%, 81.25% 80.47%, 75% 87.5%, 68.75% 92.97%, 62.5% 96.88%, 56.25% 99.22%, 50% 100%, 43.75% 99.22%, 37.5% 96.88%, 31.25% 92.97%, 25% 87.5%, 18.75% 80.47%, 12.5% 71.88%, 6.25% 61.72%); background: linear-gradient(90deg, var(--vfx-color), color-mix(in srgb, var(--vfx-color) 75%, #fff), var(--vfx-color)); }
 .vfx-step.still :is(.vfx-step-words, .vfx-step-line) { animation: none; }
 @keyframes vfx-step-band { 0% { opacity: 0; } 15%, 78% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes vfx-step-words { 0% { translate: -40px 0; opacity: 0; } 22% { translate: 0 0; opacity: 1; } 78% { translate: 0 0; opacity: 1; } 100% { translate: 40px 0; opacity: 0; } }

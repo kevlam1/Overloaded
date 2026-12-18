@@ -12229,6 +12229,7 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 
 **Follow-up**
 - I said the thin line under the step's name looked a tad awkward: "make it more prominent, more pointed in the ends". It is now a blade, thickest and brightest in the middle and tapering to a sharp point at each end, three times as thick with a stronger glow. Claude looked at a close-up screenshot of its tip, and the tutorial page checks (118) and the build pass.
+- Then: "lower its width by 25%, make it one shape since its colors seem chopped". The line is a quarter narrower (from 64% of the band to 48%), one smooth curve to its two points in one color that lightens gently toward the middle, and it now sits inside the band. It used to sit on the band's bottom edge, half on the dark band and half on the lighter board, which is likely what looked chopped. The band got room under the words so the line never touches them. Claude checked close-ups of Upkeep and of Combat over Attackers (the first try touched the bottom of "Attackers" and was fixed), and the tutorial page checks (118) and the build pass.
 
 ## Where AI misread me, or I had to correct course
 - (2026-12-17, entry 570) Claude's first step-band check expected the sliding animation, but the tutorial's page checks run with reduced motion, where the band only fades; it fixed the check, not the page. It also saved one check's output in the TCSS 490 folder outside the repo, then deleted it.
