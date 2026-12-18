@@ -210,6 +210,16 @@ try {
   check('Cast in the menu starts the arrow', await aiming());
   await browser.send('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
   await browser.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
+  // Details shows the card list's color identity (it said Colorless for every lesson card until 2026-12-17)
+  await sleep(150);
+  await ev("(() => { const card = document.querySelector('#hand > .card[data-uid=\"shock\"]'); const box = card.getBoundingClientRect(); card.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: box.left + 10, clientY: box.top + 10 })); })()");
+  await sleep(250);
+  await ev("[...document.querySelectorAll('.card-menu [role=\"menuitem\"]')].find((item) => /Details/.test(item.textContent))?.click()");
+  await sleep(300);
+  const identity = await ev("[...document.querySelectorAll('.details-overlay .details-row')].find((row) => /Color identity/.test(row.textContent))?.textContent ?? ''");
+  check('Details names the Shock\'s color identity, Red', /Red/.test(identity) && !/Colorless/.test(identity), identity);
+  await browser.send('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
+  await browser.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
   await sleep(200);
   check('Esc cancels the arrow and its note', !(await aiming()) && (await stackSize()) === 0 && (await ev("document.getElementById('coach-refused').textContent")) === '');
 
@@ -259,6 +269,15 @@ try {
   await lessonOpen('basics-whole-turn');
   await follow(1);
   check('your turn starting shows the Your turn banner', /Your turn/.test(await ev("document.querySelector('.vfx-turn.mine')?.textContent ?? ''")));
+  // a step changing inside the turn shows the slimmer step band over the active board (Kevin, 2026-12-17), never with the turn's band
+  const stepBand = () => ev("JSON.stringify((() => { const s = document.querySelectorAll('.vfx-step'); const b = document.getElementById('my-board').getBoundingClientRect(); const r = s[0]?.getBoundingClientRect(); return { count: s.length, words: s[0] ? [...s[0].querySelectorAll('span, strong')].map((n) => n.textContent) : [], across: r ? Math.abs(r.width - b.width) < 2 : false, slim: r ? r.height < 60 : false, anim: s[0] ? getComputedStyle(s[0]).animationName : '' }; })())");
+  await sleep(1400); // (the turn's band is gone)
+  await follow(1);
+  let band = JSON.parse(await stepBand());
+  check('the next step shows one step band across your board with its name', band.count === 1 && JSON.stringify(band.words) === '["Upkeep"]' && band.across && band.slim && ['vfx-step-band', 'vfx-turn-fade'].includes(band.anim) && (await ev("document.querySelectorAll('.vfx-turn').length")) === 0, JSON.stringify(band));
+  await follow(5);
+  band = JSON.parse(await stepBand());
+  check('a step inside Combat names the phase above the step', band.count === 1 && JSON.stringify(band.words) === '["Combat","Attackers"]', JSON.stringify(band));
 
   // damage shows as the toughness left, in red (Kevin, 2026-12-12: "consider dropping the P/T where it says 3/1 and the 1 side is red")
   await browser.goto(`${BASE}/tutorial/basics-damage-wears-off`);

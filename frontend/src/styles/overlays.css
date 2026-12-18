@@ -194,6 +194,20 @@
 @keyframes vfx-turn-sub { 0%, 22% { opacity: 0; letter-spacing: 0.7em; } 40% { opacity: 0.9; letter-spacing: 0.22em; } 84% { opacity: 0.9; } 100% { opacity: 0; letter-spacing: 0.22em; } }
 @keyframes vfx-turn-words-mine { 0%, 84% { translate: 0 0; opacity: 1; } 100% { translate: 36px 0; opacity: 0; } }
 
+/* a step changed inside the turn (vfx.js stepSweep, the tutorial; Kevin 2026-12-17): the turn band's cousin, slimmer and quicker. A darker band fades in, a chevron and the
+   step's name slide in from the left, a line in the player's color draws itself under them from the left, then everything slides on to the right and fades. Reduced motion: a fade. */
+.vfx-step { height: 46px; translate: 0 -50%; display: grid; place-items: center; background: linear-gradient(90deg, transparent, rgb(0 0 0 / 0.5) 30%, rgb(0 0 0 / 0.5) 70%, transparent); animation: vfx-step-band 1.2s ease-out forwards; }
+.vfx-step.still { animation: vfx-turn-fade 1.2s linear forwards; }
+.vfx-step-words { display: grid; justify-items: center; gap: 0; color: var(--text); text-shadow: 0 1px 3px rgb(0 0 0 / 0.85); white-space: nowrap; animation: vfx-step-words 1.2s cubic-bezier(0.2, 0.8, 0.3, 1) forwards; }
+.vfx-step-words span { font-size: 0.62rem; font-weight: 700; letter-spacing: 0.2em; text-transform: uppercase; color: color-mix(in srgb, var(--vfx-color) 70%, #fff); }
+.vfx-step-words strong { font-size: 1.15rem; font-weight: 750; letter-spacing: 0.03em; }
+.vfx-step-words strong::before { content: "\203A\00A0"; color: var(--vfx-color); font-weight: 800; }
+.vfx-step-line { position: absolute; left: 22%; right: 22%; bottom: 2px; height: 2px; border-radius: 1px; background: linear-gradient(90deg, transparent, var(--vfx-color) 20%, var(--vfx-color) 80%, transparent); box-shadow: 0 0 8px color-mix(in srgb, var(--vfx-color) 70%, transparent); transform-origin: 0 50%; animation: vfx-step-line 1.2s cubic-bezier(0.2, 0.8, 0.3, 1) forwards; }
+.vfx-step.still :is(.vfx-step-words, .vfx-step-line) { animation: none; }
+@keyframes vfx-step-band { 0% { opacity: 0; } 15%, 78% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes vfx-step-words { 0% { translate: -40px 0; opacity: 0; } 22% { translate: 0 0; opacity: 1; } 78% { translate: 0 0; opacity: 1; } 100% { translate: 40px 0; opacity: 0; } }
+@keyframes vfx-step-line { 0% { transform: scaleX(0); opacity: 1; } 30% { transform: scaleX(1); } 78% { transform: scaleX(1); opacity: 1; } 100% { transform: scaleX(1); opacity: 0; } }
+
 /* death and exile (vfx.js cardExit, shared/card-exits.mjs, 2026-12-08): a ghost of the card where it was, its picture unchanged under a veil (dark for a graveyard,
    a cold white for exile), and embers for a graveyard */
 .vfx-ghost { border-radius: 5%; overflow: hidden; box-shadow: 0 6px 18px rgb(0 0 0 / 0.45); }

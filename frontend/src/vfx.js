@@ -314,6 +314,32 @@ export function turnSweep(area, { mine = false, title = '', line = '', color = '
   setTimeout(() => { for (const node of made) node.remove(); }, mine && moving() ? 2500 : 1600);
 }
 
+// The step changed inside a turn (the tutorial, Kevin 2026-12-17: "whenever there is a step change, please add an indicator of some kind, similar to the screenwide
+// banner when there's a turn change. shouldn't be the exact replica"): a slimmer band than the turn's, in the active player's color, across `area`. A chevron and the
+// step's name slide in from the left over a line that draws itself under them, with the phase above in small capitals when the step is inside one (Combat, End);
+// about a second, no clicks, and a newer step replaces one still showing. Under reduced motion it fades in place. Drawn by CSS animations (overlays.css).
+export function stepSweep(area, { title = '', phase = '', color = 'var(--gold)' } = {}) {
+  if (!settings.on || !title || !area?.isConnected) return;
+  const box = area.getBoundingClientRect();
+  const left = Math.max(0, box.left);
+  const right = Math.min(window.innerWidth, box.right);
+  const top = Math.max(0, box.top);
+  const bottom = Math.min(window.innerHeight, box.bottom);
+  if (right - left < 60 || bottom - top < 30) return; // (the area is off the screen)
+  for (const old of document.querySelectorAll('.vfx-step')) old.remove();
+  const band = piece(`vfx-step${moving() ? '' : ' still'}`, { left: `${left}px`, top: `${(top + bottom) / 2}px`, width: `${right - left}px`, '--vfx-color': color });
+  const words = document.createElement('div');
+  words.className = 'vfx-step-words';
+  if (phase) { const small = document.createElement('span'); small.textContent = phase; words.append(small); }
+  const big = document.createElement('strong');
+  big.textContent = title;
+  words.append(big);
+  const line = document.createElement('div');
+  line.className = 'vfx-step-line';
+  band.append(words, line);
+  setTimeout(() => band.remove(), 1300);
+}
+
 // Settings: an Effects switch and the commander sound, added to the end of `host` (Settings > General). Changing them makes no sound and no effect.
 // Day and night (shared/day-night.mjs, src/day-night.js): the table's light, as body[data-light] ("day", "night", or none), drawn as layers of the felt under the cards
 // (styles/game-shell.css). It fades over 1.4 s when a page sees the token turn; at once on a first look (a refresh) and with Effects off. Reduced motion keeps the fade: nothing moves.

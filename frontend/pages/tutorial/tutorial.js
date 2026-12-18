@@ -34,7 +34,7 @@ import { mountCombatLanes } from '../../src/combat-lanes.js';
 import { mountStackWindow } from '../../src/stack-window.js';
 import { emptyStack, addCard } from '../../../shared/stack.mjs';
 import { mountManaPool, POOL_COLORS } from '../../src/mana-pool.js';
-import { cardPlace, cardExit, cardExitsShown, MAX_EXITS, commanderBurst, turnSweep } from '../../src/vfx.js';
+import { cardPlace, cardExit, cardExitsShown, MAX_EXITS, commanderBurst, turnSweep, stepSweep } from '../../src/vfx.js';
 import { play, playYourTurn, mountSoundSettings } from '../../src/sound.js';
 // a finished lesson always plays the second victory sound (Kevin, 2026-12-12: "only use victory2 sfx for tutorial"); the table picks one of the two at random
 const TUTORIAL_VICTORY = 'victory2';
@@ -268,7 +268,8 @@ const rulesLoader = makeRulesLoader();
 const rulingsLoader = makeRulingsLoader();
 function showDetails(uid, element = null) {
   const card = locate(state, uid)?.card;
-  if (card) openCardDetails({ card: view(card), info: view(card), loader: rulesLoader, rulingsLoader, returnFocus: element ?? null });
+  // (info carries the card list's color identity, keywords and stats: without them Details said "Colorless" for every lesson card, 2026-12-17)
+  if (card) openCardDetails({ card: view(card), info: { ...view(card), ci: card.ci, k: card.k, pt: card.pt }, loader: rulesLoader, rulingsLoader, returnFocus: element ?? null });
 }
 // How much of a hand card rests below the window. Hovering raises the hand by that share of a card plus 2.8rem (the room for the "Hand" line under it,
 // src/hand-view.js), so with small cards (a short window) a half-lowered card jumped out from under the pointer and a click hit nothing. The share is the most
@@ -329,6 +330,11 @@ function showEffects(before, after, exits) {
   // the turn passed: the tables' banner over the table, with the your-turn sound (Kevin, 2026-12-12: "for lessons like "A whole turn" consider using the "your turn" banner from
   // the live tables; the random yourturn sfx did jumpscare me a bit since i had no idea of what to expect")
   if (after.active !== before.active) turnSweep(after.active === 'you' ? $('my-board') : built?.frames.opp ?? $('my-board'), after.active === 'you' ? { mine: true, title: 'Your turn', line: `Turn ${after.turn}` } : { title: 'Opponent’s turn', color: colorOf('opp') });
+  // the step changed inside the same turn: a slimmer band over the active player's board with the step's name (Kevin, 2026-12-17). Several steps in one move show the last.
+  else if (after.step !== before.step && after.turn === before.turn) {
+    const phase = PHASES.find((each) => each.id === PHASE_OF[after.step])?.name ?? '';
+    stepSweep(after.active === 'you' ? $('my-board') : built?.frames[after.active] ?? built?.frames.opp ?? $('my-board'), { title: STEP_WORDS[after.step] ?? after.step, phase, color: colorOf(after.active) });
+  }
   playMoveSounds(soundsFor(before, after, commanders));
 }
 

@@ -12208,7 +12208,27 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - Dragging is on only in the lesson about moving cards. The other lessons' drags stay as they were (a hand card onto the table plays or casts it).
 - Found while checking, not fixed: the Details window says tutorial cards have a colorless color identity (the Grizzly Bears showed "Colorless"), because the tutorial's card data doesn't carry it.
 
+## 570. A band for each step, and Details' color identity (2026-12-17)
+
+**What I asked for**
+- "fix whatever you need to fix." The one thing left from entry 569 was the Details window calling tutorial cards colorless.
+- "for all lessons, whenever there is a step change, please add an indicator of some kind, similar to the screenwide banner when there's a turn change. shouldn't be the exact replica of that but similar in a way"
+
+**What changed**
+- When the turn moves to a new step (Upkeep, Draw, Main 1, Attackers and so on), a slim band crosses the active player's board with the step's name, in that player's color. A chevron and the name slide in over a line that draws itself, and a step inside Combat or End has the phase written small above it. It lasts about a second. The turn's own banner still shows when the turn passes, and the step band doesn't show with it. Under reduced motion it only fades, and with Effects off it doesn't show.
+- Details now shows a lesson card's real color identity (the Shock is Red, the Bears Green, the Elephant token Green) and its keywords. The tutorial's card file now carries the color identity from the card list.
+
+**What I checked**
+- Page checks (118, three new): stepping to Upkeep shows one step band across my board and no turn band; at Attackers it says "Combat" above "Attackers"; Details names the Shock's color identity as Red. Broken copies (the band switched off, Details given the old card info) failed those checks, and the file came back unchanged.
+- The tutorial card check (142), the table's effects check (20), the unit suites (138), the source check and the build pass.
+- Claude looked at screenshots with motion on: the Upkeep band, and "Combat" over "Blockers" while the Bears attacked.
+
+**Decisions**
+- Claude read "step" as the turn's steps, not the lesson's numbered steps, because the turn's steps change in every lesson and the guide already moves with each lesson step.
+- The band is darker and half as tall as the turn's, with no sparks or letter-by-letter pop, so a turn still feels bigger than a step.
+
 ## Where AI misread me, or I had to correct course
+- (2026-12-17, entry 570) Claude's first step-band check expected the sliding animation, but the tutorial's page checks run with reduced motion, where the band only fades; it fixed the check, not the page. It also saved one check's output in the TCSS 490 folder outside the repo, then deleted it.
 - (2026-12-17, entry 569) Claude's own screenshots of the new menus missed that the guide's ring drew over them; I caught it from a screenshot. Its Move to also offered to put an instant on the battlefield, which the rules don't allow. Its first drag check pressed a hand card where the next card covered it and blamed the page, and it put the drag checks between a click and the check for that click before moving them.
 - (2026-12-17, entry 568) Claude's first run of the new flow checks failed twice on its own assumptions: it thought a card with one menu line acts at once (in these lessons a menu opens), and it had not noticed that an older style hid the life buttons in every lesson. It also expected milled cards in the wrong order in its own test; the engine was right.
 - (2026-12-17, entry 567) Claude told me some of my friends' feedback was still open without checking the feedback file; all of List 9 was done, and an old to-do line had misled it. In the lessons, its first fix for paying mana still spent the red when green and red were tied, which its own test caught, and its first screenshot of the partner lesson showed the two commanders lying over the board, which no check had caught.
