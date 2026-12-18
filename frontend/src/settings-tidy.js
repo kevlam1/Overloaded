@@ -31,6 +31,8 @@ export const SETTING_WORDS = {
   'others-look': { name: 'Others’ sleeves and playmats', hint: 'The pictures other players picked.' },
   'effects-on': { name: 'Effects', hint: 'Animations when a commander is cast and when your hand is sorted.' },
   'commander-sound': { name: 'Commander sound', hint: 'Plays when a commander is cast.' },
+  'key-hints-on': { name: 'Key hints', hint: 'Your keys, under the stack.' }, // (2026-12-17, log entries 571 and 573)
+  'chat-wheel-large': { name: 'Large chat wheel', hint: 'The quick chat wheel at full size.' }, // (2026-12-17, log entry 573)
   'sound-on': { name: 'Sound' },
   'sound-volume': { name: 'Volume' },
   'hand-rest': { name: 'Lowered hand', hint: 'How much of each card shows when your pointer is away.' },

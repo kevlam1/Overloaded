@@ -1932,9 +1932,14 @@ const mouseAt = (type, p, buttons) => browser.send('Input.dispatchMouseEvent', {
   const keysBox = () => ev("(() => { const k = document.querySelector('#stack-window .key-hints'); return k ? { shown: getComputedStyle(k).display !== 'none', lines: [...k.querySelectorAll('dd')].map((d) => d.textContent) } : null; })()");
   const keysNow = await keysBox();
   check('the Keys box shows at the foot of the stack window, without Attack (no combat here)', Boolean(keysNow?.shown) && keysNow.lines.includes('Tap / untap') && !keysNow.lines.includes('Attack'), JSON.stringify(keysNow));
-  await ev("document.getElementById('key-hints-on').click()");
-  check('the Key hints switch in Settings hides it, and it stays off', !(await keysBox()).shown && (await ev("localStorage.getItem('overloaded.keyHints')")) === 'off');
-  await ev("document.getElementById('key-hints-on').click()");
+  // (2026-12-17, log entry 573: the switch was first left in the hidden pile Settings takes its rows from, so it never showed; a click from a script still worked. Now a real
+  // click on the row Settings shows.)
+  await press('settings-button'); await sleep(150); await press('tab-look'); await sleep(200);
+  const hintsRow = await ev(`(() => { const box = document.getElementById('key-hints-on'); const r = box.getBoundingClientRect(); return { inLook: Boolean(box.closest('#page-look .set-list')), name: box.closest('.set-row')?.querySelector('.set-name')?.textContent ?? null, shown: r.width > 0 && r.height > 0 }; })()`);
+  await mouse('#key-hints-on');
+  check('Settings, Look & sound shows a Key hints row, and a click on its switch hides the box, and it stays off', hintsRow.inLook && hintsRow.name === 'Key hints' && hintsRow.shown && !(await keysBox()).shown && (await ev("localStorage.getItem('overloaded.keyHints')")) === 'off', JSON.stringify(hintsRow));
+  await mouse('#key-hints-on');
+  await press('settings-close'); await sleep(150);
   // a short window: small hand cards rest less lowered, so a pointer 3rem under a resting card's top still has it when the hand rises (shared/hand-rest.mjs cappedRestHidden)
   await browser.send('Emulation.setDeviceMetricsOverride', { width: 1366, height: 560, deviceScaleFactor: 1, mobile: false });
   await sleep(900);

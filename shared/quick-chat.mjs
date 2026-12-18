@@ -3,34 +3,40 @@
 // Every page shows a bubble by the sender for a few seconds: once per write, and not when it is old (a refresh, or a page that opens late). Plain logic, no browser code
 // (scripts/test-quick-chat.mjs).
 
-// Two groups: talking, and the game itself. Ids match the rules (^[a-z0-9-]{1,24}$); a page shows nothing for an id it does not know.
-export const CHAT_PRESETS = [
-  { id: 'hello', text: 'Hello!', group: 'talk' },
-  { id: 'good-luck', text: 'Good luck', group: 'talk' },
-  { id: 'nice', text: 'Nice!', group: 'talk' },
-  { id: 'gg', text: 'GG', group: 'talk' },
-  { id: 'ouch', text: 'Ouch', group: 'talk' },
-  { id: 'oops', text: 'Oops', group: 'talk' },
-  { id: 'lol', text: 'LOL', group: 'talk' },
-  { id: 'thanks', text: 'Thanks', group: 'talk' },
-  { id: 'well-played', text: 'Well played', group: 'talk' },
-  { id: 'brb', text: 'Brb', group: 'talk' },
+// Three pages of eight (Kevin, 2026-12-17, the chat wheel: "reduce from 10 on each wheel to 8. game removes 'not you', 'your turn', 'my turn?'; add "Response"
+// talk is now called chat #1, add chat #2, both will have 8 sections too, reorganize them well"): Chat #1 is greetings and manners, Chat #2 quick reactions, Game the game
+// itself. Ids match the rules (^[a-z0-9-]{1,24}$); a page shows nothing for an id it does not know (so an old page's "your-turn" shows nothing on a new one).
+export const CHAT_PRESETS = [ // (in wheel order: the first at the top, then clockwise; short words at the sides, where a slice is narrowest across)
+  { id: 'hello', text: 'Hello!', group: 'chat1' },
+  { id: 'good-luck', text: 'Good luck', group: 'chat1' },
+  { id: 'thanks', text: 'Thanks', group: 'chat1' },
+  { id: 'sorry', text: 'Sorry!', group: 'chat1' },
+  { id: 'well-played', text: 'Well played', group: 'chat1' },
+  { id: 'rematch', text: 'Rematch?', group: 'chat1' },
+  { id: 'gg', text: 'GG', group: 'chat1' },
+  { id: 'bye', text: 'Bye!', group: 'chat1' },
+  { id: 'nice', text: 'Nice!', group: 'chat2' },
+  { id: 'wow', text: 'Wow!', group: 'chat2' },
+  { id: 'yes', text: 'Yes', group: 'chat2' },
+  { id: 'lol', text: 'LOL', group: 'chat2' },
+  { id: 'ouch', text: 'Ouch', group: 'chat2' },
+  { id: 'oops', text: 'Oops', group: 'chat2' },
+  { id: 'no', text: 'No', group: 'chat2' },
+  { id: 'brb', text: 'Brb', group: 'chat2' },
   { id: 'thinking', text: 'Thinking...', group: 'game' },
-  { id: 'one-sec', text: 'One sec', group: 'game' },
-  { id: 'wait', text: 'Wait!', group: 'game' },
-  { id: 'go-ahead', text: 'Go ahead', group: 'game' },
   { id: 'respond', text: 'Respond?', group: 'game' },
+  { id: 'wait', text: 'Wait!', group: 'game' },
+  { id: 'response', text: 'Response', group: 'game' },
   { id: 'no-responses', text: 'No responses', group: 'game' },
-  { id: 'your-turn', text: 'Your turn', group: 'game' },
-  { id: 'my-turn', text: 'My turn?', group: 'game' },
+  { id: 'one-sec', text: 'One sec', group: 'game' },
+  { id: 'go-ahead', text: 'Go ahead', group: 'game' },
   { id: 'attacking-you', text: 'Attacking you', group: 'game' },
-  { id: 'not-you', text: 'Not you', group: 'game' },
 ];
-export const CHAT_GROUPS = [{ id: 'talk', title: 'Talk' }, { id: 'game', title: 'Game' }];
+export const CHAT_GROUPS = [{ id: 'chat1', title: 'Chat #1' }, { id: 'chat2', title: 'Chat #2' }, { id: 'game', title: 'Game' }];
 export const BUBBLE_MS = 4000; // how long a bubble shows
 export const SAY_FRESH_MS = 10000; // older than this (by the database's clock) and it is not shown
 
-// The chat wheel (Kevin, 2026-12-17: hold B and "a wheel ... pops out from the center of the pointer", two pages of ten): one page per group, its ten presets as slices,
+// The chat wheel (Kevin, 2026-12-17: hold B and "a wheel ... pops out from the center of the pointer"; three pages of eight): one page per group, its presets as slices,
 // the first at the top and going clockwise (src/quick-chat.js draws it).
 export const WHEEL_PAGES = CHAT_GROUPS.map((group) => ({ ...group, presets: CHAT_PRESETS.filter((preset) => preset.group === group.id) }));
 export const WHEEL_DEAD_ZONE = 40; // pixels from the middle where no slice is picked (letting go there sends nothing)

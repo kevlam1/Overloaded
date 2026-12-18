@@ -112,7 +112,7 @@ import { openDiceWindow, showRoll, announce } from '../../src/dice.js';
 import { setLook, watchLooks } from '../../src/db.js';
 import { looksOf, lookStyleText, readLook } from '../../../shared/look.mjs';
 import { pictureFromFile, myLook, keepMyLook, othersLookOn, mountOthersLookSwitch, mountMatSetting } from '../../src/look-pictures.js';
-import { openChatWheel, chatBubble, speakChat } from '../../src/quick-chat.js';
+import { openChatWheel, chatBubble, speakChat, mountChatWheelSetting } from '../../src/quick-chat.js';
 import { chatText, chatLine, newSays } from '../../../shared/quick-chat.mjs';
 import { priorityRound, asksMe, roundWords, nextAboveAnswers } from '../../../shared/priority.mjs';
 import { rollText, newRolls } from '../../../shared/dice.mjs';
@@ -2667,6 +2667,7 @@ function sendMat(url, words) {
 function myBack(size) { return mySleeve ?? cardBackUrl(size); }
 mountEffectSettings($('look-settings'));
 mountKeyHintsSetting($('look-settings'), { onChange: (on) => { keyHints.hidden = !on; } });
+mountChatWheelSetting($('look-settings')); // (small by default, Kevin 2026-12-17; on: today's size)
 mountSoundSettings($('sound-settings'));
 const turnClock = mountTurnClock({ element: $('turn-clock'), store, serverOffset: () => serverOffset });
 turnClock.mountSetting($('turn-clock-settings'));

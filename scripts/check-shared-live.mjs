@@ -134,6 +134,13 @@ try {
   record("Settings' Playmat opacity at 100% clears the tint over Alice's own playmat (only on her page)", slid === '100' && tintBefore !== tintAfter && ['transparent', ' 0)', '/ 0)'].some((word) => (tintAfter ?? '').includes(word)), JSON.stringify({ slid, tintBefore, tintAfter }));
   if (process.argv.includes('--screenshot')) await alice.screenshot('scratch-mat-opacity.png');
   if (process.argv.includes('--screenshot')) { await alice.eval(`document.getElementById('settings-button').click()`); await sleep(300); await alice.eval(`document.getElementById('tab-look')?.click()`); await sleep(200); await alice.eval(`document.getElementById('mat-opacity')?.scrollIntoView({ block: 'center' })`); await sleep(200); await alice.screenshot('scratch-mat-setting.png'); await alice.eval(`document.getElementById('settings-button').click()`); await sleep(200); }
+  { // (2026-12-17, log entry 573) the Key hints and Large chat wheel switches are rows Settings shows (Key hints was first left in the hidden pile the rows are taken from)
+    await alice.eval(`document.getElementById('settings-button').click()`); await sleep(300); await alice.eval(`document.getElementById('tab-look')?.click()`); await sleep(200);
+    const rows = await alice.eval(`['key-hints-on', 'chat-wheel-large'].map((id) => { const box = document.getElementById(id); const r = box?.getBoundingClientRect(); return [box?.closest('#page-look .set-list .set-row')?.querySelector('.set-name')?.textContent ?? null, Boolean(r && r.width > 0)]; })`);
+    if (process.argv.includes('--screenshot')) { await alice.eval(`document.getElementById('chat-wheel-large')?.scrollIntoView({ block: 'center' })`); await sleep(200); await alice.screenshot('scratch-look-rows.png'); }
+    await alice.eval(`document.getElementById('settings-close').click()`); await sleep(200);
+    record("Settings, Look & sound on the table shows a Key hints row and a Large chat wheel row", JSON.stringify(rows) === '[["Key hints",true],["Large chat wheel",true]]', JSON.stringify(rows));
+  }
   await alice.eval(`(() => { const s = document.getElementById('mat-opacity'); s.value = '55'; s.dispatchEvent(new Event('input', { bubbles: true })); })()`);
   // A card Alice turns face down (F, pointing at it) shows her sleeve on Bob's page: its picture is pushed out of view and the sleeve is its background
   const downAt = await alice.eval(`(() => { const r = document.querySelector('#battlefield > .card[data-uid="${aliceCard}"]')?.getBoundingClientRect(); return r ? { x: r.x + r.width / 2, y: r.y + r.height / 2 } : null; })()`);
