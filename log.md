@@ -12329,7 +12329,25 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 **What I checked**
 - A script compared the old and new files line by line: every line is either still in `CLAUDE.md`, moved to the new file, or one of the six cut lines; only the two "see Open questions" pointers changed wording. The rest of the check found nothing else to fix: Claude Code is the latest version, installed once, every settings file parses, and no unused extensions or read-only commands to pre-approve.
 
+## 576. Damage marks, and a card's marks springing out on hover (2026-12-18)
+
+**What I asked for**
+- "Continue": Part 2 of moving the tutorial's features to the tables, the damage mark (the same-name numbers were already dropped in entry 572).
+- And: "I also want to add a function where simply having your cursor over the card pops the counters and marks from the card beside it. It looks bouncy and similar to persona 5's menu buttons where the ui is outwards. By moving your cursor away it floats back to where it was. This is different from card preview because it quickly shows all the marks and counters on the card instead of details".
+
+**What changed**
+- A creature's right-click menu has "Mark damage..." (the number box) and "Remove damage" once it has some. The card shows the toughness left on a red side ("3/1") and a red "2 damage" tag; a click on the tag adds 1 and a right-click takes 1 off. The damage is gone when the turn passes.
+- It is stored as a counter named for the turn it was dealt in, so the database rules did not change and every page stops showing it when the turn moves on, even if I am offline. It only works on my own cards: damage on someone else's card would need a rules change.
+- With the pointer on any card on the battlefield, mine or another player's, its marks spring out beside it as slanted tags, one after another with a bounce: the P/T now, damage, every counter (the card itself only shows four), loyalty, effects until end of turn, and summoning sick, doesn't untap and phased out. Moving off floats them back into the card. A card with no marks shows nothing.
+- It stays out of the way of clicks, drags, menus, the Alt picture and the mouse wheel, only fades with reduced motion or Effects off, and Settings, Look & sound has a "Marks on hover" switch to turn it off.
+
+**What I checked**
+- Unit tests: 28 for damage and 12 for what the tags list. A new page check on the solo table with the real mouse (19 checks), with screenshots of the tags beside a damaged card.
+- A two-browser check against the real database: Alice marks 2 damage, Bob sees 2/0 and the tag, his pointer on her card springs the marks out, and after the turn passes both pages show 2/2 again (31 of 31).
+- All 141 unit suites, the solo, tutorial, chat wheel, effects and stack page checks, the lobby and shared live checks, the source check and the build pass. The stack check failed once on its known flaky check (the to-do list) and passed twice after.
+
 ## Where AI misread me, or I had to correct course
+- (2026-12-18, entry 576) Claude's first damage check pressed Enter in a way that does not submit a form, and its two-player check moved Bob's mouse with the button held down, which the tags ignore on purpose; it first changed the page to keep the tags through a scroll, on a guess that turned out wrong (the change stayed, as the tags following their card is right anyway), before probing Bob's page and finding the held button. Its first red number for damage sat on the green of a raised toughness and was hard to read; the screenshot showed it, and it is now a red side with a white number.
 - (2026-12-18, entry 573) In entry 571 Claude said Settings had a Key hints switch, but it never showed: Settings only shows rows it is told to list, and Claude's check clicked the switch from a script instead of looking for it on screen. It found this while adding the chat wheel switch, fixed both, and changed the check to click the row Settings shows. It also put Settings in "General" in its notes when that section is Look & sound.
 - (2026-12-17, entry 572) Claude's first right click to close the wheel also opened the table's own right-click menu under it; its own screenshot showed it, and it fixed it with a check that fails without the fix.
 - (2026-12-17, entry 571) Claude's first hand cap measured the hand's whole box, as the tutorial does, but the tables' box is a different shape, so in Grid view the resting hand rose to 86% showing; the seats live check caught it and Claude switched to measuring a hand card. It also ran two page checks at once that use the same port, so one crashed and had to run again.
