@@ -12232,7 +12232,36 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - Then: "lower its width by 25%, make it one shape since its colors seem chopped". The line is a quarter narrower (from 64% of the band to 48%), one smooth curve to its two points in one color that lightens gently toward the middle, and it now sits inside the band. It used to sit on the band's bottom edge, half on the dark band and half on the lighter board, which is likely what looked chopped. The band got room under the words so the line never touches them. Claude checked close-ups of Upkeep and of Combat over Attackers (the first try touched the bottom of "Attackers" and was fixed), and the tutorial page checks (118) and the build pass.
 - Then "height too": the line is a quarter thinner as well (6px to 4.5px), in the same place. Claude checked the same two close-ups; the page checks and the build pass.
 
+## 571. Bringing the tutorial's table features to the real tables, part 1 (2026-12-17)
+
+**What I asked for**
+- "okay claude, i like a lot of the additions you'd done to tutorials and features that are currently locked there. i want you to spend time to figure out a concrete plan to migrate and implement them to the live tables."
+- Claude made a plan in four parts and asked me four questions. My answers: the step band should also name the steps inside Combat, the stack should float over the table alongside the stack window as a setting, damage marks should clear at the end of the turn, and the move sounds should play for everyone's moves, not just mine.
+
+**What changed**
+- The plan: part 1 wires up what the tutorial already shares (no database change), part 2 adds damage marks and numbers for same-name cards, part 3 adds the steps inside Combat (a rules change I paste into the console), and part 4 moves the floating stack over. Each part gets its own entry and push.
+- Part 1, on the solo and multiplayer tables:
+  - The step band from entry 570 now shows when anyone moves to a new step in the same turn, over that player's area in their color. A new turn still shows the turn banner only.
+  - Target arrows are drawn the tutorial's tidy way: the line leaves the card's edge with a gentle bow, and the player it points at lights up in the arrow's color.
+  - The tutorial's sounds play for everyone's moves: a spell going on the stack and resolving, a land coming down, a creature dying, life lost and gained, attacks and blocks. A busy moment plays at most three, a little apart. Draws and taps still sound only for my own.
+  - The resting hand no longer jumps away from the pointer in a short window (the to-do from entry 536): small cards rest less lowered. In Grid view's big cards it rests a little higher too (57% showing instead of 50%).
+  - {T} and {Q} in menus, the history and the stack show as the real tap and untap symbols.
+  - A small Keys box at the foot of the stack window lists my keys. It hides when the panel is too short, and Settings, General has a Key hints switch to turn it off.
+
+**What I checked**
+- The unit suites (139, with new tests for the step band, the sounds, the hand cap and the tap symbol), the solo page checks (484, six new: the step band, the Keys box and its switch, and a window 560 tall where the pointer stays on a hand card as the hand rises), the tutorial (118), stack window (32), effects (20) and layout (165) checks, the source check and the build all pass.
+- With two real browsers against the real project: Bob sees the step band when Alice skips to her End step (lobby check, 225), Bob hears Alice's spell cast and resolve (seats check, 75), and Bob's life pill lights up where Alice's arrow ends (Shared view check with the arrow rules, 93).
+- Broken copies (the solo step band switched off, the hand cap removed) failed the new checks, and both files came back with the same hash.
+- Claude looked at screenshots of the solo step band, the Keys box, and Alice's tidy arrow lighting up Bob's pill.
+
+**Decisions**
+- This changes the behavior spec's "only own actions" for sound on purpose, since I picked everyone's moves. The spec's Sound row says so now.
+- The Keys box sits at the foot of the stack window instead of a corner of the board, so it never covers cards.
+- Two live checks expected the old look on purpose: an arrow's start in the middle of a carried card (now its edge) and exactly half a resting hand card in Grid view (now the cap). Claude changed what they expect, not the page.
+- The lobby live check still expected the card menu from before it was grouped on 2026-12-10, so two of its checks had failed since then with nobody running it. Claude confirmed they failed on the untouched code too, then updated them to today's menu.
+
 ## Where AI misread me, or I had to correct course
+- (2026-12-17, entry 571) Claude's first hand cap measured the hand's whole box, as the tutorial does, but the tables' box is a different shape, so in Grid view the resting hand rose to 86% showing; the seats live check caught it and Claude switched to measuring a hand card. It also ran two page checks at once that use the same port, so one crashed and had to run again.
 - (2026-12-17, entry 570) Claude's first step-band check expected the sliding animation, but the tutorial's page checks run with reduced motion, where the band only fades; it fixed the check, not the page. It also saved one check's output in the TCSS 490 folder outside the repo, then deleted it.
 - (2026-12-17, entry 569) Claude's own screenshots of the new menus missed that the guide's ring drew over them; I caught it from a screenshot. Its Move to also offered to put an instant on the battlefield, which the rules don't allow. Its first drag check pressed a hand card where the next card covered it and blamed the page, and it put the drag checks between a click and the check for that click before moving them.
 - (2026-12-17, entry 568) Claude's first run of the new flow checks failed twice on its own assumptions: it thought a card with one menu line acts at once (in these lessons a menu opens), and it had not noticed that an older style hid the life buttons in every lesson. It also expected milled cards in the wrong order in its own test; the engine was right.

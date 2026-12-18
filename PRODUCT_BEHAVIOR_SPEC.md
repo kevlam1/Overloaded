@@ -1014,7 +1014,7 @@ Legend: **MP** MUST PRESERVE, **PI** PRESERVE INTENT (implementation flexible), 
 | Players panel | PI | Rows per player; holds your life controls | Must render before life controls move | `players-panel.js`, `table.js` |
 | Settings panel | MP (options) / NI (keyboard) | Tabs per page (table below); Tab key opens/closes and therefore closes it mid-navigation; no focus move/trap | Ids used by page code | `settings-menu.js` |
 | Keybinds | MP | 23 actions, defaults, swap confirm, hold reset 2 s, cross-tab sync | 2 s in JS and CSS | `keybinds.mjs`, `keybind-settings.js` |
-| Sound | PI (behavior) / NI (files' licence) | Four sounds, per-file gains, only own actions | Re-measure gains if files change | `sound.js`, `sound-settings.mjs` |
+| Sound | PI (behavior) / NI (files' licence) | Per-file gains; draw and tap only for own actions; the tutorial's move sounds (cast, resolve, land, die, hit, heal, attack, block) for everyone's moves since 2026-12-17 (Kevin's choice, log entry 571) | Re-measure gains if files change | `sound.js`, `sound-settings.mjs`, `table-sounds.mjs` |
 | Life control | MP | Click/right/Shift/hold/arrows | | `life-control.js`, `life-input.mjs` |
 | Player counters + chips | PI | 10 kinds solo, 3 live; lethal words | Live allow-list tied to rules | `player-counters.mjs`, `counter-chips.js` |
 | Counter panel (live) | PI | Commander damage per other seat, then counters | | `counter-panel.js` |
