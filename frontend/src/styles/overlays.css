@@ -202,7 +202,7 @@
 .vfx-step-words span { font-size: 0.62rem; font-weight: 700; letter-spacing: 0.2em; text-transform: uppercase; color: color-mix(in srgb, var(--vfx-color) 70%, #fff); }
 .vfx-step-words strong { font-size: 1.15rem; font-weight: 750; letter-spacing: 0.03em; }
 .vfx-step-words strong::before { content: "\203A\00A0"; color: var(--vfx-color); font-weight: 800; }
-.vfx-step-line { position: absolute; left: 26%; right: 26%; bottom: 5px; height: 6px; filter: drop-shadow(0 0 3px var(--vfx-color)) drop-shadow(0 0 9px color-mix(in srgb, var(--vfx-color) 65%, transparent)); transform-origin: 0 50%; animation: vfx-step-line 1.2s cubic-bezier(0.2, 0.8, 0.3, 1) forwards; }
+.vfx-step-line { position: absolute; left: 26%; right: 26%; bottom: 5.75px; height: 4.5px; filter: drop-shadow(0 0 3px var(--vfx-color)) drop-shadow(0 0 9px color-mix(in srgb, var(--vfx-color) 65%, transparent)); transform-origin: 0 50%; animation: vfx-step-line 1.2s cubic-bezier(0.2, 0.8, 0.3, 1) forwards; }
 /* the line is a blade (Kevin, 2026-12-17: "more prominent, more pointed in the ends"): thickest in the middle, tapering to a sharp point at each end; then ("lower its width by 25%, make it one shape since its colors seem chopped") a quarter narrower,
    one smooth curve (a parabola, 32 points) in one colour lightening gently to the middle, and inside the band instead of on its edge, where the band's dark half and the
    board's light half split it. The glow is on the line itself, so the clipped shape keeps it */
