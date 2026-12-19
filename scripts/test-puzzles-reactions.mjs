@@ -69,6 +69,15 @@ const attackBoth = [NEXT, NEXT, { kind: 'attack', ref: 'bears' }, { kind: 'attac
   const both = run(pod, [NEXT, NEXT, { kind: 'attack', ref: 'bears', target: 'opp' }, { kind: 'attack', ref: 'giant', target: 'opp2' }, NEXT]);
   ok('at a table of four, each defending player blocks the creature attacking them', blocksOf(both) === JSON.stringify([['elves', 'bears'], ['elves-2', 'giant']]), blocksOf(both));
 }
+{
+  // an answer made as you attack resolves before anyone blocks (500.2, 509.1): they Shock your Bears, then block what is left
+  const game = puzzle({ you: attackers, opp: { life: 3, battlefield: [{ ref: 'm1', name: 'Mountain' }, { ref: 'elves', name: 'Llanowar Elves' }], hand: [{ ref: 'shock', name: 'Shock' }] } },
+    { reactions: [{ when: { kind: 'attacks' }, do: [{ kind: 'tap', ref: 'm1' }, { kind: 'cast', ref: 'shock', target: 'bears' }] }] });
+  const answered = run(game, attackBoth);
+  ok('their Shock at your attacker is on the stack: no blocks yet', answered.stack[0]?.card.uid === 'shock' && blocksOf(answered) === '[]', blocksOf(answered));
+  const after = run(game, [...attackBoth, { kind: 'pass' }]);
+  ok('...it resolves (your Bears die), then their Elves block the Giant', where(after, 'bears') === 'you.graveyard' && blocksOf(after) === JSON.stringify([['elves', 'giant']]), `${where(after, 'bears')} ${blocksOf(after)}`);
+}
 
 if (failures.length) { for (const line of failures) console.log(`FAILED CHECK: ${line}`); console.log(`FAILED: ${failures.length} of ${checks} puzzle reaction checks.`); process.exit(1); }
 console.log(`All ${checks} puzzle reaction checks passed.`);

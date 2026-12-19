@@ -73,7 +73,7 @@ const lean = (state) => {
 function workOutBlocks(whole, defender, puzzle) {
   const bare = bareOf(puzzle);
   const state = lean(whole);
-  const attacking = Object.entries(state.combat?.attacks ?? {}).filter(([, at]) => at === defender || locate(state, at)?.who === defender).map(([uid]) => uid);
+  const attacking = Object.entries(state.combat?.attacks ?? {}).filter(([uid, at]) => (at === defender || locate(state, at)?.who === defender) && locate(state, uid)?.zone === 'battlefield').map(([uid]) => uid); // (an attacker killed before blocks, by an answer to the attack, is gone)
   if (attacking.length === 0) return [];
   const all = everything(state);
   const blockers = state[defender].battlefield.filter((card) => isCreature(card) && !card.tapped && !state.combat.blocks[card.uid]);
@@ -108,6 +108,7 @@ function playOut(state, blocks, bare) {
     }
   }
   for (let guard = 0; guard < 4 && COMBAT_STEPS.includes(now.step) && !now.lost; guard++) {
+    for (let n = 0; n < 8 && now.stack?.length; n++) { const resolved = tryAll(now, [{ kind: 'pass' }], bare); if (!resolved) break; now = resolved; } // (an answer made as the attack began, still on the stack, resolves first: Next waits for it)
     const next = tryAll(now, [{ kind: 'next' }], bare);
     if (!next) return guard === 0 ? null : now; // (the first Next checks the blocks: refused means not legal)
     now = next;
@@ -125,6 +126,7 @@ export function buildReact(puzzle) {
     let now = state;
     for (const [index, reaction] of reactions.entries()) {
       const fired = state.fired?.[index] ?? 0;
+      if ((state.left ?? []).includes(reaction.who ?? 'opp')) continue; // (a player who left the game answers nothing, 800.4a)
       if (fired >= (reaction.times ?? 1) || !matches(reaction.when, state, action)) continue;
       const names = { $spell: state.stack[0]?.card.uid ?? null, $card: action.ref ?? null };
       const actions = reaction.do.map((each) => ({ by: reaction.who ?? 'opp', ...filled(each, names) }));
@@ -134,7 +136,10 @@ export function buildReact(puzzle) {
       replies.push(...actions);
       now = after;
     }
-    if (blocking && action.kind === 'next' && now.step === 'blockers' && now.active === 'you') {
+    // Blocks come first in the blockers step (509.1), and the step before ends only with the stack empty (500.2): an answer made as your attack was
+    // declared resolves, or is answered, before anyone blocks. So they block once the stack is empty, once a turn (state.blocksDone: the turn they blocked in).
+    if (blocking && now.step === 'blockers' && now.active === 'you' && !now.stack?.length && state.blocksDone !== now.turn) {
+      state.blocksDone = now.turn;
       for (const defender of opponentsOf(now, 'you')) {
         const blocks = bestBlocks(now, defender, puzzle);
         const after = blocks.length ? tryAll(now, blocks, bare) : null;
