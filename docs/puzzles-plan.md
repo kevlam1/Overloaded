@@ -100,6 +100,8 @@ A new, familiar tab, "Puzzles", that works like Lessons: the player can only do 
 
 ## Questions for Kevin
 - (step 6) Should Act of Treason get real behaviour in the lesson engine (control until end of turn, untap, haste)? Today it is only in a quiz lesson. It would allow a pod puzzle where a borrowed creature leaves the game with its owner (800.4a), so the owner must stay in until it has hit.
+- (QA round, entry 589) Should a fail say why? Every bait has a reason written for it ("Cast first, Lightning Bolt is countered."), but the page never shows it: a fail only says "Restart, or see the solution." Claude's suggestion: after a fail, show the reason of the bait the player took, when one matches their moves.
+- (QA round, entry 589) Should a puzzle say "Not this time" as soon as it can't be won? Today a player whose bait was countered plays on until the turn ends. Chess puzzle sites end the attempt at the wrong move. Finding that out on the page means running the solver in the browser (seconds on the 5-star puzzle), so Claude's suggestion is to keep the end-of-turn fail unless this bothers you.
 
 ## Research notes (step 1, 2026-12-19; web searches, and Kevin's own description)
 - **The handheld series' puzzle duels:** a fixed duel and a win within one turn. The player may look at everything normally hidden (the order of both decks, the opponent's face-down cards and hand), so the puzzle is a closed problem. Some puzzles need the opponent's own cards. Kevin: bait cards in the hand or the extra pile set off traps or lock you out of lethal. There were a few tries per puzzle; Kevin does not want them ("either you do it or not").

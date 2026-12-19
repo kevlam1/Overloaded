@@ -42,6 +42,18 @@ The plan, the research notes and the overnight build of 2026-12-19 are in `docs/
   - `check-puzzles-ui.mjs`: the page in Chrome, about 75 s.
 - A change to `shared/tutorial/runner.mjs` can break a puzzle without any lesson test noticing. Run `test:puzzles` after one.
 
+## 2026-12-19: a QA round, overlaps fixed (log entry 589)
+- Every puzzle was played in Chrome at 1366x768 with motion on, with a screenshot after every move. Fixed:
+  - **A table of four:** the opponents' homes leave the column above your piles free (`placeOpponents`), the floating stack's place at a table of two too. Before, the stack sat on Cy's home and covered Cy's creature.
+  - **Three or more on the stack:** each older one steps up 20% of a card (`FLOAT_STEP_TALL`), not 30%, so the oldest one's name stays clear of the Game history bar.
+  - **No Goal bubble in a puzzle** (`updateGuide`): it covered the opponent's lands, and the side panel shows the goal.
+  - **The guide keeps off the life pills:** `mountGuide`'s `avoid` moves a bubble beside its target up or down. With no next puzzle, "Solved!" points at the result box.
+  - **A full line** (`linePlaces`, squeezed): no offset for yours and a 3-cell one for theirs, so the last card stays inside its home when it is tapped.
+  - **"On ..." labels** stay inside their own card, on two lines if needed.
+  - **The rules start folded in a puzzle:** they name the trick, and hints are asked for.
+- `check-puzzles-ui.mjs` now checks after every move: every card inside its player's frame (an attacker stepping toward the middle doesn't count), nothing covered by the stack or the guide, no label outside its card. At the start, no bubble over the table and the rules folded.
+- Left as they are: tapped lands in a full line overlap each other, and their numbers hide until they untap; "Attacked by N power" stays on a player who left mid-combat; the guide's line crosses Hint on its way to Restart.
+
 ## 2026-12-19: a page check that plays every puzzle by clicking (log entry 587)
 - `scripts/check-puzzles-ui.mjs` (port 5232) does one check per player action at 1366x768:
   - the list, then today's puzzle opened with its Play button;

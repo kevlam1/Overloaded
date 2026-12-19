@@ -2,6 +2,14 @@
 
 The plan, the reasons and the full drill catalog are in `docs/tutorial-plan.md`. This file says what is built and how to change it. Newest note first.
 
+## 2026-12-19: changes from the puzzles' QA round (log entry 589)
+- They are shared with every lesson (details in `docs/features-puzzles.md`):
+  - a table of three or four leaves the column above your piles free for the floating stack;
+  - three or more on the stack step up 20%, not 30%;
+  - the guide bubble moves off the life pills (`avoid` in `src/tutorial-guide.js`), and "Lesson done!" with no next lesson points at the result box;
+  - a full line keeps its last tapped card inside the home;
+  - an "On ..." label stays inside its card.
+
 ## 2026-12-17: a band for each step, and Details' color identity (log entry 570)
 - Kevin: "for all lessons, whenever there is a step change, please add an indicator of some kind, similar to the screenwide banner when there's a turn change. shouldn't be the exact replica of that but similar in a way". Read as the turn's steps (Upkeep, Draw, Main 1, Attackers...), which change in every lesson; the guided lesson's own steps already move the guide.
 - `stepSweep(area, { title, phase, color })` in `src/vfx.js`, drawn by `.vfx-step` in `styles/overlays.css`: a slimmer band (46px) than the turn's, darker, across the active player's board; a chevron in the player's color and the step's name slide in from the left over a line that draws itself, with the phase in small capitals above for a step inside Combat or End. The line under the name is a blade (Kevin: "more prominent, more pointed in the ends"): 6px, `clip-path` tapering to a point at each end on `::before`, its glow a `drop-shadow` on the line so the shape keeps it. Then ("lower its width by 25%, make it one shape since its colors seem chopped"): 48% of the band, a 32-point parabola, one colour lightening to the middle, 5px inside the band's bottom (on the edge it was split by the band's dark half and the board's light half), and the band 54px with 12px of padding under the words so a two-line name stays clear of it. Then ("height too") 4.5px thick, its middle where it was. About 1.2 s, no clicks, a newer one replaces it; under reduced motion it fades in place, and Effects off shows none.
