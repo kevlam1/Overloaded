@@ -12626,7 +12626,47 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 **Decisions**
 - The overnight loop stops here, with every step of the plan ticked. The open questions wait for me in the plan.
 
+## 589. Puzzles: a look at every puzzle, and the overlaps fixed (2026-12-19)
+
+**What I asked for**
+- One round of quality checks on the puzzles: how each one looks, its UI, no weird overlap, and whether the flow is still intuitive.
+
+**What changed**
+- Claude played all ten puzzles in Chrome at 1366x768 with the animations on and took a screenshot after every move, about 170 of them. It also went through the list, a bait line, a fail, the hints, their hand and a shown solution. What it found and fixed:
+  - At a table of four, the floating stack sat on Cy's home and covered Cy's creature, even the one my spell was aimed at. The opponents' homes now leave the column above my piles free, the place the stack has at a table of two.
+  - With three spells on the stack, the oldest one's name went under the Game history bar. With three or more, each older spell now steps up 20% of a card instead of 30%.
+  - The Goal bubble at the start covered the opponent's lands, and a puzzle is read from them (their Islands are the Counterspell). Puzzles have no Goal bubble now, because the goal is already at the top of the side panel. Lessons keep it.
+  - The "Solved!", "That's the line." and "Not this time." bubbles covered my life pill. The guide bubble now moves up or down off the life pills. When there's no next puzzle, "Solved!" points at the result box instead of sitting over the opponent's lands.
+  - In "Every mana counts", seven tapped Mountains ran past the right edge of my frame. A full line now sits so its last tapped card stays inside. Mine turn to the right and the opponent's to the left, so each side gets its own offset.
+  - The Collar's "On Prodigal Pyromancer" label ran across the next card's power and toughness. It now stays inside its own card, on two lines.
+  - The rules box was open at the start, and in a puzzle the rules name the trick (deathtouch, in the Collar puzzles), while hints are something you ask for. It now starts folded in a puzzle; lessons keep it open.
+- `scripts/check-puzzles-ui.mjs` now checks these after every move, not only at the start:
+  - every card is inside its player's frame (an attacker stepping out toward the middle doesn't count);
+  - the stack and the guide cover nothing on the table;
+  - no "On ..." label sticks out of its card.
+  At the start of each puzzle it checks there's no bubble over the table and the rules are folded.
+- The table and guide changes are shared with the lessons.
+
+**What I checked**
+- The new checks, run on the old page code, failed on every one of these problems. On the new code all 900 puzzle page checks pass.
+- Screenshots after the fixes:
+  - the pod puzzles, with the stack in its own column, three spells on it;
+  - the 5-star puzzle's seven tapped Mountains and the Collar's label;
+  - the fail bubble above my life pill;
+  - the three-opponent lesson with the narrower homes.
+- The quick suites (142) and the source check pass. Because the changes are shared with the lessons, the tutorial page check (118) and the flow check, which plays every lesson by clicking (2,547 checks), pass too. The build passes, and the built page carries the changes.
+
+**Decisions**
+- Left as they are:
+  - tapped lands in a full line overlap each other, as on a real table, and their numbers hide until they untap;
+  - "Attacked by 2 power" stays on a player who left mid-combat, since they were attacked;
+  - the guide's dotted line crosses the Hint button on its way to Restart.
+- Two flow questions for me are in the plan:
+  - should a fail show the reason written for the bait I took (every bait has one, never shown);
+  - should a puzzle say "Not this time" as soon as it can't be won, instead of at the end of the turn.
+
 ## Where AI misread me, or I had to correct course
+- (2026-12-19, entry 589) Claude's overnight page check looked at the cards only at the start of each puzzle and never at what covered what. So the night's build shipped four problems: the stack over Cy's cards, the Goal bubble over the opponent's lands, the seventh tapped Mountain outside my frame and the Collar's label over the next card. Entry 585 said the lands stayed inside the frame, which was true for six untapped lands but not for seven tapped ones. In this round, Claude's first frame check also counted an attacker stepping out toward the middle, which the table does on purpose. Its first screenshot run stopped at its own 5-minute limit before the last puzzle's final move.
 - (2026-12-19, entry 587) Claude's solution for the 4-star pod puzzle "Answer the answer" aimed its attacks at Cy after the other two had left, which the page never offers. The solver accepted it, and only the new page check, playing it by clicking, caught it.
 - (2026-12-19, entry 586) Claude's block search counted every block as illegal while an answer to the attack was still on the stack, so a defender with that answer never blocked. Its first fix let them block before the answer resolved, which real Magic doesn't allow, and let me answer Bo's ping after Cy had chosen blocks. The solver's shortcuts on the 4-star pod puzzle showed both. Its first bait for "First things first" still won, and its first 4-star board was too big to prove. All were fixed or replaced before anything was committed.
 - (2026-12-19, entry 585) Claude's first 5-star board had a shortcut (a win without the Collar, the ping or the Bolt) and was too big to prove, so it was replaced. Its first numbers for the faster solver were measured with the damage count that was still too low, so they looked better than they were. It noticed when the correct count searched more positions, and found the reason by swapping files one at a time. Two of the 5-star puzzle's lines were longer than the puzzle format allows, which the format test caught. Its six lands ran out of the table's frame until a screenshot showed it.
