@@ -78,7 +78,7 @@ export const PUZZLES = [
     solution: [
       { kind: 'play', ref: 'mountain-2' }, { kind: 'tap', ref: 'mountain-1' }, { kind: 'cast', ref: 'bolt', target: 'opp2' },
       { kind: 'tap', ref: 'mountain-2' }, { kind: 'cast', ref: 'shock', target: 'opp' }, { kind: 'pass' }, { kind: 'pass' },
-      NEXT, NEXT, { kind: 'attack', ref: 'ace', target: 'opp3' }, { kind: 'attack', ref: 'drake', target: 'opp3' }, { kind: 'attack', ref: 'giant', target: 'opp3' }, NEXT,
+      NEXT, NEXT, { kind: 'attack', ref: 'ace' }, { kind: 'attack', ref: 'drake' }, { kind: 'attack', ref: 'giant' }, NEXT, // (only Cy is left to attack: no aim)
       { kind: 'tap', ref: 'elves' }, { kind: 'cast', ref: 'growth', target: 'ace' }, { kind: 'pass' }, NEXT, NEXT,
     ],
   },
