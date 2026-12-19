@@ -12,6 +12,9 @@ import { isCreature, isLand, has, attachedTo } from '../../../shared/tutorial/co
 import { cardNotes } from '../../../shared/card-notes.mjs';
 import { DONE_KEY, readDone, writeDone, markDone } from '../../../shared/tutorial/progress.mjs';
 import { lessonFromPath, lessonPath } from '../../../shared/tutorial/route.mjs';
+import { PUZZLES, puzzleById } from '../../../shared/puzzles/index.mjs';
+import { isPuzzlePath, puzzleFromPath, puzzlePath } from '../../../shared/puzzles/route.mjs';
+import { dailyPuzzle } from '../../../shared/puzzles/daily.mjs';
 import { imageUrl, cardBackUrl } from '../../../shared/card-image.mjs';
 import { CARD_COLS, CARD_ROWS } from '../../../shared/board-grid.mjs';
 import { PHASES } from '../../../shared/phase.mjs';
@@ -57,8 +60,15 @@ import '../../src/tooltip.js';
 const $ = (id) => document.getElementById(id);
 const make = (tag, className, text) => { const element = document.createElement(tag); if (className) element.className = className; if (text !== undefined) element.textContent = text; return element; };
 const store = makeSafeStore();
-const ids = LESSONS.map((lesson) => lesson.id);
-let done = readDone(store.get(DONE_KEY), ids);
+// The page's two books (2026-12-19): the lessons at /tutorial, and the puzzles at /puzzles (docs/puzzles-plan.md), which play on the same table. A puzzle is a
+// drill with stars, the opponents' answers and their best blocks (shared/puzzles/reactions.mjs); which puzzles are solved is kept in this browser.
+const SOLVED_KEY = 'overloaded.puzzlesSolved';
+const PUZZLE_MODE = isPuzzlePath(location.pathname);
+const BOOK = PUZZLE_MODE
+  ? { list: PUZZLES, byId: puzzleById, pathOf: puzzlePath, fromPath: puzzleFromPath, doneKey: SOLVED_KEY, title: 'Overloaded: puzzles' }
+  : { list: LESSONS, byId: lessonById, pathOf: lessonPath, fromPath: lessonFromPath, doneKey: DONE_KEY, title: 'Overloaded: tutorial' };
+const ids = BOOK.list.map((lesson) => lesson.id);
+let done = readDone(store.get(BOOK.doneKey), ids);
 const KIND_WORDS = { locked: 'Guided', drill: 'Drill', quiz: 'Quiz' };
 const KIND_TIPS = { locked: 'Follow the highlight', drill: 'Goal', quiz: 'Pick an answer' };
 const FIRST_TIP = 'Click a card to see its moves.'; // (a drill, before the first move: Kevin, 2026-12-11, "from a new players point of view" the goal was never said)
@@ -287,8 +297,9 @@ function refuse(reason, element) {
   play('poke'); // (a soft no: that move isn't allowed here)
 }
 
-function tryAct(action, element = null) {
+function tryAct(action, element = null, { solution = false } = {}) {
   closeCardMenu();
+  if (watching && !solution) { refuse('Watching the solution.', element); return false; }
   const check = allowed(state, action, lesson);
   if (!check.ok) { refuse(check.reason, element); return false; }
   const before = state;
@@ -296,7 +307,7 @@ function tryAct(action, element = null) {
   const exits = exitsBetween(before, after); // (where the cards that leave are now: read before the move is drawn)
   state = after;
   $('coach-refused').replaceChildren();
-  if (state.done && !done.includes(lesson.id)) { done = markDone(done, lesson.id); store.set(DONE_KEY, writeDone(done)); }
+  if (state.done && !watching && !done.includes(lesson.id)) { done = markDone(done, lesson.id); store.set(BOOK.doneKey, writeDone(done)); } // (a shown solution doesn't count)
   renderLesson();
   showEffects(before, state, exits);
   return true;
@@ -1019,11 +1030,12 @@ function updateGuide() {
   const step = progress(state, lesson);
   if (state.done) {
     const next = !$('next-lesson').hidden ? $('next-lesson') : null;
-    guide.show({ text: next ? 'Lesson done! On to the next one.' : 'Lesson done!', target: next, tone: 'done' });
+    const word = PUZZLE_MODE ? (watching ? 'That’s the line.' : 'Solved!') : 'Lesson done!';
+    guide.show({ text: next ? `${word} On to the next one.` : word, target: next, tone: 'done' });
     if (!cheered) { cheered = true; requestAnimationFrame(() => guide.cheer()); }
     return;
   }
-  if (state.failed) { guide.show({ text: 'Not this time. Press Reset to try again.', target: $('reset'), tone: 'goal' }); return; }
+  if (state.failed) { guide.show({ text: `Not this time. Press ${PUZZLE_MODE ? 'Restart' : 'Reset'} to try again.`, target: $('reset'), tone: 'goal' }); return; }
   if (aimingUid || targetArrows.aiming()) { guide.show({ text: aimingKind === 'attack' ? attackNote() : AIM_NOTE, target: document.querySelector('.tut-aim-target'), chip: locked ? `Step ${step.step} of ${step.of}` : 'Aim', tone: 'step' }); return; }
   if (locked) { guide.show({ text: rich(lesson.steps[state.at].say), target: document.querySelector('.tut-target'), chip: `Step ${step.step} of ${step.of}`, tone: 'step' }); return; }
   if (lesson.kind === 'quiz') { guide.show({ text: 'Pick an answer.', target: $('quiz'), chip: 'Quiz', tone: 'goal' }); return; }
@@ -1225,8 +1237,10 @@ function renderLesson() {
   const locked = lesson.kind === 'locked';
   $('lesson-title').textContent = lesson.title;
   $('coach-title').textContent = lesson.title; // (shown in place of the top bar's title in a narrow window)
-  $('lesson-kind').textContent = KIND_WORDS[lesson.kind];
-  $('lesson-kind').className = `tut-kind tut-kind-${lesson.kind}`;
+  if (PUZZLE_MODE) { $('lesson-kind').replaceChildren(starsNode(lesson.stars)); $('lesson-kind').className = 'puz-stars'; } else {
+    $('lesson-kind').textContent = KIND_WORDS[lesson.kind];
+    $('lesson-kind').className = `tut-kind tut-kind-${lesson.kind}`;
+  }
   for (const who of playersOf(state)) { showLife(built.pills[who], state[who].life); built.pills[who].classList.toggle('low', state[who].life <= 5); }
   for (const button of document.querySelectorAll('.tut-life-step')) button.hidden = !tools().includes('life');
   for (const who of playersOf(state)) { const counters = built.counterBoxes[who]; if (counters) counters.box.hidden = !counters.chips.update(chipEntries(state[who].poison ? { poison: state[who].poison } : {})); }
@@ -1253,12 +1267,13 @@ function renderLesson() {
   const dots = $('coach-dots');
   dots.replaceChildren(...(locked ? lesson.steps.map((_, index) => make('span', index < state.at || state.done ? 'on' : index === state.at ? 'now' : '')) : []));
   dots.hidden = !locked;
-  const say = state.done ? 'Done!' : state.failed ? 'Not this time.' : locked ? lesson.steps[state.at].say : quiz ? lesson.teaches : lesson.aim;
+  const say = state.done ? (PUZZLE_MODE ? (watching ? 'Solution shown.' : 'Solved!') : 'Done!') : state.failed ? 'Not this time.' : locked ? lesson.steps[state.at].say : quiz ? lesson.teaches : lesson.aim;
   setRich($('coach-say'), say);
   // what the lesson is about, under a guided lesson's step (a drill or a quiz already says it as its step)
   // (a drill: its goal is the step, and what it teaches goes under it, with how to start until the first move)
-  $('coach-teaches').hidden = quiz || state.done;
-  if (!quiz) setRich($('coach-teaches'), lesson.kind === 'drill' && state.log.length === 0 && !state.failed ? `${lesson.teaches} ${FIRST_TIP}` : lesson.teaches);
+  $('coach-teaches').hidden = quiz || state.done || PUZZLE_MODE; // (a puzzle's ideas are its answer)
+  if (PUZZLE_MODE) renderPuzzleInfo();
+  if (!quiz && !PUZZLE_MODE) setRich($('coach-teaches'), lesson.kind === 'drill' && state.log.length === 0 && !state.failed ? `${lesson.teaches} ${FIRST_TIP}` : lesson.teaches);
   renderQuiz();
   renderStudy();
   renderAssign();
@@ -1268,12 +1283,13 @@ function renderLesson() {
   result.hidden = !state.done && !state.failed;
   if (resultWasHidden && !result.hidden) requestAnimationFrame(() => result.scrollIntoView({ block: 'nearest' })); // (the same in a short window)
   result.classList.toggle('failed', Boolean(state.failed));
-  $('result-title').textContent = state.done ? 'Lesson done' : 'Try again: press Reset';
-  setRich($('result-explain'), state.done ? lesson.explain : (lesson.hints?.[0] ?? ''));
+  $('result-title').textContent = PUZZLE_MODE ? (state.done ? (watching ? 'Solution shown' : 'Solved') : 'Not this time') : state.done ? 'Lesson done' : 'Try again: press Reset';
+  setRich($('result-explain'), state.done ? lesson.explain : PUZZLE_MODE ? 'Restart, or see the solution.' : (lesson.hints?.[0] ?? ''));
   const next = state.done ? nextLessonId() : null;
   $('next-lesson').hidden = !next;
-  if (next) { $('next-lesson').href = lessonPath(next); $('next-lesson').dataset.lesson = next; $('next-lesson').textContent = `Next: ${lessonById(next).title}`; }
+  if (next) { $('next-lesson').href = BOOK.pathOf(next); $('next-lesson').dataset.lesson = next; $('next-lesson').textContent = `Next: ${BOOK.byId(next).title}`; }
   $('hint').hidden = !(lesson.hints?.length) || state.done;
+  $('solution').hidden = !PUZZLE_MODE || Boolean(watching);
   $('hint').disabled = hintsShown >= (lesson.hints?.length ?? 0);
   $('hint-text').hidden = hintsShown === 0 || state.done;
   setRich($('hint-text'), (lesson.hints ?? []).slice(0, hintsShown).join(' '));
@@ -1288,10 +1304,125 @@ function renderLesson() {
   updateGuide();
 }
 
+// ---- the puzzles (docs/puzzles-plan.md) ----
+const STAR_WORDS = { 1: 'Warm-up', 2: 'Easy', 3: 'Tricky', 4: 'Hard', 5: 'Expert' };
+const podWords = (puzzle) => (puzzle.pod === 4 ? 'Pod of 4' : '1 vs 1');
+const SVG = 'http://www.w3.org/2000/svg';
+// Five stars, the puzzle's number of them filled and the rest hollow.
+function starsNode(count) {
+  const box = make('span', 'puz-star-row');
+  box.setAttribute('role', 'img');
+  box.setAttribute('aria-label', `${count} of 5 stars`);
+  for (let n = 1; n <= 5; n++) {
+    const svg = document.createElementNS(SVG, 'svg');
+    svg.setAttribute('width', '14'); svg.setAttribute('height', '14'); svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('fill', n <= count ? 'currentColor' : 'none');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.classList.add('puz-star', n <= count ? 'on' : 'off');
+    const path = document.createElementNS(SVG, 'path');
+    path.setAttribute('d', 'M12 2.6l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.4l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8z');
+    if (n > count) { path.setAttribute('stroke', 'currentColor'); path.setAttribute('stroke-width', '1.8'); path.setAttribute('stroke-linejoin', 'round'); }
+    svg.append(path);
+    box.append(svg);
+  }
+  return box;
+}
+// The coach's puzzle facts: the opponents' answers, their hands face up, and how they block.
+function renderPuzzleInfo() {
+  $('puzzle-info').hidden = state.done;
+  const answers = lesson.answers ?? [];
+  $('puzzle-answers').hidden = answers.length === 0;
+  $('puzzle-answer-list').replaceChildren(...answers.map((line) => { const item = make('li'); setRich(item, line); return item; }));
+  const foes = playersOf(state).filter((who) => who !== 'you');
+  $('their-hands').replaceChildren(...foes.filter((who) => state[who].hand.length).map((who) => {
+    const box = make('div', 'puz-hand');
+    box.append(make('p', 'puz-info-title', foes.length > 1 ? `${playerName(who)}’s hand` : 'Their hand'));
+    const row = make('div', 'puz-hand-row');
+    for (const card of state[who].hand) {
+      const button = make('button', 'puz-hand-card');
+      button.type = 'button';
+      button.dataset.uid = card.uid;
+      button.title = card.n;
+      button.setAttribute('aria-label', `${card.n}, in ${playerName(who)}’s hand`);
+      const image = make('img');
+      image.src = imageUrl(card.i, 'small'); image.alt = ''; image.width = 146; image.height = 204; image.loading = 'lazy';
+      button.append(image);
+      button.addEventListener('click', () => showDetails(card.uid, button));
+      row.append(button);
+    }
+    box.append(row);
+    return box;
+  }));
+  $('puzzle-blocks').hidden = lesson.blocks === 'none' || !foes.some((who) => state[who].battlefield.some(isCreature));
+}
+// The solution, played from the start one move at a time (a shown solution doesn't count as solved).
+const SOLUTION_MS = 750;
+let watching = null;
+function stopSolution() { if (watching?.timer) clearTimeout(watching.timer); watching = null; }
+function showSolution() {
+  if (!lesson) return;
+  openLesson(lesson.id);
+  watching = { at: 0, timer: null };
+  const step = () => {
+    if (!watching || !lesson) return;
+    const move = lesson.solution[watching.at++];
+    if (!move || state.done || state.failed || !tryAct(move, null, { solution: true })) { watching.timer = null; renderLesson(); return; }
+    watching.timer = setTimeout(step, SOLUTION_MS);
+  };
+  renderLesson();
+  watching.timer = setTimeout(step, SOLUTION_MS);
+}
+// The list: today's puzzle at the top, then every puzzle by its stars, with a mark on each one solved in this browser.
+function puzzleLink(puzzle, className) {
+  const link = make('a', `tut-lesson-link puz-link ${className}`);
+  link.href = puzzlePath(puzzle.id);
+  link.dataset.lesson = puzzle.id;
+  const solved = done.includes(puzzle.id);
+  link.classList.toggle('done', solved);
+  const thumb = make('span', 'tut-thumb');
+  const card = keyCard(puzzle);
+  if (card?.i) { const image = make('img'); image.src = imageUrl(card.i, 'art_crop'); image.alt = ''; image.width = 64; image.height = 47; image.loading = 'lazy'; thumb.append(image); }
+  if (solved) thumb.append(make('span', 'tut-done-mark', '✓'));
+  const words = make('span', 'tut-lesson-words');
+  words.append(make('span', 'tut-lesson-title', puzzle.title), make('span', 'tut-lesson-teaches', puzzle.aim));
+  const meta = make('span', 'tut-lesson-meta');
+  meta.append(starsNode(puzzle.stars), make('span', 'puz-pod', podWords(puzzle)));
+  link.append(thumb, words, meta);
+  return link;
+}
+function renderPuzzlePicker() {
+  const solved = done.length;
+  $('puzzle-count').textContent = PUZZLES.length ? `${solved} of ${PUZZLES.length} solved` : 'No puzzles yet.';
+  $('puzzle-meter').style.width = `${PUZZLES.length ? Math.round((solved / PUZZLES.length) * 100) : 0}%`;
+  const today = dailyPuzzle(PUZZLES);
+  const daily = $('daily');
+  daily.replaceChildren();
+  if (today) {
+    daily.append(make('p', 'tut-eyebrow', 'Today’s puzzle'), puzzleLink(today, 'puz-today'));
+    const play = make('a', 'button-link big', done.includes(today.id) ? 'Play again' : 'Play');
+    play.href = puzzlePath(today.id); play.dataset.lesson = today.id;
+    daily.append(play);
+  }
+  const groups = [1, 2, 3, 4, 5].map((stars) => [stars, PUZZLES.filter((puzzle) => puzzle.stars === stars)]).filter(([, list]) => list.length);
+  $('puzzle-list').replaceChildren(...groups.map(([stars, list]) => {
+    const section = make('section', 'tut-category puz-group');
+    const head = make('div', 'tut-category-head');
+    const title = make('h2', 'puz-group-title');
+    title.append(starsNode(stars), make('span', '', STAR_WORDS[stars]));
+    const count = make('span', `tut-category-count${list.every((each) => done.includes(each.id)) ? ' all' : ''}`, `${list.filter((each) => done.includes(each.id)).length} / ${list.length}`);
+    head.append(title, count);
+    const items = make('ul', 'tut-lesson-list');
+    items.append(...list.map((puzzle) => { const item = make('li'); item.append(puzzleLink(puzzle, '')); return item; }));
+    section.append(head, items);
+    return section;
+  }));
+}
+
 function openLesson(id) {
-  lesson = lessonById(id);
-  if (lesson) shownGroup = lesson.category; // (back on the picker, its group shows)
-  if (!lesson) { showPicker(); $('picker-count').textContent = 'No such lesson.'; return; }
+  stopSolution();
+  lesson = BOOK.byId(id);
+  if (lesson && !PUZZLE_MODE) shownGroup = lesson.category; // (back on the picker, its group shows)
+  if (!lesson) { showPicker(); $(PUZZLE_MODE ? 'puzzle-count' : 'picker-count').textContent = PUZZLE_MODE ? 'No such puzzle.' : 'No such lesson.'; return; }
   state = start(lesson);
   stopSounds();
   commanders = new Set(['you', 'opp'].flatMap((who) => state[who].command.map((card) => card.uid)));
@@ -1304,6 +1435,7 @@ function openLesson(id) {
   document.body.dataset.view = 'shared';
   document.body.dataset.seats = '2';
   $('picker').hidden = true;
+  $('puzzle-picker').hidden = true;
   $('lesson').hidden = false;
   if (!built) buildPlane();
   for (const who of SEATS) built.pills[who].dataset.exact = ""; // (a new lesson sets the life totals: no flash from the last lesson's)
@@ -1319,6 +1451,7 @@ function openLesson(id) {
   requestAnimationFrame(() => manaBox.bar.relayout?.()); // (the coach is in place now: the mana box keeps out of it)
 }
 function showPicker() {
+  stopSolution();
   lesson = null;
   guide.hide();
   closeCardMenu();
@@ -1326,12 +1459,13 @@ function showPicker() {
   delete document.body.dataset.view;
   delete document.body.dataset.seats;
   $('lesson').hidden = true;
-  $('picker').hidden = false;
-  document.title = 'Overloaded: tutorial';
-  renderPicker();
+  $('picker').hidden = PUZZLE_MODE;
+  $('puzzle-picker').hidden = !PUZZLE_MODE;
+  document.title = BOOK.title;
+  if (PUZZLE_MODE) renderPuzzlePicker(); else renderPicker();
 }
 function go(id, { push = true } = {}) {
-  if (push) history.pushState(null, '', lessonPath(id));
+  if (push) history.pushState(null, '', BOOK.pathOf(id));
   if (id) openLesson(id); else showPicker();
   window.scrollTo(0, 0);
 }
@@ -1397,6 +1531,13 @@ $('battlefield').addEventListener('contextmenu', (event) => {
     onPick: (id) => tryAct({ kind: 'token', name: id.slice('token:'.length) }, $('battlefield')) });
 });
 $('reset').addEventListener('click', () => openLesson(lesson.id));
+$('solution').addEventListener('click', showSolution);
+$('puzzle-picker').addEventListener('click', (event) => {
+  const link = event.target.closest?.('a[data-lesson]');
+  if (!link || event.button !== 0 || event.ctrlKey || event.metaKey) return;
+  event.preventDefault();
+  go(link.dataset.lesson);
+});
 $('hint').addEventListener('click', () => { hintsShown += 1; renderLesson(); });
 for (const id of ['back', 'next-lesson', 'continue']) {
   $(id).addEventListener('click', (event) => { if (event.button !== 0 || event.ctrlKey || event.metaKey) return; event.preventDefault(); go(event.currentTarget.dataset.lesson ?? null); });
@@ -1435,7 +1576,7 @@ document.addEventListener('keydown', (event) => {
   if (action === 'tap') { event.preventDefault(); keyOnCard(uid, ['tap', 'untap'], card); return; }
   if (action === 'attack') { event.preventDefault(); keyOnCard(uid, ['attack'], card); }
 });
-window.addEventListener('popstate', () => go(lessonFromPath(location.pathname), { push: false }));
+window.addEventListener('popstate', () => go(BOOK.fromPath(location.pathname), { push: false }));
 $('hide-done').checked = store.get(HIDE_DONE_KEY) === '1';
 $('hide-done').addEventListener('change', () => { store.set(HIDE_DONE_KEY, $('hide-done').checked ? '1' : '0'); renderPanel(); });
 $('lesson-search').addEventListener('input', () => { query = $('lesson-search').value.trim(); markShownGroup(); renderPanel(); });
@@ -1459,4 +1600,13 @@ window.__tutorial = { get state() { return state; }, get lesson() { return lesso
   aimEl(target) { if (isPlayerId(target)) return playerEl(target); return cardEl(locate(state, target)?.who ?? 'opp', aliasOf(target)); }, // (what a player clicks to aim at a target)
   load(next) { targetArrows.stop(); endAim(); closeCardMenu(); document.querySelector(".details-close")?.click(); state = JSON.parse(JSON.stringify(next)); $("coach-refused").replaceChildren(); renderLesson(); } };
 
-go(lessonFromPath(location.pathname), { push: false });
+if (PUZZLE_MODE) { // (the page is the puzzles' page: its own top-bar link, back link and Restart)
+  $('nav-tutorial').removeAttribute('aria-current');
+  $('nav-puzzles').setAttribute('aria-current', 'page');
+  $('back').href = puzzlePath(null);
+  $('back').setAttribute('aria-label', 'All puzzles');
+  $('back').querySelector('span').textContent = 'Puzzles';
+  $('reset').textContent = 'Restart';
+  document.body.classList.add('puzzles');
+}
+go(BOOK.fromPath(location.pathname), { push: false });

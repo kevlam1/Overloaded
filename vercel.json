@@ -8,7 +8,9 @@
     { "source": "/logs", "destination": "/logs/index.html" },
     { "source": "/table/:code", "destination": "/pages/table/index.html" },
     { "source": "/tutorial", "destination": "/pages/tutorial/index.html" },
-    { "source": "/tutorial/:lesson", "destination": "/pages/tutorial/index.html" }
+    { "source": "/tutorial/:lesson", "destination": "/pages/tutorial/index.html" },
+    { "source": "/puzzles", "destination": "/pages/tutorial/index.html" },
+    { "source": "/puzzles/:puzzle", "destination": "/pages/tutorial/index.html" }
   ],
   "headers": [
     {

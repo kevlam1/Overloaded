@@ -381,3 +381,31 @@ body.tutorial .tip-bubble { z-index: 960; }
 @keyframes tut-fade-in { from { opacity: 0; } }
 @keyframes tut-part-pulse { 0%, 100% { stroke: var(--gold); } 50% { stroke: #ffe7a6; stroke-width: 4px; } }
 body.tut-study-on #hand-section, body.tut-study-on .mana-pool { visibility: hidden; } /* (a study lesson: nothing to play from the hand, no mana) */
+
+/* ---------- the puzzles (/puzzles, docs/puzzles-plan.md): the same page in puzzle mode ---------- */
+.puz-star-row { display: inline-flex; gap: 1px; color: var(--gold); line-height: 0; }
+.puz-star.off { color: color-mix(in srgb, var(--gold) 55%, var(--muted)); }
+.puz-stars { display: inline-flex; align-items: center; flex: none; }
+.puz-stars .puz-star { width: 15px; height: 15px; }
+.puz-hero { grid-template-columns: minmax(0, 1fr) minmax(18rem, 26rem); }
+.puz-daily { display: flex; flex-direction: column; gap: 0.6rem; padding: 1rem; border: 1px solid color-mix(in srgb, var(--gold) 45%, var(--line)); border-radius: 0.9rem; background: color-mix(in srgb, var(--gold) 6%, var(--surface-1)); }
+.puz-daily:empty { display: none; }
+.puz-daily .tut-eyebrow { margin: 0; }
+.puz-daily .button-link { align-self: flex-start; }
+.puz-daily .tut-lesson-link { margin: 0; }
+.puz-list { display: flex; flex-direction: column; gap: 1rem; }
+.puz-group-title { display: flex; align-items: center; gap: 0.6rem; }
+.puz-group-title .puz-star { width: 16px; height: 16px; }
+.puz-pod { color: var(--muted); font-size: 0.78rem; }
+.puz-link .tut-lesson-meta { gap: 0.35rem; }
+.puz-info { display: flex; flex-direction: column; gap: 0.55rem; }
+.puz-info[hidden], .puz-answers[hidden], .puz-blocks[hidden], #solution[hidden] { display: none; }
+.puz-info-title { margin: 0 0 0.25rem; color: var(--gold); font-size: 0.72rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
+.puz-answers ul { margin: 0; padding-left: 1.1rem; font-size: 0.9rem; line-height: 1.4; }
+.puz-hand-row { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.puz-hand-card { width: 56px; min-height: 0; padding: 0; border: 1px solid var(--line); border-radius: 4.8% / 3.4%; background: transparent; overflow: hidden; cursor: zoom-in; }
+.puz-hand-card img { display: block; width: 100%; height: auto; }
+.puz-hand-card:hover { border-color: var(--gold); }
+.puz-hand-card:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.puz-blocks { margin: 0; color: var(--muted); font-size: 0.85rem; }
+@media (prefers-reduced-motion: no-preference) { .puz-hand-card { transition: border-color 0.15s, translate 0.15s; } .puz-hand-card:hover { translate: 0 -2px; } }

@@ -20,7 +20,8 @@
           <a class="site-link" href="/">Home</a>
           <a class="site-link" href="/deck">Decks</a>
           <a class="site-link" href="/solo">Solo table</a>
-          <a class="site-link" href="/tutorial" aria-current="page">Tutorial</a>
+          <a id="nav-tutorial" class="site-link" href="/tutorial" aria-current="page">Tutorial</a>
+          <a id="nav-puzzles" class="site-link" href="/puzzles">Puzzles</a>
           <a class="site-link" href="/logs/">Build log</a>
         </nav>
       </div>
@@ -49,6 +50,21 @@
         </nav>
         <div id="categories" class="tut-categories" aria-live="polite"></div>
       </div>
+    </main>
+
+    <!-- The puzzles (/puzzles; docs/puzzles-plan.md): today's puzzle, then every puzzle by its stars (tutorial.js fills them). A puzzle plays on the lesson's table below. -->
+    <main id="puzzle-picker" class="tut-picker puz-picker" aria-labelledby="puzzle-picker-title" hidden>
+      <section class="tut-hero puz-hero">
+        <div class="tut-hero-words">
+          <p class="tut-eyebrow">Puzzles</p>
+          <h1 id="puzzle-picker-title">Win this turn</h1>
+          <p class="tut-hero-lede">A set board and one winning line. No timer.</p>
+          <p id="puzzle-count" class="tut-count"></p>
+          <div class="tut-meter" aria-hidden="true"><span id="puzzle-meter"></span></div>
+        </div>
+        <div id="daily" class="puz-daily"></div>
+      </section>
+      <div id="puzzle-list" class="puz-list"></div>
     </main>
 
     <!-- One lesson: the multiplayer table's Shared view (frontend/pages/table/index.html, the same elements and classes, so src/styles/game-shell.css draws it),
@@ -99,6 +115,12 @@
           <div class="tut-progress-dots" id="coach-dots" aria-hidden="true"></div>
           <p id="coach-say" class="tut-say" role="status" aria-live="polite"></p>
           <p id="coach-teaches" class="tut-teaches" hidden></p>
+          <!-- a puzzle's facts, shown before the first move: what the opponents will answer with, their hands face up, how they block -->
+          <div id="puzzle-info" class="puz-info" hidden>
+            <div id="puzzle-answers" class="puz-answers"><p class="puz-info-title">Their answers</p><ul id="puzzle-answer-list"></ul></div>
+            <div id="their-hands" class="puz-hands"></div>
+            <p id="puzzle-blocks" class="puz-blocks">They block to lose the least.</p>
+          </div>
           <p id="coach-refused" class="tut-refused" role="alert"></p>
           <div id="quiz" class="tut-quiz" hidden>
             <p id="quiz-question" class="tut-question"></p>
@@ -115,6 +137,7 @@
           <div class="tut-coach-buttons">
             <button id="hint" type="button" class="secondary">Hint</button>
             <button id="reset" type="button" class="secondary">Reset</button>
+            <button id="solution" type="button" class="secondary" hidden>Solution</button>
           </div>
           <details class="tut-rules"><summary>The rules</summary><ul id="rules"></ul></details>
           <!-- Settings (Kevin, 2026-12-12: "Add settings to tutorial for things like toggle preview option etc, simple ones are fine"): the big card picture and the sound are the

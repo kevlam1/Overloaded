@@ -27,7 +27,7 @@ function rewrite(request, _response, next) {
   const url = request.url ?? '';
   const withCode = /^\/(table|lobby)\/[^/?#]+\/?(\?|#|$)/.exec(url);
   const plain = /^\/(deck|solo)?\/?(\?|#|$)/.exec(url);
-  const tutorial = /^\/tutorial(\/[^/?#]+)?\/?(\?|#|$)/.test(url); // (log entry 532: the page reads the lesson from its own address)
+  const tutorial = /^\/(tutorial|puzzles)(\/[^/?#]+)?\/?(\?|#|$)/.test(url); // (log entry 532: the page reads the lesson from its own address; the puzzles are the same page, 2026-12-19)
   if (/^\/logs\/?(\?|#|$)/.test(url)) request.url = '/logs/index.html';
   else if (tutorial) request.url = `/pages/tutorial/index.html${url.slice(url.search(/[?#]/) === -1 ? url.length : url.search(/[?#]/))}`;
   else if (withCode) request.url = `/pages/${withCode[1]}/index.html`;
@@ -71,7 +71,7 @@ export default defineConfig(({ command, mode }) => {
       name: 'overloaded-version',
       transformIndexHtml: { order: 'pre', handler: (html) => html.replace(/\{\{VERSION\}\}/g, () => version) },
     }, {
-      // On Vercel /, /deck, /solo, /logs, /table/CODE, /lobby/CODE, /tutorial and /tutorial/LESSON are rewritten to their pages (vercel.json); the dev server needs the same rules.
+      // On Vercel /, /deck, /solo, /logs, /table/CODE, /lobby/CODE, /tutorial, /tutorial/LESSON, /puzzles and /puzzles/ID are rewritten to their pages (vercel.json); the dev server needs the same rules.
       name: 'overloaded-dev-rewrites',
       configureServer(server) { server.middlewares.use(rewrite); },
       // (the preview server, which serves the built site, needs the same rules: demo/make-video.mjs records it)

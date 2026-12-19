@@ -189,13 +189,13 @@ export function mountCardHover(doc = document, { notesFor = null } = {}) {
 
   const onOver = (event) => {
     if (event.pointerType === 'touch' || event.pointerType === 'pen') return;
-    over = event.target.closest?.('.card, .token-tile, .pile-stack, .stack-card, .sf-card, .reveal-spread-card') ?? null; // (the top card of a pile too: a graveyard, an exile or a library played face up, yours or another player's, Kevin 2026-11-28)
+    over = event.target.closest?.('.card, .token-tile, .pile-stack, .stack-card, .sf-card, .reveal-spread-card, .puz-hand-card') ?? null; // (the top card of a pile too: a graveyard, an exile or a library played face up, yours or another player's, Kevin 2026-11-28)
     sync();
   };
   const onOut = (event) => {
-    const from = event.target.closest?.('.card, .token-tile, .pile-stack, .stack-card, .sf-card, .reveal-spread-card'); // (.sf-card: a card of the stack floating over the table, src/stack-float.js)
+    const from = event.target.closest?.('.card, .token-tile, .pile-stack, .stack-card, .sf-card, .reveal-spread-card, .puz-hand-card'); // (.sf-card: a card of the stack floating over the table, src/stack-float.js)
     if (!from) return;
-    const to = event.relatedTarget?.closest?.('.card, .token-tile, .pile-stack, .stack-card, .sf-card, .reveal-spread-card');
+    const to = event.relatedTarget?.closest?.('.card, .token-tile, .pile-stack, .stack-card, .sf-card, .reveal-spread-card, .puz-hand-card');
     if (to === from) return; // moved between the parts of the same card
     if (suppressed === from) suppressed = null;
     over = to ?? null;

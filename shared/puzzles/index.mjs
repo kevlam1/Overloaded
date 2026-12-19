@@ -2,8 +2,9 @@
 // (reactions.mjs). The puzzles themselves are in the files listed in FILES, easiest first.
 import { CARDS } from '../tutorial/lessons/index.mjs';
 import { withReactions } from './reactions.mjs';
+import * as duels from './duels.mjs';
 
-const FILES = []; // (step 5 of the plan adds the first)
+const FILES = [duels];
 
 export const PUZZLES = FILES.flatMap((file) => file.PUZZLES).map((puzzle) => withReactions({ ...puzzle, kind: 'drill', cards: CARDS })).sort((a, b) => a.stars - b.stars);
 export const puzzleById = (id) => PUZZLES.find((puzzle) => puzzle.id === id) ?? null;
