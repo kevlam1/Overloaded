@@ -13,8 +13,8 @@
 <header class="top">
   <div class="wrap">
     <p class="crumb"><a href="/">Overloaded</a> / build log</p>
-    <h1>Build log <span class="version">Version 0.587</span></h1>
-    <p class="lede">587 entries, Oct 25 to Dec 19, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
+    <h1>Build log <span class="version">Version 0.588</span></h1>
+    <p class="lede">588 entries, Oct 25 to Dec 19, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
   </div>
 </header>
 
@@ -28,7 +28,7 @@
 <a class="week-link" href="#week-3" data-target="week-3"><span class="wl-name">Week 3</span><span class="wl-range">Nov 23 to Nov 29</span><span class="wl-count">60</span></a>
 <a class="week-link" href="#week-4" data-target="week-4"><span class="wl-name">Week 4</span><span class="wl-range">Nov 30 to Dec 6</span><span class="wl-count">117</span></a>
 <a class="week-link" href="#week-5" data-target="week-5"><span class="wl-name">Week 5</span><span class="wl-range">Dec 7 to Dec 13</span><span class="wl-count">108</span></a>
-<a class="week-link" href="#week-6" data-target="week-6"><span class="wl-name">Week 6</span><span class="wl-range">Dec 14 to Dec 20</span><span class="wl-count">33</span></a>
+<a class="week-link" href="#week-6" data-target="week-6"><span class="wl-name">Week 6</span><span class="wl-range">Dec 14 to Dec 20</span><span class="wl-count">34</span></a>
 <a class="week-link" href="#reflection" data-target="reflection"><span class="wl-name">Reflection</span><span class="wl-range">misreads and decisions</span></a>
 <a class="week-link" href="#feedback" data-target="feedback"><span class="wl-name">Feedback</span><span class="wl-range">180 things friends asked for</span></a>
 <a class="week-link" href="#todo" data-target="todo"><span class="wl-name">To-do list</span><span class="wl-range">42 open, 124 done</span></a>
@@ -9416,7 +9416,7 @@
 </div>
 </section>
 <section class="week collapsed" id="week-6" aria-labelledby="week-6-title">
-<h2 class="week-head" id="week-6-title"><button type="button" aria-expanded="false" aria-controls="week-6-days"><span class="wname">Week 6</span><span class="range">Dec 14 to Dec 20</span><span class="week-count">33 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
+<h2 class="week-head" id="week-6-title"><button type="button" aria-expanded="false" aria-controls="week-6-days"><span class="wname">Week 6</span><span class="range">Dec 14 to Dec 20</span><span class="week-count">34 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
 <div class="days" id="week-6-days">
 <div class="day">
 <h3 class="day-title">Tuesday 15 December <span class="day-count">8</span></h3>
@@ -9827,7 +9827,7 @@
 </div>
 </div>
 <div class="day">
-<h3 class="day-title">Saturday 19 December <span class="day-count">9</span></h3>
+<h3 class="day-title">Saturday 19 December <span class="day-count">10</span></h3>
 <div class="entries">
 <article class="entry" id="entry-579" data-n="579">
   <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-579-body">
@@ -9980,6 +9980,23 @@
 <ul><li>The puzzle page check passes all 551 checks. Before the banner fix, its new banner check failed.</li><li>The lesson flow check still plays all 103 lessons by clicking (2,547 checks), after its click code moved into the shared file.</li><li>The quick suites, the puzzle suites, the build, the tutorial page check and the source check pass.</li><li>I looked at the check's screenshots: the list with today's puzzle, a failed puzzle, a hint on a clean board after Restart, and a solved puzzle.</li></ul>
 <p class="sub"><strong>Decisions</strong></p>
 <ul><li>A wrong line in the check is passing the turn without the win. It works the same for any puzzle, including whichever one is today's.</li></ul>
+  </div></div></div>
+</article>
+<article class="entry" id="entry-588" data-n="588">
+  <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-588-body">
+    <span class="num">588</span>
+    <span class="head-text"><span class="title">Puzzles: the docs, and the night's summary</span><span class="sum">The overnight plan's last step: the Puzzles docs, the lines in CLAUDE.md, the log and the /logs/ page.</span></span>
+    <span class="caret" aria-hidden="true"></span>
+  </button></h4>
+  <div class="body" id="entry-588-body"><div class="body-in"><div class="body-pad">
+<p class="sub"><strong>What I asked for</strong></p>
+<ul><li>The overnight plan's last step: the Puzzles docs, the lines in <code>CLAUDE.md</code>, the log and the <code>/logs/</code> page. Then a morning summary, and the loop stops.</li></ul>
+<p class="sub"><strong>What changed</strong></p>
+<ul><li><code>docs/features-puzzles.md</code>, written like the other feature docs:<ul><li>what the Puzzles page is, and where each part lives;</li><li>how to add a puzzle, with the traps the night found (a solution must be moves the page offers, and the solver's search limit);</li><li>the known limits, the tests, and a note for each night step, newest first.</li></ul></li><li><code>CLAUDE.md</code> points to it under &quot;Where the details are&quot;. &quot;Run and check&quot; says <code>npm run test:puzzles</code> runs only the puzzle suites and should run after any change to the lesson engine. <code>docs/tooling.md</code> says the same.</li><li><code>docs/puzzles-plan.md</code> starts with a morning summary of the whole night.</li></ul>
+<p class="sub"><strong>What I checked</strong></p>
+<ul><li>The quick suites, the puzzle suites, the build, the tutorial page check and the source check all pass again on the final code.</li><li>The first build failed: Windows refused to rename the generated card-rules folder (<code>rules.new</code> to <code>rules</code>), probably because OneDrive or a dev server had a file in it open. That folder isn't in git, and the next build made it again and passed.</li><li>A screenshot of the <code>/logs/</code> page showing this entry.</li></ul>
+<p class="sub"><strong>Decisions</strong></p>
+<ul><li>The overnight loop stops here, with every step of the plan ticked. The open questions wait for me in the plan.</li></ul>
   </div></div></div>
 </article>
 </div>

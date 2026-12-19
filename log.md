@@ -12605,6 +12605,27 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 **Decisions**
 - A wrong line in the check is passing the turn without the win. It works the same for any puzzle, including whichever one is today's.
 
+## 588. Puzzles: the docs, and the night's summary (2026-12-19)
+
+**What I asked for**
+- The overnight plan's last step: the Puzzles docs, the lines in `CLAUDE.md`, the log and the `/logs/` page. Then a morning summary, and the loop stops.
+
+**What changed**
+- `docs/features-puzzles.md`, written like the other feature docs:
+  - what the Puzzles page is, and where each part lives;
+  - how to add a puzzle, with the traps the night found (a solution must be moves the page offers, and the solver's search limit);
+  - the known limits, the tests, and a note for each night step, newest first.
+- `CLAUDE.md` points to it under "Where the details are". "Run and check" says `npm run test:puzzles` runs only the puzzle suites and should run after any change to the lesson engine. `docs/tooling.md` says the same.
+- `docs/puzzles-plan.md` starts with a morning summary of the whole night.
+
+**What I checked**
+- The quick suites, the puzzle suites, the build, the tutorial page check and the source check all pass again on the final code.
+- The first build failed: Windows refused to rename the generated card-rules folder (`rules.new` to `rules`), probably because OneDrive or a dev server had a file in it open. That folder isn't in git, and the next build made it again and passed.
+- A screenshot of the `/logs/` page showing this entry.
+
+**Decisions**
+- The overnight loop stops here, with every step of the plan ticked. The open questions wait for me in the plan.
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-19, entry 587) Claude's solution for the 4-star pod puzzle "Answer the answer" aimed its attacks at Cy after the other two had left, which the page never offers. The solver accepted it, and only the new page check, playing it by clicking, caught it.
 - (2026-12-19, entry 586) Claude's block search counted every block as illegal while an answer to the attack was still on the stack, so a defender with that answer never blocked. Its first fix let them block before the answer resolved, which real Magic doesn't allow, and let me answer Bo's ping after Cy had chosen blocks. The solver's shortcuts on the 4-star pod puzzle showed both. Its first bait for "First things first" still won, and its first 4-star board was too big to prove. All were fixed or replaced before anything was committed.

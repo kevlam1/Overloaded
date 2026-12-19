@@ -2,6 +2,32 @@
 
 Written 2026-12-19; Kevin said go ("Continue") the same night. The overnight loop rereads this file at the start of every step, does the next unticked step, ticks it with what was checked, and adds anything only Kevin can decide to "Questions for Kevin" instead of guessing.
 
+## Morning summary (2026-12-19, written at the end of the night)
+- **What's there:** `/puzzles`, with a Puzzles link in the top bar. Today's puzzle is at the top, then 10 puzzles by stars:
+  - seven 1v1 puzzles, from 1 to 5 stars;
+  - three pods of 4, at 3 and 4 stars.
+- **How a puzzle plays:** on the lesson table, with Hint, Restart and Solution. Solved ones are kept in the browser, and a shown solution doesn't count.
+- **Every puzzle is proven:** a solver searches every line a player could click. The solution wins, each bait line loses, and no win skips a key move.
+- **The page check** plays every solution by real clicks.
+- **Try first:**
+  - `/puzzles/every-mana-counts` (5 stars, exact mana, two answers);
+  - `/puzzles/answer-the-answer` (4 stars, a pod: Shock Ana in response to her counter).
+- **Tests:** `npm run test:puzzles`, 6 suites, about 4 minutes. `npm test` and `npm run test:quick` never run them. Run it after any change to `shared/tutorial/runner.mjs`, which the lessons and puzzles share.
+- **Changes the lessons see too:**
+  - at a table of three or more, a player at 0 leaves the game (104.5, 800.4a);
+  - Restart and Reset clear the last game's banners;
+  - a line of more than four cards steps closer.
+  - All 103 lessons still play through by clicking, and the tutorial page check passes.
+- **Decisions for you:** the ones under "Questions for Kevin" further down. Also the option in "Tests of their own": a fast puzzle play-through inside `test:quick`, not built unless you say so.
+- **Known limits:**
+  - the best blocks don't weigh a planeswalker's loyalty;
+  - Act of Treason has no behaviour yet;
+  - Diabolic Edict picks your first creature by itself.
+- **Not touched tonight:**
+  - the floating stack (entry 579) is ready for your test, and the stack window stays until you say;
+  - `main` was not pushed.
+- **Commits:** on `development` only, from `777a7ef` (entry 579) to "Log entry 588". No subagents were used.
+
 ## What Kevin asked for (2026-12-19)
 A new, familiar tab, "Puzzles", that works like Lessons: the player can only do what the board allows. Like a chess site's daily puzzles, there is a specific line of play that wins. 1v1 or a full pod of 4, and very open in the kinds of scenarios. Like the "Win this turn" lesson (`combat-win-this-turn`), but much more in depth. His model is the puzzle duels of a handheld card game series of the late 2000s: the board is set up so a win exists, and the puzzles were hard. Kevin, 2026-12-19, about them: "you are handed a pre-set board state and specific cards to win in a single turn. Many puzzles intentionally include "bait" cards in your hand or Extra Deck that trigger traps or lock you out of lethal if you play them." And: "Time doesnt really matter and the few trues well its either you do it or not i guess." (The products he named stay out of the repo's files, like the reference products of his design notes.)
 
@@ -53,7 +79,8 @@ A new, familiar tab, "Puzzles", that works like Lessons: the player can only do 
     - The click code moved from `check-tutorial-flow.mjs` to `scripts/lib/lesson-clicks.mjs` and is shared. The lesson flow check passes after the move (103 lessons, 2,547 checks).
     - Fixed: Restart and Reset clear the old game's turn and step banners (`clearSweeps` in `src/vfx.js`; the new check failed before the fix). "Answer the answer" attacks without aiming once only Cy is left, as the page offers (re-certified, 198,249 positions).
     - Checked: test:quick (142), test:puzzles (6 suites), the build, check-tutorial-ui (118), check-source-hygiene. Screenshots at 1366x768: the list, a failed puzzle, a hint after Restart, a solve.
-- [ ] **8. Docs:** `docs/features-puzzles.md`, a line in `CLAUDE.md`'s "Where the details are" and `npm run test:puzzles` under "Run and check", the log, the `/logs/` page.
+- [x] **8. Docs:** `docs/features-puzzles.md`, a line in `CLAUDE.md`'s "Where the details are" and `npm run test:puzzles` under "Run and check", the log, the `/logs/` page.
+  - Done 2026-12-19: `docs/features-puzzles.md` (what it is, where things are, adding a puzzle, known limits, tests, and a note per step), two lines in `CLAUDE.md` (141 lines, 26.7 KB), one in `docs/tooling.md`, log entry 588, `/logs/` rebuilt. Checked: test:quick, test:puzzles, the build, check-tutorial-ui, check-source-hygiene on the final code; a screenshot of `/logs/` with entry 588.
 
 ## Tests of their own (Kevin, 2026-12-19: "puzzles will have its own tests so when im working on a other part of the site it wont run puzzles")
 - A new `npm run test:puzzles` (`scripts/test-all.mjs --puzzles`) runs only the puzzle suites: the format and reaction unit tests, the solver test, and the page check. `npm test` and `npm run test:quick` do not run them.
