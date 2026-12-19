@@ -12665,6 +12665,20 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
   - should a fail show the reason written for the bait I took (every bait has one, never shown);
   - should a puzzle say "Not this time" as soon as it can't be won, instead of at the end of the turn.
 
+## 590. Puzzles: a fail stays quiet (2026-12-19)
+
+**What I asked for**
+- My answers to the two flow questions from entry 589: "fail should not say why." and "a puzzle should not fail as soon as it can't be won."
+
+**What changed**
+- Nothing on the page: it already works this way. The answers are written into `docs/puzzles-plan.md` (Questions for Kevin) and `docs/features-puzzles.md`, so they don't come up again.
+
+**What I checked**
+- The `/logs/` page was rebuilt with this entry.
+
+**Decisions**
+- A fail only says "Not this time", and it comes when the turn ends. Finding out why is part of the puzzle.
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-19, entry 589) Claude's overnight page check looked at the cards only at the start of each puzzle and never at what covered what. So the night's build shipped four problems: the stack over Cy's cards, the Goal bubble over the opponent's lands, the seventh tapped Mountain outside my frame and the Collar's label over the next card. Entry 585 said the lands stayed inside the frame, which was true for six untapped lands but not for seven tapped ones. In this round, Claude's first frame check also counted an attacker stepping out toward the middle, which the table does on purpose. Its first screenshot run stopped at its own 5-minute limit before the last puzzle's final move.
 - (2026-12-19, entry 587) Claude's solution for the 4-star pod puzzle "Answer the answer" aimed its attacks at Cy after the other two had left, which the page never offers. The solver accepted it, and only the new page check, playing it by clicking, caught it.
@@ -12836,3 +12850,4 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - (2026-12-09, entry 506) I dropped the fan content disclaimer on every page (Settings and the README are enough) and the credits for the sound files.
 - (2026-12-09, entry 508) Folders for saved decks were dropped: decks are capped at 20, and search (entry 507) finds one quickly.
 - (2026-12-17, entry 572) I dropped the numbers for cards with the same name (part 2 of the plan in entry 571); the damage marks stay.
+- (2026-12-19, entry 590) A failed puzzle won't say why, and a puzzle won't fail as soon as it can't be won: it fails when the turn ends, with only "Not this time".

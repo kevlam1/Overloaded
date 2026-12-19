@@ -4,6 +4,7 @@ The plan, the research notes and the overnight build of 2026-12-19 are in `docs/
 
 ## What it is
 - "Win this turn" puzzles (Kevin, 2026-12-19): a set board, your hand, and one line of play that wins; no timer, no try count. 1 to 5 stars (filled and hollow), 1v1 or a pod of 4. From 3 stars, some cards are bait: they look right and lose. Opponents have scripted answers, shown before you start, and block to lose the least.
+- A wrong line plays on until the turn ends, then says only "Not this time" (Kevin, 2026-12-19, entry 590): a fail never says why, and a puzzle doesn't fail as soon as it can't be won. Each bait's `why` is for the tests and the puzzle's author, not the page.
 - `/puzzles` lists them: today's puzzle at the top (`shared/puzzles/daily.mjs`), then one group per star count (Warm-up, Easy, Tricky, Hard, Expert), with a check mark on each one solved in this browser (`overloaded.puzzlesSolved`).
 - `/puzzles/ID` plays one on the lessons' own table: the tutorial page in its puzzle mode (`PUZZLE_MODE` and `BOOK` in `frontend/pages/tutorial/tutorial.js`). The coach shows the goal, their answers, their hand face up, Hint, Restart and Solution. A shown solution is never marked solved.
 
