@@ -84,7 +84,7 @@ A new, familiar tab, "Puzzles", that works like Lessons: the player can only do 
 
 ## Tests of their own (Kevin, 2026-12-19: "puzzles will have its own tests so when im working on a other part of the site it wont run puzzles")
 - A new `npm run test:puzzles` (`scripts/test-all.mjs --puzzles`) runs only the puzzle suites: the format and reaction unit tests, the solver test, and the page check. `npm test` and `npm run test:quick` do not run them.
-- The risk Claude raised: puzzles share the lesson engine (`shared/tutorial/runner.mjs`), so an engine change made for lessons could break a puzzle with no warning until `test:puzzles` runs. Option for Kevin to decide later (not built unless he says so): a fast puzzle play-through (under a second) in `test:quick`.
+- The risk Claude raised: puzzles share the lesson engine (`shared/tutorial/runner.mjs`), so an engine change made for lessons could break a puzzle with no warning until `test:puzzles` runs. Option for Kevin to decide later (not built unless he says so): a fast puzzle play-through (under a second) in `test:quick`. **Answered (Kevin, 2026-12-19, log entry 591): no** ("all four decisions okay", agreeing with Claude's advice). Not built.
 - Tonight every step runs `test:puzzles` as well as `test:quick`, the build and `check-tutorial-ui`.
 
 ## Rules for the night
@@ -99,7 +99,7 @@ A new, familiar tab, "Puzzles", that works like Lessons: the player can only do 
 - Stop when every step is ticked, then write "Morning summary" at the top of this file.
 
 ## Questions for Kevin
-- (step 6) Should Act of Treason get real behaviour in the lesson engine (control until end of turn, untap, haste)? Today it is only in a quiz lesson. It would allow a pod puzzle where a borrowed creature leaves the game with its owner (800.4a), so the owner must stay in until it has hit.
+- (step 6) Should Act of Treason get real behaviour in the lesson engine (control until end of turn, untap, haste)? Today it is only in a quiz lesson. It would allow a pod puzzle where a borrowed creature leaves the game with its owner (800.4a), so the owner must stay in until it has hit. **Answered (Kevin, 2026-12-19, log entry 591): not yet** ("all four decisions okay", agreeing with Claude's advice). It stays a known limit.
 - (QA round, entry 589) Should a fail say why? **Answered (Kevin, 2026-12-19): "fail should not say why."** A fail says only "Not this time"; the reason written for each bait stays in the puzzle file, for the solver's tests and for whoever edits the puzzle.
 - (QA round, entry 589) Should a puzzle say "Not this time" as soon as it can't be won? **Answered (Kevin, 2026-12-19): "a puzzle should not fail as soon as it can't be won."** It fails when the turn ends, as it does now.
 

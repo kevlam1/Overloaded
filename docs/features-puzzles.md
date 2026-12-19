@@ -40,8 +40,14 @@ The plan, the research notes and the overnight build of 2026-12-19 are in `docs/
   - `test-puzzles-solver.mjs`: the solver;
   - `test-puzzles.mjs`: certifies every puzzle, about 2.5 minutes;
   - `test-puzzles-pages.mjs`: addresses and the daily puzzle;
-  - `check-puzzles-ui.mjs`: the page in Chrome, about 75 s.
+  - `check-puzzles-ui.mjs`: the page in Chrome, about 75 s;
+  - `test-tutorial-tap-key.mjs --puzzles`: every move of a solution that taps a card can be done with the tap key E.
 - A change to `shared/tutorial/runner.mjs` can break a puzzle without any lesson test noticing. Run `test:puzzles` after one.
+
+## 2026-12-19: the tap key E in puzzles (log entry 591)
+- Kevin pressed E on Prodigal Pyromancer in A deadly ping, in Main 1, and got "Not now." with a red outline. E only looked for mana.
+- E now aims the ping in a main phase, and in the Attackers step opens a menu of the ping and Attack. The details are in `docs/features-tutorial.md` (the page code is shared).
+- All 54 moves of the ten solutions that tap a card can be done with E (`test-tutorial-tap-key.mjs --puzzles`, in `test:puzzles`).
 
 ## 2026-12-19: a QA round, overlaps fixed (log entry 589)
 - Every puzzle was played in Chrome at 1366x768 with motion on, with a screenshot after every move. Fixed:

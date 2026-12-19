@@ -2,6 +2,19 @@
 
 The plan, the reasons and the full drill catalog are in `docs/tutorial-plan.md`. This file says what is built and how to change it. Newest note first.
 
+## 2026-12-19: the tap key E does what tapping the card means (log entry 591)
+- Kevin: "why does pressing e to tap my creatures to attack on attackers phase not work? the constant "not now" is annoying. i dont like the red outlines either"; "if tapping a creature has more than one ability or action that revolves from them, pop-out options should appear."
+- What was wrong: E looked only for Tap moves, which means mana. A creature's {T} ability and Attack were never found, and any other card got "Not now." and a red outline that stayed on it.
+- Now (`keyOnCard` in `frontend/pages/tutorial/tutorial.js`; `tapsIt`, `abilityWords`, `whyNoTap` and `whyNoAttack` in `shared/tutorial/choices.mjs`):
+  - E gathers the moves that tap the card: Tap for mana (a Treasure's sacrifice too), an ability whose cost has {T}, and Attack in your Attackers step. A gathers only Attack.
+  - One move is done at once. A move with a target starts the arrow (the Pyromancer's ping in a main phase).
+  - Several moves open the card's menu with only those lines. Example: the Pyromancer in the Attackers step offers "{T}: 1 damage to any target" and "Attack".
+  - Each kind of aimed move gets its own menu line, marked `data-aim` with its kind. Before, only the first kind got one, so at a table of four the Pyromancer's ping or its Attack was missing.
+  - Attack in a duel is declared at once, and its attack arrow goes to the opponent. At a table of three or four, or with a planeswalker to attack, Attack starts the arrow to the player or planeswalker, as before.
+  - Nothing to do: a few words on why ("Grizzly Bears taps when it attacks.", "Basilisk Collar doesn’t tap.", "Mountain 1 is already tapped."), with "It" in place of a long name. A guided lesson still answers with its step's words.
+  - No red outline: a refused card no longer gets `.tut-no`. A refused button still shakes.
+- Tests: `scripts/test-tutorial-tap-key.mjs` (in `test:quick`) walks every lesson's solution. Each move that taps one of your cards must be offered by E, each attack by A, and every card of yours that E or A can't use gets a reason of at most 40 characters. With `--puzzles` it walks every puzzle (only in `test:puzzles`). `check-tutorial-ui` has four key checks.
+
 ## 2026-12-19: changes from the puzzles' QA round (log entry 589)
 - They are shared with every lesson (details in `docs/features-puzzles.md`):
   - a table of three or four leaves the column above your piles free for the floating stack;
