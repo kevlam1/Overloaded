@@ -339,6 +339,10 @@ export function stepSweep(area, { title = '', phase = '', color = 'var(--gold)' 
   band.append(words, line);
   setTimeout(() => band.remove(), 1300);
 }
+// A new game on the same page (the tutorial's Reset, a puzzle's Restart): the old game's turn and step bands go at once, not after their second or so.
+export function clearSweeps() {
+  for (const old of document.querySelectorAll('.vfx-turn, .vfx-step, .vfx-spark')) old.remove();
+}
 
 // Settings: an Effects switch and the commander sound, added to the end of `host` (Settings > General). Changing them makes no sound and no effect.
 // Day and night (shared/day-night.mjs, src/day-night.js): the table's light, as body[data-light] ("day", "night", or none), drawn as layers of the felt under the cards

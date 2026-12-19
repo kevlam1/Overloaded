@@ -37,7 +37,7 @@ import { mountCombatLanes } from '../../src/combat-lanes.js';
 import { mountStackWindow } from '../../src/stack-window.js';
 import { emptyStack, addCard } from '../../../shared/stack.mjs';
 import { mountManaPool, POOL_COLORS } from '../../src/mana-pool.js';
-import { cardPlace, cardExit, cardExitsShown, MAX_EXITS, commanderBurst, turnSweep, stepSweep } from '../../src/vfx.js';
+import { cardPlace, cardExit, cardExitsShown, MAX_EXITS, commanderBurst, turnSweep, stepSweep, clearSweeps } from '../../src/vfx.js';
 import { play, playYourTurn, mountSoundSettings } from '../../src/sound.js';
 // a finished lesson always plays the second victory sound (Kevin, 2026-12-12: "only use victory2 sfx for tutorial"); the table picks one of the two at random
 const TUTORIAL_VICTORY = 'victory2';
@@ -1432,6 +1432,7 @@ function openLesson(id) {
   if (!lesson) { showPicker(); $(PUZZLE_MODE ? 'puzzle-count' : 'picker-count').textContent = PUZZLE_MODE ? 'No such puzzle.' : 'No such lesson.'; return; }
   state = start(lesson);
   stopSounds();
+  clearSweeps(); // (the last game's turn and step banners: a Restart right after a turn passed left them over the new board)
   commanders = new Set(['you', 'opp'].flatMap((who) => state[who].command.map((card) => card.uid)));
   hintsShown = 0;
   guideOff = false; cheered = false;
