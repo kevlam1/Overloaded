@@ -12346,7 +12346,20 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - A two-browser check against the real database: Alice marks 2 damage, Bob sees 2/0 and the tag, his pointer on her card springs the marks out, and after the turn passes both pages show 2/2 again (31 of 31).
 - All 141 unit suites, the solo, tutorial, chat wheel, effects and stack page checks, the lobby and shared live checks, the source check and the build pass. The stack check failed once on its known flaky check (the to-do list) and passed twice after.
 
+## 577. The hover marks stay out while I change them (2026-12-18)
+
+**What I asked for**
+- "adding/removing marks does make the mark hover disappear, consider making it not do that".
+
+**What changed**
+- A click or right-click on a card's own marks (a counter, the damage tag, SICK) no longer puts the springing tags away: they stay out and change with it, without bouncing again.
+- After I add a counter or mark damage from the card's menu or the number box, the tags come back as soon as the pointer is on the card again (straight away if it never left). A click on the card itself, to tap or select it, still puts them away.
+
+**What I checked**
+- The marks pop-out page check (now 22): a click on the damage tag keeps the tags out showing 3 damage, a right-click keeps them out showing 2, and after a +1/+1 counter from the menu the pointer on the card shows it. All 141 unit suites, the solo page check and the source check pass. The case where the pointer never leaves the card after a menu pick is in the code but not in a check, because the menu opens beside the card.
+
 ## Where AI misread me, or I had to correct course
+- (2026-12-18, entry 577) Claude's new check right-clicked the middle of the card to open its menu, but the counters now sat there, so the right-click took a counter off instead; it moved the click to the top of the card.
 - (2026-12-18, entry 576) Claude's first damage check pressed Enter in a way that does not submit a form, and its two-player check moved Bob's mouse with the button held down, which the tags ignore on purpose; it first changed the page to keep the tags through a scroll, on a guess that turned out wrong (the change stayed, as the tags following their card is right anyway), before probing Bob's page and finding the held button. Its first red number for damage sat on the green of a raised toughness and was hard to read; the screenshot showed it, and it is now a red side with a white number.
 - (2026-12-18, entry 573) In entry 571 Claude said Settings had a Key hints switch, but it never showed: Settings only shows rows it is told to list, and Claude's check clicked the switch from a script instead of looking for it on screen. It found this while adding the chat wheel switch, fixed both, and changed the check to click the row Settings shows. It also put Settings in "General" in its notes when that section is Look & sound.
 - (2026-12-17, entry 572) Claude's first right click to close the wheel also opened the table's own right-click menu under it; its own screenshot showed it, and it fixed it with a check that fails without the fix.
