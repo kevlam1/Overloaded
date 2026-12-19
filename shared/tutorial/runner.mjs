@@ -574,6 +574,7 @@ function combatDamage(state, step) {
     if (route.kind === 'player' || route.kind === 'trample-gone') to = { player: power };
     else if (route.kind === 'one') to = { [route.to]: power };
     else if (route.kind === 'choose') to = state.combat.assign[uid] ?? defaultAssignment(found.card, blockers, all);
+    if (to.player && (state.left ?? []).includes(defendingPlayer(state, defender) ?? defender)) { const { player, ...rest } = to; to = rest; } // (800.4e: damage to a player who left isn't assigned)
     hits.push({ source: found.card, to, player: defender, by: found.who });
   }
   for (const [blocker, attacker] of Object.entries(state.combat.blocks)) {
@@ -623,8 +624,35 @@ function stateBased(state) {
     if (!changed) break;
   }
   const out = (who) => state[who].life <= 0 || (state[who].poison ?? 0) >= 10; // (704.5a; 704.5c: ten or more poison counters)
+  const pod = playersOf(state).length > 2 || (state.left ?? []).length > 0; // (a table that began with three or more)
   if (out('you')) state.lost = 'you';
-  else if (playersOf(state).length === 2 && out('opp')) state.lost = 'opp'; // (at a bigger table an opponent at 0 leaves, 800.4a; no lesson gets there)
+  else if (!pod && out('opp')) state.lost = 'opp';
+  else if (pod) {
+    const losers = opponentsOf(state, 'you').filter(out);
+    for (const who of losers) leaveGame(state, who); // (104.5: a player who loses leaves the game; at a bigger table the game goes on, 800.4)
+    if (losers.length) stateBased(state); // (what left can leave an Aura with nothing to enchant, or end a Control Magic)
+  }
+}
+// 800.4a: "When a player leaves the game, all objects (see rule 109) owned by that player leave the game and any effects which give that player control of
+// any objects or players end. Then, if that player controlled any objects on the stack not represented by cards, those objects cease to exist. Then, if there
+// are any objects still controlled by that player, those objects are exiled." Their cards leave from every zone; a card of someone else's they control goes
+// back to its owner when the Aura that took it was theirs (it left), else to its owner's exile. Attacks at them stay, but deal them nothing (800.4e).
+function leaveGame(state, who) {
+  state.players = playersOf(state).filter((each) => each !== who);
+  state.left = [...(state.left ?? []), who];
+  const theirs = (card, holder) => (card.owner ?? holder) === who;
+  const kept = state[who].battlefield.filter((card) => !theirs(card, who));
+  for (const zone of ZONES.filter((each) => each !== 'stack')) state[who][zone] = [];
+  for (const each of playersOf(state)) for (const zone of ZONES.filter((one) => one !== 'stack')) state[each][zone] = state[each][zone].filter((card) => !theirs(card, each));
+  state.stack = state.stack.filter((item) => item.by !== who && !theirs(item.card, item.by));
+  for (const card of kept) {
+    const owner = card.owner;
+    if (!owner || !state[owner] || state.left.includes(owner)) continue;
+    const { ctl, ...back } = card;
+    if (ctl) state[owner].battlefield.push({ ...back, sick: true }); else state[owner].exile.push(back);
+  }
+  if (state.combat) for (const blocker of Object.keys(state.combat.blocks)) if (!locate(state, blocker)) delete state.combat.blocks[blocker];
+  if (state.choice?.who === who) state.choice = null;
 }
 
 // ---- the gate ----

@@ -19,6 +19,7 @@ const cards = {
   Linker: C('2/3', ['Lifelink', 'Flying', 'Deathtouch']), Flyer: C('2/2', ['Flying']), Whiptail: C('3/4', ['Reach']), Brute: C('3/2', ['Menace']),
   Myr: C('0/1', ['Indestructible']), Angel: C('4/4', ['Flying', 'Vigilance']), Goblin: C('1/1', ['Haste']),
   Forest: { t: 'Basic Land — Forest', m: '', k: [], mn: ['G'] },
+  Mountain: { t: 'Basic Land — Mountain', m: '', k: [], mn: ['R'] },
   Walker: { t: 'Legendary Planeswalker — Test', m: '{3}', k: [], lo: 3 },
   Shock: { t: 'Instant', m: '{R}', k: [], spell: { speed: 'instant', target: 'any', effect: { damage: 2 } } },
   Growth: { t: 'Instant', m: '{G}', k: [], spell: { speed: 'instant', target: 'creature', effect: { pump: [3, 3] } } },
@@ -378,5 +379,17 @@ same('601.2h: {W}{R}{R} pays {1}{W} with red from the bigger pile', pay({ W: 1, 
   same('Move to the zone it is in is refused', refused(L, s, { kind: 'move', ref: 'b', to: 'battlefield' }), 'Already in the battlefield.');
   const withShock = { ...L, setup: { ...L.setup, you: { ...L.setup.you, hand: [{ ref: 'sh', name: 'Shock' }] } } };
   same('304.4: an instant can’t be moved onto the battlefield', refused(withShock, start(withShock), { kind: 'move', ref: 'sh', to: 'battlefield' }), 'Only permanents go there.'); }
+
+// 104.5 and 800.4a: at a table of four a player who loses leaves the game, and the game goes on; everything they own leaves with them.
+{ const L = lesson({ step: 'attackers', you: { battlefield: [{ ref: 'm', name: 'Mountain' }, { ref: 'l', name: 'Linker' }, { ref: 'g', name: 'Bear' }], hand: [{ ref: 'sh', name: 'Shock' }] },
+    opp: {}, opp2: { life: 2, battlefield: [{ ref: 'w', name: 'Whiptail' }] }, opp3: {} });
+  const anywhere = (s, uid) => ['you', 'opp', 'opp2', 'opp3'].some((who) => Object.values(s[who]).some((zone) => Array.isArray(zone) && zone.some((card) => card.uid === uid)));
+  const out = run(L, start(L), { kind: 'tap', ref: 'm' }, { kind: 'cast', ref: 'sh', target: 'opp2' }, { kind: 'pass' });
+  same('104.5: a player at 0 at a table of four leaves the game, and the game goes on', [out.players, out.left, out.lost], [['you', 'opp', 'opp3'], ['opp2'], null]);
+  same('800.4a: the permanents they own leave the game', anywhere(out, 'w'), false);
+  same('800.4a: a player who left can’t be attacked', allowed(out, { kind: 'attack', ref: 'g', target: 'opp2' }, L).ok, false);
+  const midCombat = run(L, start(L), { kind: 'attack', ref: 'l', target: 'opp2' }, { kind: 'attack', ref: 'g', target: 'opp3' }, { kind: 'next' },
+    { kind: 'tap', ref: 'm' }, { kind: 'cast', ref: 'sh', target: 'opp2' }, { kind: 'pass' }, { kind: 'next' });
+  same('800.4e: damage to a player who left isn’t assigned (no lifelink); the others still take theirs', [midCombat.you.life, midCombat.opp3.life], [20, 18]); }
 
 console.log(`All ${checks} tutorial combat checks passed.`);
