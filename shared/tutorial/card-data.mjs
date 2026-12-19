@@ -50,7 +50,7 @@ export const CARD_DATA = {
   "Reveka, Wizard Savant": {"i":"a952236e-3085-4e6e-8639-355976b7c8f5","t":"Legendary Creature — Dwarf Wizard","m":"{2}{U}{U}","k":[],"pt":"0/1","ci":"U"},
   "Shock": {"i":"59fa8e8d-bcb8-47bf-b71a-df11c8d0f2c9","t":"Instant","m":"{R}","k":[],"ci":"R"},
   "Sneak Attack": {"i":"a45b4ca9-4355-4690-84c3-a7d44c367dbf","t":"Enchantment","m":"{3}{R}","k":[],"ci":"R"},
-  "Sol Ring": {"i":"4f152dd9-2b35-45b2-90fe-8c71d0634226","t":"Artifact","m":"{1}","k":[],"mn":["CC"]},
+  "Sol Ring": {"i":"8ee443cc-e17a-493b-9c93-1f9e141a30e4","t":"Artifact","m":"{1}","k":[],"mn":["CC"]},
   "Swamp": {"i":"319bc1f0-ee42-44e5-b08b-735613ded2ba","t":"Basic Land — Swamp","m":"","k":[],"ci":"B","mn":["B"]},
   "Swords to Plowshares": {"i":"cc9ece2f-7eda-4fc5-a562-3e16e71560e9","t":"Instant","m":"{W}","k":[],"ci":"W"},
   "Thrasios, Triton Hero": {"i":"78b14ae1-fc8b-43df-b6a2-e9f8edc0b8dd","t":"Legendary Creature — Merfolk Wizard","m":"{G}{U}","k":["Partner","Scry"],"pt":"1/3","ci":"UG"},
