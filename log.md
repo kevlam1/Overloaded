@@ -12449,6 +12449,24 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 **Decisions**
 - The opponent's best blocks only look at combat with no more spells cast. Tricks after blocks (a Giant Growth on the creature they didn't block) are exactly what a puzzle's solution can use.
 
+## 582. Puzzles: a solver that proves each puzzle (2026-12-19)
+
+**What I asked for**
+- The next step of the overnight puzzle plan: a test that proves every puzzle has one real answer, like a chess puzzle where only the key move works.
+
+**What changed**
+- A solver plays a puzzle the way a player could, using only the moves the card menus offer, with the opponents answering and blocking. For each puzzle it checks that the solution wins, that after each bait card is played no win is left, and that no win exists without each of the solution's moves (if one does, the puzzle has a shortcut and fails).
+- `npm run test:puzzles` now also certifies every puzzle and prints its stars, ideas, actions, bait and answers. There are no puzzles yet; the first ones come in step 5.
+- A search that grows too big fails the puzzle instead of passing it.
+
+**What I checked**
+- 9 solver tests on the "Win this turn" lesson turned into a puzzle. At 8 life it passes; at 7 life the solver finds the win that skips the Goblin. A real bait (Shock your own Bears) is accepted, and a fake one (playing a Mountain) is caught. With a Counterspell waiting for a creature, it finds no win.
+- A copy of the solver that ignored the move it was told to avoid failed 3 of the tests, and the file was put back byte for byte.
+- `npm run test:puzzles`, the 142 quick suites, the build and the tutorial page check pass. The solver tests take about 24 seconds, which is one reason the puzzle tests stay out of `npm test`.
+
+**Decisions**
+- The solver only tries the usual way to split combat damage, the one the table picks for you. A puzzle that needs an unusual split would have to name it in its solution.
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-19, entry 579) Claude's first version of the table page imported the new helper from one folder too high, so the live table would not have loaded; its solo page check could not see it and the build caught it before anything was committed. Its first run of the solo page also broke on a name it reused in the stack window and on placing the pile before the board was laid out. A note opened from a menu first lost the keys at once, which its own check caught. It had one unit test's expected place wrong and fixed the test. Its first Delete check could never fail, because a click on the floating card clears the table's selection; a copy of the page without the guard showed that, and it rewrote the check to rest the pointer on a card of the table instead. The note tile from entry 578 was too big with its words out of sight, although that entry says Claude looked at a screenshot of a note, and the note's words used the page's text colour on a dark tile; Claude found the colour by reading the code, not on screen.
 - (2026-12-18, entry 578) Claude's first rule for "resolved" made a card taken off by hand from under a note lift away as if it resolved, because it missed that Resolve top also takes the notes above the card; its own check caught it. Its first screenshots showed the whole pile jumping down each time a card was added and the resolving card lifting away behind the card coming forward; it fixed both. One of its checks first measured the pile while it was breathing.
