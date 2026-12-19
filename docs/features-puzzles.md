@@ -44,6 +44,10 @@ The plan, the research notes and the overnight build of 2026-12-19 are in `docs/
   - `test-tutorial-tap-key.mjs --puzzles`: every move of a solution that taps a card can be done with the tap key E.
 - A change to `shared/tutorial/runner.mjs` can break a puzzle without any lesson test noticing. Run `test:puzzles` after one.
 
+## 2026-12-19: Equip with the arrow, Equipment under its creature (log entry 593)
+- Equip is one menu line and the arrow, and an equipped Collar sits under its creature, as on the tables. The details are in `docs/features-tutorial.md` (the page code is shared).
+- Three solutions equip the Collar: a-deadly-ping, over-the-top and every-mana-counts. The page check now plays each equip as a click on the Collar, then on the creature.
+
 ## 2026-12-19: the tap key E in puzzles (log entry 591)
 - Kevin pressed E on Prodigal Pyromancer in A deadly ping, in Main 1, and got "Not now." with a red outline. E only looked for mana.
 - E now aims the ping in a main phase, and in the Attackers step opens a menu of the ping and Attack. The details are in `docs/features-tutorial.md` (the page code is shared).

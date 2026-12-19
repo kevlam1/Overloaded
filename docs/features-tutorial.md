@@ -2,6 +2,22 @@
 
 The plan, the reasons and the full drill catalog are in `docs/tutorial-plan.md`. This file says what is built and how to change it. Newest note first.
 
+## 2026-12-19: Equip is one line and an arrow, and Equipment sits under its creature (log entry 593)
+- Kevin: "option should be "Equip" and you get a targeting arrow to target whatever creature you have under your control. the equipment should move to under the card like outside of lessons/puzzles."
+- **Equip:** an Equipment's menu has one line, Equip, in place of an "Equip <creature>" line for each creature. `aimOf` gives an equip's `on` as what the arrow points at, so `isAimed` and the menu's aiming lines count it.
+  - A click on an Equipment whose only move is Equip starts the arrow at once, as a spell or an ability with a target does; a right-click shows the line.
+  - A click on a creature of yours equips it; the engine refuses anything else ("Your creature only."). Too little mana or the wrong time is refused before the arrow (`aimProblem`).
+  - Aimed at the creature it is already on: "It’s already on that one.", and no mana is spent (nothing would change, 701.3b; `choicesFor` never offered it).
+  - In a drill or a puzzle the creatures it can go on breathe (`.attach-target`, the tables' class from `src/attach-ui.js`); in a guided lesson only the step's creature glows. The coach says "Click your creature. Esc cancels." (`EQUIP_NOTE`).
+- **Under the creature:** `shared/tutorial/tucked.mjs` (`scripts/test-tutorial-tucked.mjs`, 22 checks).
+  - An Equipment or Aura attached to a card on the same battlefield (`tuckedOn`) leaves its line. It sits 1 cell out from that card for each card attached (`tuckCells`, `ATTACH_STEP` of `shared/attach.mjs`) and goes with an attacker that steps out.
+  - The side: yours from Settings > Attachments (`attachSide()`, kept as `overloaded.attachSide`; the tutorial page has no line for it and reads the tables' choice), the opponent's Top, turned round since their cards face them.
+  - It is drawn just before its card, the farthest first (`drawOrder`), so behind it.
+  - Its visible strip is a `.tut-peek` span (aria-hidden, `tutorial.css`): a click there picks the card, and an arrow from it or at it starts there (`arrowEl`, given to the arrows as `cardEl` and used by the `aimEl` test hook).
+  - A card attached to another player's card (their Pacifism on your Isamaru) stays in its line with its "On ..." mark.
+- **The glide:** when what sits under what changes (`tuckKey`), every battlefield card that moved slides from its old place in 420 ms with a small overshoot (`glideCards` in `tryAct`: a Web Animation of `translate` with `composite: 'add'`, from `offsetLeft`/`offsetTop`, which leave out the camera's zoom and a tapped card's turn). Nothing moves under reduced motion or with Effects off (`effectsMoving`).
+- Checks: `check-tutorial-ui.mjs` (4): the menu's one Equip line; Equip starts the arrow and the Elves glow; a click on the Elves equips them and the Collar sits 1 cell up behind them, its strip clickable and with no mark; aimed at the Pyromancer it is already on (A deadly ping), refused and the mana stays. `scripts/lib/lesson-clicks.mjs` plays an equip as the arrow and a click on the creature (trick-deathtouch-ping, trick-equipment-stays and three puzzles).
+
 ## 2026-12-19: Attack from a menu is aimed in a duel too (log entry 592)
 - Kevin said yes to the arrow in a duel. So Attack picked from a card's menu (E's pop-out or a click's menu) starts the arrow, and a click on the opponent attacks (`aimsInMenu` in `frontend/pages/tutorial/tutorial.js`). Before, it attacked at once.
 - A creature whose only move is Attack still attacks with one click, E or A, and its attack arrow is drawn by itself. Every attack needing the arrow would add a click to every attack of every lesson; not built unless Kevin asks.
