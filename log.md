@@ -12679,7 +12679,33 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 **Decisions**
 - A fail only says "Not this time", and it comes when the turn ends. Finding out why is part of the puzzle.
 
+## 591. The tap key E does what tapping the card means (2026-12-19)
+
+**What I asked for**
+- I agreed with all four of Claude's recommendations from this morning: "all four decisions okay." So Act of Treason gets no real behaviour yet, no fast puzzle play-through goes into `test:quick`, `main` waits until I have tried the puzzles and the floating stack, and the combat steps on the live tables (part 3 of entry 571) wait for a rules paste.
+- In A deadly ping I pressed E on Prodigal Pyromancer in Main 1 and got "Not now." with a red outline: "why does pressing e to tap my creatures to attack on attackers phase not work? the constant "not now" is annoying. i dont like the red outlines either because it makes no sense." I asked Claude to go back through the lessons and puzzles, and: "if tapping a creature has more than one ability or action that revolves from them, pop-out options should appear. like in declare attackers for example, tapping prodigal pyromancer should either have the option to do its only ability with what it does exactly, or Attack and being able to drag the attack marker arrow."
+
+**What changed**
+- The cause: E on the lesson table only looked for Tap moves, which means mana. The Pyromancer's {T} ability and Attack never counted, so E said "Not now." on every creature, in every lesson and puzzle.
+- E now gathers everything that taps the card: mana, an ability whose cost has {T}, and Attack in my Attackers step. One move happens at once, and a move with a target starts the arrow. More than one opens a small menu of just those, so the Pyromancer in the Attackers step offers "{T}: 1 damage to any target" and "Attack". A still only attacks.
+- In a duel, Attack is declared at once and the attack arrow goes to the opponent. At a table of four, or with a planeswalker to attack, it starts the arrow I drag to whoever it attacks.
+- When E can't do anything, it says why in a few words, like "Grizzly Bears taps when it attacks." or "Basilisk Collar doesn’t tap." No more "Not now.", and no red outline on a card. A guided lesson still answers with its step.
+- Each kind of aimed move gets its own menu line now. Before, a card with both an aimed attack and an aimed ability only showed the first.
+- My four answers are in `docs/puzzles-plan.md` and `docs/todo.md`. The changes are in `docs/features-tutorial.md` and `docs/features-puzzles.md`.
+
+**What I checked**
+- A new test walks every solution. In the 103 lessons, all 96 moves that tap one of my cards can be done with E, and in the 10 puzzles all 54 (that part runs only with `test:puzzles`). Every card E or A can't use gets a reason of at most 40 characters.
+- Four new page checks in Chrome: E aims the Pyromancer's ping in a main phase, E opens the menu of the ping and Attack in the Attackers step, E on the Bears in a main phase says why with no outline, and E attacks in the Attackers step.
+- `test:quick` (143 suites), the source check, the tutorial page check (122), the lesson flow check (2,547), `test:puzzles` (7 suites, with all 900 puzzle page checks) and the build pass. The built stylesheet has no red outline left.
+- Screenshots of A deadly ping at desktop width: the ping's arrow from E, the reason on the Bears, the menu in the Attackers step, and the Pyromancer attacking after I picked Attack.
+
+**Decisions**
+- E means "tap it for what tapping does". There's still no bare Tap for a creature: in Magic a creature taps only to pay a cost or by attacking.
+- My four answers above.
+
 ## Where AI misread me, or I had to correct course
+- (2026-12-19, entry 591) Claude's tap key on the lesson table (built 2026-12-11) looked only for mana, so a creature's {T} ability and Attack never counted, and every other card said "Not now." with a red outline that stayed on. Its page check only pressed E on a land.
+- (2026-12-19, entry 591) While building the fix, two of Claude's edits in a row joined the card menu's Move to line onto the comment above it, which would have turned off Move to in the "Using the table" lessons. Claude saw it in the diff before running anything. Its first reasons also mixed two kinds of apostrophe and let a long name run past 40 characters ("Monastery Swiftspear taps when it attacks."); the new test caught both.
 - (2026-12-19, entry 589) Claude's overnight page check looked at the cards only at the start of each puzzle and never at what covered what. So the night's build shipped four problems: the stack over Cy's cards, the Goal bubble over the opponent's lands, the seventh tapped Mountain outside my frame and the Collar's label over the next card. Entry 585 said the lands stayed inside the frame, which was true for six untapped lands but not for seven tapped ones. In this round, Claude's first frame check also counted an attacker stepping out toward the middle, which the table does on purpose. Its first screenshot run stopped at its own 5-minute limit before the last puzzle's final move.
 - (2026-12-19, entry 587) Claude's solution for the 4-star pod puzzle "Answer the answer" aimed its attacks at Cy after the other two had left, which the page never offers. The solver accepted it, and only the new page check, playing it by clicking, caught it.
 - (2026-12-19, entry 586) Claude's block search counted every block as illegal while an answer to the attack was still on the stack, so a defender with that answer never blocked. Its first fix let them block before the answer resolved, which real Magic doesn't allow, and let me answer Bo's ping after Cy had chosen blocks. The solver's shortcuts on the 4-star pod puzzle showed both. Its first bait for "First things first" still won, and its first 4-star board was too big to prove. All were fixed or replaced before anything was committed.
@@ -12851,3 +12877,5 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - (2026-12-09, entry 508) Folders for saved decks were dropped: decks are capped at 20, and search (entry 507) finds one quickly.
 - (2026-12-17, entry 572) I dropped the numbers for cards with the same name (part 2 of the plan in entry 571); the damage marks stay.
 - (2026-12-19, entry 590) A failed puzzle won't say why, and a puzzle won't fail as soon as it can't be won: it fails when the turn ends, with only "Not this time".
+- (2026-12-19, entry 591) Act of Treason stays without real behaviour for now, no puzzle play-through goes into `test:quick`, `main` waits until I have tried the puzzles and the floating stack, and the live tables' combat steps wait for a rules paste.
+- (2026-12-19, entry 591) The tap key E does whatever tapping the card means (mana, a {T} ability or Attack), with a menu when there is more than one. There is still no bare Tap for a creature.
