@@ -9,6 +9,8 @@ import { LESSONS, CATEGORIES, lessonById, lessonsIn } from '../../../shared/tuto
 import { start, act, allowed, expected, progress, locate, statsNow, STEP_WORDS, battlefield, playersOf, isPlaneswalker, loyaltyOf, defendersOf } from '../../../shared/tutorial/runner.mjs';
 import { choicesFor, assignNeeds, twinNumber, tapsIt, abilityWords, whyNoTap, whyNoAttack } from '../../../shared/tutorial/choices.mjs';
 import { isCreature, isLand, has, attachedTo } from '../../../shared/tutorial/combat.mjs';
+import { tuckedOn, tuckCells, drawOrder, tuckKey } from '../../../shared/tutorial/tucked.mjs';
+import { attachSide } from '../../src/attach-setting.js';
 import { cardNotes } from '../../../shared/card-notes.mjs';
 import { DONE_KEY, readDone, writeDone, markDone } from '../../../shared/tutorial/progress.mjs';
 import { lessonFromPath, lessonPath } from '../../../shared/tutorial/route.mjs';
@@ -37,7 +39,7 @@ import { mountCombatLanes } from '../../src/combat-lanes.js';
 import { mountStackWindow } from '../../src/stack-window.js';
 import { emptyStack, addCard } from '../../../shared/stack.mjs';
 import { mountManaPool, POOL_COLORS } from '../../src/mana-pool.js';
-import { cardPlace, cardExit, cardExitsShown, MAX_EXITS, commanderBurst, turnSweep, stepSweep, clearSweeps } from '../../src/vfx.js';
+import { cardPlace, cardExit, cardExitsShown, MAX_EXITS, commanderBurst, turnSweep, stepSweep, clearSweeps, effectsMoving } from '../../src/vfx.js';
 import { play, playYourTurn, mountSoundSettings } from '../../src/sound.js';
 // a finished lesson always plays the second victory sound (Kevin, 2026-12-12: "only use victory2 sfx for tutorial"); the table picks one of the two at random
 const TUTORIAL_VICTORY = 'victory2';
@@ -306,12 +308,29 @@ function tryAct(action, element = null, { solution = false } = {}) {
   const before = state;
   const after = act(before, action, lesson);
   const exits = exitsBetween(before, after); // (where the cards that leave are now: read before the move is drawn)
+  const was = tuckNow(before) !== tuckNow(after) ? placesNow() : null; // (a card went under another or came out: the cards glide to their new places)
   state = after;
   $('coach-refused').replaceChildren();
   if (state.done && !watching && !done.includes(lesson.id)) { done = markDone(done, lesson.id); store.set(BOOK.doneKey, writeDone(done)); } // (a shown solution doesn't count)
   renderLesson();
+  if (was) glideCards(was);
   showEffects(before, state, exits);
   return true;
+}
+// What sits under what on each side, and where each battlefield card is in the plane's own pixels (offsetLeft and offsetTop leave out the camera's zoom, a tap's turn
+// and any slide): after the move, each card that moved slides from its old place, overshooting a little, as a card put on a stack does. Nothing moves under reduced
+// motion or with Effects off.
+const tuckNow = (at) => SEATS.filter((who) => at[who]).map((who) => tuckKey(at[who].battlefield)).join('|');
+const BOARD_CARDS = '#battlefield > .card, .plane-layer > .card';
+const placesNow = () => new Map([...document.querySelectorAll(BOARD_CARDS)].map((card) => [card.dataset.uid, [card.offsetLeft, card.offsetTop]]));
+function glideCards(was) {
+  if (!effectsMoving()) return;
+  for (const card of document.querySelectorAll(BOARD_CARDS)) {
+    const old = was.get(card.dataset.uid);
+    const dx = old ? old[0] - card.offsetLeft : 0;
+    const dy = old ? old[1] - card.offsetTop : 0;
+    if (dx || dy) card.animate([{ translate: `${dx}px ${dy}px` }, { translate: '0px 0px' }], { duration: 420, easing: 'cubic-bezier(.2, .9, .3, 1.15)', composite: 'add' }); // (added to a pile's own offset, never in place of it)
+  }
 }
 
 // The table's effects for a move (src/vfx.js, src/sound.js, src/card-fly.js): a card that dies or is exiled leaves a ghost that flies to its pile, a drawn card flies out of the
@@ -419,7 +438,7 @@ function menuFor(uid, { x, y, element, details = false, only = null }) {
   // one aiming line for each kind of aimed move, first (then the target is chosen with the arrow). Both can be there: in the Attackers step, Prodigal Pyromancer
   // attacks or pings (only the first was offered before 2026-12-19)
   const aimKinds = [...new Set(options.filter(aimsInMenu).map((option) => option.action.kind))];
-  items.unshift(...aimKinds.map((kind) => ({ id: `aim:${kind}`, label: kind === 'activate' ? abilityWords(card) : kind === 'attack' ? 'Attack' : 'Cast' })));
+  items.unshift(...aimKinds.map((kind) => ({ id: `aim:${kind}`, label: kind === 'activate' ? abilityWords(card) : kind === 'attack' ? 'Attack' : kind === 'equip' ? 'Equip' : 'Cast' })));
   if (details) items.push({ id: 'details', label: 'Details' }); // (a right-click, as on the table: the card's rules)
   openCardMenu({ title: card?.n ?? 'Card', items, x, y, returnFocus: element, onPick: (id) => (id === 'details' ? showDetails(uid, element) : id.startsWith('aim:') ? aimOrRefuse(uid, id.slice(4), element) : tryAct(options[Number(id)].action, element)) });
   const lines = document.querySelectorAll('.card-menu [role="menuitem"]');
@@ -454,7 +473,11 @@ function decorate(button, card) {
   const twin = onField ? twinNumber(state, card.uid) : 0;
   if (twin) add('tut-twin', String(twin)); // (two cards with one name: the menus and the damage panel say "Hill Giant 2")
   // (attacking and blocking are drawn by the combat lanes and Block arrows, as on the table: src/combat-lanes.js gives the cards .attacking and .blocking)
-  if (card.att) add('tut-att', `On ${locate(state, card.att)?.card.n ?? ''}`);
+  // an Equipment or Aura under the card it is on gets the strip that shows of it (an arrow from it starts there: arrowEl); one on another player's card says what it is on
+  button.querySelector(':scope > .tut-peek')?.remove();
+  const who = onField ? locate(state, card.uid)?.who : null;
+  if (who && tuckedOn(card, state[who].battlefield)) { const peek = make('span', 'tut-peek'); peek.dataset.side = tuckSide(who); peek.setAttribute('aria-hidden', 'true'); button.append(peek); }
+  else if (card.att) add('tut-att', `On ${locate(state, card.att)?.card.n ?? ''}`);
 }
 
 // ---- the plane: a lesson's own small table ----
@@ -513,16 +536,20 @@ function linePlaces(cards, y, home, who = 'you') {
 function planeCells(who) {
   const { home } = PLANE[who];
   const field = state[who].battlefield;
-  const lands = field.filter(isLand);
-  const others = field.filter((card) => !isLand(card));
+  const free = field.filter((card) => !tuckedOn(card, field)); // (an Equipment or Aura on a card of this side sits under it, not in a line: shared/tutorial/tucked.mjs)
+  const lands = free.filter(isLand);
+  const others = free.filter((card) => !isLand(card));
   const toMiddle = who === 'you' ? -1 : 1; // (your home is at the bottom: the middle of the table is up)
   const nearRow = who === 'you' ? home.y + 1 : home.y + home.h - 1 - CARD_ROWS;
   const farRow = nearRow - toMiddle * (CARD_ROWS + GAP);
   // (a home of one line holds a side that has only lands or only other permanents: they go in it)
-  const cells = PLANE[who].lines === 1 ? new Map(linePlaces(field, nearRow, home, who)) : new Map([...linePlaces(others, nearRow, home, who), ...linePlaces(lands, farRow, home, who)]);
+  const cells = PLANE[who].lines === 1 ? new Map(linePlaces(free, nearRow, home, who)) : new Map([...linePlaces(others, nearRow, home, who), ...linePlaces(lands, farRow, home, who)]);
   for (const card of others) if (state.combat?.attacks[card.uid]) { const cell = cells.get(card.uid); cells.set(card.uid, { ...cell, row: cell.row + toMiddle * STEP_OUT }); }
+  for (const [uid, cell] of tuckCells(field, cells, { side: tuckSide(who), facing: FACING[who] ?? 2 })) cells.set(uid, cell); // (1 cell out from the card it is on, so it goes with an attacker too)
   return cells;
 }
+// The side an attached card peeks out from: yours from Settings, Attachments (the tables' setting, kept in this browser), the opponent's the default, Top
+const tuckSide = (who) => (who === 'you' ? attachSide() : 'top');
 
 // The homes, the commons, the life pills, the pile columns and the opponent's layer, built as table.js renderPlane builds them.
 let built = null;
@@ -974,6 +1001,8 @@ function cardEl(owner, name) {
   return owner === 'you' ? document.querySelector(`#battlefield > .card[data-uid="${CSS.escape(uid)}"]`) : built?.layer.querySelector(`.card[data-uid="${CSS.escape(uid)}"]`) ?? null;
 }
 const playerEl = (owner) => built?.pillBoxes[owner] ?? null;
+// where an arrow leaves a card or ends at one: the card, or for an Equipment or Aura under another card the strip of it that shows
+const arrowEl = (owner, name) => { const element = cardEl(owner, name); return element?.querySelector(':scope > .tut-peek') ?? element; };
 const ref = (target) => (isPlayerId(target) ? target : `${locate(state, target)?.who ?? 'opp'}:${aliasOf(target)}`);
 // every spell's target (a Target arrow from its copy in the stack window) and every block (a dashed Block arrow from the blocker to the attacker it blocks)
 function arrowsNow() {
@@ -1000,7 +1029,7 @@ function lanesNow() {
 const blocksNow = () => arrowsNow().filter((arrow) => arrow.k === 'b').map(({ owner, f, t }) => ({ owner, f, t }));
 const powerOf = (owner, name) => { const uid = aliasBack.get(name); return uid && locate(state, uid)?.zone === 'battlefield' ? statsNow(state, uid).power : null; };
 const colorOf = (owner) => COLOR[owner] ?? 'var(--accent)';
-const targetArrows = mountTargetArrows({ arrows: arrowsNow, cardEl, playerEl, colorOf, targetAt: aimTargetAt, onAim: aimed, onRemove: () => {}, me: () => 'you', tidy: true }); // (tidy: from the card's edge, a gentle bow, the ring beside a player's pill; Kevin 2026-12-12)
+const targetArrows = mountTargetArrows({ arrows: arrowsNow, cardEl: arrowEl, playerEl, colorOf, targetAt: aimTargetAt, onAim: aimed, onRemove: () => {}, me: () => 'you', tidy: true }); // (tidy: from the card's edge, a gentle bow, the ring beside a player's pill; Kevin 2026-12-12)
 
 // Choosing a target with the table's arrow (Kevin, 2026-12-12: "allow players to at least do drag targetting so they know or get an idea of what to do. if the game does too many
 // things automatically i'll overstimulate them and confuse them"). A spell that needs a target is never cast at one the page picked: Cast (its one menu line, a click on it when it
@@ -1010,6 +1039,8 @@ const AIM_NOTE = 'Click a target. Esc cancels.';
 const ATTACK_NOTE = 'Click a player. Esc cancels.'; // (an attack at a table of four: which player)
 const WALKER_NOTE = 'Click a player or planeswalker.'; // (an attack with a planeswalker to choose, 508.1b)
 const attackNote = () => (defendersOf(state).some((each) => !isPlayerId(each)) ? WALKER_NOTE : ATTACK_NOTE);
+const EQUIP_NOTE = 'Click your creature. Esc cancels.'; // (Equip: "Attach to target creature you control", 702.6a)
+const aimNote = (kind) => (kind === 'attack' ? attackNote() : kind === 'equip' ? EQUIP_NOTE : AIM_NOTE);
 
 // The guide over the table (src/tutorial-guide.js; Kevin, 2026-12-12: "an interactive bubbly animated pop up on the screen or guide lines pointing the players in the right
 // direction"). It says what the coach panel says, where you are looking: a guided lesson's step beside the thing to click (the target while you aim), a drill's goal until
@@ -1048,7 +1079,7 @@ function updateGuide() {
     return;
   }
   if (state.failed) { guide.show({ text: `Not this time. Press ${PUZZLE_MODE ? 'Restart' : 'Reset'} to try again.`, target: $('reset'), tone: 'goal' }); return; }
-  if (aimingUid || targetArrows.aiming()) { guide.show({ text: aimingKind === 'attack' ? attackNote() : AIM_NOTE, target: document.querySelector('.tut-aim-target'), chip: locked ? `Step ${step.step} of ${step.of}` : 'Aim', tone: 'step' }); return; }
+  if (aimingUid || targetArrows.aiming()) { guide.show({ text: aimNote(aimingKind), target: document.querySelector('.tut-aim-target'), chip: locked ? `Step ${step.step} of ${step.of}` : 'Aim', tone: 'step' }); return; }
   if (locked) { guide.show({ text: rich(lesson.steps[state.at].say), target: document.querySelector('.tut-target'), chip: `Step ${step.step} of ${step.of}`, tone: 'step' }); return; }
   if (lesson.kind === 'quiz') { guide.show({ text: 'Pick an answer.', target: $('quiz'), chip: 'Quiz', tone: 'goal' }); return; }
   // (a puzzle shows its goal at the top of the side panel: over the table the bubble hid the opponent's lands, which a puzzle is read from. 2026-12-19)
@@ -1146,7 +1177,10 @@ function abilityTile(item) {
 }
 // The element an arrow leaves from (or points at) for a floating spell: the front card itself, or the strip that shows of one behind it.
 const floatAnchor = (card) => (card && card.style.getPropertyValue('--i') !== '0' ? card.querySelector('.tut-float-strip') ?? card : card);
-const isAimed = (option) => ['cast', 'activate', 'attack'].includes(option.action.kind) && Boolean(option.action.target);
+// What the arrow points at: a spell's or an ability's target, or the creature an Equipment goes on (Kevin, 2026-12-19: Equip "and you get a targeting arrow to target
+// whatever creature you have under your control"; its menu had a line for each creature)
+const aimOf = (action) => (action?.kind === 'equip' ? action.on : action?.target);
+const isAimed = (option) => ['cast', 'activate', 'attack', 'equip'].includes(option.action.kind) && Boolean(aimOf(option.action));
 // In a card's menu, Attack is aimed with the arrow even in a duel, where it can only go at the opponent (Kevin, 2026-12-19: "Attack and being able to drag the attack
 // marker arrow", and yes to the arrow in a duel too). A creature whose only move is Attack still attacks on one click or key, and its arrow is drawn by itself.
 const aimsInMenu = (option) => isAimed(option) || option.action.kind === 'attack'; // (an attack has a target only at a table of three or more: which player it attacks, 508.1b) // (a spell or an ability with a target: chosen with the arrow)
@@ -1174,7 +1208,8 @@ function aimTargetAt(element) {
 function endAim() {
   if (aimingUid) { aimingUid = null; renderLesson(); } // (back to the hand, or on to the stack)
   aimGlow?.classList.remove('tut-aim-target'); aimGlow = null;
-  if ([AIM_NOTE, ATTACK_NOTE, WALKER_NOTE].includes($('coach-refused').textContent)) $('coach-refused').replaceChildren();
+  for (const card of document.querySelectorAll('#lesson .card.attach-target')) card.classList.remove('attach-target');
+  if ([AIM_NOTE, ATTACK_NOTE, WALKER_NOTE, EQUIP_NOTE].includes($('coach-refused').textContent)) $('coach-refused').replaceChildren();
   $('coach-refused').classList.remove('tut-aim-note');
   updateGuide();
 }
@@ -1184,6 +1219,10 @@ function aimed({ from, target }) {
   const uid = aliasBack.get(from);
   if (!uid) return;
   const at = target.card ? aliasBack.get(target.card) : target.owner;
+  if (kind === 'equip') { // (onto the creature it is on already: nothing would change, 701.3b, so it is refused before the mana is spent)
+    if (locate(state, uid)?.card.att === at) refuse('It’s already on that one.', cardButton(uid)); else tryAct({ kind, ref: uid, on: at }, cardButton(uid));
+    return;
+  }
   const only = kind === 'attack' && defendersOf(state).length === 1 && at === defendersOf(state)[0]; // (a duel: the move has no target, as the lesson's step and the engine have it)
   tryAct(only ? { kind, ref: uid } : { kind, ref: uid, target: at }, cardButton(uid));
 }
@@ -1207,16 +1246,18 @@ function startAim(uid, kind = 'cast') {
   if (kind === 'cast') aimingUid = uid; // (a spell leaves the hand and floats over the table: renderFloat; an ability's source stays on the battlefield and the arrow leaves from it)
   renderLesson();
   play('tut-lift');
-  const box = cardEl('you', aliasOf(uid))?.getBoundingClientRect();
+  const box = arrowEl('you', aliasOf(uid))?.getBoundingClientRect();
   targetArrows.start(aliasOf(uid), 't', box ? box.left + box.width / 2 : innerWidth / 2, box ? box.top + box.height / 2 : innerHeight / 2);
-  setRich($('coach-refused'), kind === 'attack' ? attackNote() : AIM_NOTE);
+  setRich($('coach-refused'), aimNote(kind));
   $('coach-refused').classList.add('tut-aim-note'); // (an instruction, not a refusal: not red)
   const want = lesson.kind === 'locked' ? expected(state, lesson) : null;
-  const glowAt = want?.target ?? (kind === 'attack' ? defendersOf(state)[0] : null); // (a duel's attack: the one player it can attack)
+  const glowAt = aimOf(want) ?? (kind === 'attack' ? defendersOf(state)[0] : null); // (a duel's attack: the one player it can attack)
   if (want?.kind === kind && want.ref === uid && glowAt) {
     aimGlow = isPlayerId(glowAt) ? playerEl(glowAt) : cardEl(locate(state, glowAt)?.who ?? 'opp', aliasOf(glowAt));
     aimGlow?.classList.add('tut-aim-target');
   }
+  // (outside a guided step, the creatures an Equipment can go on breathe, as they do when one is carried on the tables: src/attach-ui.js)
+  if (kind === 'equip' && lesson.kind !== 'locked') for (const option of choicesFor(state, uid).filter((each) => each.action.kind === 'equip')) cardEl('you', aliasOf(option.action.on))?.classList.add('attach-target');
   updateGuide();
   // (cancelled by Esc or a right click: the note and the glow go too; watched each frame, since the arrow module stops those events before any other listener hears them)
   const watch = () => (targetArrows.aiming() ? requestAnimationFrame(watch) : endAim());
@@ -1268,9 +1309,9 @@ function renderLesson() {
   for (const who of playersOf(state)) { const counters = built.counterBoxes[who]; if (counters) counters.box.hidden = !counters.chips.update(chipEntries(state[who].poison ? { poison: state[who].poison } : {})); }
   renderPool();
   // the battlefield: your cards are the plane's own children, the opponent's are in their layer (table.js renderPlane)
-  yours.place($('battlefield'), state.you.battlefield.map(view), { battlefield: true, cells: planeCells('you'), sharp: 'large' });
+  yours.place($('battlefield'), drawOrder(state.you.battlefield).map(view), { battlefield: true, cells: planeCells('you'), sharp: 'large' }); // (a card under another is drawn first, so behind it)
   const foes = SEATS.filter((who) => who !== 'you' && state[who] && PLANE[who]); // (at a table of four, each opponent's cards in their own home)
-  const theirCards = foes.flatMap((who) => state[who].battlefield);
+  const theirCards = foes.flatMap((who) => drawOrder(state[who].battlefield));
   theirs.place(built.layer, theirCards.map(view), { battlefield: true, cells: new Map(foes.flatMap((who) => [...planeCells(who)])), sharp: 'large' });
   for (const card of state.you.battlefield) decorate(yours.nodeFor(view(card)), card);
   for (const card of theirCards) decorate(theirs.nodeFor(view(card)), card);
@@ -1632,7 +1673,7 @@ mountCardHover(document, { notesFor: (button) => {
 // a test hook: the browser check reads the state (never used by the page itself)
 // (load: puts a saved moment of the open lesson back, for scripts/check-tutorial-everything.mjs, which tries every move from one moment)
 window.__tutorial = { get state() { return state; }, get lesson() { return lesson?.id ?? null; }, get aiming() { return targetArrows.aiming(); }, get aimKind() { return targetArrows.aiming() ? aimingKind : null; }, get aimFrom() { return targetArrows.aiming() ? aimFrom : null; },
-  aimEl(target) { if (isPlayerId(target)) return playerEl(target); return cardEl(locate(state, target)?.who ?? 'opp', aliasOf(target)); }, // (what a player clicks to aim at a target)
+  aimEl(target) { if (isPlayerId(target)) return playerEl(target); return arrowEl(locate(state, target)?.who ?? 'opp', aliasOf(target)); }, // (what a player clicks to aim at a target)
   load(next) { targetArrows.stop(); endAim(); closeCardMenu(); document.querySelector(".details-close")?.click(); state = JSON.parse(JSON.stringify(next)); $("coach-refused").replaceChildren(); renderLesson(); } };
 
 if (PUZZLE_MODE) { // (the page is the puzzles' page: its own top-bar link, back link and Restart)

@@ -459,6 +459,35 @@ try {
   check('Attack from its menu starts the arrow in a duel', (await ev('window.__tutorial.aimKind')) === 'attack');
   await clickEl("window.__tutorial.aimEl('opp')");
   check('a click on the opponent attacks them', (await ev('window.__tutorial.state.combat?.attacks?.bears ?? null')) === 'opp');
+  // Equip: one line, then the arrow to a creature of yours, and the Equipment goes under it, 1 cell out, as on the tables (Kevin, 2026-12-19: "option should be "Equip"
+  // and you get a targeting arrow to target whatever creature you have under your control. the equipment should move to under the card like outside of lessons/puzzles")
+  await browser.goto(`${BASE}/tutorial/trick-equipment-stays`);
+  await lessonOpen('trick-equipment-stays');
+  await clickEl("document.getElementById('do-pass')"); // (their Shock resolves: the Bears die, and the Collar stays, unattached)
+  const withMana = "(() => { const next = structuredClone(window.__tutorial.state); next.you.pool = { G: 2 }; window.__tutorial.load(next); })()";
+  await ev(withMana);
+  await sleep(200);
+  const collarAt = JSON.parse(await ev("(() => { const r = document.querySelector('#battlefield > .card[data-uid=\"collar\"]').getBoundingClientRect(); return JSON.stringify({ x: r.left + r.width / 2, y: r.top + r.height / 2 }); })()"));
+  for (const type of ['mouseMoved', 'mousePressed', 'mouseReleased']) await browser.send('Input.dispatchMouseEvent', { type, x: collarAt.x, y: collarAt.y, button: 'right', clickCount: 1 });
+  await sleep(250);
+  const equipLines = JSON.parse(await ev("JSON.stringify([...document.querySelectorAll('.card-menu [role=\"menuitem\"]')].map((line) => line.textContent))"));
+  check('an Equipment\'s menu has one Equip line, not one for each creature', JSON.stringify(equipLines) === JSON.stringify(['Equip', 'Details']), JSON.stringify(equipLines));
+  await clickEl("document.querySelector('.card-menu [data-aim=\"equip\"]')");
+  check('Equip starts the arrow from it, and the creatures it can go on glow', (await ev('window.__tutorial.aimKind')) === 'equip' && (await ev('window.__tutorial.aimFrom')) === 'collar' && (await ev("[...document.querySelectorAll('#battlefield > .card.attach-target')].map((card) => card.dataset.uid).join()")) === 'elves');
+  await clickEl("window.__tutorial.aimEl('elves')");
+  const tucked = JSON.parse(await ev(`JSON.stringify((() => { const card = (uid) => document.querySelector('#battlefield > .card[data-uid="' + uid + '"]'); const gear = card('collar').getBoundingClientRect(); const body = card('elves').getBoundingClientRect();
+    const middle = document.elementFromPoint(body.left + body.width / 2, body.top + body.height / 2)?.closest('.card')?.dataset.uid; const strip = card('collar').querySelector('.tut-peek')?.getBoundingClientRect();
+    return { on: window.__tutorial.state.you.battlefield.find((each) => each.uid === 'collar').att, left: Math.round(gear.left - body.left), up: Math.round(body.top - gear.top), cell: Math.round(body.height / 10), middle,
+      strip: strip ? document.elementFromPoint(strip.left + strip.width / 2, strip.top + strip.height / 2)?.closest('.card')?.dataset.uid : null, mark: Boolean(card('collar').querySelector('.tut-att')) }; })())`));
+  check('a click on your creature equips it, and the Collar sits under it, 1 cell up, its top strip showing', tucked.on === 'elves' && tucked.left === 0 && Math.abs(tucked.up - tucked.cell) <= 1 && tucked.middle === 'elves' && tucked.strip === 'collar' && !tucked.mark, JSON.stringify(tucked));
+  // (a puzzle with other creatures it can move to: with the Elves alone, the Collar on them has nothing to do)
+  await browser.goto(`${BASE}/puzzles/a-deadly-ping`);
+  await lessonOpen('a-deadly-ping');
+  await ev("(() => { const next = structuredClone(window.__tutorial.state); next.you.battlefield.find((card) => card.uid === 'collar').att = 'pyromancer'; next.you.pool = { R: 2 }; window.__tutorial.load(next); })()");
+  await sleep(200);
+  await clickEl("window.__tutorial.aimEl('collar')"); // (its strip)
+  await clickEl("window.__tutorial.aimEl('pyromancer')");
+  check('aimed at the creature it is on: refused, and the mana stays', (await ev("document.getElementById('coach-refused').textContent")) === 'It’s already on that one.' && (await ev('window.__tutorial.state.you.pool.R')) === 2);
   // a drill says its goal, and the card preview explains keywords (Kevin, 2026-12-11: "i dont know what to do or what the goal is"; "the hexproof card has no tooltip info")
   await browser.goto(`${BASE}/tutorial/kw-hexproof`);
   await lessonOpen('kw-hexproof');

@@ -156,6 +156,7 @@ const suites = [
   { name: 'a card with no picture: its frame', cmd: node, args: ['scripts/test-card-frame.mjs'] },
   { name: 'tutorial: menus offer only real moves, and drawing is once in the draw step', cmd: node, args: ['scripts/test-tutorial-choices.mjs'] },
   { name: 'tutorial: the tap key E reaches every move that taps a card, and says why when nothing does', cmd: node, args: ['scripts/test-tutorial-tap-key.mjs'] },
+  { name: 'tutorial: an Equipment or Aura sits under the card it is on, 1 cell out, drawn behind it', cmd: node, args: ['scripts/test-tutorial-tucked.mjs'] },
   { name: 'css: the build minifier keeps every translate, rotate and scale', cmd: node, args: ['scripts/test-css-build.mjs'] },
 ];
 if (!quick) {
