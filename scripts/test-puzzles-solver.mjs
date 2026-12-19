@@ -3,7 +3,7 @@
 import { start } from '../shared/tutorial/runner.mjs';
 import { lessonById } from '../shared/tutorial/lessons/index.mjs';
 import { withReactions } from '../shared/puzzles/reactions.mjs';
-import { certify, movesOf, search, waysToDo, damageBound } from '../shared/puzzles/solver.mjs';
+import { certify, movesOf, search, waysToDo, damageBound, manaValue } from '../shared/puzzles/solver.mjs';
 import { act } from '../shared/tutorial/runner.mjs';
 import { PUZZLES } from '../shared/puzzles/index.mjs';
 
@@ -65,6 +65,13 @@ const spent = start(withReactions({ ...base, setup: { ...base.setup, step: 'main
 ok('after combat with nothing in hand, the damage count is 0', damageBound(spent) === 0, String(damageBound(spent)));
 const twin = start(withReactions({ ...base, setup: { ...base.setup, you: { hand: [{ ref: 'twin', name: 'Twincast' }] } } }));
 ok('a card the count doesn\'t know (Twincast copies a spell) turns it off', damageBound(twin) === null, String(damageBound(twin)));
+
+ok('a cost\'s mana: {1}{R} is 2, {R/G}{R/G}{R/G} is 3, {G/P} and {T} are 0', [manaValue('{1}{R}'), manaValue('{R/G}{R/G}{R/G}'), manaValue('{G/P}'), manaValue('{T}')].join() === '2,3,0,0');
+const broke = (tapped) => start(withReactions({ ...base, setup: { ...base.setup, step: 'main2', you: { battlefield: [{ ref: 'm1', name: 'Mountain', tapped }], hand: [{ ref: 'bolt', name: 'Lightning Bolt' }, { ref: 'shock', name: 'Shock' }] } } }));
+ok('with one Mountain, Bolt and Shock count 3 (one of them); with it tapped, 0', damageBound(broke(false)) === 3 && damageBound(broke(true)) === 0, `${damageBound(broke(false))}, ${damageBound(broke(true))}`);
+
+const halfway = certify({ ...make({}, { life: 7 }), bait: [{ ref: 'bears', line: [{ kind: 'next' }, { kind: 'next' }, { kind: 'attack', ref: 'bears' }] }] });
+ok('a bait line that stops while attackers are declared is refused', has(halfway, /stops while attackers are declared/), halfway.problems.join(' | ').slice(0, 200));
 
 // the damage count, sampled: along random legal lines (a fixed seed), wherever it says no win is left, a search without it finds none either
 let seed = 12345;

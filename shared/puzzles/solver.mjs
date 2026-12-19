@@ -20,9 +20,13 @@ import { damageRoute, defaultAssignment, isLand, isCreature, has, statsOf } from
 import { parseCost, payWithLife } from '../tutorial/effects.mjs';
 import { realActions } from './format.mjs';
 
-export const BUDGET = 400000;
+export const BUDGET = 1000000; // (the 5-star 'Every mana counts' searches about 445,000 positions, about 100 s)
 const CHOICE_KINDS = new Set(['keep', 'ward', 'scry', 'surveil']);
-const keyOf = (state) => { const { log, said, wrong, ...rest } = state; return JSON.stringify(rest); };
+// A card's printed data never changes for its uid (2026-12-19: the engine writes only uid-level state such as tapped, dm, eo, ct and att), so the key leaves
+// it out of every card object (one with a uid) and is several times shorter. Fields of the same name elsewhere (eo.t, a power change) stay.
+const PRINTED = new Set(['i', 'n', 't', 'm', 'ci', 'mn', 'k', 'pt', 'lo', 'spell', 'ability', 'aura', 'grant']);
+function leavePrinted(key, value) { return this && this.uid !== undefined && PRINTED.has(key) ? undefined : value; }
+const keyOf = (state) => { const { log, said, wrong, ...rest } = state; return JSON.stringify(rest, leavePrinted); };
 const everything = (state) => playersOf(state).flatMap((who) => state[who].battlefield);
 
 // Every move you could make now: each card's menu lines, Next, resolving the top of the stack, a damage split when one is needed, and while a
@@ -47,7 +51,11 @@ export function movesOf(state, puzzle) {
   }
   if (state.choice) return out;
   if (!state.stack.length && state.step === 'attackers' && state.active === 'you' && !windowsOf(puzzle).has('attackers')) { // (only declaring attackers)
-    return [...[...state.you.battlefield].flatMap((card) => choicesFor(state, card.uid, puzzle.tools ?? []).filter((choice) => choice.action.kind === 'attack').map((choice) => choice.action)), { kind: 'next' }];
+    // In board order only: an attacker after the last one declared. Nothing answers a single declaration (answers wait for Next into Blockers), so the
+    // order can't matter, and each set of attackers is reached once instead of once per order.
+    const declared = new Set(Object.keys(state.combat?.attacks ?? {}));
+    const last = Math.max(-1, ...state.you.battlefield.map((card, index) => (declared.has(card.uid) ? index : -1)));
+    return [...state.you.battlefield.slice(last + 1).flatMap((card) => choicesFor(state, card.uid, puzzle.tools ?? []).filter((choice) => choice.action.kind === 'attack').map((choice) => choice.action)), { kind: 'next' }];
   }
   if (!state.stack.length && !windowsOf(puzzle).has(state.step)) return [{ kind: 'next' }]; // (a quiet step: only moving on)
   if (state.stack.length) out.push({ kind: 'pass' });
@@ -202,46 +210,59 @@ export function search(state, puzzle, { depth = Infinity, avoid = null, budget =
 }
 
 // ---- the optimistic damage count (a puzzle with lethal: ['opp', ...]) ----
-// The most damage you could still deal this turn: every burn spell you hold, every ping, and the power of every creature that could still hit a player
-// (before combat: each one that can attack; during combat: each unblocked attacker, or every attacker when trample is possible), with every pump on top,
-// twice when double strike is possible. Blockers, mana and the opponents' answers are left out, so it is never too low: a line that can't reach the
-// opponents' life is cut. null when one of your cards could do something it doesn't count (then nothing is cut).
+// The most damage you could still deal this turn: the burn spells, pings, pumps and hasty creatures you could still pay for, and the power of every
+// creature that could still hit a player (before combat: each one that can attack; during combat: each unblocked attacker, or every attacker when
+// trample is possible), with every pump on one of them, twice when double strike is possible. Blockers, colors and the opponents' answers are left out,
+// and every mana source counts as any color, so it is never too low: a line that can't reach the opponents' life is cut. null when one of your cards
+// could do something it doesn't count (then nothing is cut).
 const KNOWN = new Set(['pump', 'grant', 'damage', 'destroy', 'exile', 'counter', 'edict', 'tap', 'damageEach', 'bounce', 'gainPower', 'scry']);
+// The mana a cost takes: {2} is 2, {R} and {R/G} are 1; {T}, {X} and a Phyrexian {G/P} (2 life pays it) take none.
+export const manaValue = (cost) => (String(cost ?? '').match(/\{[^}]*\}/g) ?? []).reduce((sum, symbol) => {
+  const inner = symbol.slice(1, -1).toUpperCase();
+  if (/^\d+$/.test(inner)) return sum + Number(inner);
+  return ['T', 'Q', 'X'].includes(inner) || inner.endsWith('/P') ? sum : sum + 1;
+}, 0);
+// The mana you could still make: the pool, each untapped land and mana creature (summoning sick ones only when haste is possible), and your land drop.
+const manaLeft = (state, all, haste) => Object.values(state.you.pool ?? {}).reduce((sum, each) => sum + each, 0)
+  + state.you.battlefield.filter((card) => !card.tapped && (Array.isArray(card.mn) || card.sacMana) && !(isCreature(card) && card.sick && !haste && !has(card, 'haste', all))).length
+  + ((state.you.lands ?? 0) < 1 && state.you.hand.some((card) => isLand(card) && Array.isArray(card.mn)) ? 1 : 0);
+const MAX_ITEMS = 12; // (more than this and mana is left out: 2^12 sets is the most it tries)
 export function damageBound(state) {
   const all = everything(state);
-  let burn = 0; let pump = 0; let doubled = false; let trample = false; let haste = false;
-  const handAttackers = [];
-  let ping = 0;
-  const gear = (bonus) => { pump += Math.max(0, bonus?.p ?? 0); const k = (bonus?.k ?? []).map((each) => String(each).toLowerCase()); doubled ||= k.includes('double strike'); trample ||= k.includes('trample'); haste ||= k.includes('haste'); };
-  const waiting = state.stack.filter((item) => item.by === 'you').map((item) => item.card); // (your spells and abilities on the stack still count)
-  for (const card of [...state.you.hand, ...state.you.command, ...waiting]) {
+  let doubled = false; let trample = false; let haste = false; let fixed = 0;
+  const items = []; // { cost, burn, pump, creature }: what mana could still buy
+  const flags = (bonus) => { const k = (bonus?.k ?? []).map((each) => String(each).toLowerCase()); doubled ||= k.includes('double strike'); trample ||= k.includes('trample'); haste ||= k.includes('haste'); };
+  const waiting = new Set(state.stack.filter((item) => item.by === 'you').map((item) => item.card.uid)); // (your spells and abilities on the stack: paid already)
+  for (const card of [...state.you.hand, ...state.you.command, ...state.stack.filter((item) => item.by === 'you').map((item) => item.card)]) {
     if (isLand(card) || card.ward) continue;
+    const cost = waiting.has(card.uid) ? 0 : manaValue(card.m);
     if (card.t === 'Ability') {
       const effect = card.ability?.effect ?? {};
       if (Object.keys(effect).some((key) => !KNOWN.has(key))) return null;
-      ping += effect.damage ?? 0;
+      fixed += effect.damage ?? 0;
       continue;
     }
     const effect = card.spell?.effect;
-    if (card.aura) { if (card.aura.control) return null; gear(card.aura); continue; }
-    if (card.grant) { gear(card.grant); continue; }
+    if (card.aura) { if (card.aura.control) return null; flags(card.aura); items.push({ cost, pump: Math.max(0, card.aura.p ?? 0) }); continue; }
+    if (card.grant) { flags(card.grant); items.push({ cost: cost + manaValue(card.grant.cost), pump: Math.max(0, card.grant.p ?? 0) }); continue; }
     if (effect) {
       if (card.spell.target === 'spell' && !effect.counter) return null; // (a spell that does something to a spell, such as copying it)
       if (Object.keys(effect).some((key) => key === 'draw' ? state.you.library.length > 0 : !KNOWN.has(key))) return null;
-      if (effect.damage && ['any', 'player'].includes(card.spell.target)) burn += effect.damage;
-      if (effect.pump) pump += Math.max(0, effect.pump[0]);
-      if (effect.grant) gear(effect.grant);
+      if (effect.grant) flags(effect.grant);
+      items.push({ cost, burn: effect.damage && ['any', 'player'].includes(card.spell.target) ? effect.damage : 0, pump: Math.max(0, effect.pump?.[0] ?? 0) + Math.max(0, effect.grant?.p ?? 0) });
       continue;
     }
-    if (isCreature(card)) { handAttackers.push(card); continue; }
+    if (isCreature(card)) { items.push({ cost, creature: card }); continue; }
     if (card.ability || card.spell?.target === 'spell') return null;
   }
   for (const card of state.you.battlefield) {
-    if (card.grant && !card.att) gear(card.grant);
+    if (card.grant && !card.att) { flags(card.grant); items.push({ cost: manaValue(card.grant.cost), pump: Math.max(0, card.grant.p ?? 0) }); }
     if (card.ability) {
       const effect = card.ability.effect ?? {};
       if (Object.keys(effect).some((key) => !KNOWN.has(key))) return null;
-      if (effect.damage && ['any', 'player'].includes(card.ability.target) && !(card.tapped && /\{T\}/.test(card.ability.cost))) ping += effect.damage;
+      if (!effect.damage || !['any', 'player'].includes(card.ability.target)) continue;
+      if (!/\{T\}/.test(card.ability.cost)) return null; // (an ability without {T} could be used again and again)
+      if (!card.tapped) items.push({ cost: manaValue(card.ability.cost), burn: effect.damage });
     }
   }
   for (const card of all) { if (has(card, 'double strike', all)) doubled = true; }
@@ -256,7 +277,6 @@ export function damageBound(state) {
       if (!attacking.has(card.uid) && (card.tapped || has(card, 'defender', all) || (card.sick && !has(card, 'haste', all) && !haste))) continue;
       combat += power(card) * strikes(card); hitters++;
     }
-    for (const card of handAttackers) if (haste || has(card, 'haste', all)) { combat += Math.max(0, statsOf(card, []).power) * strikes(card); hitters++; }
   } else if (during) {
     const blocked = new Set([...(state.combat.blocked ?? []), ...Object.values(state.combat.blocks ?? {})]);
     for (const uid of Object.keys(state.combat.attacks ?? {})) {
@@ -266,7 +286,25 @@ export function damageBound(state) {
       combat += power(card.card) * (state.step === 'first-damage' ? 1 : strikes(card.card)); hitters++;
     }
   }
-  return burn + ping + combat + (hitters ? pump * (doubled ? 2 : 1) : 0);
+  // A creature in your hand adds its power only before combat, and only with haste.
+  for (const item of items) if (item.creature) item.attack = pre && (haste || has(item.creature, 'haste', all)) ? Math.max(0, statsOf(item.creature, []).power) * strikes(item.creature) : 0;
+  const mult = doubled ? 2 : 1;
+  const valueOf = (chosen) => {
+    let burn = 0; let pump = 0; let attack = 0; let more = 0;
+    for (const item of chosen) { burn += item.burn ?? 0; pump += item.pump ?? 0; if (item.attack) { attack += item.attack; more++; } }
+    return burn + attack + (hitters + more ? pump * mult : 0);
+  };
+  const useful = items.filter((item) => item.burn || item.pump || item.attack);
+  if (useful.length > MAX_ITEMS) return fixed + combat + valueOf(useful);
+  const mana = manaLeft(state, all, haste);
+  let best = 0;
+  for (let mask = 0; mask < 1 << useful.length; mask++) {
+    let cost = 0;
+    const chosen = [];
+    for (let i = 0; i < useful.length; i++) if (mask & (1 << i)) { cost += useful[i].cost; chosen.push(useful[i]); }
+    if (cost <= mana) best = Math.max(best, valueOf(chosen));
+  }
+  return fixed + combat + best;
 }
 const lethalNeed = (state, puzzle) => (puzzle.lethal ?? []).reduce((sum, who) => sum + Math.max(0, state[who]?.life ?? 0), 0);
 const hopeless = (state, puzzle) => { if (!puzzle.lethal?.length) return false; const bound = damageBound(state); return bound !== null && bound < lethalNeed(state, puzzle); };
@@ -344,6 +382,7 @@ export function certify(puzzle, { budget = BUDGET } = {}) {
     const tried = play(puzzle, bait.line);
     if (tried.refused) { problems.push(`bait ${n + 1}: its line is refused at ${JSON.stringify(tried.refused.move)}`); continue; }
     if (tried.state.done) { problems.push(`bait ${n + 1}: its line wins`); continue; }
+    if (tried.state.step === 'attackers' && Object.keys(tried.state.combat?.attacks ?? {}).length) { problems.push(`bait ${n + 1}: its line stops while attackers are declared (end it before or after; the search declares them in board order)`); continue; }
     if (run.at(tried.state).win && !run.tooBig) problems.push(`bait ${n + 1}: still wins after it, by ${JSON.stringify(search(tried.state, puzzle, { budget }).line)}`);
   }
   if (run.tooBig) problems.push(`too big to search (more than ${budget} states)`);
