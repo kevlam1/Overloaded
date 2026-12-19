@@ -12519,7 +12519,41 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 **Decisions**
 - The 5-star puzzle isn't in yet. The first board had a shortcut: a win without the Collar, the ping or the Bolt. It was also too big to prove: more than 2 million positions in 7 minutes. The next pass tries a smaller board, and this step stays open until one is in.
 
+## 585. Puzzles: the 5-star puzzle (2026-12-19)
+
+**What I asked for**
+- The rest of the overnight plan's 1v1 step: a 5-star puzzle, with bait and the opponent's answers, like the hardest of [a handheld card game's puzzle duels].
+
+**What changed**
+- "Every mana counts" (5 stars). They're at 13, with two answers shown up front:
+  - Counterspell on my first spell;
+  - their own Giant Growth on their reach blocker, Grazing Whiptail, whenever a spell targets it.
+- I have exactly the 8 mana the line needs:
+  - feed the counter my Raging Goblin, not my burn;
+  - put Basilisk Collar on Prodigal Pyromancer and ping the Whiptail (a ping is an ability, so their Giant Growth never comes, and deathtouch kills it at any size);
+  - Shock, Volcanic Hammer and Lightning Bolt at them;
+  - Giant Growth on the Drake with the Elves' green.
+- The bait: Shock first (countered), the Collar on the Drake (still blocked), and Volcanic Hammer at the Whiptail (it meets their Giant Growth).
+- The solver got faster again so it could prove this puzzle:
+  - its damage count now also knows how much mana is left;
+  - it declares attackers in one order only, since the order can't change anything.
+- A line of more than four cards on the lesson table now steps its cards closer, so six lands stay inside the frame. Before, they ran over the Library and Graveyard.
+
+**What I checked**
+- The solver proves all seven puzzles. The 5-star one searches 444,800 positions in about 100 seconds, so the puzzle suites now take about 2 minutes. They still never run in `npm test`.
+- New checks:
+  - the mana each cost takes;
+  - Bolt and Shock with one Mountain count as one spell, and as nothing with it tapped;
+  - a bait line that stops halfway through declaring attackers is refused.
+- After the faster position key, every puzzle searched exactly the same number of positions as before, so it didn't merge anything it shouldn't.
+- The quick suites, the build, and the tutorial page check pass.
+- Screenshots of the list with its Expert group, and of the 5-star puzzle before and after its solution plays on the page. The solution left them at 0 with "That's the line.", and there were no page errors.
+
+**Decisions**
+- I kept the table at four places in a line, as decided for every lesson. Only a line that would overflow gets closer spacing.
+
 ## Where AI misread me, or I had to correct course
+- (2026-12-19, entry 585) Claude's first 5-star board had a shortcut (a win without the Collar, the ping or the Bolt) and was too big to prove, so it was replaced. Its first numbers for the faster solver were measured with the damage count that was still too low, so they looked better than they were. It noticed when the correct count searched more positions, and found the reason by swapping files one at a time. Two of the 5-star puzzle's lines were longer than the puzzle format allows, which the format test caught. Its six lands ran out of the table's frame until a screenshot showed it.
 - (2026-12-19, entry 584) Two of Claude's puzzle solutions had the wrong number of passes: one was missing the pass that resolves the Pyromancer's ping, and one had an extra pass after Counterspell, which also takes the countered spell off the stack. The solver refused both before anything was committed. Claude's first 4-star board had real shortcuts: the Pyromancer could attack too, which made three attackers against two blockers, and Shock could answer the Counterspell. The solver found both and Claude replaced the puzzle. One of its solver tests passed by luck, because the test's helper replaced the board it set. Its first damage count was too low in three places, because it left out pumps already on the stack, and it didn't switch off for a card that copies a spell. The new tests caught both.
 - (2026-12-19, entry 579) Claude's first version of the table page imported the new helper from one folder too high, so the live table would not have loaded; its solo page check could not see it and the build caught it before anything was committed. Its first run of the solo page also broke on a name it reused in the stack window and on placing the pile before the board was laid out. A note opened from a menu first lost the keys at once, which its own check caught. It had one unit test's expected place wrong and fixed the test. Its first Delete check could never fail, because a click on the floating card clears the table's selection; a copy of the page without the guard showed that, and it rewrote the check to rest the pointer on a card of the table instead. The note tile from entry 578 was too big with its words out of sight, although that entry says Claude looked at a screenshot of a note, and the note's words used the page's text colour on a dark tile; Claude found the colour by reading the code, not on screen.
 - (2026-12-18, entry 578) Claude's first rule for "resolved" made a card taken off by hand from under a note lift away as if it resolved, because it missed that Resolve top also takes the notes above the card; its own check caught it. Its first screenshots showed the whole pile jumping down each time a card was added and the resolving card lifting away behind the card coming forward; it fixed both. One of its checks first measured the pile while it was breathing.
