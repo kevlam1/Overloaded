@@ -1,0 +1,125 @@
+// The puzzles page (/puzzles and /puzzles/<id>; docs/puzzles-plan.md, step 7) in real headless Chrome at 1366x768, one check per player action:
+// the list, today's puzzle and its Play button, a wrong line (passing the turn) failing, a hint, a restart, a solve by clicking, and the solve kept
+// after a reload. Then every puzzle's solution played by real clicks (scripts/lib/lesson-clicks.mjs, as check-tutorial-flow.mjs plays the lessons):
+// every card starts inside its player's frame, each click does what the engine does, and the solution wins.
+// Run from the repo root: node scripts/check-puzzles-ui.mjs [--shots DIR] (screenshots of the list, a failed puzzle, a hint and a solve; never into
+// the repo). It runs in npm run test:puzzles only.
+import { join } from 'node:path';
+import { createServer } from 'vite';
+import { openBrowser, closeAllBrowsers, waitFor, sleep } from './lib/browser.mjs';
+import { lessonClicks } from './lib/lesson-clicks.mjs';
+import { PUZZLES } from '../shared/puzzles/index.mjs';
+import { dailyPuzzle } from '../shared/puzzles/daily.mjs';
+import { act, start } from '../shared/tutorial/runner.mjs';
+
+const PORT = 5232;
+const BASE = `http://127.0.0.1:${PORT}`;
+const shotsAt = process.argv.indexOf('--shots');
+const SHOTS = shotsAt > 0 ? process.argv[shotsAt + 1] : null;
+let checks = 0;
+const failures = [];
+const check = (label, pass, detail = '') => { checks++; console.log(`${pass ? 'ok  ' : 'FAIL'}  ${label}${detail && !pass ? '  (' + detail + ')' : ''}`); if (!pass) failures.push(label); return pass; };
+const art = () => ({ type: 'image/svg+xml', text: '<svg xmlns="http://www.w3.org/2000/svg" width="146" height="204"><rect width="146" height="204" fill="#3a6"/></svg>' });
+const FIRST = PUZZLES[0]; // (the easiest: failed, hinted, restarted and solved by hand below)
+// The cards of each player that are not inside that player's frame on the table (the frames are .plane-home, after the shared strip, in seat order).
+const OUTSIDE = `(() => { const state = window.__tutorial.state; const homes = document.querySelector('.plane-homes'); const seats = ['you', 'opp', 'opp2', 'opp3']; const out = [];
+  for (const who of seats) { if (!state[who] || (state.left ?? []).includes(who)) continue; const frame = homes.children[1 + seats.indexOf(who)].getBoundingClientRect();
+    for (const card of state[who].battlefield) { const element = document.querySelector('#lesson .card[data-uid="' + card.uid + '"]:not(.tut-stack-card)'); if (!element) { out.push(card.uid + ' not drawn'); continue; }
+      const r = element.getBoundingClientRect(); if (r.left < frame.left - 1 || r.right > frame.right + 1 || r.top < frame.top - 1 || r.bottom > frame.bottom + 1) out.push(who + ' ' + card.uid); } }
+  return out; })()`;
+
+let server = null;
+try {
+  server = await createServer({ configFile: 'vite.config.js', logLevel: 'error', server: { port: PORT, strictPort: true, host: '127.0.0.1' } });
+  await server.listen();
+  const browser = await openBrowser('puzzles-ui', { width: 1366, height: 768 });
+  await browser.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+  await browser.fakeImages('https://cards.scryfall.io/*', art);
+  const { ev, pageState, press, screenOk, perform } = lessonClicks(browser, { check });
+  const shot = async (name) => { if (SHOTS) await browser.screenshot(join(SHOTS, `puzzles-${name}.png`)); };
+  const opened = (id) => waitFor(async () => (await ev(`window.__tutorial?.lesson === '${id}' && !document.getElementById('lesson').hidden`)) || null, 15000, 50);
+  const listed = () => waitFor(async () => (await ev("document.querySelectorAll('#puzzle-list .puz-link').length")) || null, 15000, 50);
+  const resultTitle = () => ev("document.getElementById('result').hidden ? '' : document.getElementById('result-title').textContent");
+  // a puzzle's solution, each action by clicking; the page must do exactly what the engine does. true when every action was done.
+  const playSolution = async (puzzle) => {
+    for (const [index, action] of puzzle.solution.entries()) {
+      const step = `${puzzle.id} step ${index + 1} (${action.kind}${action.ref ? ` ${action.ref}` : ''}${action.target ? ` at ${action.target}` : ''})`;
+      const before = await pageState();
+      const want = act(structuredClone(before), action, puzzle);
+      if (!(await perform(puzzle, action, before, step))) return false;
+      await sleep(100);
+      if (!check(`${step}: the page did what the engine does`, JSON.stringify(await pageState()) === JSON.stringify(want), await ev("document.getElementById('coach-refused').textContent"))) return false;
+    }
+    return true;
+  };
+
+  // the list, and today's puzzle
+  await browser.goto(`${BASE}/puzzles`);
+  await listed();
+  const ids = JSON.parse(await ev("JSON.stringify([...document.querySelectorAll('#puzzle-list .puz-link')].map((link) => link.dataset.lesson))"));
+  check('the list shows every puzzle once', ids.length === PUZZLES.length && new Set(ids).size === PUZZLES.length && PUZZLES.every((puzzle) => ids.includes(puzzle.id)), ids.join(' '));
+  check('none is solved yet', (await ev("document.getElementById('puzzle-count').textContent")) === `0 of ${PUZZLES.length} solved`);
+  const today = dailyPuzzle(PUZZLES);
+  check('today’s puzzle is at the top', (await ev("document.querySelector('#daily .puz-today')?.dataset.lesson")) === today.id);
+  await shot('list');
+  if (await press('Play today’s puzzle', "document.querySelector('#daily .button-link')")) {
+    await opened(today.id);
+    check('Play opens today’s puzzle at its own address', (await ev('window.__tutorial.lesson')) === today.id && (await ev('location.pathname')) === `/puzzles/${today.id}`);
+  }
+
+  // a wrong line: passing the turn without the win
+  await browser.goto(`${BASE}/puzzles/${FIRST.id}`);
+  await opened(FIRST.id);
+  for (let n = 0; n < 20 && !(await pageState()).failed; n++) { if (!(await press(`${FIRST.id}: Next step`, "document.getElementById('do-next')"))) break; await sleep(100); }
+  check('passing the turn without the win fails: Not this time', (await pageState()).failed && (await resultTitle()) === 'Not this time');
+  await shot('failed');
+
+  // Restart
+  if (await press('Restart', "document.getElementById('reset')")) {
+    await sleep(150);
+    check('Restart puts the puzzle back as it began', JSON.stringify(await pageState()) === JSON.stringify(start(FIRST)) && (await resultTitle()) === '');
+    check('Restart clears the old game’s turn and step banners', !(await ev("Boolean(document.querySelector('.vfx-turn, .vfx-step'))")));
+  }
+
+  // Hint
+  if (await press('Hint', "document.getElementById('hint')")) {
+    await sleep(100);
+    const words = FIRST.hints[0].split(' ').slice(0, 3).join(' ');
+    check('Hint shows the first hint', (await ev("document.getElementById('hint-text').hidden ? '' : document.getElementById('hint-text').textContent")).includes(words), words);
+    for (let n = 1; n < FIRST.hints.length; n++) { await press('Hint again', "document.getElementById('hint')"); await sleep(100); }
+    check('after every hint, Hint is greyed out', await ev("document.getElementById('hint').disabled"));
+    await shot('hint');
+  }
+
+  // a solve by clicking, and the solve kept
+  await press('Restart', "document.getElementById('reset')");
+  await sleep(150);
+  check(`${FIRST.id}: its solution, clicked, says Solved`, (await playSolution(FIRST)) && (await pageState()).done && (await resultTitle()) === 'Solved');
+  await shot('solved');
+  await browser.goto(`${BASE}/puzzles`);
+  await listed();
+  check('after a reload the list keeps it solved', (await ev(`document.querySelector('#puzzle-list .puz-link[data-lesson="${FIRST.id}"]').classList.contains('done')`)) && (await ev("document.getElementById('puzzle-count').textContent")) === `1 of ${PUZZLES.length} solved`);
+
+  // every puzzle, played by clicking
+  for (const puzzle of PUZZLES) {
+    await browser.goto(`${BASE}/puzzles/${puzzle.id}`);
+    await opened(puzzle.id);
+    await sleep(150);
+    const outside = await ev(OUTSIDE);
+    check(`${puzzle.id}: every card starts inside its player’s frame`, outside.length === 0, outside.join(', '));
+    await screenOk(`${puzzle.id} at the start`);
+    check(`${puzzle.id}: its solution, clicked, wins`, (await playSolution(puzzle)) && (await pageState()).done && (await resultTitle()) === 'Solved');
+  }
+  await browser.goto(`${BASE}/puzzles`);
+  await listed();
+  check('the list counts every puzzle solved', (await ev("document.getElementById('puzzle-count').textContent")) === `${PUZZLES.length} of ${PUZZLES.length} solved`);
+  const errors = browser.logs.filter((line) => line.startsWith('exception'));
+  check('no errors on the page', errors.length === 0, errors.slice(0, 2).join(' | '));
+} catch (error) {
+  check(`the check ran to the end`, false, error.stack ?? String(error));
+} finally {
+  await closeAllBrowsers();
+  await server?.close();
+}
+console.log(failures.length ? `${failures.length} of ${checks} puzzle page checks FAILED.` : `All ${checks} puzzle page checks passed.`);
+process.exitCode = failures.length ? 1 : 0;

@@ -208,6 +208,7 @@ const PUZZLE_SUITES = [
   { name: 'puzzles: the solver finds wins, bait and shortcuts', cmd: node, args: ['scripts/test-puzzles-solver.mjs'] },
   { name: 'puzzles: every puzzle certified by the solver', cmd: node, args: ['scripts/test-puzzles.mjs'] },
   { name: 'puzzles: addresses, rewrites and the daily puzzle', cmd: node, args: ['scripts/test-puzzles-pages.mjs'] },
+  { name: 'puzzles: the page in Chrome, every solution played by clicking', cmd: node, args: ['scripts/check-puzzles-ui.mjs'] },
 ];
 if (puzzles) suites.splice(0, suites.length, ...PUZZLE_SUITES);
 if (live && !puzzles) {
