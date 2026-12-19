@@ -12578,7 +12578,35 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 **Decisions**
 - I kept the pod puzzles to cards the lesson engine already plays. A puzzle where I borrow an opponent's creature with Act of Treason, and it leaves when its owner does, needs Act of Treason built first. It went to the plan's questions.
 
+## 587. Puzzles: a page check that plays every puzzle by clicking (2026-12-19)
+
+**What I asked for**
+- The overnight plan's page step: a browser check of the Puzzles page, one check per thing a player does, with screenshots at desktop width.
+
+**What changed**
+- `scripts/check-puzzles-ui.mjs` opens the Puzzles page in headless Chrome at 1366x768 and does what a player does:
+  - looks at the list and plays today's puzzle;
+  - passes the turn without the win, which fails with "Not this time";
+  - restarts, and asks for every hint;
+  - solves the easiest puzzle with real clicks, then reloads to see it kept as solved.
+- Then it plays every puzzle's solution with real clicks. After each click the page must do exactly what the engine does, and every card must start inside its player's frame (the six lands of the 5-star puzzle, fixed in entry 585).
+- It runs only in `npm run test:puzzles`.
+- The code that does one move by clicking now lives in `scripts/lib/lesson-clicks.mjs`. The lesson flow check and the puzzle check both use it, so it isn't copied.
+- Two fixes came out of it:
+  - Restart (and a lesson's Reset) now clears the old game's turn and step banners. Restarting right after the turn passed left "Opponent's turn" over the new board for about a second and a half.
+  - "Answer the answer" aimed its three attacks at Cy after Ana and Bo had left. With one opponent left the page offers a plain Attack, so a player could never click that. The solution now attacks without aiming, and the solver still proves it with the same number of positions.
+
+**What I checked**
+- The puzzle page check passes all 551 checks. Before the banner fix, its new banner check failed.
+- The lesson flow check still plays all 103 lessons by clicking (2,547 checks), after its click code moved into the shared file.
+- The quick suites, the puzzle suites, the build, the tutorial page check and the source check pass.
+- I looked at the check's screenshots: the list with today's puzzle, a failed puzzle, a hint on a clean board after Restart, and a solved puzzle.
+
+**Decisions**
+- A wrong line in the check is passing the turn without the win. It works the same for any puzzle, including whichever one is today's.
+
 ## Where AI misread me, or I had to correct course
+- (2026-12-19, entry 587) Claude's solution for the 4-star pod puzzle "Answer the answer" aimed its attacks at Cy after the other two had left, which the page never offers. The solver accepted it, and only the new page check, playing it by clicking, caught it.
 - (2026-12-19, entry 586) Claude's block search counted every block as illegal while an answer to the attack was still on the stack, so a defender with that answer never blocked. Its first fix let them block before the answer resolved, which real Magic doesn't allow, and let me answer Bo's ping after Cy had chosen blocks. The solver's shortcuts on the 4-star pod puzzle showed both. Its first bait for "First things first" still won, and its first 4-star board was too big to prove. All were fixed or replaced before anything was committed.
 - (2026-12-19, entry 585) Claude's first 5-star board had a shortcut (a win without the Collar, the ping or the Bolt) and was too big to prove, so it was replaced. Its first numbers for the faster solver were measured with the damage count that was still too low, so they looked better than they were. It noticed when the correct count searched more positions, and found the reason by swapping files one at a time. Two of the 5-star puzzle's lines were longer than the puzzle format allows, which the format test caught. Its six lands ran out of the table's frame until a screenshot showed it.
 - (2026-12-19, entry 584) Two of Claude's puzzle solutions had the wrong number of passes: one was missing the pass that resolves the Pyromancer's ping, and one had an extra pass after Counterspell, which also takes the countered spell off the stack. The solver refused both before anything was committed. Claude's first 4-star board had real shortcuts: the Pyromancer could attack too, which made three attackers against two blockers, and Shock could answer the Counterspell. The solver found both and Claude replaced the puzzle. One of its solver tests passed by luck, because the test's helper replaced the board it set. Its first damage count was too low in three places, because it left out pumps already on the stack, and it didn't switch off for a card that copies a spell. The new tests caught both.
