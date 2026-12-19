@@ -12703,6 +12703,25 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - E means "tap it for what tapping does". There's still no bare Tap for a creature: in Magic a creature taps only to pay a cost or by attacking.
 - My four answers above.
 
+## 592. Attack from a menu is aimed in a duel too (2026-12-19)
+
+**What I asked for**
+- Claude asked whether picking Attack in a duel should also make me drag the arrow to the opponent, even though it can only go one place. I said "yes".
+
+**What changed**
+- Claude read it as Attack picked from a menu: E's pop-out or a click's menu. Now that line starts the arrow in a duel too, and I click the opponent to attack. In A deadly ping, E on the Pyromancer in the Attackers step, then Attack, gives the arrow; before, it attacked at once.
+- A creature whose only move is Attack, like plain Grizzly Bears, still attacks with one click, E or A, and the attack arrow is drawn by itself. Making every attack need the arrow would add a click to every attack in every lesson, so Claude left that for me to ask for.
+- An attack that can't happen (summoning sickness, already tapped) is refused before the arrow shows. In a guided lesson the opponent glows while I aim.
+- The test helper plays such an attack through the arrow. The only solution that has one is the puzzle pump-the-open-one, whose Llanowar Elves offer "Tap for {G}" or "Attack".
+
+**What I checked**
+- Two new page checks: Attack from E's menu starts the arrow in a duel, and a click on the opponent attacks them.
+- The tutorial page check (124), `test:quick` (143 suites), the source check, the lesson flow check (2,547) and `test:puzzles` (7 suites) pass. The puzzle page check went from 900 to 904 checks: the Elves' attack now goes menu, arrow, opponent, and ends where the engine does.
+- Screenshots of A deadly ping at desktop width: the arrow from the Pyromancer to the Opponent with "Click a player. Esc cancels.", and the attack after the click.
+
+**Decisions**
+- Only a menu's Attack is aimed in a duel. A creature with nothing else to do attacks at once.
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-19, entry 591) Claude's tap key on the lesson table (built 2026-12-11) looked only for mana, so a creature's {T} ability and Attack never counted, and every other card said "Not now." with a red outline that stayed on. Its page check only pressed E on a land.
 - (2026-12-19, entry 591) While building the fix, two of Claude's edits in a row joined the card menu's Move to line onto the comment above it, which would have turned off Move to in the "Using the table" lessons. Claude saw it in the diff before running anything. Its first reasons also mixed two kinds of apostrophe and let a long name run past 40 characters ("Monastery Swiftspear taps when it attacks."); the new test caught both.
@@ -12879,3 +12898,4 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - (2026-12-19, entry 590) A failed puzzle won't say why, and a puzzle won't fail as soon as it can't be won: it fails when the turn ends, with only "Not this time".
 - (2026-12-19, entry 591) Act of Treason stays without real behaviour for now, no puzzle play-through goes into `test:quick`, `main` waits until I have tried the puzzles and the floating stack, and the live tables' combat steps wait for a rules paste.
 - (2026-12-19, entry 591) The tap key E does whatever tapping the card means (mana, a {T} ability or Attack), with a menu when there is more than one. There is still no bare Tap for a creature.
+- (2026-12-19, entry 592) In a duel, Attack picked from a menu (E's or a click's) starts the arrow and I click the opponent; a creature that can only attack still attacks with one click or key.
