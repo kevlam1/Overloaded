@@ -13,8 +13,8 @@
 <header class="top">
   <div class="wrap">
     <p class="crumb"><a href="/">Overloaded</a> / build log</p>
-    <h1>Build log <span class="version">Version 0.580</span></h1>
-    <p class="lede">580 entries, Oct 25 to Dec 19, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
+    <h1>Build log <span class="version">Version 0.581</span></h1>
+    <p class="lede">581 entries, Oct 25 to Dec 19, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
   </div>
 </header>
 
@@ -28,7 +28,7 @@
 <a class="week-link" href="#week-3" data-target="week-3"><span class="wl-name">Week 3</span><span class="wl-range">Nov 23 to Nov 29</span><span class="wl-count">60</span></a>
 <a class="week-link" href="#week-4" data-target="week-4"><span class="wl-name">Week 4</span><span class="wl-range">Nov 30 to Dec 6</span><span class="wl-count">117</span></a>
 <a class="week-link" href="#week-5" data-target="week-5"><span class="wl-name">Week 5</span><span class="wl-range">Dec 7 to Dec 13</span><span class="wl-count">108</span></a>
-<a class="week-link" href="#week-6" data-target="week-6"><span class="wl-name">Week 6</span><span class="wl-range">Dec 14 to Dec 20</span><span class="wl-count">26</span></a>
+<a class="week-link" href="#week-6" data-target="week-6"><span class="wl-name">Week 6</span><span class="wl-range">Dec 14 to Dec 20</span><span class="wl-count">27</span></a>
 <a class="week-link" href="#reflection" data-target="reflection"><span class="wl-name">Reflection</span><span class="wl-range">misreads and decisions</span></a>
 <a class="week-link" href="#feedback" data-target="feedback"><span class="wl-name">Feedback</span><span class="wl-range">180 things friends asked for</span></a>
 <a class="week-link" href="#todo" data-target="todo"><span class="wl-name">To-do list</span><span class="wl-range">42 open, 124 done</span></a>
@@ -9416,7 +9416,7 @@
 </div>
 </section>
 <section class="week collapsed" id="week-6" aria-labelledby="week-6-title">
-<h2 class="week-head" id="week-6-title"><button type="button" aria-expanded="false" aria-controls="week-6-days"><span class="wname">Week 6</span><span class="range">Dec 14 to Dec 20</span><span class="week-count">26 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
+<h2 class="week-head" id="week-6-title"><button type="button" aria-expanded="false" aria-controls="week-6-days"><span class="wname">Week 6</span><span class="range">Dec 14 to Dec 20</span><span class="week-count">27 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
 <div class="days" id="week-6-days">
 <div class="day">
 <h3 class="day-title">Tuesday 15 December <span class="day-count">8</span></h3>
@@ -9827,7 +9827,7 @@
 </div>
 </div>
 <div class="day">
-<h3 class="day-title">Saturday 19 December <span class="day-count">2</span></h3>
+<h3 class="day-title">Saturday 19 December <span class="day-count">3</span></h3>
 <div class="entries">
 <article class="entry" id="entry-579" data-n="579">
   <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-579-body">
@@ -9861,6 +9861,23 @@
 <ul><li>15 unit tests of the format: the &quot;Win this turn&quot; lesson passes as a 1-star puzzle, and a 1-star puzzle with bait, a 3-star one without bait, and a pod of 4 without three opponents are refused.</li><li><code>npm run test:puzzles</code> runs only that suite; the 142 quick suites, the build and the tutorial page check still pass.</li></ul>
 <p class="sub"><strong>Decisions</strong></p>
 <ul><li>Claude kept the names of the chess site and the card game out of the repo, like the reference products of my design notes.</li><li>Any winning line counts, not one exact order of clicks. The &quot;specific order&quot; comes from the puzzle allowing only one idea to win, which a solver test will prove.</li><li>The risk Claude raised: puzzles share the lesson engine, so a change made for lessons could break a puzzle until <code>test:puzzles</code> runs. A fast puzzle play-through in <code>test:quick</code> is my call later.</li></ul>
+  </div></div></div>
+</article>
+<article class="entry" id="entry-581" data-n="581">
+  <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-581-body">
+    <span class="num">581</span>
+    <span class="head-text"><span class="title">Puzzles: the opponents answer and block</span><span class="sum">The next step of the overnight puzzle plan (entry 580): the opponents' &quot;traps&quot;.</span></span>
+    <span class="caret" aria-hidden="true"></span>
+  </button></h4>
+  <div class="body" id="entry-581-body"><div class="body-in"><div class="body-pad">
+<p class="sub"><strong>What I asked for</strong></p>
+<ul><li>The next step of the overnight puzzle plan (entry 580): the opponents' &quot;traps&quot;. In the puzzles I modelled this on, bait cards set off traps or lock you out of lethal.</li></ul>
+<p class="sub"><strong>What changed</strong></p>
+<ul><li>A puzzle's opponents can answer on a script, shown before you start: when you cast a creature, when two creatures attack, when combat begins, and so on, they tap their lands and cast their card, such as Counterspell on your creature. An answer they can't pay for is skipped, and your play still stands. Each answer happens once unless the puzzle says more.</li><li>Opponents block as well as they can: when you move to blockers, each player you attack tries every way to block, plays the combat out, and keeps the way that leaves them the most life, chump blocks included. When two ways save the same life, they keep their creatures and kill yours. That's how Magic puzzle columns say the opponent behaves.</li><li>None of this changes the lessons: the lesson engine is the same, and a puzzle only hands it its answers.</li></ul>
+<p class="sub"><strong>What I checked</strong></p>
+<ul><li>14 new unit tests, one per kind of answer and blocking rule, including a table of four where each player blocks the creature attacking them. A copy with life left out of how they pick blocks failed 3 of them, and the file was put back byte for byte.</li><li><code>npm run test:puzzles</code> (both puzzle suites), the 142 quick suites, the build and the tutorial page check pass.</li></ul>
+<p class="sub"><strong>Decisions</strong></p>
+<ul><li>The opponent's best blocks only look at combat with no more spells cast. Tricks after blocks (a Giant Growth on the creature they didn't block) are exactly what a puzzle's solution can use.</li></ul>
   </div></div></div>
 </article>
 </div>

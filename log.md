@@ -12432,6 +12432,23 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - Any winning line counts, not one exact order of clicks. The "specific order" comes from the puzzle allowing only one idea to win, which a solver test will prove.
 - The risk Claude raised: puzzles share the lesson engine, so a change made for lessons could break a puzzle until `test:puzzles` runs. A fast puzzle play-through in `test:quick` is my call later.
 
+## 581. Puzzles: the opponents answer and block (2026-12-19)
+
+**What I asked for**
+- The next step of the overnight puzzle plan (entry 580): the opponents' "traps". In the puzzles I modelled this on, bait cards set off traps or lock you out of lethal.
+
+**What changed**
+- A puzzle's opponents can answer on a script, shown before you start: when you cast a creature, when two creatures attack, when combat begins, and so on, they tap their lands and cast their card, such as Counterspell on your creature. An answer they can't pay for is skipped, and your play still stands. Each answer happens once unless the puzzle says more.
+- Opponents block as well as they can: when you move to blockers, each player you attack tries every way to block, plays the combat out, and keeps the way that leaves them the most life, chump blocks included. When two ways save the same life, they keep their creatures and kill yours. That's how Magic puzzle columns say the opponent behaves.
+- None of this changes the lessons: the lesson engine is the same, and a puzzle only hands it its answers.
+
+**What I checked**
+- 14 new unit tests, one per kind of answer and blocking rule, including a table of four where each player blocks the creature attacking them. A copy with life left out of how they pick blocks failed 3 of them, and the file was put back byte for byte.
+- `npm run test:puzzles` (both puzzle suites), the 142 quick suites, the build and the tutorial page check pass.
+
+**Decisions**
+- The opponent's best blocks only look at combat with no more spells cast. Tricks after blocks (a Giant Growth on the creature they didn't block) are exactly what a puzzle's solution can use.
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-19, entry 579) Claude's first version of the table page imported the new helper from one folder too high, so the live table would not have loaded; its solo page check could not see it and the build caught it before anything was committed. Its first run of the solo page also broke on a name it reused in the stack window and on placing the pile before the board was laid out. A note opened from a menu first lost the keys at once, which its own check caught. It had one unit test's expected place wrong and fixed the test. Its first Delete check could never fail, because a click on the floating card clears the table's selection; a copy of the page without the guard showed that, and it rewrote the check to rest the pointer on a card of the table instead. The note tile from entry 578 was too big with its words out of sight, although that entry says Claude looked at a screenshot of a note, and the note's words used the page's text colour on a dark tile; Claude found the colour by reading the code, not on screen.
 - (2026-12-18, entry 578) Claude's first rule for "resolved" made a card taken off by hand from under a note lift away as if it resolved, because it missed that Resolve top also takes the notes above the card; its own check caught it. Its first screenshots showed the whole pile jumping down each time a card was added and the resolving card lifting away behind the card coming forward; it fixed both. One of its checks first measured the pile while it was breathing.
