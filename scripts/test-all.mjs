@@ -1,13 +1,16 @@
-// Runs every test in one go and prints a summary.   node scripts/test-all.mjs [--quick] [--live]
+// Runs every test in one go and prints a summary.   node scripts/test-all.mjs [--quick] [--live] [--puzzles]
 //   (no flag)  the unit suites, the lobby page check (needs Chrome) and the database rules suite (needs Java and the
 //              emulator jar; run `npm install` in backend/ once)
 //   --quick    only the unit suites (no Chrome, no Java), a few seconds
 //   --live     also the two checks against the REAL Firebase project (they create and delete a throwaway table and
 //              throwaway accounts): the rules conformance check and the two-browser spike. Needs the settings file.
+//   --puzzles  ONLY the puzzle suites (npm run test:puzzles). Kevin, 2026-12-19: puzzles have tests of their own, so working on another part of
+//              the site never runs them, and no other flag runs them (docs/puzzles-plan.md).
 import { spawnSync } from 'node:child_process';
 
 const quick = process.argv.includes('--quick');
 const live = process.argv.includes('--live');
+const puzzles = process.argv.includes('--puzzles');
 const node = process.execPath;
 
 const suites = [
@@ -198,7 +201,12 @@ if (!quick) {
   suites.push({ name: 'until end of turn on the solo table in headless Chrome (needs the card list)', cmd: node, args: ['scripts/check-end-of-turn-ui.mjs'] });
   suites.push({ name: 'database rules (local emulator)', cmd: process.platform === 'win32' ? 'npm.cmd' : 'npm', args: ['test'], cwd: 'backend', shell: true });
 }
-if (live) {
+// The puzzle suites: run with --puzzles and nothing else
+const PUZZLE_SUITES = [
+  { name: 'puzzles: the format and the star rules', cmd: node, args: ['scripts/test-puzzles-format.mjs'] },
+];
+if (puzzles) suites.splice(0, suites.length, ...PUZZLE_SUITES);
+if (live && !puzzles) {
   suites.push({ name: 'LIVE: published rules match the file', cmd: node, args: ['--env-file=.env', 'scripts/check-live-rules.mjs'] });
   suites.push({ name: 'LIVE: two browsers against the real project', cmd: node, args: ['--env-file=.env', 'scripts/spike-two-browsers.mjs'] });
   suites.push({ name: 'LIVE: built site, vercel.json and share links', cmd: node, args: ['--env-file=.env', 'scripts/check-deploy-config.mjs'] });

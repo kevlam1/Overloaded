@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "test": "node scripts/test-all.mjs",
     "test:quick": "node scripts/test-all.mjs --quick",
-    "test:live": "node scripts/test-all.mjs --live"
+    "test:live": "node scripts/test-all.mjs --live",
+    "test:puzzles": "node scripts/test-all.mjs --puzzles"
   },
   "engines": {
     "node": "24.x"
