@@ -12722,7 +12722,33 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 **Decisions**
 - Only a menu's Attack is aimed in a duel. A creature with nothing else to do attacks at once.
 
+## 593. Equip is one line and an arrow, and Equipment sits under its creature (2026-12-19)
+
+**What I asked for**
+- "lets update how equipping looks, option should be "Equip" and you get a targeting arrow to target whatever creature you have under your control. the equipment should move to under the card like outside of lessons/puzzles."
+
+**What changed**
+- Claude said how it read this before building. An Equipment's menu now has one line, Equip, instead of a line for each creature ("Equip Grizzly Bears", "Equip Llanowar Elves"). Picking it starts the targeting arrow from the Equipment, and clicking one of my creatures equips it.
+  - A click on an Equipment whose only move is Equip starts the arrow straight away, the way the Pyromancer's ping or a Shock does. A right-click shows the Equip line.
+  - In a drill or a puzzle, the creatures it can go on glow while I aim, like when I carry an Equipment on the tables. In a guided lesson only the step's creature glows. The coach says "Click your creature. Esc cancels."
+  - Not enough mana, or the wrong time, is refused before the arrow. Aiming at the creature it's already on says "It’s already on that one." and keeps my mana.
+- Once equipped, the Equipment leaves its spot in the line and sits behind its creature, peeking out by 1 cell, like on the tables. It goes with the creature when it attacks.
+  - It uses the side I picked in the tables' Settings > Attachments (Top by default). The opponent's Equipment peeks out of their card's top as they read it, which is toward the middle of the table.
+  - Claude did the same for an Aura on a card on its own side (Unholy Strength on my Bears), since the tables tuck those too. An Aura on the other side's card, like their Pacifism on my Isamaru, keeps its "On ..." tag.
+  - Clicking the strip that shows picks the Equipment, so I can move it again, and its arrow starts from that strip.
+- When something goes under a card or comes out from under one, the cards slide to their new places with a small bounce. Nothing moves with reduced motion or Effects off.
+
+**What I checked**
+- A new unit test (22 checks): which cards go under which, 1 cell out per card on each side, the opponent's turned round, the drawing order, and the real lessons (A deathtouch ping, Unholy Strength and a Collar, A second Isamaru).
+- Four new page checks: the menu's one Equip line, Equip starting the arrow with the Elves glowing, the click that equips and puts the Collar 1 cell up behind the Elves, and aiming at the creature it's already on.
+- The tutorial page check (128), `test:quick` (144 suites), the source check, the lesson flow check (2,551, up 4) and `test:puzzles` (7 suites) pass. The flow and puzzle checks now play every equip in the solutions as a click on the Equipment, then on the creature: two lessons and three puzzles (the puzzle page check went from 904 to 907).
+- Screenshots of A deadly ping at desktop width: the menu with Equip and Details, the arrow with my three creatures glowing, the Collar under the Pyromancer after the click, the opponent's Collar peeking toward the middle, and the Collar moved to the Giant from its strip. Also Unholy Strength and the Collar both under the Bears, the same set to Left, the Collar above the tapped attacking Dreadmaw, and Pacifism keeping its tag.
+
+**Decisions**
+- Equip is aimed like a spell: one line, a click on the Equipment starts the arrow when that's all it can do, and Equipment and Auras sit under their creature like on the tables.
+
 ## Where AI misread me, or I had to correct course
+- (2026-12-19, entry 593) Claude's first page check for aiming the Collar at the creature it's already on used a lesson where that creature was the only one left, so the Collar had nothing to do and the check failed. Running it caught that, and the check moved to A deadly ping, where there are other creatures.
 - (2026-12-19, entry 591) Claude's tap key on the lesson table (built 2026-12-11) looked only for mana, so a creature's {T} ability and Attack never counted, and every other card said "Not now." with a red outline that stayed on. Its page check only pressed E on a land.
 - (2026-12-19, entry 591) While building the fix, two of Claude's edits in a row joined the card menu's Move to line onto the comment above it, which would have turned off Move to in the "Using the table" lessons. Claude saw it in the diff before running anything. Its first reasons also mixed two kinds of apostrophe and let a long name run past 40 characters ("Monastery Swiftspear taps when it attacks."); the new test caught both.
 - (2026-12-19, entry 589) Claude's overnight page check looked at the cards only at the start of each puzzle and never at what covered what. So the night's build shipped four problems: the stack over Cy's cards, the Goal bubble over the opponent's lands, the seventh tapped Mountain outside my frame and the Collar's label over the next card. Entry 585 said the lands stayed inside the frame, which was true for six untapped lands but not for seven tapped ones. In this round, Claude's first frame check also counted an attacker stepping out toward the middle, which the table does on purpose. Its first screenshot run stopped at its own 5-minute limit before the last puzzle's final move.
@@ -12899,3 +12925,4 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - (2026-12-19, entry 591) Act of Treason stays without real behaviour for now, no puzzle play-through goes into `test:quick`, `main` waits until I have tried the puzzles and the floating stack, and the live tables' combat steps wait for a rules paste.
 - (2026-12-19, entry 591) The tap key E does whatever tapping the card means (mana, a {T} ability or Attack), with a menu when there is more than one. There is still no bare Tap for a creature.
 - (2026-12-19, entry 592) In a duel, Attack picked from a menu (E's or a click's) starts the arrow and I click the opponent; a creature that can only attack still attacks with one click or key.
+- (2026-12-19, entry 593) Equip is one menu line and the targeting arrow to a creature of mine, and an equipped Equipment (or an Aura on a card of its own side) sits under its creature, 1 cell out, as on the tables.
