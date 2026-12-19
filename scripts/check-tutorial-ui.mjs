@@ -423,6 +423,32 @@ try {
   check('E taps the land under the pointer', await ev("window.__tutorial.state.you.battlefield.find((card) => card.uid === 'mountain').tapped === true"));
   await press('v');
   check('V opens the details of the card under the pointer', (await count('.details-window')) === 1);
+  // E does what tapping the card means now (Kevin, 2026-12-19: E on Prodigal Pyromancer in a main phase said "Not now."; "if tapping a creature has more than one
+  // ability or action that revolves from them, pop-out options should appear"): its {T} ability, Attack in the Attackers step, or a few words on why not
+  const escape = async () => { for (const type of ['rawKeyDown', 'keyUp']) await browser.send('Input.dispatchKeyEvent', { type, key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 }); await sleep(250); };
+  await browser.goto(`${BASE}/tutorial/trick-deathtouch-ping`);
+  await lessonOpen('trick-deathtouch-ping');
+  await follow(3); // (both Mountains, then the Collar onto the Pyromancer: the step is its ping)
+  await hover('pyromancer');
+  await press('e');
+  check('E on Prodigal Pyromancer in a main phase aims its ping', (await ev('window.__tutorial.aimKind')) === 'activate' && (await ev('window.__tutorial.aimFrom')) === 'pyromancer');
+  await escape();
+  await ev("window.__tutorial.load({ ...window.__tutorial.state, step: 'attackers' })");
+  await hover('pyromancer');
+  await press('e');
+  const eLines = JSON.parse(await ev("JSON.stringify([...document.querySelectorAll('.card-menu [role=\"menuitem\"]')].map((line) => line.textContent))"));
+  check('E on it in the Attackers step: a menu of its ping and Attack', eLines.length === 2 && eLines.includes('Attack') && eLines.some((line) => /1 damage to any target$/.test(line)), JSON.stringify(eLines));
+  await escape();
+  await browser.goto(`${BASE}/tutorial/combat-win-this-turn`);
+  await lessonOpen('combat-win-this-turn');
+  await hover('bears');
+  await press('e');
+  check('E on a creature in a main phase says why, with no red outline', (await ev("document.getElementById('coach-refused').textContent")) === 'Grizzly Bears taps when it attacks.' && (await ev("getComputedStyle(document.querySelector('#battlefield > .card[data-uid=\"bears\"]')).outlineStyle")) === 'none');
+  await browser.goto(`${BASE}/tutorial/kw-defender`);
+  await lessonOpen('kw-defender');
+  await hover('bears');
+  await press('e');
+  check('E on a creature in the Attackers step attacks with it', await ev("Boolean(window.__tutorial.state.combat?.attacks?.bears)"));
   // a drill says its goal, and the card preview explains keywords (Kevin, 2026-12-11: "i dont know what to do or what the goal is"; "the hexproof card has no tooltip info")
   await browser.goto(`${BASE}/tutorial/kw-hexproof`);
   await lessonOpen('kw-hexproof');

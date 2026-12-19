@@ -7,7 +7,7 @@
 // lesson refuses everything but its next step and says why. Progress is kept in the browser under overloaded.tutorialDone.
 import { LESSONS, CATEGORIES, lessonById, lessonsIn } from '../../../shared/tutorial/lessons/index.mjs';
 import { start, act, allowed, expected, progress, locate, statsNow, STEP_WORDS, battlefield, playersOf, isPlaneswalker, loyaltyOf, defendersOf } from '../../../shared/tutorial/runner.mjs';
-import { choicesFor, assignNeeds, twinNumber } from '../../../shared/tutorial/choices.mjs';
+import { choicesFor, assignNeeds, twinNumber, tapsIt, abilityWords, whyNoTap, whyNoAttack } from '../../../shared/tutorial/choices.mjs';
 import { isCreature, isLand, has, attachedTo } from '../../../shared/tutorial/combat.mjs';
 import { cardNotes } from '../../../shared/card-notes.mjs';
 import { DONE_KEY, readDone, writeDone, markDone } from '../../../shared/tutorial/progress.mjs';
@@ -292,7 +292,8 @@ function refuse(reason, element) {
   line.classList.remove('shake');
   void line.offsetWidth; // (starts the shake again)
   line.classList.add('shake');
-  if (element) { element.classList.remove('tut-no'); void element.offsetWidth; element.classList.add('tut-no'); }
+  // (a refused button shakes; a card doesn't, and nothing gets a red outline: it stayed on the card for good and said nothing, Kevin 2026-12-19: "i dont like the red outlines")
+  if (element && !element.classList.contains('card')) { element.classList.remove('tut-no'); void element.offsetWidth; element.classList.add('tut-no'); }
   guide.shake();
   play('poke'); // (a soft no: that move isn't allowed here)
 }
@@ -402,8 +403,8 @@ function aimOrRefuse(uid, kind, element) {
   if (lesson.kind === 'locked' && !(want && want.ref === uid && want.kind === kind && isAimed({ action: want }))) { refuse(want ? lesson.steps[state.at].say : 'Lesson done.', element); return; }
   startAim(uid, kind);
 }
-function menuFor(uid, { x, y, element, details = false }) {
-  const options = choicesFor(state, uid, tools());
+function menuFor(uid, { x, y, element, details = false, only = null }) {
+  const options = choicesFor(state, uid, tools()).filter((option) => !only || only(option)); // (only: the tap key's lines, keyOnCard)
   if (!options.length) { if (details) showDetails(uid, element); return; }
   const card = locate(state, uid)?.card;
   const items = [];
@@ -415,10 +416,14 @@ function menuFor(uid, { x, y, element, details = false }) {
     if (!head) { head = { id: `under:${option.under}`, label: option.under, items: [] }; items.push(head); }
     head.items.push(line);
   });
-  const aimKind = options.find(isAimed)?.action.kind;
-  if (aimKind) items.unshift({ id: 'aim', label: aimKind === 'activate' ? `${card.ability.cost}: ${card.ability.label}` : aimKind === 'attack' ? 'Attack' : 'Cast' }); // (then choose the target with the arrow)
+  // one aiming line for each kind of aimed move, first (then the target is chosen with the arrow). Both can be there: at a table of four, in the Attackers step,
+  // Prodigal Pyromancer attacks a player or pings (only the first was offered before 2026-12-19)
+  const aimKinds = [...new Set(options.filter(isAimed).map((option) => option.action.kind))];
+  items.unshift(...aimKinds.map((kind) => ({ id: `aim:${kind}`, label: kind === 'activate' ? abilityWords(card) : kind === 'attack' ? 'Attack' : 'Cast' })));
   if (details) items.push({ id: 'details', label: 'Details' }); // (a right-click, as on the table: the card's rules)
-  openCardMenu({ title: card?.n ?? 'Card', items, x, y, returnFocus: element, onPick: (id) => (id === 'details' ? showDetails(uid, element) : id === 'aim' ? aimOrRefuse(uid, aimKind, element) : tryAct(options[Number(id)].action, element)) });
+  openCardMenu({ title: card?.n ?? 'Card', items, x, y, returnFocus: element, onPick: (id) => (id === 'details' ? showDetails(uid, element) : id.startsWith('aim:') ? aimOrRefuse(uid, id.slice(4), element) : tryAct(options[Number(id)].action, element)) });
+  const lines = document.querySelectorAll('.card-menu [role="menuitem"]');
+  aimKinds.forEach((kind, index) => { if (lines[index]) lines[index].dataset.aim = kind; }); // (the aiming lines come first: a check finds one by its kind)
   for (const item of document.querySelectorAll('.card-menu [role="menuitem"]')) if (SYMBOL.test(item.textContent)) setRich(item, item.textContent); // (mana symbols in "Tap for {G}")
 }
 function clickTheirs(uid, event) {
@@ -1567,13 +1572,23 @@ document.addEventListener('keydown', (event) => {
 let pointerAt = null;
 document.addEventListener('pointermove', (event) => { pointerAt = { x: event.clientX, y: event.clientY }; }, { passive: true });
 const cardAtPointer = () => (pointerAt ? document.elementFromPoint(pointerAt.x, pointerAt.y)?.closest('#battlefield > .card, .plane-layer > .card, #hand > .card') ?? null : null);
-function keyOnCard(uid, kinds, element) {
-  const options = choicesFor(state, uid).filter((option) => kinds.includes(option.action.kind));
-  if (options.length === 1) { tryAct(options[0].action, element); return; }
-  if (options.length > 1) { const box = element.getBoundingClientRect(); menuFor(uid, { x: box.left + box.width / 2, y: box.top + box.height / 3, element }); return; } // (a land that makes more than one color: pick it)
+// E and A on your card (Kevin, 2026-12-19: E on Prodigal Pyromancer in a main phase said "Not now."; "if tapping a creature has more than one ability or action that
+// revolves from them, pop-out options should appear"). E does what tapping the card means now (shared/tutorial/choices.mjs tapsIt): mana, a {T} ability, or Attack,
+// which taps it. A only attacks. One move is done at once, and a move with a target starts the arrow, as a click does. Several open the card's menu with just
+// those lines (a land of two colors, or the Pyromancer in the Attackers step: its ping or Attack). Nothing to do says why, in a few words.
+function keyOnCard(uid, key, element) {
+  const only = key === 'tap' ? (option) => tapsIt(state, option) : (option) => option.action.kind === 'attack';
+  const options = choicesFor(state, uid, tools()).filter(only);
   const want = lesson.kind === 'locked' ? expected(state, lesson) : null;
-  if (want && want.ref === uid && kinds.includes(want.kind)) { tryAct(want, element); return; }
-  refuse(lesson.kind === 'locked' && want ? lesson.steps[state.at].say : 'Not now.', element);
+  if (!options.length) {
+    if (want && want.ref === uid && only({ action: want })) { tryAct(want, element); return; }
+    refuse(want ? lesson.steps[state.at].say : key === 'tap' ? whyNoTap(state, uid) : whyNoAttack(state, uid), element);
+    return;
+  }
+  if (options.every(isAimed) && new Set(options.map((option) => option.action.kind)).size === 1) { aimOrRefuse(uid, options[0].action.kind, element); return; }
+  if (options.length === 1) { tryAct(options[0].action, element); return; }
+  const box = element.getBoundingClientRect();
+  menuFor(uid, { x: box.left + box.width / 2, y: box.top + box.height / 3, element, only });
 }
 document.addEventListener('keydown', (event) => {
   if (!lesson || event.repeat || event.target.closest?.('input, select, textarea, [contenteditable]')) return;
@@ -1587,8 +1602,8 @@ document.addEventListener('keydown', (event) => {
   const uid = card.dataset.uid;
   if (action === 'view') { event.preventDefault(); showDetails(uid, card); return; }
   if (state.done || lesson.kind === 'quiz' || locate(state, uid)?.who !== 'you' || locate(state, uid)?.zone !== 'battlefield') return;
-  if (action === 'tap') { event.preventDefault(); keyOnCard(uid, ['tap', 'untap'], card); return; }
-  if (action === 'attack') { event.preventDefault(); keyOnCard(uid, ['attack'], card); }
+  if (action === 'tap') { event.preventDefault(); keyOnCard(uid, 'tap', card); return; }
+  if (action === 'attack') { event.preventDefault(); keyOnCard(uid, 'attack', card); }
 });
 window.addEventListener('popstate', () => go(BOOK.fromPath(location.pathname), { push: false }));
 $('hide-done').checked = store.get(HIDE_DONE_KEY) === '1';

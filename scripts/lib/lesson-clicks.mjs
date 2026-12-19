@@ -82,7 +82,8 @@ export function lessonClicks(browser, { check, motion = false }) {
       if (aimedCast) {
         if (await press(step, CARD(action.ref))) {
           await sleep(80);
-          if (await ev("Boolean(document.querySelector('.card-menu'))")) await press(`${step} (menu: aim)`, "document.querySelector('.card-menu [role=\"menuitem\"]')"); // (the aiming line is the menu's first)
+          // (the aiming lines come first in the menu, one for each kind: Attack, an ability, Cast; the page marks each with its kind, 2026-12-19)
+          if (await ev("Boolean(document.querySelector('.card-menu'))")) await press(`${step} (menu: aim)`, `document.querySelector('.card-menu [data-aim="${action.kind}"]') ?? document.querySelector('.card-menu [role="menuitem"]')`);
           await sleep(80);
           if (check(`${step}: it starts the arrow, not the move`, (await ev('window.__tutorial.aiming')) && JSON.stringify(await pageState()) === JSON.stringify(before))) done = await press(`${step} (target)`, `window.__tutorial.aimEl(${JSON.stringify(action.target)})`);
         }
@@ -98,7 +99,7 @@ export function lessonClicks(browser, { check, motion = false }) {
           const label = options[index].label.replace(/\{[^}]*\}/g, '').trim();
           // (lines that differ only by a mana symbol, such as a Treasure's five "Sacrifice for" lines: the line at this option's place in the menu, which lists the options in order)
           const aimed = (option) => ['cast', 'activate', 'attack'].includes(option.action.kind) && Boolean(option.action.target);
-          const place = options.filter((option) => !aimed(option)).indexOf(options[index]) + (options.some(aimed) ? 1 : 0); // (an aiming line, when there is one, comes first)
+          const place = options.filter((option) => !aimed(option)).indexOf(options[index]) + new Set(options.filter(aimed).map((option) => option.action.kind)).size; // (the aiming lines, one for each kind, come first)
           const line = /\{/.test(options[index].label) ? `document.querySelectorAll('.card-menu [role="menuitem"]')[${place}]` : `[...document.querySelectorAll('.card-menu [role="menuitem"]')].find((item) => item.textContent.replace(/\\s+/g, ' ').trim().startsWith(${JSON.stringify(label.replace(/\s+/g, ' ').split(' ').slice(0, 3).join(' '))}) && item.textContent.replace(/\\s+/g, ' ').includes(${JSON.stringify(label.replace(/\s+/g, ' ').split(' ').slice(-1)[0])}))`;
           done = await press(`${step} (menu: ${options[index].label})`, line);
         } else done = true;

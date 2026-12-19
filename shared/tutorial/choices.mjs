@@ -86,3 +86,39 @@ export function choicesFor(state, uid, tools = []) {
   if (tools.includes('move') && (zone === 'battlefield' || zone === 'hand')) for (const [label, to, bottom] of [...(/Instant|Sorcery/.test(card.t ?? '') ? [] : [['Battlefield', 'battlefield']]), ['Hand', 'hand'], ['Graveyard', 'graveyard'], ['Exile', 'exile'], ['Top of library', 'library', false], ['Bottom of library', 'library', true]]) if (to !== zone) out.push({ under: 'Move to', label, action: { kind: 'move', ref: uid, to, ...(bottom === undefined ? {} : { bottom }) } });
   return out;
 }
+
+// The tap key, E (Kevin, 2026-12-19: E on Prodigal Pyromancer in a main phase said "Not now."; "if tapping a creature has more than one ability or action that
+// revolves from them, pop-out options should appear"): the moves of choicesFor that tap the card. Tapping it for mana (a Treasure's sacrifice too), an ability
+// whose cost has {T} (602.1), or attacking with it, which taps it (508.1f). The page does the one move at once, or opens the card's menu with just these.
+export const tapsIt = (state, option) => {
+  const { kind, ref } = option.action;
+  if (kind === 'tap' || kind === 'attack') return true;
+  return kind === 'activate' && /\{T\}/.test(locate(state, ref)?.card.ability?.cost ?? '');
+};
+export const tapChoices = (state, uid, tools = []) => choicesFor(state, uid, tools).filter((option) => tapsIt(state, option));
+
+// An ability's own words for its menu line, what it does and to what: "{T}: 1 damage to any target".
+const TARGET_WORDS = { any: ' to any target', creature: ' to a creature', player: ' to a player', spell: ' to a spell' };
+export const abilityWords = (card) => (card?.ability ? `${card.ability.cost}: ${card.ability.label}${TARGET_WORDS[card.ability.target] ?? ''}` : '');
+
+// Why E or A does nothing with your card now, in a few words (Kevin, 2026-12-19: "the constant 'not now' is annoying"). With the card's name, or "It"
+// when a long name would make it more than a few words (Kevin, 2026-11-18).
+const fit = (text, short) => (text.length <= 40 ? text : short);
+export function whyNoTap(state, uid) {
+  const found = locate(state, uid);
+  if (!found || found.zone !== 'battlefield') return 'Nothing to tap.';
+  const name = cardName(state, uid);
+  if (state.choice && state.choice.kind !== 'ward') return 'Make your choice first.';
+  if (found.card.tapped) return fit(`${name} is already tapped.`, 'It\u2019s already tapped.');
+  if (!isCreature(found.card)) return fit(`${name} doesn\u2019t tap.`, 'It doesn\u2019t tap.');
+  if (state.active !== 'you') return state.step === 'blockers' ? 'Blocking doesn\u2019t tap it.' : fit(`${name} attacks on your turn.`, 'It attacks on your turn.');
+  return fit(`${name} taps when it attacks.`, 'It taps when it attacks.');
+}
+export function whyNoAttack(state, uid) {
+  const found = locate(state, uid);
+  const name = cardName(state, uid);
+  if (!found || found.zone !== 'battlefield' || !isCreature(found.card)) return fit(`${name} can\u2019t attack.`, 'It can\u2019t attack.');
+  if (state.choice && state.choice.kind !== 'ward') return 'Make your choice first.';
+  if (state.active !== 'you') return 'You attack on your turn.';
+  return 'Attack in the Attackers step.';
+}

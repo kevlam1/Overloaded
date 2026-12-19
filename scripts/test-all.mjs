@@ -155,6 +155,7 @@ const suites = [
   { name: 'tutorial: the sounds each move makes', cmd: node, args: ['scripts/test-tutorial-sounds.mjs'] },
   { name: 'a card with no picture: its frame', cmd: node, args: ['scripts/test-card-frame.mjs'] },
   { name: 'tutorial: menus offer only real moves, and drawing is once in the draw step', cmd: node, args: ['scripts/test-tutorial-choices.mjs'] },
+  { name: 'tutorial: the tap key E reaches every move that taps a card, and says why when nothing does', cmd: node, args: ['scripts/test-tutorial-tap-key.mjs'] },
   { name: 'css: the build minifier keeps every translate, rotate and scale', cmd: node, args: ['scripts/test-css-build.mjs'] },
 ];
 if (!quick) {
@@ -208,6 +209,7 @@ const PUZZLE_SUITES = [
   { name: 'puzzles: the solver finds wins, bait and shortcuts', cmd: node, args: ['scripts/test-puzzles-solver.mjs'] },
   { name: 'puzzles: every puzzle certified by the solver', cmd: node, args: ['scripts/test-puzzles.mjs'] },
   { name: 'puzzles: addresses, rewrites and the daily puzzle', cmd: node, args: ['scripts/test-puzzles-pages.mjs'] },
+  { name: 'puzzles: the tap key E reaches every move of each solution that taps a card', cmd: node, args: ['scripts/test-tutorial-tap-key.mjs', '--puzzles'] },
   { name: 'puzzles: the page in Chrome, every solution played by clicking', cmd: node, args: ['scripts/check-puzzles-ui.mjs'] },
 ];
 if (puzzles) suites.splice(0, suites.length, ...PUZZLE_SUITES);
