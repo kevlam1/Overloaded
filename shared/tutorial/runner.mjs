@@ -28,7 +28,15 @@ const isPlayer = (state, id) => playersOf(state).includes(id);
 export const defendersOf = (state, who = 'you') => opponentsOf(state, who).flatMap((foe) => [foe, ...state[foe].battlefield.filter(isPlaneswalker).map((card) => card.uid)]);
 // The player a creature attacks or defends against: the player, or the controller of the planeswalker it attacks
 const defendingPlayer = (state, defender) => (isPlayer(state, defender) ? defender : locate(state, defender)?.who ?? null);
-const clone = (value) => (value === undefined ? undefined : JSON.parse(JSON.stringify(value)));
+// A deep copy of plain data, the same as a trip through JSON (undefined and functions left out of objects, undefined in a list becomes null) but a few
+// times faster: the puzzle solver copies the game at every move (shared/puzzles/solver.mjs, 2026-12-19).
+function clone(value) {
+  if (value === null || typeof value !== 'object') return value;
+  if (Array.isArray(value)) { const out = new Array(value.length); for (let i = 0; i < value.length; i++) out[i] = value[i] === undefined || typeof value[i] === 'function' ? null : clone(value[i]); return out; }
+  const out = {};
+  for (const key of Object.keys(value)) { const item = value[key]; if (item !== undefined && typeof item !== 'function') out[key] = clone(item); }
+  return out;
+}
 
 // ---- setting up ----
 function makeCard(ref, spec, owner, cards, used) {
@@ -631,6 +639,12 @@ const CHOICE_WORDS = { legend: 'Choose which to keep.', ward: 'Pay for ward, or 
 export const TOOL_OF = { counter: 'counters', copy: 'tokens', token: 'tokens', library: 'library', life: 'life' };
 // Would this action be allowed? { ok: true } or { ok: false, reason }. Never changes the state.
 export function allowed(state, action, lesson) {
+  const check = gate(state, action, lesson);
+  if (!check.ok) return check;
+  try { perform(clone(state), action, lesson); return { ok: true }; } catch (error) { if (error.refused) return { ok: false, reason: error.message }; throw error; }
+}
+// The checks before trying the action itself: the lesson's state, its tools, a choice that waits, a guided lesson's next step.
+function gate(state, action, lesson) {
   if (state.done) return { ok: false, reason: 'Lesson done.' };
   if (state.lost) return { ok: false, reason: 'Game over. Reset.' };
   if (lesson.kind === 'quiz' && action.kind !== 'answer') return { ok: false, reason: 'Pick an answer.' };
@@ -638,7 +652,7 @@ export function allowed(state, action, lesson) {
   if (state.choice && !CHOICE_ACTIONS[state.choice.kind].includes(action.kind)) return { ok: false, reason: CHOICE_WORDS[state.choice.kind] }; // (704.5j: a state-based action, nothing waits; ward and scry: a payment or a choice inside a resolution)
   const want = expected(state, lesson);
   if (want && !same(want, action)) return { ok: false, reason: lesson.steps[state.at].say };
-  try { perform(clone(state), action, lesson); return { ok: true }; } catch (error) { if (error.refused) return { ok: false, reason: error.message }; throw error; }
+  return { ok: true };
 }
 
 function perform(state, action, lesson) {
@@ -653,9 +667,9 @@ function perform(state, action, lesson) {
 
 // Does the action and the dummy's answers; returns the new state (the old one is left as it was). Throws a refusal when it isn't allowed.
 export function act(state, action, lesson) {
-  const check = allowed(state, action, lesson);
+  const check = gate(state, action, lesson);
   if (!check.ok) fail(check.reason);
-  let next = perform(clone(state), action, lesson);
+  let next = perform(clone(state), action, lesson); // (a refused action throws here, with the same reason allowed() gives; done once, not tried first: 2026-12-19)
   const replies = lesson.kind === 'locked' ? lesson.steps[state.at]?.then ?? [] : lesson.react?.(next, action) ?? [];
   for (const reply of replies) next = perform(next, { by: 'opp', ...reply }, lesson);
   if (lesson.kind === 'locked') next.at += 1;
