@@ -1,0 +1,85 @@
+# Puzzles (`/puzzles`)
+
+The plan, the research notes and the overnight build of 2026-12-19 are in `docs/puzzles-plan.md`. This file says what is built and how to change it. Newest note first.
+
+## What it is
+- "Win this turn" puzzles (Kevin, 2026-12-19): a set board, your hand, and one line of play that wins; no timer, no try count. 1 to 5 stars (filled and hollow), 1v1 or a pod of 4. From 3 stars, some cards are bait: they look right and lose. Opponents have scripted answers, shown before you start, and block to lose the least.
+- `/puzzles` lists them: today's puzzle at the top (`shared/puzzles/daily.mjs`), then one group per star count (Warm-up, Easy, Tricky, Hard, Expert), with a check mark on each one solved in this browser (`overloaded.puzzlesSolved`).
+- `/puzzles/ID` plays one on the lessons' own table: the tutorial page in its puzzle mode (`PUZZLE_MODE` and `BOOK` in `frontend/pages/tutorial/tutorial.js`). The coach shows the goal, their answers, their hand face up, Hint, Restart and Solution. A shown solution is never marked solved.
+
+## Where things are
+| File | What it holds |
+|---|---|
+| `shared/puzzles/duels.mjs`, `pods.mjs` | The puzzles: 1v1, and pods of 4. |
+| `shared/puzzles/index.mjs` | `PUZZLES` (sorted by stars) with the lessons' cards and each puzzle's `react`; `puzzleById`. |
+| `shared/puzzles/format.mjs` | The fields, `STAR_RULES` (what each star count allows), `measure`, `puzzleProblems`. |
+| `shared/puzzles/reactions.mjs` | The opponents: scripted answers (`reactions`) and best blocks. |
+| `shared/puzzles/solver.mjs` | `certify(puzzle)`: proves a puzzle by searching every line a player could click. |
+| `shared/puzzles/daily.mjs`, `route.mjs` | Today's puzzle; the addresses. |
+| `shared/tutorial/runner.mjs` | The lesson engine the puzzles run on (shared with every lesson). |
+
+## Adding a puzzle
+1. Add it to `duels.mjs` or `pods.mjs`. Cards come from the lessons' card table (`shared/tutorial/lessons/index.mjs`, `CARDS`). A card not in it is added through `scripts/make-tutorial-cards.mjs`. Never type a card's id or stats.
+2. Fill every field `puzzleProblems` asks for, within its row of `STAR_RULES`: ideas, actions, bait and answers are counted. No bait at 1 or 2 stars. Ideas and answers are at most 48 characters.
+3. Write `answers` (shown before the puzzle) to match `reactions` exactly. A reaction fires at most `times` (default 1), and is skipped when they can't pay for it or have left the game.
+4. Write the `solution` as the moves a player can click. Once only one opponent is left (the others left the game), an attack has no aim, because the page offers a plain Attack.
+5. Set `lethal` to the players the goal takes to 0, so the solver can cut lines that can't deal that much.
+6. Run `npm run test:puzzles`. The solver must show that the solution wins, every bait line loses, and no win skips a key action. The page check then plays the solution by clicking.
+7. A puzzle the solver can't finish within `BUDGET` (1,000,000 positions) fails. Shrink the board: every extra land or creature multiplies the lines.
+
+## Known limits
+- The best blocks weigh poison, life and creatures, not a planeswalker's loyalty, so no puzzle should depend on an attacked planeswalker.
+- Act of Treason has no behaviour in the engine yet (a question for Kevin in the plan). Control Magic's creature can't attack the turn it is taken.
+- Diabolic Edict picks the first creature by itself. Never aim it at you.
+
+## Tests
+- `npm run test:puzzles` runs only the puzzle suites (about 4 minutes). `npm test` and `npm run test:quick` never run them (Kevin, 2026-12-19).
+  - `test-puzzles-format.mjs`: the star rules;
+  - `test-puzzles-reactions.mjs`: answers and blocks;
+  - `test-puzzles-solver.mjs`: the solver;
+  - `test-puzzles.mjs`: certifies every puzzle, about 2.5 minutes;
+  - `test-puzzles-pages.mjs`: addresses and the daily puzzle;
+  - `check-puzzles-ui.mjs`: the page in Chrome, about 75 s.
+- A change to `shared/tutorial/runner.mjs` can break a puzzle without any lesson test noticing. Run `test:puzzles` after one.
+
+## 2026-12-19: a page check that plays every puzzle by clicking (log entry 587)
+- `scripts/check-puzzles-ui.mjs` (port 5232) does one check per player action at 1366x768:
+  - the list, then today's puzzle opened with its Play button;
+  - passing the turn without the win, which says "Not this time";
+  - Restart, which puts the puzzle back as it began and clears the old turn and step banners;
+  - every hint;
+  - a solve by clicking, still marked solved after a reload.
+- Then it plays every puzzle's solution by real clicks, each click checked against the engine, with every card starting inside its player's frame.
+- The click code is `scripts/lib/lesson-clicks.mjs`, shared with `check-tutorial-flow.mjs`.
+- `clearSweeps()` in `src/vfx.js` is called when a lesson or puzzle opens, so a Restart no longer leaves the last game's banners on the new board.
+
+## 2026-12-19: pod puzzles, players who leave the game (log entry 586)
+- At a table of three or more, a player at 0 leaves the game with everything they own (104.5, 800.4a; `leaveGame` in `runner.mjs`):
+  - a card of someone else's they control goes back to its owner, or to its owner's exile;
+  - combat damage to a player who left isn't dealt (800.4e);
+  - their scripted answers stop.
+- Opponents block once the stack is empty, once a turn (`state.blocksDone`; 500.2, 509.1). An answer made as you attack resolves first, and an attacker it kills isn't blocked.
+- The table draws every opponent's cards in their own frame. A player who left keeps a dimmed pill (`.tut-out`).
+- The three pod puzzles: "Stop the leader" (3 stars, only Cy has to go), "First things first" (3 stars), and "Answer the answer" (4 stars).
+
+## 2026-12-19: the 1v1 puzzles and a faster solver (log entries 584 and 585)
+- Seven puzzles in `duels.mjs`, from 1 to 5 stars. The 5-star "Every mana counts" searches about 445,000 positions.
+- What made the solver fast enough:
+  - lands are not moves of their own;
+  - a damage count, including the mana left, cuts hopeless lines;
+  - one memoised search of the turn (`analyze`);
+  - attackers declared in board order only;
+  - blocks worked out once per combat, on a board without lands;
+  - a position key without printed card data.
+- A line of more than four cards on the lesson table steps its cards closer (`linePlaces`), so six lands stay inside the frame.
+
+## 2026-12-19: the format, the opponents, the solver and the pages (log entries 580 to 583)
+- The research notes (in our own words) and the format are in `docs/puzzles-plan.md`.
+- A reaction is `{ who, when, times, do }`. `when` is one of:
+  - a cast (by type, name, card or target);
+  - an activation;
+  - a land played;
+  - attackers declared (at least `min`);
+  - a step reached.
+- In a reaction's actions, `$spell` and `$card` stand for what you just did.
+- The pages: `vercel.json` and `vite.config.js` rewrite `/puzzles` and `/puzzles/ID` to the tutorial page. Every page with a top bar has a Puzzles link in it.
