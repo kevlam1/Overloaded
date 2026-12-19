@@ -12410,6 +12410,28 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - In Grid view the pile's default spot sits on the line between two boards and covers the right edge of one; I can move it and it keeps the place.
 - Found and not fixed: Delete on an item of the stack window, with the pointer resting on a card of the table, also deletes that card or says it can't. The floating stack keeps its keys to itself; the window doesn't. It's on the to-do list, and moot if the window goes.
 
+## 580. Puzzles: the research, the format and the stars (2026-12-19)
+
+**What I asked for**
+- "what i want you to do next will be scoped in on a new but familiar tab, "Puzzles". The way it works will be extremely similar to "Lessons" where users are limited to whats given to them. This will be just like how [a chess site]'s daily puzzles work where there is a specific order of doing actions to win. Whether it is a 1v1 or full pod of 4, its meant to be very open in scenarios." Like the "Win this turn" lesson, "but much more in-depth", with [a handheld card game's puzzle duels] as "the PERFECT example". I asked Claude to set itself up for an overnight loop while I slept, and to use at most one helper agent, only if it was important or cheap.
+- About those puzzles: "you are handed a pre-set board state and specific cards to win in a single turn. Many puzzles intentionally include "bait" cards in your hand or Extra Deck that trigger traps or lock you out of lethal if you play them." No timer and no try count: "its either you do it or not".
+- Difficulty: "Lets do star difficulties and hollowed stars. 1-5 stars, ensure proper difficulty scaling. 1-2 stars probably shouldn't need bait cards, especially #1". And puzzles get tests of their own, so they never run while I work on another part of the site.
+
+**What changed**
+- The plan for the night is in `docs/puzzles-plan.md`: its own Puzzles page, built on the lesson table; any line that wins counts, and each puzzle is built so only its key idea wins; the opponents' answers shown before you start; bait from 3 stars up; a daily puzzle.
+- The research notes are in the plan: everything the puzzle uses is shown, the opponent's answers are its traps, the opponent blocks in the way that stops you, and the library never matters.
+- The puzzle format and the five stars: each star adds one kind of difficulty (more ideas, more actions, then bait cards and the opponent's answers from 3 stars). A puzzle that doesn't fit its stars is refused by a test.
+- `npm run test:puzzles` runs only the puzzle tests; `npm test` and `npm run test:quick` don't run them.
+
+**What I checked**
+- 15 unit tests of the format: the "Win this turn" lesson passes as a 1-star puzzle, and a 1-star puzzle with bait, a 3-star one without bait, and a pod of 4 without three opponents are refused.
+- `npm run test:puzzles` runs only that suite; the 142 quick suites, the build and the tutorial page check still pass.
+
+**Decisions**
+- Claude kept the names of the chess site and the card game out of the repo, like the reference products of my design notes.
+- Any winning line counts, not one exact order of clicks. The "specific order" comes from the puzzle allowing only one idea to win, which a solver test will prove.
+- The risk Claude raised: puzzles share the lesson engine, so a change made for lessons could break a puzzle until `test:puzzles` runs. A fast puzzle play-through in `test:quick` is my call later.
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-19, entry 579) Claude's first version of the table page imported the new helper from one folder too high, so the live table would not have loaded; its solo page check could not see it and the build caught it before anything was committed. Its first run of the solo page also broke on a name it reused in the stack window and on placing the pile before the board was laid out. A note opened from a menu first lost the keys at once, which its own check caught. It had one unit test's expected place wrong and fixed the test. Its first Delete check could never fail, because a click on the floating card clears the table's selection; a copy of the page without the guard showed that, and it rewrote the check to rest the pointer on a card of the table instead. The note tile from entry 578 was too big with its words out of sight, although that entry says Claude looked at a screenshot of a note, and the note's words used the page's text colour on a dark tile; Claude found the colour by reading the code, not on screen.
 - (2026-12-18, entry 578) Claude's first rule for "resolved" made a card taken off by hand from under a note lift away as if it resolved, because it missed that Resolve top also takes the notes above the card; its own check caught it. Its first screenshots showed the whole pile jumping down each time a card was added and the resolving card lifting away behind the card coming forward; it fixed both. One of its checks first measured the pile while it was breathing.
