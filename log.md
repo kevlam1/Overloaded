@@ -12552,7 +12552,34 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 **Decisions**
 - I kept the table at four places in a line, as decided for every lesson. Only a line that would overflow gets closer spacing.
 
+## 586. Puzzles: pod puzzles, with players who leave the game (2026-12-19)
+
+**What I asked for**
+- The overnight plan's pod step: about three puzzles with three opponents, 3 stars and up, since puzzles can be 1v1 or a full pod of 4.
+
+**What changed**
+- At a table of three or more, a player at 0 now leaves the game, as the rules say. Everything they own leaves with them, including their answers, and the game goes on for the rest. Combat damage to a player who already left isn't dealt. Before, an opponent at 0 just ended the lesson.
+- Three pod puzzles:
+  - "Stop the leader" (3 stars): only Cy has to go. Ana counters any spell aimed at Cy, so I burn Cy's blocker instead and swing.
+  - "First things first" (3 stars): Bo holds a counter. My first-strike Knight takes Bo out in combat, and the counter leaves with him before my spells.
+  - "Answer the answer" (4 stars): Ana counters my first spell, so I Shock her in response and the Bolt goes through. Bo pings my Fencing Ace when I attack, so Bo has to be gone before combat.
+- The opponents now block only once the stack is empty. An answer made as I attack (Bo's ping) resolves first, as in real Magic, and an attacker it kills isn't blocked.
+- The puzzle table draws every opponent's cards in their own frame. A player who left keeps a dimmed life pill, and their cards are shown leaving.
+
+**What I checked**
+- The solver proves all three pod puzzles (16,619, 66,757 and 198,249 positions, the biggest in 26 seconds). Their bait loses, and no win skips a key move. The puzzle suites now take about 3 minutes for 10 puzzles, still never in `npm test`.
+- New checks:
+  - four in the combat tests: a player at 0 leaves, their permanents go, nobody can attack them, and damage to them isn't dealt;
+  - two in the puzzle reaction tests: no blocks while an answer to my attack is on the stack, and then they block only what is left.
+- A broken copy that blocked at once failed the new check. The file was restored with the same hash.
+- The quick suites, the build, the tutorial page check and the source check pass.
+- Screenshots at desktop width of all three pod puzzles, and two of them played through their solutions on the page. Every opponent ended at 0 with "That's the line.", and there were no page errors.
+
+**Decisions**
+- I kept the pod puzzles to cards the lesson engine already plays. A puzzle where I borrow an opponent's creature with Act of Treason, and it leaves when its owner does, needs Act of Treason built first. It went to the plan's questions.
+
 ## Where AI misread me, or I had to correct course
+- (2026-12-19, entry 586) Claude's block search counted every block as illegal while an answer to the attack was still on the stack, so a defender with that answer never blocked. Its first fix let them block before the answer resolved, which real Magic doesn't allow, and let me answer Bo's ping after Cy had chosen blocks. The solver's shortcuts on the 4-star pod puzzle showed both. Its first bait for "First things first" still won, and its first 4-star board was too big to prove. All were fixed or replaced before anything was committed.
 - (2026-12-19, entry 585) Claude's first 5-star board had a shortcut (a win without the Collar, the ping or the Bolt) and was too big to prove, so it was replaced. Its first numbers for the faster solver were measured with the damage count that was still too low, so they looked better than they were. It noticed when the correct count searched more positions, and found the reason by swapping files one at a time. Two of the 5-star puzzle's lines were longer than the puzzle format allows, which the format test caught. Its six lands ran out of the table's frame until a screenshot showed it.
 - (2026-12-19, entry 584) Two of Claude's puzzle solutions had the wrong number of passes: one was missing the pass that resolves the Pyromancer's ping, and one had an extra pass after Counterspell, which also takes the countered spell off the stack. The solver refused both before anything was committed. Claude's first 4-star board had real shortcuts: the Pyromancer could attack too, which made three attackers against two blockers, and Shock could answer the Counterspell. The solver found both and Claude replaced the puzzle. One of its solver tests passed by luck, because the test's helper replaced the board it set. Its first damage count was too low in three places, because it left out pumps already on the stack, and it didn't switch off for a card that copies a spell. The new tests caught both.
 - (2026-12-19, entry 579) Claude's first version of the table page imported the new helper from one folder too high, so the live table would not have loaded; its solo page check could not see it and the build caught it before anything was committed. Its first run of the solo page also broke on a name it reused in the stack window and on placing the pile before the board was laid out. A note opened from a menu first lost the keys at once, which its own check caught. It had one unit test's expected place wrong and fixed the test. Its first Delete check could never fail, because a click on the floating card clears the table's selection; a copy of the page without the guard showed that, and it rewrote the check to rest the pointer on a card of the table instead. The note tile from entry 578 was too big with its words out of sight, although that entry says Claude looked at a screenshot of a note, and the note's words used the page's text colour on a dark tile; Claude found the colour by reading the code, not on screen.

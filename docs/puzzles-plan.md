@@ -42,7 +42,12 @@ A new, familiar tab, "Puzzles", that works like Lessons: the player can only do 
     - a shorter position key without printed card data (same position counts for every puzzle, so nothing merged that shouldn't).
   - The lesson table now steps cards closer in a line longer than its four places (`linePlaces` in `frontend/pages/tutorial/tutorial.js`), so six lands stay inside the home. Lines of four or fewer are placed as before.
   - Checked: 19 solver checks, the 5 puzzle suites with Node's default memory, the 142 quick suites, the build, `check-tutorial-ui` (118), and screenshots of the list (Expert group, five filled stars) and the 5-star puzzle before and after its solution plays on the page (opponent at 0, "That's the line.", no page errors) at 1366x768. Known limit, unchanged: the best blocks weigh poison, life and creatures, not a planeswalker's loyalty (`bestBlocks`), so no puzzle should hinge on an attacked planeswalker until that is added.
-- [ ] **6. Pod puzzles**, about 3, with three opponents, 3 stars and up. Engine fixes if the pod needs them. Found in step 4: the page draws only the first opponent's battlefield (`renderLesson` places `state.opp`), so a pod needs the others' cards drawn in their frames.
+- [x] **6. Pod puzzles**, about 3, with three opponents, 3 stars and up. Engine fixes if the pod needs them. Found in step 4: the page draws only the first opponent's battlefield (`renderLesson` places `state.opp`), so a pod needs the others' cards drawn in their frames.
+  - Done 2026-12-19: `shared/puzzles/pods.mjs`, three pod puzzles: "Stop the leader" (3 stars, only Cy; Ana counters spells aimed at Cy; 16,619 positions, 3 s), "First things first" (3 stars, Bo's counter leaves with Bo; 66,757, 8 s), "Answer the answer" (4 stars, Shock Ana in response to her counter, Bo pings on attack; 198,249, 26 s).
+    - Engine: at a table of three or more, a player at 0 leaves the game with everything they own (104.5, 800.4a; `leaveGame` in `shared/tutorial/runner.mjs`). Combat damage to a player who left isn't dealt (800.4e), and their scripted answers stop. 4 checks in `test-tutorial-combat` (124 pass; a broken copy failed them).
+    - Blocks: they block once the stack is empty, once a turn (`state.blocksDone`; 500.2, 509.1). An attacker killed by an answer isn't blocked, and `playOut` resolves the stack before Next. 2 checks in `test-puzzles-reactions` (16 pass; a broken copy failed one, restored, same hash).
+    - Page: every opponent's cards are drawn in their frame (`renderLesson`), a player who left keeps a dimmed pill (`.tut-out`), and their cards' exits animate.
+    - Checked: test:quick (142 suites), test:puzzles (5 suites; certify 155 s for 10 puzzles), the build, check-tutorial-ui (118), check-source-hygiene (522). Screenshots at 1366x768 of all three, with two solutions played on the page (all at 0, "That's the line.", no page errors).
 - [ ] **7. Page check** `scripts/check-puzzles-ui.mjs`: one check per player action (open the daily, a wrong line fails, a hint, a restart, the solution line wins, solved is kept), screenshots at 1366x768, looked at.
 - [ ] **8. Docs:** `docs/features-puzzles.md`, a line in `CLAUDE.md`'s "Where the details are" and `npm run test:puzzles` under "Run and check", the log, the `/logs/` page.
 
@@ -63,7 +68,7 @@ A new, familiar tab, "Puzzles", that works like Lessons: the player can only do 
 - Stop when every step is ticked, then write "Morning summary" at the top of this file.
 
 ## Questions for Kevin
-(none yet)
+- (step 6) Should Act of Treason get real behaviour in the lesson engine (control until end of turn, untap, haste)? Today it is only in a quiz lesson. It would allow a pod puzzle where a borrowed creature leaves the game with its owner (800.4a), so the owner must stay in until it has hit.
 
 ## Research notes (step 1, 2026-12-19; web searches, and Kevin's own description)
 - **The handheld series' puzzle duels:** a fixed duel and a win within one turn. The player may look at everything normally hidden (the order of both decks, the opponent's face-down cards and hand), so the puzzle is a closed problem. Some puzzles need the opponent's own cards. Kevin: bait cards in the hand or the extra pile set off traps or lock you out of lethal. There were a few tries per puzzle; Kevin does not want them ("either you do it or not").
