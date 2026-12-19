@@ -34,11 +34,14 @@ export function setupCards(setup = {}) {
 
 const isLandName = (name, cards = null) => /\bLand\b/.test((cards?.[name] ?? CARD_DATA[name])?.t ?? '');
 
+// The solution's real choices: not Next, not passing priority, not tapping a land for mana (the solver's default key actions too).
+export function realActions(puzzle) {
+  const lands = new Set(setupCards(puzzle.setup).filter((card) => card.ref && isLandName(card.name, puzzle.cards)).map((card) => card.ref));
+  return (puzzle.solution ?? []).filter((action) => action && !['next', 'pass'].includes(action.kind) && !(action.kind === 'tap' && lands.has(action.ref)));
+}
 // How the puzzle measures up against STAR_RULES.
 export function measure(puzzle) {
-  const lands = new Set(setupCards(puzzle.setup).filter((card) => card.ref && isLandName(card.name, puzzle.cards)).map((card) => card.ref));
-  const actions = (puzzle.solution ?? []).filter((action) => action && !['next', 'pass'].includes(action.kind) && !(action.kind === 'tap' && lands.has(action.ref))).length;
-  return { ideas: (puzzle.ideas ?? []).length, actions, bait: (puzzle.bait ?? []).length, answers: (puzzle.answers ?? []).length };
+  return { ideas: (puzzle.ideas ?? []).length, actions: realActions(puzzle).length, bait: (puzzle.bait ?? []).length, answers: (puzzle.answers ?? []).length };
 }
 
 // What is wrong with a puzzle, as short lines; [] when nothing is.

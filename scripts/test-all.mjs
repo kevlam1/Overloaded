@@ -205,6 +205,8 @@ if (!quick) {
 const PUZZLE_SUITES = [
   { name: 'puzzles: the format and the star rules', cmd: node, args: ['scripts/test-puzzles-format.mjs'] },
   { name: 'puzzles: the opponents\' scripted answers and best blocks', cmd: node, args: ['scripts/test-puzzles-reactions.mjs'] },
+  { name: 'puzzles: the solver finds wins, bait and shortcuts', cmd: node, args: ['scripts/test-puzzles-solver.mjs'] },
+  { name: 'puzzles: every puzzle certified by the solver', cmd: node, args: ['scripts/test-puzzles.mjs'] },
 ];
 if (puzzles) suites.splice(0, suites.length, ...PUZZLE_SUITES);
 if (live && !puzzles) {

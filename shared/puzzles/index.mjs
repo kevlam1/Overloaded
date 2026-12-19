@@ -1,0 +1,9 @@
+// Every puzzle (docs/puzzles-plan.md), ready for the lesson engine: its cards (the lessons' card table) and its opponents' answers and blocks
+// (reactions.mjs). The puzzles themselves are in the files listed in FILES, easiest first.
+import { CARDS } from '../tutorial/lessons/index.mjs';
+import { withReactions } from './reactions.mjs';
+
+const FILES = []; // (step 5 of the plan adds the first)
+
+export const PUZZLES = FILES.flatMap((file) => file.PUZZLES).map((puzzle) => withReactions({ ...puzzle, kind: 'drill', cards: CARDS })).sort((a, b) => a.stars - b.stars);
+export const puzzleById = (id) => PUZZLES.find((puzzle) => puzzle.id === id) ?? null;
