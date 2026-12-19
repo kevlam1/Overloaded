@@ -3,6 +3,7 @@
 // scripts/check-puzzles-ui.mjs (every puzzle). Moved here from check-tutorial-flow.mjs on 2026-12-19, unchanged.
 import { sleep } from './browser.mjs';
 import { choicesFor } from '../../shared/tutorial/choices.mjs';
+import { defendersOf } from '../../shared/tutorial/runner.mjs';
 
 // What is on screen: a box, whether the point a player would click is inside the window, and whether that point hits the element (not something over it).
 export const SEEN = `(element) => { if (!element) return { why: 'missing' }; const r = element.getBoundingClientRect(); if (!r.width || !r.height) return { why: 'not shown' };
@@ -78,14 +79,17 @@ export function lessonClicks(browser, { check, motion = false }) {
       const options = choicesFor(before, action.ref, lesson.tools);
       const index = options.findIndex((option) => JSON.stringify(option.action) === JSON.stringify(action) || Object.keys(action).every((key) => JSON.stringify(option.action[key]) === JSON.stringify(action[key])));
       if (!check(`${step}: the card offers this`, index !== -1, options.map((o) => o.label).join(' | '))) return false;
-      const aimedCast = ['cast', 'activate', 'attack'].includes(action.kind) && Boolean(action.target); // (an attack at a table of four is aimed at a player too, 2026-12-15; a spell or an ability with a target: Cast, or the ability's line, starts the arrow, and the target is clicked, Kevin 2026-12-12)
+      // (a drill's Attack picked from a menu starts the arrow in a duel too, at the one player it can attack; Kevin 2026-12-19)
+      const viaMenu = action.kind === 'attack' && !action.target && options.length > 1 && lesson.kind !== 'locked';
+      const aimAt = action.target ?? (viaMenu ? defendersOf(before)[0] : null);
+      const aimedCast = (['cast', 'activate', 'attack'].includes(action.kind) && Boolean(action.target)) || viaMenu; // (an attack at a table of four is aimed at a player too, 2026-12-15; a spell or an ability with a target: Cast, or the ability's line, starts the arrow, and the target is clicked, Kevin 2026-12-12)
       if (aimedCast) {
         if (await press(step, CARD(action.ref))) {
           await sleep(80);
           // (the aiming lines come first in the menu, one for each kind: Attack, an ability, Cast; the page marks each with its kind, 2026-12-19)
           if (await ev("Boolean(document.querySelector('.card-menu'))")) await press(`${step} (menu: aim)`, `document.querySelector('.card-menu [data-aim="${action.kind}"]') ?? document.querySelector('.card-menu [role="menuitem"]')`);
           await sleep(80);
-          if (check(`${step}: it starts the arrow, not the move`, (await ev('window.__tutorial.aiming')) && JSON.stringify(await pageState()) === JSON.stringify(before))) done = await press(`${step} (target)`, `window.__tutorial.aimEl(${JSON.stringify(action.target)})`);
+          if (check(`${step}: it starts the arrow, not the move`, (await ev('window.__tutorial.aiming')) && JSON.stringify(await pageState()) === JSON.stringify(before))) done = await press(`${step} (target)`, `window.__tutorial.aimEl(${JSON.stringify(aimAt)})`);
         }
       } else if (await press(step, CARD(action.ref))) {
         await sleep(80);
@@ -99,7 +103,8 @@ export function lessonClicks(browser, { check, motion = false }) {
           const label = options[index].label.replace(/\{[^}]*\}/g, '').trim();
           // (lines that differ only by a mana symbol, such as a Treasure's five "Sacrifice for" lines: the line at this option's place in the menu, which lists the options in order)
           const aimed = (option) => ['cast', 'activate', 'attack'].includes(option.action.kind) && Boolean(option.action.target);
-          const place = options.filter((option) => !aimed(option)).indexOf(options[index]) + new Set(options.filter(aimed).map((option) => option.action.kind)).size; // (the aiming lines, one for each kind, come first)
+          const aimLine = (option) => aimed(option) || option.action.kind === 'attack'; // (Attack is an aiming line in a menu, in a duel too)
+          const place = options.filter((option) => !aimLine(option)).indexOf(options[index]) + new Set(options.filter(aimLine).map((option) => option.action.kind)).size; // (the aiming lines, one for each kind, come first)
           const line = /\{/.test(options[index].label) ? `document.querySelectorAll('.card-menu [role="menuitem"]')[${place}]` : `[...document.querySelectorAll('.card-menu [role="menuitem"]')].find((item) => item.textContent.replace(/\\s+/g, ' ').trim().startsWith(${JSON.stringify(label.replace(/\s+/g, ' ').split(' ').slice(0, 3).join(' '))}) && item.textContent.replace(/\\s+/g, ' ').includes(${JSON.stringify(label.replace(/\s+/g, ' ').split(' ').slice(-1)[0])}))`;
           done = await press(`${step} (menu: ${options[index].label})`, line);
         } else done = true;

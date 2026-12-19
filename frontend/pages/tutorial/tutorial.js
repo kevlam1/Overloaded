@@ -400,7 +400,7 @@ function dropFromHand(uid, at) {
 // arrow and say nothing (Kevin, 2026-12-17). A drill keeps it: casting is a move worth trying there.
 function aimOrRefuse(uid, kind, element) {
   const want = lesson.kind === 'locked' ? expected(state, lesson) : null;
-  if (lesson.kind === 'locked' && !(want && want.ref === uid && want.kind === kind && isAimed({ action: want }))) { refuse(want ? lesson.steps[state.at].say : 'Lesson done.', element); return; }
+  if (lesson.kind === 'locked' && !(want && want.ref === uid && want.kind === kind && (isAimed({ action: want }) || kind === 'attack'))) { refuse(want ? lesson.steps[state.at].say : 'Lesson done.', element); return; }
   startAim(uid, kind);
 }
 function menuFor(uid, { x, y, element, details = false, only = null }) {
@@ -409,16 +409,16 @@ function menuFor(uid, { x, y, element, details = false, only = null }) {
   const card = locate(state, uid)?.card;
   const items = [];
   options.forEach((option, index) => { // (a line with "under" goes in a submenu of that name, as the table's Move to)
-    if (isAimed(option)) return;
+    if (aimsInMenu(option)) return;
     const line = { id: String(index), label: option.label };
     if (!option.under) { items.push(line); return; }
     let head = items.find((item) => item.label === option.under && item.items);
     if (!head) { head = { id: `under:${option.under}`, label: option.under, items: [] }; items.push(head); }
     head.items.push(line);
   });
-  // one aiming line for each kind of aimed move, first (then the target is chosen with the arrow). Both can be there: at a table of four, in the Attackers step,
-  // Prodigal Pyromancer attacks a player or pings (only the first was offered before 2026-12-19)
-  const aimKinds = [...new Set(options.filter(isAimed).map((option) => option.action.kind))];
+  // one aiming line for each kind of aimed move, first (then the target is chosen with the arrow). Both can be there: in the Attackers step, Prodigal Pyromancer
+  // attacks or pings (only the first was offered before 2026-12-19)
+  const aimKinds = [...new Set(options.filter(aimsInMenu).map((option) => option.action.kind))];
   items.unshift(...aimKinds.map((kind) => ({ id: `aim:${kind}`, label: kind === 'activate' ? abilityWords(card) : kind === 'attack' ? 'Attack' : 'Cast' })));
   if (details) items.push({ id: 'details', label: 'Details' }); // (a right-click, as on the table: the card's rules)
   openCardMenu({ title: card?.n ?? 'Card', items, x, y, returnFocus: element, onPick: (id) => (id === 'details' ? showDetails(uid, element) : id.startsWith('aim:') ? aimOrRefuse(uid, id.slice(4), element) : tryAct(options[Number(id)].action, element)) });
@@ -1146,7 +1146,10 @@ function abilityTile(item) {
 }
 // The element an arrow leaves from (or points at) for a floating spell: the front card itself, or the strip that shows of one behind it.
 const floatAnchor = (card) => (card && card.style.getPropertyValue('--i') !== '0' ? card.querySelector('.tut-float-strip') ?? card : card);
-const isAimed = (option) => ['cast', 'activate', 'attack'].includes(option.action.kind) && Boolean(option.action.target); // (an attack has a target only at a table of three or more: which player it attacks, 508.1b) // (a spell or an ability with a target: chosen with the arrow)
+const isAimed = (option) => ['cast', 'activate', 'attack'].includes(option.action.kind) && Boolean(option.action.target);
+// In a card's menu, Attack is aimed with the arrow even in a duel, where it can only go at the opponent (Kevin, 2026-12-19: "Attack and being able to drag the attack
+// marker arrow", and yes to the arrow in a duel too). A creature whose only move is Attack still attacks on one click or key, and its arrow is drawn by itself.
+const aimsInMenu = (option) => isAimed(option) || option.action.kind === 'attack'; // (an attack has a target only at a table of three or more: which player it attacks, 508.1b) // (a spell or an ability with a target: chosen with the arrow)
 let aimGlow = null;
 function aimTargetAt(element) {
   const floating = element.closest?.('.tut-float-card:not(.leaving)');
@@ -1180,21 +1183,23 @@ function aimed({ from, target }) {
   endAim();
   const uid = aliasBack.get(from);
   if (!uid) return;
-  tryAct({ kind, ref: uid, target: target.card ? aliasBack.get(target.card) : target.owner }, cardButton(uid));
+  const at = target.card ? aliasBack.get(target.card) : target.owner;
+  const only = kind === 'attack' && defendersOf(state).length === 1 && at === defendersOf(state)[0]; // (a duel: the move has no target, as the lesson's step and the engine have it)
+  tryAct(only ? { kind, ref: uid } : { kind, ref: uid, target: at }, cardButton(uid));
 }
 // Why a spell can't be aimed at all now (no mana, or a sorcery outside your main phase), or null: then it stays in the hand and the engine's own words say why,
 // before an arrow is drawn (a drill's Giant Growth clicked with no land tapped lifted out to aim and was refused only at its target, combat-win-this-turn, 2026-12-12).
 // A refusal about the target itself (hexproof, shroud) still comes after aiming, since drills teach it.
 const TARGET_WORDS = /^(Pick |Shroud|Hexproof)/;
-function aimProblem(uid) {
+function aimProblem(uid, kind) {
   if (lesson.kind === 'locked') return null; // (a guided step is aimed only when it can be done)
-  const reasons = choicesFor(state, uid).filter(isAimed).map((option) => allowed(state, option.action, lesson)).map((check) => (check.ok ? null : check.reason));
+  const reasons = choicesFor(state, uid).filter((option) => option.action.kind === kind && aimsInMenu(option)).map((option) => allowed(state, option.action, lesson)).map((check) => (check.ok ? null : check.reason));
   if (!reasons.length || reasons.includes(null)) return null;
   return reasons.find((reason) => !TARGET_WORDS.test(reason)) ?? null;
 }
 function startAim(uid, kind = 'cast') {
   closeCardMenu();
-  const problem = aimProblem(uid);
+  const problem = aimProblem(uid, kind);
   if (problem) { refuse(problem, cardEl('you', aliasOf(uid))); return; }
   endAim();
   aimingKind = kind;
@@ -1207,8 +1212,9 @@ function startAim(uid, kind = 'cast') {
   setRich($('coach-refused'), kind === 'attack' ? attackNote() : AIM_NOTE);
   $('coach-refused').classList.add('tut-aim-note'); // (an instruction, not a refusal: not red)
   const want = lesson.kind === 'locked' ? expected(state, lesson) : null;
-  if (want?.kind === kind && want.ref === uid && want.target) {
-    aimGlow = isPlayerId(want.target) ? playerEl(want.target) : cardEl(locate(state, want.target)?.who ?? 'opp', aliasOf(want.target));
+  const glowAt = want?.target ?? (kind === 'attack' ? defendersOf(state)[0] : null); // (a duel's attack: the one player it can attack)
+  if (want?.kind === kind && want.ref === uid && glowAt) {
+    aimGlow = isPlayerId(glowAt) ? playerEl(glowAt) : cardEl(locate(state, glowAt)?.who ?? 'opp', aliasOf(glowAt));
     aimGlow?.classList.add('tut-aim-target');
   }
   updateGuide();

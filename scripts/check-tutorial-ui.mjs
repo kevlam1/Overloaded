@@ -449,6 +449,16 @@ try {
   await hover('bears');
   await press('e');
   check('E on a creature in the Attackers step attacks with it', await ev("Boolean(window.__tutorial.state.combat?.attacks?.bears)"));
+  // Attack picked from a menu starts the arrow in a duel too (Kevin, 2026-12-19: "yes"), here on a creature that also makes mana, as Llanowar Elves does
+  await browser.goto(`${BASE}/tutorial/kw-defender`);
+  await lessonOpen('kw-defender');
+  await ev("(() => { const next = structuredClone(window.__tutorial.state); next.you.battlefield.find((card) => card.uid === 'bears').mn = ['G']; window.__tutorial.load(next); })()");
+  await hover('bears');
+  await press('e');
+  await clickEl("document.querySelector('.card-menu [data-aim=\"attack\"]')");
+  check('Attack from its menu starts the arrow in a duel', (await ev('window.__tutorial.aimKind')) === 'attack');
+  await clickEl("window.__tutorial.aimEl('opp')");
+  check('a click on the opponent attacks them', (await ev('window.__tutorial.state.combat?.attacks?.bears ?? null')) === 'opp');
   // a drill says its goal, and the card preview explains keywords (Kevin, 2026-12-11: "i dont know what to do or what the goal is"; "the hexproof card has no tooltip info")
   await browser.goto(`${BASE}/tutorial/kw-hexproof`);
   await lessonOpen('kw-hexproof');
