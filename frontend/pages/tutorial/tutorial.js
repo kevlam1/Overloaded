@@ -495,12 +495,15 @@ const FACING = { you: 0, opp: 2 }; // the opponent sits across the table: their 
 
 // Each player's other permanents in a line toward the middle of the table and lands in a line behind, centered in the home. A line too long for the home
 // (a puzzle with six lands) steps its cards closer, so it stays inside: at six, untapped cards still don't touch.
-function linePlaces(cards, y, home) {
+function linePlaces(cards, y, home, who = 'you') {
   const fits = cards.length * CARD_ROWS + Math.max(0, cards.length - 1) * GAP <= home.w;
   const step = fits || cards.length < 2 ? CARD_ROWS + GAP : Math.max(3, Math.floor((home.w - CARD_ROWS) / (cards.length - 1)));
   const width = cards.length ? (cards.length - 1) * step + CARD_ROWS : 0;
   const x0 = home.x + Math.max(0, Math.floor((home.w - width) / 2));
-  return cards.map((card, index) => [card.uid, { col: x0 + index * step + Math.floor((CARD_ROWS - CARD_COLS) / 2), row: y }]);
+  // (a card turned sideways when tapped reaches 3 cells past its right edge, or past its left edge on an opponent's side, which faces the other way: in a squeezed
+  // line, which fills the home, the cards sit at the side that keeps the last one inside. 2026-12-19: Every mana counts tapped seven Mountains and the last stuck out)
+  const offset = fits || cards.length < 2 ? Math.floor((CARD_ROWS - CARD_COLS) / 2) : who === 'you' ? 0 : CARD_ROWS - CARD_COLS;
+  return cards.map((card, index) => [card.uid, { col: x0 + index * step + offset, row: y }]);
 }
 function planeCells(who) {
   const { home } = PLANE[who];
@@ -511,7 +514,7 @@ function planeCells(who) {
   const nearRow = who === 'you' ? home.y + 1 : home.y + home.h - 1 - CARD_ROWS;
   const farRow = nearRow - toMiddle * (CARD_ROWS + GAP);
   // (a home of one line holds a side that has only lands or only other permanents: they go in it)
-  const cells = PLANE[who].lines === 1 ? new Map(linePlaces(field, nearRow, home)) : new Map([...linePlaces(others, nearRow, home), ...linePlaces(lands, farRow, home)]);
+  const cells = PLANE[who].lines === 1 ? new Map(linePlaces(field, nearRow, home, who)) : new Map([...linePlaces(others, nearRow, home, who), ...linePlaces(lands, farRow, home, who)]);
   for (const card of others) if (state.combat?.attacks[card.uid]) { const cell = cells.get(card.uid); cells.set(card.uid, { ...cell, row: cell.row + toMiddle * STEP_OUT }); }
   return cells;
 }
@@ -645,7 +648,8 @@ function placeOpponents() {
   built.pillBoxes.you.style.left = `${((1 + PILE_W / 2) / PLANE.cols) * 100}%`;
   built.pillBoxes.you.style.top = `${((PLANE.you.home.y + PLANE.you.home.h / 2) / PLANE.rows) * 100}%`;
   const gap = 2;
-  const w = Math.floor((PLANE.cols - 2 - gap * (foes.length - 1)) / foes.length);
+  // (the column above your piles stays free: the floating stack's place, as at a table of two. 2026-12-19: across the whole width, the stack sat on Cy's cards)
+  const w = Math.floor((PLANE.cols - 2 - (PILE_W + 1) - gap * (foes.length - 1)) / foes.length);
   foes.forEach((who, index) => {
     const home = { x: 1 + index * (w + gap), y: PLANE.opp.home.y, w, h: PLANE.opp.home.h };
     PLANE[who] = { ...PLANE.opp, piles: [], home };
@@ -1006,7 +1010,7 @@ const attackNote = () => (defendersOf(state).some((each) => !isPlayerId(each)) ?
 // direction"). It says what the coach panel says, where you are looking: a guided lesson's step beside the thing to click (the target while you aim), a drill's goal until
 // your first move, a quiz's "pick an answer" at the answers, and at the end "Lesson done!" at the next lesson (with confetti) or "Not this time" at Reset. Its close
 // button hides it until the next lesson opens.
-const guide = mountGuide({ onClose: () => { guideOff = true; }, area: () => { const rail = document.querySelector('.tool-dock[data-dock="rail"]')?.getBoundingClientRect(); return rail && rail.width > 0 && rail.left > innerWidth / 2 ? { left: 0, top: 0, right: rail.left, bottom: innerHeight } : null; } }); // (left of the side panel)
+const guide = mountGuide({ onClose: () => { guideOff = true; }, avoid: () => [...document.querySelectorAll('#lesson .plane-pill')].map((pill) => pill.getBoundingClientRect()), area: () => { const rail = document.querySelector('.tool-dock[data-dock="rail"]')?.getBoundingClientRect(); return rail && rail.width > 0 && rail.left > innerWidth / 2 ? { left: 0, top: 0, right: rail.left, bottom: innerHeight } : null; } }); // (left of the side panel)
 let guideOff = false;
 let cheered = false;
 // Settings: the guide bubble on or off for every lesson, kept in this browser (its x hides it for one lesson only); the big card picture and the sound use the table's controls
@@ -1034,7 +1038,7 @@ function updateGuide() {
   if (state.done) {
     const next = !$('next-lesson').hidden ? $('next-lesson') : null;
     const word = PUZZLE_MODE ? (watching ? 'That’s the line.' : 'Solved!') : 'Lesson done!';
-    guide.show({ text: next ? `${word} On to the next one.` : word, target: next, tone: 'done' });
+    guide.show({ text: next ? `${word} On to the next one.` : word, target: next ?? $('result'), tone: 'done' }); // (with no next one, beside the result: over the table's top it hid the opponent's lands, 2026-12-19)
     if (!cheered) { cheered = true; requestAnimationFrame(() => guide.cheer()); }
     return;
   }
@@ -1042,7 +1046,8 @@ function updateGuide() {
   if (aimingUid || targetArrows.aiming()) { guide.show({ text: aimingKind === 'attack' ? attackNote() : AIM_NOTE, target: document.querySelector('.tut-aim-target'), chip: locked ? `Step ${step.step} of ${step.of}` : 'Aim', tone: 'step' }); return; }
   if (locked) { guide.show({ text: rich(lesson.steps[state.at].say), target: document.querySelector('.tut-target'), chip: `Step ${step.step} of ${step.of}`, tone: 'step' }); return; }
   if (lesson.kind === 'quiz') { guide.show({ text: 'Pick an answer.', target: $('quiz'), chip: 'Quiz', tone: 'goal' }); return; }
-  if (state.log.length === 0) { guide.show({ text: rich(lesson.aim), target: null, chip: 'Goal', tone: 'goal' }); return; }
+  // (a puzzle shows its goal at the top of the side panel: over the table the bubble hid the opponent's lands, which a puzzle is read from. 2026-12-19)
+  if (state.log.length === 0 && !PUZZLE_MODE) { guide.show({ text: rich(lesson.aim), target: null, chip: 'Goal', tone: 'goal' }); return; }
   guide.hide(); // (a drill after your first move: it's up to you)
 }
 let aimingUid = null; // the spell being aimed: it floats over the table instead of sitting in the hand
@@ -1056,6 +1061,7 @@ const FLOAT_COLS = 10; // a floating card's width in cells, larger than a table 
 // number in its caster's colour (1 resolves first) and its arrow leaves from its own visible strip. A spell that resolves lifts away; one that is countered or has no target
 // greys and falls (still under reduced motion: it just goes). The cards are kept and moved, not redrawn, so the rest slide forward. The side panel is hidden in a lesson.
 const FLOAT_STEP = 30; // (how far up each older spell sits: percent of a card's height, so its name bar shows)
+const FLOAT_STEP_TALL = 20; // (the same with three or more: at 30 the oldest one's name went under the history bar, 2026-12-19)
 function renderFloat() {
   const box = built?.float;
   if (!box || !state) return;
@@ -1065,7 +1071,7 @@ function renderFloat() {
   const onStack = state.stack.length;
   box.hidden = items.length === 0;
   box.style.setProperty('--n', String(items.length));
-  box.style.setProperty('--step', `${FLOAT_STEP}%`);
+  box.style.setProperty('--step', `${items.length > 2 ? FLOAT_STEP_TALL : FLOAT_STEP}%`);
   let head = box.querySelector('.tut-stack-head');
   if (!head) { head = make('div', 'tut-stack-head'); head.append(make('b', '', 'The stack'), make('span', '', '1 resolves first')); box.prepend(head); }
   head.hidden = onStack === 0;
@@ -1449,7 +1455,7 @@ function openLesson(id) {
   for (const who of SEATS) built.pills[who].dataset.exact = ""; // (a new lesson sets the life totals: no flash from the last lesson's)
   planUse = fixedTable(tableUse(lesson, { cap: LINE_PLACES }));
   applyPlane(planUse);
-  document.querySelector('.tut-rules').open = matchMedia('(min-width: 1000px)').matches; // (the rail has room for the rules beside the table; a narrow window keeps them folded)
+  document.querySelector('.tut-rules').open = !PUZZLE_MODE && matchMedia('(min-width: 1000px)').matches; // (the rail has room for the rules beside the table; a narrow window keeps them folded, and so does a puzzle, whose rules name its trick: hints are asked for, 2026-12-19)
   toolDocks.layout('focus');
   makeHistoryBar();
   for (const nodes of [yours, theirs]) nodes.clear();

@@ -30,7 +30,9 @@ function outlineOf(element, box) {
 
 // area() gives the box the bubble must stay in ({ left, top, right, bottom }; the whole window when it gives nothing): the tutorial keeps it off the side panel, so its
 // close button can never sit on the panel's buttons.
-export function mountGuide({ root = document.body, onClose = () => {}, area = () => null } = {}) {
+// avoid() gives boxes the bubble must not cover when it sits beside its target (the life pills, 2026-12-19: "Solved!" beside the side panel hid your life): it
+// moves up or down, out of the way, still beside the target.
+export function mountGuide({ root = document.body, onClose = () => {}, area = () => null, avoid = () => [] } = {}) {
   const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   const layer = document.createElement('div');
   layer.className = 'guide-layer';
@@ -90,6 +92,12 @@ export function mountGuide({ root = document.body, onClose = () => {}, area = ()
     }
     x = Math.round(Math.max(room0.left + MARGIN, Math.min(room0.right - b.width - MARGIN, x)));
     y = Math.round(Math.max(room0.top + MARGIN, Math.min(room0.bottom - b.height - MARGIN, y)));
+    if (seen && (side === 'left' || side === 'right')) for (const r of avoid()) {
+      if (!r.width || x >= r.right || x + b.width <= r.left || y >= r.bottom || y + b.height <= r.top) continue;
+      const up = r.top - 8 - b.height; const down = r.bottom + 8;
+      const upFits = up >= room0.top + MARGIN; const downFits = down + b.height <= room0.bottom - MARGIN;
+      if (upFits || downFits) y = Math.round(upFits && (!downFits || y - up <= down - y) ? up : down);
+    }
     const key = `${x},${y},${side},${seen ? [box.left, box.top, box.width, box.height].map(Math.round).join() : ''}`;
     if (key !== last) {
       last = key;

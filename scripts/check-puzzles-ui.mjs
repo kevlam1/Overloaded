@@ -24,8 +24,17 @@ const FIRST = PUZZLES[0]; // (the easiest: failed, hinted, restarted and solved 
 // The cards of each player that are not inside that player's frame on the table (the frames are .plane-home, after the shared strip, in seat order).
 const OUTSIDE = `(() => { const state = window.__tutorial.state; const homes = document.querySelector('.plane-homes'); const seats = ['you', 'opp', 'opp2', 'opp3']; const out = [];
   for (const who of seats) { if (!state[who] || (state.left ?? []).includes(who)) continue; const frame = homes.children[1 + seats.indexOf(who)].getBoundingClientRect();
-    for (const card of state[who].battlefield) { const element = document.querySelector('#lesson .card[data-uid="' + card.uid + '"]:not(.tut-stack-card)'); if (!element) { out.push(card.uid + ' not drawn'); continue; }
+    for (const card of state[who].battlefield) { if (state.combat?.attacks?.[card.uid]) continue; /* (an attacker steps out toward the middle, on purpose) */ const element = document.querySelector('#lesson .card[data-uid="' + card.uid + '"]:not(.tut-stack-card)'); if (!element) { out.push(card.uid + ' not drawn'); continue; }
       const r = element.getBoundingClientRect(); if (r.left < frame.left - 1 || r.right > frame.right + 1 || r.top < frame.top - 1 || r.bottom > frame.bottom + 1) out.push(who + ' ' + card.uid); } }
+  return out; })()`;
+// What covers something on the table (the QA round of 2026-12-19): the floating stack over a battlefield card, the guide bubble over a card or a life pill, and
+// an "On ..." label sticking out of its own card.
+const COVERS = `(() => { const out = []; const box = (e) => e.getBoundingClientRect(); const meets = (a, b) => a.left < b.right - 1 && a.right > b.left + 1 && a.top < b.bottom - 1 && a.bottom > b.top + 1;
+  const cards = [...document.querySelectorAll('#battlefield > .card, .plane-layer > .card')].filter((card) => box(card).width);
+  for (const float of document.querySelectorAll('.tut-float:not([hidden]) .tut-float-card:not(.leaving)')) for (const card of cards) if (meets(box(float), box(card))) out.push('the stack covers ' + card.dataset.uid);
+  const bubble = document.querySelector('.guide-layer:not([hidden]) .guide-bubble');
+  if (bubble && box(bubble).width) for (const thing of [...cards, ...document.querySelectorAll('#lesson .plane-pill')]) if (meets(box(bubble), box(thing))) out.push('the guide covers ' + (thing.dataset.uid ?? 'a life pill'));
+  for (const label of document.querySelectorAll('#battlefield .card .tut-att')) { const r = box(label); const card = box(label.closest('.card')); if (r.left < card.left - 1 || r.right > card.right + 1) out.push(label.textContent + ' sticks out of its card'); }
   return out; })()`;
 
 let server = null;
@@ -49,6 +58,10 @@ try {
       if (!(await perform(puzzle, action, before, step))) return false;
       await sleep(100);
       if (!check(`${step}: the page did what the engine does`, JSON.stringify(await pageState()) === JSON.stringify(want), await ev("document.getElementById('coach-refused').textContent"))) return false;
+      const outside = await ev(OUTSIDE); // (after every move, not just at the start: a tapped card in a full line once stuck out, 2026-12-19)
+      check(`${step}: every card is inside its player’s frame`, outside.length === 0, outside.join(', '));
+      const covered = await ev(COVERS);
+      check(`${step}: nothing on the table is covered`, covered.length === 0, covered.join(', '));
     }
     return true;
   };
@@ -72,6 +85,9 @@ try {
   await opened(FIRST.id);
   for (let n = 0; n < 20 && !(await pageState()).failed; n++) { if (!(await press(`${FIRST.id}: Next step`, "document.getElementById('do-next')"))) break; await sleep(100); }
   check('passing the turn without the win fails: Not this time', (await pageState()).failed && (await resultTitle()) === 'Not this time');
+  await sleep(150);
+  const coveredAtFail = await ev(COVERS);
+  check('Not this time: its bubble covers nothing on the table', coveredAtFail.length === 0, coveredAtFail.join(', '));
   await shot('failed');
 
   // Restart
@@ -107,6 +123,8 @@ try {
     await sleep(150);
     const outside = await ev(OUTSIDE);
     check(`${puzzle.id}: every card starts inside its player’s frame`, outside.length === 0, outside.join(', '));
+    // (the goal is at the top of the side panel, not in a bubble over the opponent's lands; the rules stay folded, since they name the trick: 2026-12-19)
+    check(`${puzzle.id}: no bubble over the table at the start, and the rules folded`, (await ev("!document.querySelector('.guide-layer:not([hidden]) .guide-bubble')?.getBoundingClientRect().width")) && !(await ev("document.querySelector('.tut-rules').open")));
     await screenOk(`${puzzle.id} at the start`);
     check(`${puzzle.id}: its solution, clicked, wins`, (await playSolution(puzzle)) && (await pageState()).done && (await resultTitle()) === 'Solved');
   }

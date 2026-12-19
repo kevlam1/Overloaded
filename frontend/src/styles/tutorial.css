@@ -214,7 +214,8 @@ body.tut-in-lesson .tool-dock[data-dock="rail"] > #players-panel { display: none
 #lesson .card .tut-counter { left: 0.3em; top: 0.3em; color: #fff; font-family: var(--font-num); } /* (+1/+1 and -1/-1 counters, at the top-left: beside the P/T at the bottom they covered it on an opponent's small card) */
 #lesson .card .tut-counter.plus { background: #1f6b43; }
 #lesson .card .tut-counter.minus { background: #5b2a86; } /* (never beside a +1/+1 mark: the two cancel at once, 704.5q) */
-#lesson .card .tut-att { bottom: 0.35em; left: 50%; translate: -50% 0; background: rgba(20, 20, 26, 0.92); color: #fff; }
+#lesson .card .tut-att { bottom: 0.35em; left: 50%; translate: -50% 0; background: rgba(20, 20, 26, 0.92); color: #fff; width: max-content; max-width: calc(100% - 0.5em); white-space: normal; text-align: center; line-height: 1.25; padding-block: 0.1em; } /* (inside its own card, on two lines if it must: "On Prodigal Pyromancer" ran across the next card's power and toughness, 2026-12-19) */
+#battlefield .card .tut-att { font-size: min(calc(10px / var(--zoom, 1)), 25px); }
 .plane-layer[data-facing="2"] > .card .tut-mark { rotate: 180deg; } /* (the opponent's cards face them: their marks are turned back so you can read them) */
 
 /* ---------- the highlight on the one allowed card or button, and a refused click ---------- */
