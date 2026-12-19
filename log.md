@@ -12358,7 +12358,29 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 **What I checked**
 - The marks pop-out page check (now 22): a click on the damage tag keeps the tags out showing 3 damage, a right-click keeps them out showing 2, and after a +1/+1 counter from the menu the pointer on the card shows it. All 141 unit suites, the solo page check and the source check pass. The case where the pointer never leaves the card after a menu pick is in the code but not in a check, because the menu opens beside the card.
 
+## 578. The stack floats over the table (2026-12-18)
+
+**What I asked for**
+- After asking what was next: "continue, ensure high quality and bounciness". That was Part 4 of moving the tutorial's features to the tables: the stack floating over the table, alongside the stack window, as a setting.
+
+**What changed**
+- Whatever is on the stack now floats big over the right side of the board on the solo and live tables. The top of the stack is in front, and each older card stands a step higher behind it so its name shows. Each has a number in the colour of the player who put it there (1 resolves first), with "The stack, 1 resolves first" under them. Notes float as dashed tiles without a number.
+- It is bouncy: a new card springs up from below with a tilt, the cards behind hop back a step, the numbers pop, and the whole pile breathes. Resolve top makes the front card swell, brighten and lift away with a ring in its player's colour. A card taken off by hand jumps and drops. With reduced motion or Effects off nothing moves.
+- It never gets in the way: with the pointer over it, it fades almost away and clicks go through to the cards under it. Settings, Look & sound has a "Stack over the table" switch.
+- The stack window stays as it was, for ordering, notes and arrows.
+
+**What I checked**
+- 18 unit tests for what floats and when a card counts as resolved, and a broken copy of the resolve rule made them fail.
+- A new page check on the solo table at 1366x768 (22 checks), with screenshots of the pile of three, a card resolving and a note.
+- Two browsers against the real database: in Shared view Bob's card floats on both pages as 1 in his colour and goes when he clears the stack (82 of 82), and in Grid view it floats over Alice's table in Bob's colour (32 of 32), with screenshots of both.
+- All 142 unit suites, the solo, stack, effects, tutorial, marks and chat wheel page checks, the source check and the build pass.
+
+**Decisions**
+- Not built yet: stack arrows still start from the stack window instead of the floating card, and the tutorial keeps its own floating stack, which also shows the spell being aimed and abilities.
+- In Grid view the pile can sit over a card at the right edge of the boards; it fades when the pointer is over it.
+
 ## Where AI misread me, or I had to correct course
+- (2026-12-18, entry 578) Claude's first rule for "resolved" made a card taken off by hand from under a note lift away as if it resolved, because it missed that Resolve top also takes the notes above the card; its own check caught it. Its first screenshots showed the whole pile jumping down each time a card was added and the resolving card lifting away behind the card coming forward; it fixed both. One of its checks first measured the pile while it was breathing.
 - (2026-12-18, entry 577) Claude's new check right-clicked the middle of the card to open its menu, but the counters now sat there, so the right-click took a counter off instead; it moved the click to the top of the card.
 - (2026-12-18, entry 576) Claude's first damage check pressed Enter in a way that does not submit a form, and its two-player check moved Bob's mouse with the button held down, which the tags ignore on purpose; it first changed the page to keep the tags through a scroll, on a guess that turned out wrong (the change stayed, as the tags following their card is right anyway), before probing Bob's page and finding the held button. Its first red number for damage sat on the green of a raised toughness and was hard to read; the screenshot showed it, and it is now a red side with a white number.
 - (2026-12-18, entry 573) In entry 571 Claude said Settings had a Key hints switch, but it never showed: Settings only shows rows it is told to list, and Claude's check clicked the switch from a script instead of looking for it on screen. It found this while adding the chat wheel switch, fixed both, and changed the check to click the row Settings shows. It also put Settings in "General" in its notes when that section is Look & sound.
