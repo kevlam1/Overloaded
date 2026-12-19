@@ -111,6 +111,7 @@ const suites = [
   { name: 'table sounds: which move makes which sound', cmd: node, args: ['scripts/test-table-sounds.mjs'] },
   { name: 'damage marks: shown in their turn, menu and clicks', cmd: node, args: ['scripts/test-damage.mjs'] },
   { name: 'marks on hover: what springs out beside a card', cmd: node, args: ['scripts/test-marks-pop.mjs'] },
+  { name: 'the stack floating over the table: what it shows', cmd: node, args: ['scripts/test-stack-float.mjs'] },
   { name: 'death and exile: which cards left the battlefield', cmd: node, args: ['scripts/test-card-exits.mjs'] },
   { name: 'game over and the recap: who won, what was gathered', cmd: node, args: ['scripts/test-match-recap.mjs'] },
   { name: 'the Monarch token: who holds it, whose mark changes', cmd: node, args: ['scripts/test-monarch.mjs'] },
@@ -180,6 +181,7 @@ if (!quick) {
   suites.push({ name: 'effects in headless Chrome: the commander burst and the hand hop (needs the card list)', cmd: node, args: ['scripts/check-effects-ui.mjs'] });
   suites.push({ name: 'the chat wheel in headless Chrome: hold B, swipe, let go (needs the card list)', cmd: node, args: ['scripts/check-chat-wheel-ui.mjs'] });
   suites.push({ name: 'damage marks and marks on hover in headless Chrome (needs the card list)', cmd: node, args: ['scripts/check-marks-pop-ui.mjs'] });
+  suites.push({ name: 'the stack floating over the table in headless Chrome (needs the card list)', cmd: node, args: ['scripts/check-stack-float-ui.mjs'] });
   suites.push({ name: 'mana from tapping a land in headless Chrome (needs the card list)', cmd: node, args: ['scripts/check-tap-mana-ui.mjs'] });
   suites.push({ name: 'mana from rocks, creatures and Treasure in headless Chrome (needs the card list)', cmd: node, args: ['scripts/check-rock-mana-ui.mjs'] });
   suites.push({ name: 'Search my decks in headless Chrome (needs the card list)', cmd: node, args: ['scripts/check-deck-search-ui.mjs'] });

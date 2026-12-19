@@ -27,7 +27,8 @@ const reduced = () => typeof matchMedia === 'function' && matchMedia('(prefers-r
 // finds the element of a real card an arrow points at, and targetOf(element) says which real card an element is ({ card, owner }); on the solo table these are only your own battlefield.
 // Moving and folding (2026-11-26 feedback, step 4): with `docking` (src/tool-dock.js dockingFor('stack')) the title is a handle like Game history's: a click folds the window up to its title or opens it
 // again, a drag takes it out of the rail to float (src/floating-bar.js, its place kept under `placeKey`), and let go over the rail it docks again. Folded is kept in the browser too.
-export function mountStackWindow({ root, foot = null, printedStats = () => null, say = () => {}, onChange = null, realCard = null, targetOf = null, realCardSelector = '#battlefield .card[data-uid]', store = null, docking = null, room = null, placeKey = 'overloaded.stackPlace' }) {
+// onDrawn(stack): told after every draw (the stack floating over the table, src/stack-float.js).
+export function mountStackWindow({ root, foot = null, onDrawn = null, printedStats = () => null, say = () => {}, onChange = null, realCard = null, targetOf = null, realCardSelector = '#battlefield .card[data-uid]', store = null, docking = null, room = null, placeKey = 'overloaded.stackPlace' }) {
   let stack = emptyStack();
   // every change made in this window goes through here: it is drawn, and on the live table it is stored
   const set = (next) => { stack = next; draw(); onChange?.(stack); };
@@ -420,6 +421,7 @@ export function mountStackWindow({ root, foot = null, printedStats = () => null,
     clearButton.disabled = stack.items.length === 0;
     live.textContent = summary(stack);
     syncArrows();
+    onDrawn?.(stack);
     if (!reduced() && before.size > 0 && open) {
       for (const node of items) {
         if (!node.dataset.id) continue;
@@ -536,7 +538,7 @@ export function mountStackWindow({ root, foot = null, printedStats = () => null,
       if (!next) return;
       const typing = document.activeElement?.closest?.('#stack-window textarea');
       stack = { ...next, past: stack.past };
-      if (!typing) draw(); else { tabCount.textContent = String(cardCount(stack)); syncArrows(); }
+      if (!typing) draw(); else { tabCount.textContent = String(cardCount(stack)); syncArrows(); onDrawn?.(stack); }
     },
     open: () => setOpen(true),
     close: () => setOpen(false),

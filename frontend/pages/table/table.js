@@ -54,6 +54,7 @@ import { revealMenuItems, commanderColors } from '../../../shared/library-reveal
 import { runLibraryLine } from '../../src/library-reveal-ui.js';
 import { mountAltModeSetting, mountCardHover, bigPictureShown } from '../../src/card-hover.js';
 import { mountMarksPop, mountMarksPopSetting } from '../../src/marks-pop.js';
+import { mountStackFloat, mountStackFloatSetting } from '../../src/stack-float.js';
 import { cardNotes } from '../../../shared/card-notes.mjs';
 import { mountBoardDrag } from '../../src/board-drag.js';
 import { mountHand } from '../../src/hand-view.js';
@@ -2679,6 +2680,9 @@ function myBack(size) { return mySleeve ?? cardBackUrl(size); }
 mountEffectSettings($('look-settings'));
 mountKeyHintsSetting($('look-settings'), { onChange: (on) => { keyHints.hidden = !on; } });
 mountMarksPopSetting($('look-settings'));
+mountStackFloatSetting($('look-settings'));
+// (the table's stack, big, over the right side of the boards, each card in the colour of the player who put it there: src/stack-float.js, 2026-12-18)
+const stackFloat = mountStackFloat({ area: () => $('seats-stage'), colorOf: (uid) => (uid || myUid ? playerColor(uid || myUid) : null) }); // (an item I just put there has no owner until it is stored: mine)
 mountMarksPop({ blocked: () => bigPictureShown() || Boolean(document.querySelector('.card-menu')) }); // (a card's marks spring out beside it under the pointer: src/marks-pop.js)
 mountChatWheelSetting($('look-settings')); // (small by default, Kevin 2026-12-17; on: today's size)
 mountSoundSettings($('sound-settings'));
@@ -2849,7 +2853,7 @@ noteMessage = (message, options) => { if (document.body.classList.contains('play
 let storedStack = null;
 const keyHints = makeKeyHints({ chat: true }); // (the Keys box at the foot of the stack window: src/key-hints.js, Kevin 2026-12-17)
 const stackWindow = mountStackWindow({
-  root: $('stack-window'), foot: keyHints, say, printedStats: (card) => printedOf(card, lookup), store, docking: toolDocks.dockingFor('stack'), room: columnRoom, placeKey: 'overloaded.seatsStackPlace',
+  root: $('stack-window'), foot: keyHints, onDrawn: (stack) => stackFloat.show(stack), say, printedStats: (card) => printedOf(card, lookup), store, docking: toolDocks.dockingFor('stack'), room: columnRoom, placeKey: 'overloaded.seatsStackPlace',
   realCardSelector: '.battlefield .card[data-uid]',
   // whose card it is comes from ownerOf: in the Shared view another player's cards are in their layer on the table, not in a panel (they were taken as yours, entry 406)
   targetOf: (element) => ({ card: element.dataset.uid, owner: ownerOf(element) }),

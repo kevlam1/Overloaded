@@ -58,6 +58,7 @@ import { applyScry, topCards } from '../../../shared/scry.mjs';
 import { openScryWindow } from '../../src/scry-window.js';
 import { mountAltModeSetting, mountCardHover, bigPictureShown } from '../../src/card-hover.js';
 import { mountMarksPop, mountMarksPopSetting } from '../../src/marks-pop.js';
+import { mountStackFloat, mountStackFloatSetting } from '../../src/stack-float.js';
 import { cardNotes } from '../../../shared/card-notes.mjs';
 import { mountBoardDrag } from '../../src/board-drag.js';
 import { mountHand } from '../../src/hand-view.js';
@@ -814,6 +815,8 @@ mountLookSettings($('look-settings'));
 mountEffectSettings($('look-settings'));
 mountKeyHintsSetting($('look-settings'), { onChange: (on) => { keyHints.hidden = !on; } });
 mountMarksPopSetting($('look-settings'));
+mountStackFloatSetting($('look-settings'));
+const stackFloat = mountStackFloat({ area: () => $('battlefield') }); // (the stack, big, over the board's right side: src/stack-float.js, 2026-12-18)
 mountMarksPop({ blocked: () => bigPictureShown() || Boolean(document.querySelector('.card-menu')) }); // (a card's marks spring out beside it under the pointer: src/marks-pop.js)
 mountSoundSettings($('sound-settings'));
 // ---- piles drawn diagonally or horizontally (shared/pile-style.mjs), a double click taps a card, a click on empty space deselects ----
@@ -945,7 +948,7 @@ const rollOnTable = () => openDiceWindow({ returnFocus: $('battlefield'), onRoll
 noteMessage = (message, options) => { if (document.body.classList.contains('playing')) historyBar.note(message, options); }; // (outside a game the line itself shows)
 let stackCount = 0; // (how many items the stack held: one more plays the cast sound, one fewer the resolve sound)
 const keyHints = makeKeyHints({ attack: false }); // (no Attack: the solo table has no combat; the Keys box at the foot of the stack window: src/key-hints.js, Kevin 2026-12-17)
-const stackWindow = stackWindowRef = mountStackWindow({ root: $('stack-window'), foot: keyHints, onChange: (stack) => { playMoveSounds(stackSounds(stackCount, stack.items.length)); stackCount = stack.items.length; }, printedStats: (card) => printedOf(card, lookup), say, store, docking: toolDocks.dockingFor('stack'), room: railRoom });
+const stackWindow = stackWindowRef = mountStackWindow({ root: $('stack-window'), foot: keyHints, onDrawn: (stack) => stackFloat.show(stack), onChange: (stack) => { playMoveSounds(stackSounds(stackCount, stack.items.length)); stackCount = stack.items.length; }, printedStats: (card) => printedOf(card, lookup), say, store, docking: toolDocks.dockingFor('stack'), room: railRoom });
 floatingBars.push(stackWindow); // (Kevin, 2026-11-17: a window that slides out from the left with copies of cards, text boxes and arrows; a visual aid, the game is not touched)
 mountHandRestSetting($('hand-rest-settings'), { onChange: () => { handView.arrange(); if (fitBoard() && game) render(); } }); // (the hand is made further down, but the slider only works after it is)
 mountHandSizeSetting($('hand-rest-settings'), { onChange: () => handView.arrange() });

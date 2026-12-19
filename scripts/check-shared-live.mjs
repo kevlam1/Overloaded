@@ -631,6 +631,7 @@ try {
   const stackButton = (page, words) => page.eval(`(() => { const b = [...document.querySelectorAll('#stack-window button')].find((x) => x.textContent.trim() === ${JSON.stringify(words)}); if (!b) return false; b.click(); return true; })()`);
   const arrowEnd = (page, selector) => page.eval(`(() => { const line = document.querySelector('.stack-arrows .stack-arrow-line'); const card = document.querySelector(${JSON.stringify(selector)}); if (!line || !card) return { line: Boolean(line), card: Boolean(card) }; if (!line.getAttribute('d')) return { line: 'drawn nowhere' }; const n = ((line.getAttribute('d') ?? '').match(/-?[0-9.]+/g) || []).map(Number); const x = n[n.length - 2], y = n[n.length - 1]; const r = card.getBoundingClientRect(); const out = Math.max(r.left - x, x - r.right, r.top - y, y - r.bottom, 0); return { x: Math.round(x), y: Math.round(y), card: [Math.round(r.left), Math.round(r.top), Math.round(r.right), Math.round(r.bottom)], out: Math.round(out) }; })()`);
   let aimed = null;
+  let floated = null;
   const herCard = await alice.eval("document.querySelector('#battlefield > .card')?.dataset.uid ?? null");
   if (herCard) {
     await bob.eval(`document.querySelector('.plane-button[aria-label="See the whole table"]').click()`); await alice.eval(`document.querySelector('.plane-button[aria-label="See the whole table"]').click()`); await sleep(600);
@@ -646,11 +647,17 @@ try {
       const onBob = await arrowEnd(bob, `#battlefield .plane-layer > .card[data-uid="${herCard}"]`);
       const onAlice = await waitFor(async () => { const end = await arrowEnd(alice, `#battlefield > .card[data-uid="${herCard}"]`); return end?.out <= 30 ? end : null; }, 15000, 250).catch(() => null) ?? await arrowEnd(alice, `#battlefield > .card[data-uid="${herCard}"]`);
       aimed = { aiming, onBob, onAlice, note, under: await bob.eval(`(() => { const e = document.elementFromPoint(${note.x}, ${note.y}); return e ? e.tagName + '.' + e.className + ' in ' + (e.closest('[id]')?.id ?? '') : null; })()`), open: await bob.eval("document.getElementById('stack-window').dataset.open"), status: await bob.eval("document.getElementById('status').textContent") };
+      // the stack floating over the table (src/stack-float.js, 2026-12-18): Bob's card floats on both pages as 1, in Bob's colour, over the table
+      const floatOf = (page) => page.eval(`(() => { const l = document.querySelector('.stack-float'); if (!l || l.hidden) return null; const c = [...l.querySelectorAll('.sf-card:not(.leaving)')]; const pile = l.querySelector('.sf-pile').getBoundingClientRect(); const stage = document.getElementById('seats-stage').getBoundingClientRect();
+        return { n: c.length, num: c[0]?.querySelector('.sf-num').textContent, color: c[0] ? getComputedStyle(c[0].querySelector('.sf-num')).backgroundColor : null, inside: pile.left >= stage.left && pile.right <= stage.right && pile.top >= stage.top && pile.bottom <= stage.bottom }; })()`);
+      floated = { bob: await floatOf(bob), alice: await waitFor(async () => (await floatOf(alice))?.n === 1 ? floatOf(alice) : null, 10000, 250).catch(() => null) };
       if (process.argv.includes('--screenshot')) { await alice.screenshot('scratch-shared-arrow-alice.png'); await bob.screenshot('scratch-shared-arrow-bob.png'); }
       await stackButton(bob, 'Clear'); await sleep(400);
+      floated.cleared = await waitFor(async () => ((await floatOf(alice)) === null ? true : null), 10000, 250).catch(() => false);
     } else aimed = { added, note, target };
   }
   record("Bob aims a stack arrow at a card of Alice's on the shared table: on both pages it ends at her card", aimed?.onBob?.out <= 30 && aimed?.onAlice?.out <= 30, JSON.stringify(aimed));
+  record("Bob's card on the stack floats over the table on both pages, as 1 in Bob's colour, and goes when he clears the stack", floated?.bob?.n === 1 && floated.bob.num === '1' && floated.bob.inside && floated.alice?.n === 1 && floated.alice.num === '1' && floated.alice.color === floated.bob.color && floated.alice.inside && floated.cleared === true, JSON.stringify(floated));
   // Folding the right column (List 9, entry 409): Alice's tab folds it; the Players section keeps each player's name and life and nothing else, and the column is narrow
   await alice.eval("document.querySelector('.rail-toggle').click()"); await sleep(600);
   const folded = await alice.eval(`(() => { const rail = document.querySelector('.tool-dock[data-dock="rail"]'); const rows = [...document.querySelectorAll('.tool-dock .pp-row')].map((row) => ({ name: row.querySelector('.pp-name').textContent, life: row.querySelector('.pp-life').textContent, shown: [...row.querySelectorAll('.pp-name, .pp-life, .pp-sub, .pp-chips, .pp-tag')].filter((e) => e.getBoundingClientRect().width > 0).map((e) => e.className.split(' ')[0]) })); return { rail: Math.round(rail.getBoundingClientRect().width), rows }; })()`);
