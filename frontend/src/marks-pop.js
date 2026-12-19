@@ -31,12 +31,15 @@ function make(tag, className, text) {
 export function mountMarksPop({ blocked = () => false } = {}) {
   let shown = null; // { button, layer }
   let waiting = null; // { button, timer }: the wait before a pop
-  let quiet = null; // the card last pressed: it stays quiet until the pointer leaves it (a click on a counter does not set the tags bouncing again)
+  let quiet = null; // { button, key }: the card last pressed stays quiet until the pointer leaves it, or until its marks change (a menu added a counter)
+  let point = null; // where the pointer is: the tags come back only to a card still under it
 
   const linesOf = (button) => {
     const drawn = drawnOf(button);
     return drawn?.onBattlefield ? popLines(drawn.card, drawn.printed) : [];
   };
+  const keyOf = (lines) => lines.map((line) => line.text).join('|');
+  const pointerOn = (button) => Boolean(point) && document.elementFromPoint(point.x, point.y)?.closest('.card') === button;
   const tagsFor = (lines) => lines.map((line, index) => {
     const tag = make('span', `pop-tag tone-${line.tone}`);
     tag.style.setProperty('--i', String(index));
@@ -90,7 +93,15 @@ export function mountMarksPop({ blocked = () => false } = {}) {
   }
 
   // The card under the pointer was drawn again (a counter added, damage marked): the tags follow, without bouncing again.
+  // A quiet card whose marks changed (from its menu or the number box) springs them out again, once the menu has gone and if the pointer is still on it.
   onCardDrawn((button) => {
+    if (!shown && quiet?.button === button) {
+      const key = keyOf(linesOf(button));
+      if (key === quiet.key) return;
+      quiet.key = key;
+      setTimeout(() => { if (!shown && !waiting && quiet?.button === button && pointerOn(button)) { quiet = null; show(button); } }, 0);
+      return;
+    }
     if (!shown || button !== shown.button) return;
     const lines = linesOf(button);
     if (!lines.length) { hide(); return; }
@@ -107,10 +118,14 @@ export function mountMarksPop({ blocked = () => false } = {}) {
     const button = target?.closest?.('.card');
     return button && drawnOf(button)?.onBattlefield ? button : null;
   };
+  const onMark = (target) => Boolean(target?.closest?.('[data-mark], [data-badge]')) && Boolean(cardUnder(target)); // (a counter, the damage tag, SICK: a click changes it)
+  const overMenu = (target) => Boolean(target?.closest?.('.card-menu, .number-box')); // (a menu opened from the quiet card: still its)
+  document.addEventListener('pointermove', (event) => { point = { x: event.clientX, y: event.clientY }; }, { capture: true, passive: true });
   document.addEventListener('pointerover', (event) => {
     if (event.pointerType === 'touch') return;
     const button = cardUnder(event.target);
-    if (button && (button === shown?.button || button === waiting?.button || button === quiet)) return;
+    if (button && (button === shown?.button || button === waiting?.button || (button === quiet?.button && button.contains(event.relatedTarget)))) return; // (a quiet card entered again from outside pops as usual)
+    if (!button && quiet && overMenu(event.target)) return;
     quiet = null;
     hide();
     if (!button || event.buttons) return; // (no pop while a button is held: a drag or a marquee)
@@ -119,7 +134,12 @@ export function mountMarksPop({ blocked = () => false } = {}) {
   }, { passive: true });
   document.addEventListener('pointerout', (event) => { if (!event.relatedTarget) hide(); }, { passive: true }); // (out of the window)
   for (const type of ['pointerdown', 'wheel', 'contextmenu', 'keydown', 'dragstart']) {
-    document.addEventListener(type, (event) => { if (type === 'pointerdown' || type === 'contextmenu') quiet = cardUnder(event.target); hide(type !== 'keydown'); }, { capture: true, passive: true });
+    document.addEventListener(type, (event) => {
+      const press = type === 'pointerdown' || type === 'contextmenu';
+      if (press && onMark(event.target)) return; // (adding or taking off a mark: the tags stay out and follow the change)
+      if (press && !overMenu(event.target)) { const button = cardUnder(event.target); quiet = button ? { button, key: keyOf(linesOf(button)) } : null; }
+      hide(type !== 'keydown');
+    }, { capture: true, passive: true });
   }
   window.addEventListener('blur', () => hide(true));
   // (the live table moves its boards in code as it draws, which scrolls them: the tags follow their card, and go only if it has gone)

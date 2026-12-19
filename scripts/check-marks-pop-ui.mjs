@@ -95,18 +95,29 @@ try {
   const all = await pop();
   if (SHOTS) await browser.screenshot('scratch-pop-damage.png', { clip: { x: 0, y: 40, width: 420, height: 220, scale: 2 } });
   check('the pointer on it springs out the P/T now, the damage and the counter', JSON.stringify(all?.lines) === '["3/1","2 damage","+1/+1 ×1"]', JSON.stringify(all?.lines));
-  // a click on the damage tag adds 1; the pop-out gives way to the click
+  // a click on the damage tag adds 1, a right-click takes 1 off: the pop-out stays out and follows (Kevin, 2026-12-18)
   const tag = await centre(`${BEARS} .chip-dmg`);
   await clickAt(tag.x, tag.y); await sleep(350);
   check('a click on the damage tag marks 1 more', (await ev(`document.querySelector('${BEARS} .chip-dmg')?.textContent`)) === '3 damage');
-  check('a click puts the pop-out away', (await pop()) === null || (await pop()).out === true);
+  const added = await pop();
+  check('and the pop-out stays out, saying 3 damage', added && !added.out && JSON.stringify(added.lines) === '["3/0","3 damage","+1/+1 ×1"]', JSON.stringify(added));
+  await clickAt(tag.x, tag.y, 'right'); await sleep(350);
+  const taken = await pop();
+  check('a right-click takes 1 off, and the pop-out stays out', taken && !taken.out && JSON.stringify(taken.lines) === '["3/1","2 damage","+1/+1 ×1"]', JSON.stringify(taken));
+  // a counter from the menu: the tags come back with it
+  const top = await ev(`(() => { const r = document.querySelector('${BEARS}').getBoundingClientRect(); return { x: Math.round(r.x + r.width / 2), y: Math.round(r.y + 14) }; })()`); // (the card's centre is on its chips now)
+  await clickAt(top.x, top.y, 'right'); await sleep(150);
+  check('the menu opens', await pressMenuItem('+1/+1 counter'));
+  await sleep(200); await hoverCard();
+  const menued = await pop();
+  check('after a counter from the menu, the pointer on the card shows it', JSON.stringify(menued?.lines) === '["4/2","2 damage","+1/+1 ×2"]', JSON.stringify(menued));
 
   // the next turn: the damage is gone, the counter stays
   await away();
   for (let n = 0; n < 2 && (await ev("document.querySelector('#next-turn .act-label').textContent")) !== 'Next turn'; n++) { await ev("document.getElementById('next-turn').click()"); await sleep(250); }
   await ev("document.getElementById('next-turn').click()"); await sleep(500);
   const after = await ev(`(() => { const c = document.querySelector('${BEARS}'); return { pt: c.querySelector('.ptbox')?.textContent, tag: Boolean(c.querySelector('.chip-dmg')), turn: document.getElementById('turn').textContent }; })()`);
-  check('the next turn takes the damage away and keeps the counter (3/3)', after.pt === '3/3' && !after.tag && after.turn === '2', JSON.stringify(after));
+  check('the next turn takes the damage away and keeps the counters (4/4)', after.pt === '4/4' && !after.tag && after.turn === '2', JSON.stringify(after));
 
   // the Alt picture: the pop-out gives way to it
   await hoverCard();
