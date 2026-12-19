@@ -267,6 +267,10 @@ try {
   const floating = await alice.eval(`(() => { const l = document.querySelector('.stack-float'); if (!l || l.hidden) return null; const c = l.querySelector('.sf-card:not(.leaving)'); const p = l.querySelector('.sf-pile').getBoundingClientRect(); const s = document.getElementById('seats-stage').getBoundingClientRect(); const bobDot = document.querySelector('.opponent .plate-dot'); return { num: c?.querySelector('.sf-num').textContent, color: c ? getComputedStyle(c.querySelector('.sf-num')).backgroundColor : null, bob: bobDot ? getComputedStyle(bobDot).backgroundColor : null, inside: p.left >= s.left && p.right <= s.right && p.top >= s.top && p.bottom <= s.bottom }; })()`);
   if (process.argv.includes('--screenshot')) await alice.screenshot('scratch-stack-float-grid.png');
   record("Bob's card on the stack floats over Alice's table in Grid view, as 1 in Bob's colour", floating?.num === '1' && floating.inside && Boolean(floating.color) && floating.color === floating.bob, JSON.stringify(floating));
+  // (2026-12-18) under Bob's floating stack, a dot for Alice says she is still to answer
+  const bobDots = async () => bob.eval(`[...document.querySelectorAll('.stack-float .sf-dots:not([hidden]) .sf-dot')].map((d) => ({ state: d.dataset.state, label: d.title })).concat([{ ready: document.querySelector('.stack-float .sf-resolve')?.classList.contains('ready') ?? null }])`);
+  const dotsWaiting = await bobDots();
+  record("under Bob's floating stack a dot says Alice is still to answer, and its Resolve is not lit yet", dotsWaiting.length === 2 && dotsWaiting[0].state === 'waiting' && /Alice/.test(dotsWaiting[0].label) && dotsWaiting[1].ready === false, JSON.stringify(dotsWaiting));
   // (2026-12-08) the dice banner and the priority bar shared the spot under the top bar: a banner shown while Alice is asked goes under the bar (the page's own banner)
   await alice.eval(`import('/src/dice.js').then((m) => m.announce('Bob rolled a 17 on a D20.'))`); await sleep(300);
   const apart = await alice.eval(`(() => { const a = document.getElementById('priority-ask').getBoundingClientRect(); const b = document.querySelector('.roll-banner.shown')?.getBoundingClientRect(); return b ? { askBottom: Math.round(a.bottom), bannerTop: Math.round(b.top), clear: b.top >= a.bottom } : null; })()`);
@@ -283,6 +287,9 @@ try {
   } else {
     if (process.argv.includes('--screenshot')) await bob.screenshot('scratch-priority-ready.png');
     record("Alice presses Pass: her ask goes, Bob's stack window says everyone passed, and his Resolve top is lit", passOutcome === 'published', JSON.stringify({ passOutcome, bobLine: await bobLine() }));
+    const dotsPassed = await bobDots();
+    if (process.argv.includes('--screenshot')) await bob.screenshot('scratch-priority-float.png');
+    record("...and under Bob's floating stack her dot says she passed, and its Resolve is lit", dotsPassed.length === 2 && dotsPassed[0].state === 'passed' && /Alice passed/.test(dotsPassed[0].label) && dotsPassed[1].ready === true, JSON.stringify(dotsPassed));
   }
   await bob.eval(`document.querySelector('#stack-window .stack-button[title="Remove everything"]')?.click()`);
   await waitFor(async () => (await alice.eval(`document.getElementById('priority-ask').hidden`)) || null, 15000, 150).catch(() => {});

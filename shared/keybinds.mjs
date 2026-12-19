@@ -53,6 +53,7 @@ export const ACTIONS = [
   { id: 'settings', section: 'windows', group: 'table', label: 'Open or close Settings', hint: '', defaults: ['tab', null] },
   { id: 'history', section: 'windows', group: 'table', pages: ['solo', 'table'], label: 'Open or close game history', hint: '', defaults: none },
   { id: 'stack', section: 'windows', group: 'table', pages: ['solo', 'table'], label: 'Open or close the stack', hint: '', defaults: none },
+  { id: 'resolveStack', section: 'windows', group: 'table', pages: ['solo', 'table'], label: 'Resolve the top of the stack', hint: 'Like the Resolve button.', defaults: none }, // (Kevin, 2026-12-18: the floating stack; no key at first)
   { id: 'chat', section: 'windows', group: 'table', pages: ['table'], label: 'Quick chat', hint: 'Hold for the chat wheel; let go on a line to send it.', defaults: ['b', null] }, // (B and a wheel since 2026-12-17; T opened the preset window before)
   { id: 'pictureLeft', section: 'picture', group: 'picture', label: 'Turn the preview left', hint: 'For rooms, battles and other sideways cards.', defaults: ['q', null] },
   { id: 'pictureRight', section: 'picture', group: 'picture', label: 'Turn the preview right', hint: '', defaults: ['e', null] },

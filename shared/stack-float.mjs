@@ -1,19 +1,28 @@
-// What the stack floating over the table shows (src/stack-float.js draws it; Kevin, 2026-12-18). Plain logic with no browser code (scripts/test-stack-float.mjs).
-// A stack is shared/stack.mjs's { items } (index 0 is the top, the one that resolves first; the live table's items also carry owner, shared/stack-sync.mjs).
-export const MAX_SHOWN = 6; // cards and notes standing in the pile; older ones wait unseen behind ("2 more")
+// What the stack floating over the table shows, and how its cards are moved (src/stack-float.js draws it; Kevin, 2026-12-18). Plain logic with no browser code
+// (scripts/test-stack-float.mjs). A stack is shared/stack.mjs's { items } (index 0 is the top, the one that resolves first; the live table's items also carry owner,
+// shared/stack-sync.mjs). Sizes are in pixels of the page, or in card heights where it says so.
+export const MAX_SHOWN = 6; // the pile's default: cards and notes standing in it; older ones wait unseen behind ("2 more")
+export const STEP = 0.24; // how far up each older card stands, in card heights: its name bar and some of its art show
+export const MIN_STEP = 0.11; // the least step, when many items share the room: the name bar still shows
+export const MAX_FIT = 12; // never more than this in the pile at once, however small the step
+export const REVEAL = 0.55; // how much of a card the pointer is on shows (in card heights): the cards around it make room
+export const OFF_PILE = 1.1; // a card carried this many card widths to the side is let go off the stack
 
-// prev: the stack as last shown (or null), next: the stack now. on: the Settings switch.
+const clamp = (value, low, high) => Math.min(high, Math.max(low, value));
+const finite = (value) => typeof value === 'number' && Number.isFinite(value);
+
+// prev: the stack as last shown (or null), next: the stack now. on: the Settings switch. shown: how many stand in the pile (fitPile).
 // Returns { items: [{ id, kind, card | text, owner, depth, number }], shown, cards, more, resolved }:
 //   depth 0 is in front (the top of the stack), each older item one more; number is 1 for the top card, 2 for the next card... (a note has none: it does not resolve);
 //   resolved is the id of the top card when the stack is now exactly what was under it (Resolve top, shared/stack.mjs resolveTop, which also takes the notes above it), else null
 //   (a card taken off by hand from under a note, a clear: they drop). Taking the top card off by hand looks the same as resolving it, and lifts away too.
-export function floatPlan(prev, next, { on = true } = {}) {
+export function floatPlan(prev, next, { on = true, shown = MAX_SHOWN } = {}) {
   const list = on && Array.isArray(next?.items) ? next.items : [];
   let number = 0;
   const items = list.map((item, depth) => ({
     id: item.id,
     kind: item.kind === 'card' ? 'card' : 'text',
-    ...(item.kind === 'card' ? { card: item.card } : { text: String(item.text ?? '') || '...' }),
+    ...(item.kind === 'card' ? { card: item.card } : { text: String(item.text ?? '') }),
     owner: item.owner ?? null,
     depth,
     number: item.kind === 'card' ? ++number : null,
@@ -22,5 +31,87 @@ export function floatPlan(prev, next, { on = true } = {}) {
   const top = before.find((item) => item.kind === 'card') ?? null;
   const under = top ? before.slice(before.indexOf(top) + 1).map((item) => item.id) : [];
   const resolved = on && top && under.length === list.length && under.every((id, index) => list[index].id === id) ? top.id : null;
-  return { items, shown: MAX_SHOWN, cards: number, more: Math.max(0, items.length - MAX_SHOWN), resolved };
+  return { items, shown, cards: number, more: Math.max(0, items.length - shown), resolved };
+}
+
+// How n items fit the room above the front card (room px, a card `height` px tall): the step between them (card heights) and how many stand in the pile.
+// The step shrinks from STEP to MIN_STEP so more fit; past that the rest wait behind.
+export function fitPile(n, room, height) {
+  if (!(height > 0) || !(n > 1)) return { step: STEP, shown: n > 0 ? 1 : 0 };
+  const free = Math.max(0, finite(room) ? room : 0);
+  const step = clamp(free / ((n - 1) * height), MIN_STEP, STEP);
+  return { step, shown: clamp(Math.floor(free / (step * height) + 1e-6) + 1, 1, Math.min(n, MAX_FIT)) };
+}
+
+// The pointer on the card `k` places back from the front (steps of `step` card heights; `roomUp` card heights free above the pile): that card and the ones behind it rise
+// `up` and the ones in front of it sink `down` (card heights), so about REVEAL of it shows. The front card shows whole already.
+export function thumbShift(k, step, roomUp) {
+  if (!(k > 0)) return { up: 0, down: 0 };
+  const want = Math.max(0, REVEAL - step);
+  const up = Math.min(want, Math.max(0, finite(roomUp) ? roomUp : 0));
+  return { up, down: Math.min(0.3, want - up) };
+}
+
+// Where a card carried in the pile lands: it started `from` places back and the pointer moved dy px (up is negative: older cards stand higher); one step is `stepPx`;
+// `n` stand in the pile.
+export function dropDepth(from, dy, stepPx, n) {
+  if (!(stepPx > 0) || !(n > 0)) return from;
+  return clamp(from + Math.round(-dy / stepPx), 0, n - 1);
+}
+
+// While a card is carried from place `from` to place `to`, each other card at `depth` steps aside: -1 (one step forward), +1 (one step back) or 0.
+export function makeRoom(depth, from, to) {
+  if (depth === from) return 0;
+  if (to > from && depth > from && depth <= to) return -1;
+  if (to < from && depth >= to && depth < from) return 1;
+  return 0;
+}
+
+// Carried this far to the side (dx px, a card `width` px wide), a card is off the pile: letting go takes it off the stack.
+export const offPile = (dx, width) => width > 0 && Math.abs(dx) > width * OFF_PILE;
+
+// The room the front card can stand in, inside the board's box `area` ({ left, top, width, height }): a card `w` by `h`, the bar under it `bar` px, `side` px on the
+// left for the numbers, `margin` px from the other edges.
+function bounds(area, { w, h, bar = 0, side = 34, margin = 12 }) {
+  const minX = area.left + side;
+  const minY = area.top + margin;
+  return { minX, minY, maxX: Math.max(minX, area.left + area.width - w - margin), maxY: Math.max(minY, area.top + area.height - h - bar) };
+}
+
+// Where the front card stands ({ left, top }, px): the player's place (saved { fx, fy }, 0 to 1 across the room) or, without one, the middle of the right side (2026-12-18: lower, it covered the piles in Sidebar view).
+export function placeIn(area, size, saved = null) {
+  const b = bounds(area, size);
+  if (saved && finite(saved.fx) && finite(saved.fy)) return { left: Math.round(b.minX + clamp(saved.fx, 0, 1) * (b.maxX - b.minX)), top: Math.round(b.minY + clamp(saved.fy, 0, 1) * (b.maxY - b.minY)) };
+  return { left: Math.round(clamp(area.left + area.width - size.w - (size.side ?? 34), b.minX, b.maxX)), top: Math.round(clamp(area.top + area.height * 0.5 - size.h / 2, b.minY, b.maxY)) };
+}
+
+// A place the pile was moved to ({ left, top }, px) as it is kept: { fx, fy }, each 0 to 1 across the room, so it follows the board when the window is resized.
+export function placeFraction(area, size, { left, top }) {
+  const b = bounds(area, size);
+  const part = (value, low, high) => (high > low ? clamp((value - low) / (high - low), 0, 1) : 0);
+  return { fx: Math.round(part(left, b.minX, b.maxX) * 1000) / 1000, fy: Math.round(part(top, b.minY, b.maxY) * 1000) / 1000 };
+}
+
+// The places kept in the browser (overloaded.stackFloatPlace): one JSON text, { [view]: { fx, fy } } (view: solo, grid, shared, sidebar). Read strictly: anything else is dropped.
+export function readPlaces(text) {
+  let all = null;
+  try { all = typeof text === 'string' && text ? JSON.parse(text) : null; } catch { all = null; }
+  if (!all || typeof all !== 'object' || Array.isArray(all)) return {};
+  const out = {};
+  for (const [view, place] of Object.entries(all)) {
+    if (/^[a-z]{1,12}$/.test(view) && place && finite(place.fx) && finite(place.fy) && place.fx >= 0 && place.fx <= 1 && place.fy >= 0 && place.fy <= 1) out[view] = { fx: place.fx, fy: place.fy };
+  }
+  return out;
+}
+
+// The dots under the pile on the live table, one for each player asked about the top card (shared/priority.mjs priorityRound): { uid, state, label }.
+// names: uid -> name; me: my uid (my own dot says "You").
+export function priorityDots(round, names = {}, me = null) {
+  if (!round || !Array.isArray(round.rows)) return [];
+  return round.rows.map((row) => {
+    const mine = row.uid === me;
+    const who = mine ? 'You' : names[row.uid] ?? 'A player';
+    const label = row.state === 'passed' ? `${who} passed` : row.state === 'holding' ? `${who} ${mine ? 'are' : 'is'} responding` : `Waiting for ${mine ? 'you' : who}`;
+    return { uid: row.uid, state: row.state, label };
+  });
 }

@@ -816,7 +816,8 @@ mountEffectSettings($('look-settings'));
 mountKeyHintsSetting($('look-settings'), { onChange: (on) => { keyHints.hidden = !on; } });
 mountMarksPopSetting($('look-settings'));
 mountStackFloatSetting($('look-settings'));
-const stackFloat = mountStackFloat({ area: () => $('battlefield') }); // (the stack, big, over the board's right side: src/stack-float.js, 2026-12-18)
+// (the stack, big, over the board's right side, doing everything the stack window does: src/stack-float.js, 2026-12-18. A card put on the stack flies there from the hand or the battlefield.)
+const stackFloat = mountStackFloat({ area: () => $('battlefield'), sourceOf: (item) => (item.card?.src ? document.querySelector(`#hand > .card[data-uid="${CSS.escape(item.card.src)}"], #battlefield > .card[data-uid="${CSS.escape(item.card.src)}"]`) : null) });
 mountMarksPop({ blocked: () => bigPictureShown() || Boolean(document.querySelector('.card-menu')) }); // (a card's marks spring out beside it under the pointer: src/marks-pop.js)
 mountSoundSettings($('sound-settings'));
 // ---- piles drawn diagonally or horizontally (shared/pile-style.mjs), a double click taps a card, a click on empty space deselects ----
@@ -948,8 +949,9 @@ const rollOnTable = () => openDiceWindow({ returnFocus: $('battlefield'), onRoll
 noteMessage = (message, options) => { if (document.body.classList.contains('playing')) historyBar.note(message, options); }; // (outside a game the line itself shows)
 let stackCount = 0; // (how many items the stack held: one more plays the cast sound, one fewer the resolve sound)
 const keyHints = makeKeyHints({ attack: false }); // (no Attack: the solo table has no combat; the Keys box at the foot of the stack window: src/key-hints.js, Kevin 2026-12-17)
-const stackWindow = stackWindowRef = mountStackWindow({ root: $('stack-window'), foot: keyHints, onDrawn: (stack) => stackFloat.show(stack), onChange: (stack) => { playMoveSounds(stackSounds(stackCount, stack.items.length)); stackCount = stack.items.length; }, printedStats: (card) => printedOf(card, lookup), say, store, docking: toolDocks.dockingFor('stack'), room: railRoom });
+const stackWindow = stackWindowRef = mountStackWindow({ root: $('stack-window'), foot: keyHints, onDrawn: (stack) => stackFloat.show(stack), anchor: (id) => stackFloat.anchorOf(id), floatShowing: () => stackFloat.showing(), onChange: (stack) => { playMoveSounds(stackSounds(stackCount, stack.items.length)); stackCount = stack.items.length; }, printedStats: (card) => printedOf(card, lookup), say, store, docking: toolDocks.dockingFor('stack'), room: railRoom });
 floatingBars.push(stackWindow); // (Kevin, 2026-11-17: a window that slides out from the left with copies of cards, text boxes and arrows; a visual aid, the game is not touched)
+stackFloat.connect(stackWindow.controls); // (the floating stack changes the stack through the window, which keeps it)
 mountHandRestSetting($('hand-rest-settings'), { onChange: () => { handView.arrange(); if (fitBoard() && game) render(); } }); // (the hand is made further down, but the slider only works after it is)
 mountHandSizeSetting($('hand-rest-settings'), { onChange: () => handView.arrange() });
 mountAltModeSetting($('alt-mode-settings'));
@@ -1173,10 +1175,11 @@ function flipFaceDown(found) {
   apply(() => targets.reduce((game_, entry) => setFaceDown(game_, entry.card.uid, down), game), targets.length > 1 ? `Flipped ${targets.length} cards face ${down ? 'down' : 'up'}.` : `Flipped ${targets[0].card.n} face ${down ? 'down' : 'up'}.`);
 }
 // The other actions a key can do (Settings > Keybinds): the same as pressing the button or menu line; false when there is nothing to press.
-const GAME_KEYS = new Set(['undo', 'nextPhase', 'mulligan', 'shuffle', 'lifeUp', 'lifeDown', 'viewLibrary', 'viewGraveyard', 'viewExile', 'sortType', 'sortColor', 'sortCost', 'sortName', 'autoSort', 'history', 'stack']);
+const GAME_KEYS = new Set(['undo', 'nextPhase', 'mulligan', 'shuffle', 'lifeUp', 'lifeDown', 'viewLibrary', 'viewGraveyard', 'viewExile', 'sortType', 'sortColor', 'sortCost', 'sortName', 'autoSort', 'history', 'stack', 'resolveStack']);
 const CLICKS = { viewLibrary: '#pile-library', viewGraveyard: '#pile-graveyard', viewExile: '#pile-exile', sortType: '.hand-sort[data-sort="type"]', sortColor: '.hand-sort[data-sort="color"]', sortCost: '.hand-sort[data-sort="cost"]', sortName: '.hand-sort[data-sort="name"]', autoSort: '.hand-sort-toggle', history: '#history-bar .history-head', stack: '.stack-tab' };
 function runGameKey(action) {
   if (action === 'undo') { doUndo(); return true; }
+  if (action === 'resolveStack') return stackWindow.controls.resolve(); // (like the Resolve button of the stack)
   if (action === 'mulligan') { if (!game) return false; doMulligan(); return true; } // (no button since 2026-12-02: it is on the library's menu)
   if (action === 'nextPhase') { phaseStep = nextStep(phaseStep); render(); return true; }
   if (action === 'shuffle') { pickFromPileMenu('library', 'shuffle'); return true; }

@@ -6,7 +6,7 @@
 import { makeCardNodes, sharpenPicture } from './card-nodes.js';
 import { openCardMenu } from './card-menu.js';
 import { isMacPlatform, platformText } from '../../shared/platform-keys.mjs';
-import { emptyStack, addCard, addText, setText, moveItem, removeItem, resolveTop, clearStack, undo, canUndo, cardCount, summary, addArrow, removeArrow, removeArrowsOf, arrowsOf, MAX_TEXT } from '../../shared/stack.mjs';
+import { emptyStack, addCard, addText, setText, moveItem, removeItem, resolveTop, clearStack, undo, canUndo, cardCount, summary, addArrow, removeArrow, removeArrowsOf, arrowsOf, MAX_TEXT, cleanText } from '../../shared/stack.mjs';
 import { arrowPath, visible, routePoints } from '../../shared/arrow-geometry.mjs';
 import { ribbonOf } from '../../shared/ribbon.mjs';
 import { mountArrowMask, hitDash, around } from './arrow-mask.js';
@@ -27,8 +27,10 @@ const reduced = () => typeof matchMedia === 'function' && matchMedia('(prefers-r
 // finds the element of a real card an arrow points at, and targetOf(element) says which real card an element is ({ card, owner }); on the solo table these are only your own battlefield.
 // Moving and folding (2026-11-26 feedback, step 4): with `docking` (src/tool-dock.js dockingFor('stack')) the title is a handle like Game history's: a click folds the window up to its title or opens it
 // again, a drag takes it out of the rail to float (src/floating-bar.js, its place kept under `placeKey`), and let go over the rail it docks again. Folded is kept in the browser too.
-// onDrawn(stack): told after every draw (the stack floating over the table, src/stack-float.js).
-export function mountStackWindow({ root, foot = null, onDrawn = null, printedStats = () => null, say = () => {}, onChange = null, realCard = null, targetOf = null, realCardSelector = '#battlefield .card[data-uid]', store = null, docking = null, room = null, placeKey = 'overloaded.stackPlace' }) {
+// onDrawn(stack): told after every draw (the stack floating over the table, src/stack-float.js). The floating stack does everything this window does (Kevin, 2026-12-18), through
+// `controls` (returned below); anchor(itemId) is its element for an item (an arrow starts or ends there instead of at this list's item) and floatShowing() says whether it shows
+// (the arrows are drawn then, even with this window slid away or folded).
+export function mountStackWindow({ root, foot = null, onDrawn = null, anchor = null, floatShowing = () => false, printedStats = () => null, say = () => {}, onChange = null, realCard = null, targetOf = null, realCardSelector = '#battlefield .card[data-uid]', store = null, docking = null, room = null, placeKey = 'overloaded.stackPlace' }) {
   let stack = emptyStack();
   // every change made in this window goes through here: it is drawn, and on the live table it is stored
   const set = (next) => { stack = next; draw(); onChange?.(stack); };
@@ -57,10 +59,14 @@ export function mountStackWindow({ root, foot = null, onDrawn = null, printedSta
   head.append(grip);
   const buttons = make('div', 'stack-buttons');
   const button = (label, title, onClick) => { const b = make('button', 'secondary stack-button', label); b.type = 'button'; b.title = title; b.addEventListener('click', onClick); return b; };
-  const resolveButton = button('Resolve top', 'Remove the top card', () => { const result = resolveTop(stack); if (!result.resolved) return; say(`Resolved ${result.resolved.n}.`); set(result.stack); });
-  const undoButton = button('Undo', 'Undo', () => { if (!canUndo(stack)) return; say('Undone.'); set(undo(stack)); });
+  // (the window's buttons and the floating stack's do the same: controls, below)
+  const resolveNow = () => { const result = resolveTop(stack); if (!result.resolved) return false; say(`Resolved ${result.resolved.n}.`); set(result.stack); return true; };
+  const undoNow = () => { if (!canUndo(stack)) return false; say('Undone.'); set(undo(stack)); return true; };
+  const clearNow = () => { if (stack.items.length === 0) return false; say('Cleared.'); set(clearStack(stack)); return true; };
+  const resolveButton = button('Resolve top', 'Remove the top card', resolveNow);
+  const undoButton = button('Undo', 'Undo', undoNow);
   const textButton = button('Add note', 'Add a note at the top', () => addNote(0));
-  const clearButton = button('Clear', 'Remove everything', () => { say('Cleared.'); set(clearStack(stack)); });
+  const clearButton = button('Clear', 'Remove everything', clearNow);
   // Pictures or Text (Kevin, 2026-12-02): text shows one line per card; Alt still shows the big picture of either. Kept in the browser.
   const VIEW_KEY = 'overloaded.stackView';
   let textView = store?.get(VIEW_KEY) === 'text';
@@ -144,21 +150,27 @@ export function mountStackWindow({ root, foot = null, onDrawn = null, printedSta
 
   const realCardEl = (target) => (realCard ? realCard(target) : document.querySelector(`#battlefield .card[data-uid="${CSS.escape(target.card)}"]`));
   const itemEl = (itemId) => list.querySelector(`li.stack-item[data-id="${CSS.escape(itemId)}"]`);
+  const floated = (itemId) => anchor?.(itemId) ?? null; // (the floating stack's element for an item, while it shows it)
+  const drawing = () => open || floatShowing(); // (arrows are drawn while this window is out or the stack floats over the table)
   // A card partly scrolled out of the list counts only for the part of it that shows, so an arrow never starts or ends over the window's head or below it
   // (Kevin's friends, 2026-11-26: the arrows glitched as cards scrolled in and out).
   const clipTo = (rect, box) => ({ left: rect.left, right: rect.right, width: rect.width, top: Math.max(rect.top, box.top), bottom: Math.min(rect.bottom, box.bottom), height: Math.max(0, Math.min(rect.bottom, box.bottom) - Math.max(rect.top, box.top)) });
   // A card scrolled out of the list is pinned to the list's top or bottom edge, so an arrow between two cards far apart still shows (Kevin, 2026-12-02: it vanished).
   const pinTo = (rect, box) => (rect.bottom <= box.top + 8 ? { ...clipTo(rect, box), top: box.top, bottom: box.top + 8, height: 8 } : rect.top >= box.bottom - 8 ? { ...clipTo(rect, box), top: box.bottom - 8, bottom: box.bottom, height: 8 } : clipTo(rect, box));
+  // An item's box for an arrow: the part of its floating card that shows, or its place in this list (pinned to the list's edges).
+  function edgeOf(itemId, listBox) {
+    const element = floated(itemId);
+    if (element) { const r = element.getBoundingClientRect(); return visible(r) ? { left: r.left, right: r.right, top: r.top, bottom: r.bottom, width: r.width, height: r.height } : null; }
+    const whole = itemEl(itemId)?.getBoundingClientRect();
+    return whole && visible(whole) ? pinTo(whole, listBox) : null;
+  }
   function pathFor(arrow, listBox) {
-    const sourceLi = itemEl(arrow.from);
-    if (!sourceLi) return null;
-    const whole = sourceLi.getBoundingClientRect();
-    if (!visible(whole)) return null;
-    const source = pinTo(whole, listBox);
+    const source = edgeOf(arrow.from, listBox);
+    if (!source) return null;
     if (arrow.to.item !== undefined) {
-      const full = itemEl(arrow.to.item)?.getBoundingClientRect();
-      if (!full || !visible(full)) return null;
-      return arrowPath(source, { kind: 'item', rect: pinTo(full, listBox) });
+      const rect = edgeOf(arrow.to.item, listBox);
+      if (!rect) return null;
+      return arrowPath(source, { kind: 'item', rect });
     }
     const rect = realCardEl(arrow.to)?.getBoundingClientRect();
     if (!rect || !visible(rect)) return null;
@@ -166,9 +178,9 @@ export function mountStackWindow({ root, foot = null, onDrawn = null, printedSta
   }
   function frame(now = performance.now()) {
     frameId = 0;
-    if (!open) return;
+    if (!drawing()) return;
     const phase = still.matches ? 0 : (now / 1000) * 38;
-    covers = mask.update(now, [around(root, 0)].filter(Boolean)); // (the window itself stays: an arrow shows which item it comes from)
+    covers = mask.update(now, floatShowing() ? [] : [around(root, 0)].filter(Boolean)); // (the window itself stays: an arrow shows which item it comes from; with the stack floating, the arrows come from there and the window is covered like any panel)
     const listBox = list.getBoundingClientRect();
     for (const arrow of stack.arrows) {
       const parts = groups.get(arrow.id);
@@ -184,16 +196,14 @@ export function mountStackWindow({ root, foot = null, onDrawn = null, printedSta
         if (draft.y < listBox.top + EDGE && draft.y > listBox.top - 80) list.scrollTop -= Math.ceil((listBox.top + EDGE - draft.y) / 4);
         else if (draft.y > listBox.bottom - EDGE && draft.y < listBox.bottom + 80) list.scrollTop += Math.ceil((draft.y - (listBox.bottom - EDGE)) / 4);
       }
-      const sourceLi = itemEl(draft.from);
-      const whole = sourceLi?.getBoundingClientRect();
-      const edge = whole ? pinTo(whole, listBox) : null;
+      const edge = edgeOf(draft.from, listBox);
       const path = edge ? arrowPath({ left: edge.left, right: edge.right, width: edge.width, top: edge.top, bottom: edge.bottom, height: edge.height }, { kind: 'point', x: draft.x, y: draft.y }) : null;
       draftPath.style.display = path ? '' : 'none';
       if (path) drawRibbon(draftParts, path, phase);
     } else draftPath.style.display = 'none';
     if (stack.arrows.length > 0 || draft) frameId = requestAnimationFrame(frame);
   }
-  const scheduleFrame = () => { if (!frameId && open) frameId = requestAnimationFrame(frame); };
+  const scheduleFrame = () => { if (!frameId && drawing()) frameId = requestAnimationFrame(frame); };
   function syncArrows() {
     const wanted = new Set(stack.arrows.map((arrow) => arrow.id));
     for (const [arrowId, parts] of groups) if (!wanted.has(arrowId)) { parts.g.remove(); groups.delete(arrowId); }
@@ -220,6 +230,8 @@ export function mountStackWindow({ root, foot = null, onDrawn = null, printedSta
     if (!element) return null;
     const stackCard = element.closest('#stack-window li.stack-card');
     if (stackCard) return stackCard.dataset.id === fromId ? null : { target: { item: stackCard.dataset.id }, element: stackCard, name: nameOfCard(stackCard.querySelector('.card')) };
+    const floatCard = element.closest('.stack-float .sf-card[data-kind="card"]:not(.leaving)'); // (a card of the floating stack)
+    if (floatCard) return floatCard.dataset.id === fromId ? null : { target: { item: floatCard.dataset.id }, element: floatCard, name: floatCard.dataset.name || 'a card' };
     const real = element.closest(realCardSelector);
     if (real) return { target: targetOf ? targetOf(real) : { card: real.dataset.uid }, element: real, name: nameOfCard(real) };
     return null;
@@ -228,7 +240,7 @@ export function mountStackWindow({ root, foot = null, onDrawn = null, printedSta
   function endDraft() {
     markTarget(null);
     const ended = draft;
-    if (ended) itemEl(ended.from)?.classList.remove('stack-arrow-source');
+    if (ended) for (const element of [itemEl(ended.from), floated(ended.from)]) element?.classList.remove('stack-arrow-source');
     draft = null;
     document.body.classList.remove('stack-aiming');
     ended?.onEnd?.(); // (whoever started the arrow stops listening for its end)
@@ -237,7 +249,7 @@ export function mountStackWindow({ root, foot = null, onDrawn = null, printedSta
   // click cancel it too. Returns { finish, cancel }, or null when there is no such card.
   function startArrow(fromId, x, y, onEnd = null) {
     endDraft();
-    const sourceLi = itemEl(fromId);
+    const sourceLi = floated(fromId) ?? itemEl(fromId); // (its floating card while the stack floats)
     if (!sourceLi) return null;
     const box = sourceLi.getBoundingClientRect();
     const mine = { from: fromId, x: x ?? box.right, y: y ?? (box.top + box.bottom) / 2, onEnd };
@@ -245,7 +257,7 @@ export function mountStackWindow({ root, foot = null, onDrawn = null, printedSta
     sourceLi.classList.add('stack-arrow-source');
     document.body.classList.add('stack-aiming');
     scheduleFrame();
-    const sourceName = nameOfCard(sourceLi.querySelector('.card'));
+    const sourceName = stack.items.find((item) => item.id === fromId)?.card?.n ?? nameOfCard(sourceLi.querySelector('.card'));
     const move = (event) => { if (draft !== mine) return; draft.x = event.clientX; draft.y = event.clientY; markTarget(targetAt(event.clientX, event.clientY, fromId)?.element ?? null); scheduleFrame(); };
     // while aiming, the wheel scrolls the stack's list wherever the pointer is (Shift turns the wheel sideways in Chrome, which scrolled nothing)
     const wheel = (event) => { if (draft !== mine) return; event.preventDefault(); list.scrollTop += event.deltaY || event.deltaX; scheduleFrame(); };
@@ -290,8 +302,8 @@ export function mountStackWindow({ root, foot = null, onDrawn = null, printedSta
 
   function setOpen(next, { focus = false } = {}) {
     open = Boolean(next);
-    layer.style.display = open ? '' : 'none';
-    if (open) scheduleFrame(); else if (draft) endDraft();
+    layer.style.display = drawing() ? '' : 'none';
+    if (drawing()) scheduleFrame(); else if (draft) endDraft();
     root.dataset.open = open ? 'true' : 'false';
     tab.setAttribute('aria-expanded', String(open));
     tab.title = open ? 'Hide the stack' : 'Show the stack';
@@ -536,7 +548,7 @@ export function mountStackWindow({ root, foot = null, onDrawn = null, printedSta
     // A stack that came from the database (another player changed it, or it is what this page stored coming back): shown as it is, keeping this page's own Undo. A note being typed is not interrupted.
     replace(next) {
       if (!next) return;
-      const typing = document.activeElement?.closest?.('#stack-window textarea');
+      const typing = document.activeElement?.closest?.('#stack-window textarea, .stack-float textarea'); // (a note being written here or in the floating stack)
       stack = { ...next, past: stack.past };
       if (!typing) draw(); else { tabCount.textContent = String(cardCount(stack)); syncArrows(); onDrawn?.(stack); }
     },
@@ -555,5 +567,36 @@ export function mountStackWindow({ root, foot = null, onDrawn = null, printedSta
     isOpen: () => open,
     summary: () => summary(stack),
     cardCount: () => cardCount(stack),
+    // What the floating stack does with the stack (src/stack-float.js): the same changes as this window's buttons, menu and drags, without moving the focus into this window.
+    controls: {
+      current: () => stack,
+      resolve: resolveNow,
+      undo: undoNow,
+      canUndo: () => canUndo(stack),
+      clear: clearNow,
+      move: (itemId, toIndex) => act((s) => moveItem(s, itemId, toIndex)),
+      remove(itemId) { const item = stack.items.find((entry) => entry.id === itemId); if (item) act((s) => removeItem(s, itemId), item.kind === 'card' ? `Removed ${item.card.n}.` : 'Removed note.'); },
+      // A note at a place in the list (0 is in front). With words it is kept at once; an empty one is kept only on this page until it has words, like this window's own. Returns its id.
+      addNote(index, text = '') {
+        try {
+          const made = addText(stack, index, text);
+          if (cleanText(text)) set(made.stack); else { stack = made.stack; draw(); }
+          return made.id;
+        } catch (error) { say(error.message, true); return null; }
+      },
+      // Left empty, the note goes. False when it is not on the stack any more (another player's change took it away while it was written).
+      setNote(itemId, text) {
+        const item = stack.items[indexOf(itemId)];
+        if (!item) return false;
+        if (!cleanText(text)) act((s) => removeItem(s, itemId)); else if (cleanText(text) !== item.text) act((s) => setText(s, itemId, text)); // (the same words are not a change: nothing is stored)
+        return true;
+      },
+      aim: (itemId, x, y) => startArrow(itemId, x, y),
+      aimByClick: (itemId) => aimByClick(itemId),
+      hasArrows: (itemId) => arrowsOf(stack, itemId).length > 0,
+      removeArrows: (itemId) => act((s) => removeArrowsOf(s, itemId), 'Arrows removed.'),
+      // the floating stack came or went: the arrows follow it
+      refresh() { layer.style.display = drawing() ? '' : 'none'; if (drawing()) scheduleFrame(); else if (draft) endDraft(); },
+    },
   };
 }

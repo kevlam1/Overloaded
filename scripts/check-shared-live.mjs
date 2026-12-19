@@ -651,12 +651,16 @@ try {
       const floatOf = (page) => page.eval(`(() => { const l = document.querySelector('.stack-float'); if (!l || l.hidden) return null; const c = [...l.querySelectorAll('.sf-card:not(.leaving)')]; const pile = l.querySelector('.sf-pile').getBoundingClientRect(); const stage = document.getElementById('seats-stage').getBoundingClientRect();
         return { n: c.length, num: c[0]?.querySelector('.sf-num').textContent, color: c[0] ? getComputedStyle(c[0].querySelector('.sf-num')).backgroundColor : null, inside: pile.left >= stage.left && pile.right <= stage.right && pile.top >= stage.top && pile.bottom <= stage.bottom }; })()`);
       floated = { bob: await floatOf(bob), alice: await waitFor(async () => (await floatOf(alice))?.n === 1 ? floatOf(alice) : null, 10000, 250).catch(() => null) };
+      // (2026-12-18) the arrow starts at the floating card, on both pages: how far its first point is from that card
+      const arrowFrom = (page) => page.eval(`(() => { const line = document.querySelector('.stack-arrows .stack-arrow-line'); const card = document.querySelector('.stack-float .sf-card:not(.leaving)'); if (!line || !card) return { line: Boolean(line), card: Boolean(card) }; const m = /^M (-?[0-9.]+) (-?[0-9.]+)/.exec(line.getAttribute('d') ?? ''); if (!m) return { line: 'drawn nowhere' }; const x = Number(m[1]), y = Number(m[2]); const r = card.getBoundingClientRect(); return { x: Math.round(x), y: Math.round(y), out: Math.round(Math.max(r.left - x, x - r.right, r.top - y, y - r.bottom, 0)) }; })()`);
+      floated.from = { bob: await arrowFrom(bob), alice: await waitFor(async () => { const at = await arrowFrom(alice); return at?.out <= 12 ? at : null; }, 10000, 250).catch(() => null) ?? await arrowFrom(alice) };
       if (process.argv.includes('--screenshot')) { await alice.screenshot('scratch-shared-arrow-alice.png'); await bob.screenshot('scratch-shared-arrow-bob.png'); }
       await stackButton(bob, 'Clear'); await sleep(400);
       floated.cleared = await waitFor(async () => ((await floatOf(alice)) === null ? true : null), 10000, 250).catch(() => false);
     } else aimed = { added, note, target };
   }
   record("Bob aims a stack arrow at a card of Alice's on the shared table: on both pages it ends at her card", aimed?.onBob?.out <= 30 && aimed?.onAlice?.out <= 30, JSON.stringify(aimed));
+  record('...and on both pages it starts at his card floating over the table', floated?.from?.bob?.out <= 12 && floated.from.alice?.out <= 12, JSON.stringify(floated?.from));
   record("Bob's card on the stack floats over the table on both pages, as 1 in Bob's colour, and goes when he clears the stack", floated?.bob?.n === 1 && floated.bob.num === '1' && floated.bob.inside && floated.alice?.n === 1 && floated.alice.num === '1' && floated.alice.color === floated.bob.color && floated.alice.inside && floated.cleared === true, JSON.stringify(floated));
   // Folding the right column (List 9, entry 409): Alice's tab folds it; the Players section keeps each player's name and life and nothing else, and the column is narrow
   await alice.eval("document.querySelector('.rail-toggle').click()"); await sleep(600);

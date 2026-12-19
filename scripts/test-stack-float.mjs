@@ -1,5 +1,6 @@
-// Tests for shared/stack-float.mjs: what the stack floating over the table shows (one check per thing that can happen to the stack).
-import { floatPlan, MAX_SHOWN } from '../shared/stack-float.mjs';
+// Tests for shared/stack-float.mjs: what the stack floating over the table shows (one check per thing that can happen to the stack), how its cards fit and move, where it
+// stands and the priority dots under it.
+import { floatPlan, MAX_SHOWN, fitPile, STEP, MIN_STEP, MAX_FIT, thumbShift, REVEAL, dropDepth, makeRoom, offPile, placeIn, placeFraction, readPlaces, priorityDots } from '../shared/stack-float.mjs';
 
 let checks = 0;
 const same = (label, actual, expected) => {
@@ -11,18 +12,21 @@ const note = (id, text) => ({ id, kind: 'text', text });
 const stack = (...items) => ({ items });
 const shape = (plan) => plan.items.map((item) => [item.id, item.depth, item.number]);
 
+// what floats
 same('an empty stack floats nothing', floatPlan(null, stack()).items, []);
 same('one card: in front, number 1', shape(floatPlan(null, stack(card('s1', 'Shock')))), [['s1', 0, 1]]);
 same('the top of the stack is in front and resolves first', shape(floatPlan(null, stack(card('s2', 'Bolt'), card('s1', 'Shock')))), [['s2', 0, 1], ['s1', 1, 2]]);
 same('a note stands in the pile without a number, and the cards keep theirs', shape(floatPlan(null, stack(note('s3', 'hi'), card('s2', 'Bolt'), card('s1', 'Shock')))), [['s3', 0, null], ['s2', 1, 1], ['s1', 2, 2]]);
 same('cards are counted for the heading, notes are not', floatPlan(null, stack(note('s3', 'hi'), card('s1', 'Shock'))).cards, 1);
-same('an empty note says ...', floatPlan(null, stack(note('s1', ''))).items[0].text, '...');
+same('a note keeps its own words (an empty one is being written)', floatPlan(null, stack(note('s1', ''))).items[0].text, '');
 same('the owner comes along (the live table colours it)', floatPlan(null, stack(card('s1', 'Shock', 'bob'))).items[0].owner, 'bob');
 same('the solo table has no owner', floatPlan(null, stack(card('s1', 'Shock'))).items[0].owner, null);
 const many = stack(...Array.from({ length: MAX_SHOWN + 2 }, (_, i) => card(`s${20 - i}`, 'X')));
-same(`more than ${MAX_SHOWN}: the rest wait behind, counted`, floatPlan(null, many).more, 2);
+same(`more than fit: the rest wait behind, counted`, floatPlan(null, many).more, 2);
+same('a smaller pile counts more waiting', floatPlan(null, many, { shown: 3 }).more, MAX_SHOWN - 1);
 same('Settings off: nothing floats', floatPlan(null, stack(card('s1', 'Shock')), { on: false }).items, []);
 
+// how it went
 const two = stack(card('s2', 'Bolt'), card('s1', 'Shock'));
 same('Resolve top: the top card lifts away', floatPlan(two, stack(card('s1', 'Shock'))).resolved, 's2');
 same('Resolve top also takes the notes above the card: still a resolve', floatPlan(stack(note('s3', 'hi'), card('s2', 'Bolt'), card('s1', 'Shock')), stack(card('s1', 'Shock'))).resolved, 's2');
@@ -32,5 +36,44 @@ same('a clear drops everything', floatPlan(two, stack()).resolved, null);
 same('a new card on top is not a resolve', floatPlan(two, stack(card('s3', 'Fry'), card('s2', 'Bolt'), card('s1', 'Shock'))).resolved, null);
 same('the first look is not a resolve', floatPlan(null, stack(card('s1', 'Shock'))).resolved, null);
 same('a reorder is not a resolve', floatPlan(two, stack(card('s1', 'Shock'), card('s2', 'Bolt'))).resolved, null);
+
+// fitting the room above the front card (a card 170 px tall)
+same('a few cards keep the full step', fitPile(3, 240, 170), { step: STEP, shown: 3 });
+same('more cards share the room with a smaller step, all standing', fitPile(9, 240, 170).shown, 9);
+same('the step never goes under the name bar', fitPile(30, 240, 170).step, MIN_STEP);
+same('past that, the rest wait behind', fitPile(30, 240, 170).shown, MAX_FIT);
+same('no room above: only the front card stands', fitPile(4, 0, 170).shown, 1);
+same('one card stands alone', fitPile(1, 240, 170), { step: STEP, shown: 1 });
+
+// thumbing through: the pointer on a card behind
+same('the front card shows whole already', thumbShift(0, STEP, 2), { up: 0, down: 0 });
+same('a card behind rises so most of it shows', thumbShift(2, STEP, 2).up, REVEAL - STEP);
+same('without room above, the cards in front sink instead', thumbShift(2, STEP, 0), { up: 0, down: Math.min(0.3, REVEAL - STEP) });
+
+// carrying a card in the pile (steps of 40 px, 4 cards)
+same('carried up two steps, it goes two places back', dropDepth(0, -80, 40, 4), 2);
+same('carried down to the front', dropDepth(3, 120, 40, 4), 0);
+same('never past the back of the pile', dropDepth(1, -400, 40, 4), 3);
+same('a small wobble keeps its place', dropDepth(1, 12, 40, 4), 1);
+same('carried back: the ones it passes step forward', [0, 1, 2, 3].map((d) => makeRoom(d, 0, 2)), [0, -1, -1, 0]);
+same('carried forward: the ones it passes step back', [0, 1, 2, 3].map((d) => makeRoom(d, 3, 1)), [0, 1, 1, 0]);
+same('carried far to the side, it is off the pile', [offPile(100, 120), offPile(-140, 120)], [false, true]);
+
+// where it stands (a board 1000 by 600 at 0, 40; a card 120 by 167, the bar 80)
+const area = { left: 0, top: 40, width: 1000, height: 600 };
+const size = { w: 120, h: 167, bar: 80 };
+same('by default in the middle of the right side', placeIn(area, size), { left: 846, top: 257 });
+same('a place the player chose', placeIn(area, size, { fx: 0, fy: 0 }), { left: 34, top: 52 });
+same('a place is kept inside the board', placeIn(area, size, { fx: 1, fy: 1 }), { left: 868, top: 393 });
+same('a moved place is kept as parts of the room, and read back the same', placeIn(area, size, placeFraction(area, size, { left: 451, top: 222 })), { left: 451, top: 222 });
+same('a place dragged past the edge is kept at the edge', placeFraction(area, size, { left: -50, top: 9999 }), { fx: 0, fy: 1 });
+same('kept places are read strictly', readPlaces(JSON.stringify({ solo: { fx: 0.5, fy: 0.25 }, grid: { fx: 2, fy: 0 }, 'x y': { fx: 0, fy: 0 }, shared: 'no' })), { solo: { fx: 0.5, fy: 0.25 } });
+same('damaged text keeps nothing', readPlaces('{oops'), {});
+
+// the priority dots
+const round = { rows: [{ uid: 'b', state: 'passed' }, { uid: 'c', state: 'holding' }, { uid: 'me', state: 'waiting' }] };
+same('one dot for each player asked, with its words', priorityDots(round, { b: 'Bob', c: 'Cy' }, 'me'), [
+  { uid: 'b', state: 'passed', label: 'Bob passed' }, { uid: 'c', state: 'holding', label: 'Cy is responding' }, { uid: 'me', state: 'waiting', label: 'Waiting for you' }]);
+same('no round, no dots', priorityDots(null), []);
 
 console.log(`All ${checks} floating stack checks passed.`);

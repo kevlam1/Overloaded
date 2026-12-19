@@ -55,6 +55,7 @@ import { runLibraryLine } from '../../src/library-reveal-ui.js';
 import { mountAltModeSetting, mountCardHover, bigPictureShown } from '../../src/card-hover.js';
 import { mountMarksPop, mountMarksPopSetting } from '../../src/marks-pop.js';
 import { mountStackFloat, mountStackFloatSetting } from '../../src/stack-float.js';
+import { priorityDots } from '../../../shared/stack-float.mjs';
 import { cardNotes } from '../../../shared/card-notes.mjs';
 import { mountBoardDrag } from '../../src/board-drag.js';
 import { mountHand } from '../../src/hand-view.js';
@@ -2682,7 +2683,20 @@ mountKeyHintsSetting($('look-settings'), { onChange: (on) => { keyHints.hidden =
 mountMarksPopSetting($('look-settings'));
 mountStackFloatSetting($('look-settings'));
 // (the table's stack, big, over the right side of the boards, each card in the colour of the player who put it there: src/stack-float.js, 2026-12-18)
-const stackFloat = mountStackFloat({ area: () => $('seats-stage'), colorOf: (uid) => (uid || myUid ? playerColor(uid || myUid) : null) }); // (an item I just put there has no owner until it is stored: mine)
+// (an item I just put there has no owner until it is stored: mine. A card put on the stack flies there from where its real card is: my hand, a battlefield, or another player's
+// hand, whose cards are not shown. The place the pile is moved to is kept for each view.)
+const stackFloat = mountStackFloat({
+  area: () => $('seats-stage'),
+  view: () => seatsView(),
+  colorOf: (uid) => (uid || myUid ? playerColor(uid || myUid) : null),
+  sourceOf: (item) => {
+    const uid = item.card?.src;
+    const owner = item.owner ?? myUid;
+    if (!uid) return null;
+    if (owner === myUid) return document.querySelector(`#hand > .card[data-uid="${CSS.escape(uid)}"]`) ?? cardElement(myUid, uid);
+    return cardElement(owner, uid) ?? opponents.get(owner)?.backs ?? null;
+  },
+});
 mountMarksPop({ blocked: () => bigPictureShown() || Boolean(document.querySelector('.card-menu')) }); // (a card's marks spring out beside it under the pointer: src/marks-pop.js)
 mountChatWheelSetting($('look-settings')); // (small by default, Kevin 2026-12-17; on: today's size)
 mountSoundSettings($('sound-settings'));
@@ -2853,7 +2867,7 @@ noteMessage = (message, options) => { if (document.body.classList.contains('play
 let storedStack = null;
 const keyHints = makeKeyHints({ chat: true }); // (the Keys box at the foot of the stack window: src/key-hints.js, Kevin 2026-12-17)
 const stackWindow = mountStackWindow({
-  root: $('stack-window'), foot: keyHints, onDrawn: (stack) => stackFloat.show(stack), say, printedStats: (card) => printedOf(card, lookup), store, docking: toolDocks.dockingFor('stack'), room: columnRoom, placeKey: 'overloaded.seatsStackPlace',
+  root: $('stack-window'), foot: keyHints, onDrawn: (stack) => stackFloat.show(stack), anchor: (id) => stackFloat.anchorOf(id), floatShowing: () => stackFloat.showing(), say, printedStats: (card) => printedOf(card, lookup), store, docking: toolDocks.dockingFor('stack'), room: columnRoom, placeKey: 'overloaded.seatsStackPlace',
   realCardSelector: '.battlefield .card[data-uid]',
   // whose card it is comes from ownerOf: in the Shared view another player's cards are in their layer on the table, not in a panel (they were taken as yours, entry 406)
   targetOf: (element) => ({ card: element.dataset.uid, owner: ownerOf(element) }),
@@ -2862,6 +2876,7 @@ const stackWindow = mountStackWindow({
 });
 stackWindowRef = stackWindow;
 floatingBars.push(stackWindow);
+stackFloat.connect(stackWindow.controls); // (the floating stack changes the stack through the window, which keeps and stores it)
 let stackSoundSeen = null; // { match, count } of the stack as last drawn: the first look is only remembered, so a refresh plays nothing
 function showStoredStack() {
   const stack = readStack(storedStack, lookup ?? (() => null), meta?.match ?? null);
@@ -2896,6 +2911,7 @@ function renderPriority() {
   const round = roundNow();
   const names = Object.fromEntries(Object.entries(members).map(([uid, member]) => [uid, member.name]));
   stackWindow.priority({ line: roundWords(round, names, myUid), ready: Boolean(round?.allPassed && round.caster === myUid) });
+  stackFloat.priority({ dots: priorityDots(round, names, myUid).map((dot) => ({ ...dot, color: playerColor(dot.uid) })), line: roundWords(round, names, myUid), ready: Boolean(round?.allPassed && round.caster === myUid) }); // (a dot for each player asked, under the floating stack)
   const ask = asksMe(round, myUid) && answeredFor !== round.item.id;
   if (ask) {
     askWords.textContent = `${members[round.caster]?.name ?? 'A player'} put ${round.item.card.n} on the stack.`;
@@ -2977,10 +2993,11 @@ function flipFaceDown(found) {
   apply(() => targets.reduce((game_, entry) => setFaceDown(game_, entry.card.uid, down), game), targets.length > 1 ? `Flipped ${targets.length} cards face ${down ? 'down' : 'up'}.` : `Flipped ${targets[0].card.n} face ${down ? 'down' : 'up'}.`);
 }
 // The other actions a key can do (Settings > Keybinds): the same as pressing the button or menu line; false when there is nothing to press.
-const GAME_KEYS = new Set(['undo', 'nextPhase', 'mulligan', 'shuffle', 'arrange', 'zoomFit', 'zoomMine', 'lifeUp', 'lifeDown', 'viewLibrary', 'viewGraveyard', 'viewExile', 'sortType', 'sortColor', 'sortCost', 'sortName', 'autoSort', 'history', 'stack']);
+const GAME_KEYS = new Set(['undo', 'nextPhase', 'mulligan', 'shuffle', 'arrange', 'zoomFit', 'zoomMine', 'lifeUp', 'lifeDown', 'viewLibrary', 'viewGraveyard', 'viewExile', 'sortType', 'sortColor', 'sortCost', 'sortName', 'autoSort', 'history', 'stack', 'resolveStack']);
 const CLICKS = { history: '#history-bar .history-head', stack: '.stack-tab', viewLibrary: '#pile-library', viewGraveyard: '#pile-graveyard', viewExile: '#pile-exile', sortType: '.hand-sort[data-sort="type"]', sortColor: '.hand-sort[data-sort="color"]', sortCost: '.hand-sort[data-sort="cost"]', sortName: '.hand-sort[data-sort="name"]', autoSort: '.hand-sort-toggle' };
 function runGameKey(action) {
   if (action === 'undo') { doUndo(); return true; }
+  if (action === 'resolveStack') return stackWindow.controls.resolve(); // (like the Resolve button of the stack)
   if (action === 'nextPhase') { const info = currentTurnInfo(); if (info.uid !== myUid) return false; setStep(nextStep(phaseNow(info))); return true; }
   if (action === 'shuffle') { pickFromPileMenu('library', 'shuffle'); return true; }
   if (action === 'mulligan') { doMulligan(); return true; } // (no button: it is in the hand's menu)
