@@ -3,7 +3,9 @@
 import { start } from '../shared/tutorial/runner.mjs';
 import { lessonById } from '../shared/tutorial/lessons/index.mjs';
 import { withReactions } from '../shared/puzzles/reactions.mjs';
-import { certify, movesOf, search } from '../shared/puzzles/solver.mjs';
+import { certify, movesOf, search, waysToDo, damageBound } from '../shared/puzzles/solver.mjs';
+import { act } from '../shared/tutorial/runner.mjs';
+import { PUZZLES } from '../shared/puzzles/index.mjs';
 
 let checks = 0;
 const failures = [];
@@ -37,9 +39,58 @@ const guarded = make({ reactions: [{ when: { kind: 'cast', type: 'Creature' }, d
 const nowin = search(start(guarded), guarded, { depth: base.solution.length + 6 });
 ok('with their Counterspell waiting for a creature, the solver finds no win (it plays their answer)', nowin.line === null && !nowin.tooBig, JSON.stringify(nowin.line));
 
-// two untapped Mountains are one move
-const lands = movesOf(start(make({ setup: { ...base.setup, you: { battlefield: [{ ref: 'm1', name: 'Mountain' }, { ref: 'm2', name: 'Mountain' }, { ref: 'f', name: 'Forest' }] } } })), base);
-ok('two untapped lands with the same name are one move (the Forest is another)', lands.filter((move) => move.kind === 'tap').length === 2, JSON.stringify(lands));
+// lands are not moves of their own: they pay for a spell, each smallest way once (two Mountains are the same)
+const lands = withReactions({ ...base, setup: { ...base.setup, you: { battlefield: [{ ref: 'm1', name: 'Mountain' }, { ref: 'm2', name: 'Mountain' }, { ref: 'f', name: 'Forest' }], hand: [{ ref: 'shock', name: 'Shock' }, { ref: 'hammer', name: 'Volcanic Hammer' }] } } }); // (not make(): it keeps the base board)
+const landStart = start(lands);
+ok('no land tap is a move of its own', !movesOf(landStart, lands).some((move) => move.kind === 'tap'), JSON.stringify(movesOf(landStart, lands)));
+const ways = (move) => waysToDo(landStart, move, lands).map((way) => way.line.filter((each) => each.kind === 'tap').map((each) => each.ref).join('+'));
+ok('Shock ({R}) is paid one way: a Mountain', JSON.stringify(ways({ kind: 'cast', ref: 'shock', target: 'opp' })) === JSON.stringify(['m1']), JSON.stringify(ways({ kind: 'cast', ref: 'shock', target: 'opp' })));
+ok('Volcanic Hammer ({1}{R}) two ways: two Mountains, or a Mountain and the Forest', JSON.stringify(ways({ kind: 'cast', ref: 'hammer', target: 'opp' }).sort()) === JSON.stringify(['m1+f', 'm1+m2']), JSON.stringify(ways({ kind: 'cast', ref: 'hammer', target: 'opp' })));
+
+// the damage count (lethal): never below what a winning line still deals, so it never cuts a win
+const low = [];
+for (const puzzle of PUZZLES.filter((each) => each.lethal?.length)) {
+  let state = start(puzzle);
+  for (const move of [null, ...puzzle.solution]) {
+    if (move) state = act(state, move, puzzle);
+    const need = puzzle.lethal.reduce((sum, who) => sum + Math.max(0, state[who].life), 0);
+    const bound = damageBound(state);
+    if (bound !== null && bound < need) low.push(`${puzzle.id} after ${JSON.stringify(move)}: ${bound} < ${need}`);
+  }
+}
+ok('at every step of every puzzle\'s solution, the damage count is at least their life', low.length === 0 && PUZZLES.some((each) => each.lethal), low.slice(0, 3).join(' | '));
+const sevenLethal = certify(make({ lethal: ['opp'] }, { life: 7 }));
+ok('with the damage count on, the solver still finds the 7-life shortcut (without the Goblin)', has(sevenLethal, /a shortcut without cast goblin/), sevenLethal.problems.join(' | ').slice(0, 300));
+const spent = start(withReactions({ ...base, setup: { ...base.setup, step: 'main2', you: { battlefield: [{ ref: 'bears', name: 'Grizzly Bears' }] } } }));
+ok('after combat with nothing in hand, the damage count is 0', damageBound(spent) === 0, String(damageBound(spent)));
+const twin = start(withReactions({ ...base, setup: { ...base.setup, you: { hand: [{ ref: 'twin', name: 'Twincast' }] } } }));
+ok('a card the count doesn\'t know (Twincast copies a spell) turns it off', damageBound(twin) === null, String(damageBound(twin)));
+
+// the damage count, sampled: along random legal lines (a fixed seed), wherever it says no win is left, a search without it finds none either
+let seed = 12345;
+const random = () => { seed = (Math.imul(seed, 1103515245) + 12345) >>> 0; return seed / 4294967296; };
+const cutWins = [];
+let cutsChecked = 0;
+for (const puzzle of PUZZLES.filter((each) => each.lethal?.length)) {
+  const plain = { ...puzzle, lethal: undefined };
+  for (let walk = 0; walk < 12; walk++) {
+    let state = start(puzzle);
+    for (let step = 0; step < 40 && !state.done && !state.failed && !state.lost; step++) {
+      const need = puzzle.lethal.reduce((sum, who) => sum + Math.max(0, state[who].life), 0);
+      const bound = damageBound(state);
+      if (bound !== null && bound < need) {
+        const found = search(state, plain, { budget: 20000 });
+        if (!found.tooBig) { cutsChecked++; if (found.line) cutWins.push(`${puzzle.id}: count ${bound} < ${need}, but ${JSON.stringify(found.line).slice(0, 160)}`); }
+        break;
+      }
+      const ways = movesOf(state, puzzle).flatMap((move) => waysToDo(state, move, puzzle));
+      if (!ways.length) break;
+      state = ways[Math.floor(random() * ways.length)].state;
+    }
+  }
+}
+console.log(`      the damage count was checked at ${cutsChecked} cut places along random lines`);
+ok('along random lines, every place the damage count cuts has no win (a search without it agrees)', cutWins.length === 0 && cutsChecked >= 10, `${cutsChecked} cuts checked; ${cutWins.slice(0, 2).join(' | ')}`);
 
 if (failures.length) { for (const line of failures) console.log(`FAILED CHECK: ${line}`); console.log(`FAILED: ${failures.length} of ${checks} puzzle solver checks.`); process.exit(1); }
 console.log(`All ${checks} puzzle solver checks passed.`);

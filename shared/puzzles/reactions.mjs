@@ -16,18 +16,17 @@
 // poison counters first); then the one that loses them the fewest creatures, kills the most of yours, and uses the fewest blockers (Magic puzzle
 // columns' convention: "they block to lose the least, chump blocks included"). A table with too many ways (more than MAX_BLOCK_WAYS) doesn't block.
 import { act, opponentsOf, playersOf, locate } from '../tutorial/runner.mjs';
-import { isCreature, blockProblem, damageRoute, defaultAssignment } from '../tutorial/combat.mjs';
+import { isCreature, isLand, blockProblem, damageRoute, defaultAssignment } from '../tutorial/combat.mjs';
 
 export const MAX_BLOCK_WAYS = 4096;
 const COMBAT_STEPS = ['blockers', 'first-damage', 'damage'];
-const clone = (value) => JSON.parse(JSON.stringify(value));
 const everything = (state) => playersOf(state).flatMap((who) => state[who].battlefield);
 
 // The engine with no one answering and no goal: for trying things on a copy of the game.
 const bareOf = (puzzle) => ({ ...puzzle, kind: 'drill', react: undefined, goal: () => false, fail: () => false });
 function tryAll(state, actions, bare) {
   let now = state;
-  try { for (const action of actions) now = act(now, action, bare); } catch (error) { if (error.refused) return null; throw error; }
+  try { for (const action of actions) { now = act(now, action, bare); now.log = []; } } catch (error) { if (error.refused) return null; throw error; } // (a copy to try things on: its log is never shown)
   return now;
 }
 
@@ -50,9 +49,30 @@ export function matches(when, state, action) {
 const fill = (value, names) => (typeof value === 'string' && value in names ? names[value] : value);
 const filled = (action, names) => Object.fromEntries(Object.entries(action).map(([key, value]) => [key, fill(value, names)]));
 
+// The best blocks depend only on combat: every permanent but the lands (creatures, what is attached to them, planeswalkers that can be attacked), the
+// attacks, and life. They are kept by those, per puzzle, so two moments that differ only in a hand or in lands (the solver meets many) work them out once.
+const blockCache = new WeakMap();
+const inCombat = (card) => isCreature(card) || !isLand(card); // (an animated land is a creature, and stays)
+const combatKey = (state, defender) => JSON.stringify([defender, state.step, state.combat, state.stack, playersOf(state).map((who) => [who, state[who].life, state[who].poison ?? 0,
+  state[who].battlefield.filter(inCombat)])]);
 // The best blocks of one defending player (state: just moved into Blockers). Returns block actions, maybe [].
 export function bestBlocks(state, defender, puzzle) {
+  if (!blockCache.has(puzzle)) blockCache.set(puzzle, new Map());
+  const cache = blockCache.get(puzzle);
+  const key = combatKey(state, defender);
+  if (!cache.has(key)) cache.set(key, workOutBlocks(state, defender, puzzle));
+  return cache.get(key);
+}
+// The game cut down to what combat with no more spells reads: every permanent but the lands, life, the stack. Each way to block is played out on it, so
+// each copy the engine makes is small.
+const lean = (state) => {
+  const out = { ...state, log: [] };
+  for (const who of playersOf(state)) out[who] = { ...state[who], hand: [], library: [], graveyard: [], exile: [], command: [], battlefield: state[who].battlefield.filter(inCombat) };
+  return out;
+};
+function workOutBlocks(whole, defender, puzzle) {
   const bare = bareOf(puzzle);
+  const state = lean(whole);
   const attacking = Object.entries(state.combat?.attacks ?? {}).filter(([, at]) => at === defender || locate(state, at)?.who === defender).map(([uid]) => uid);
   if (attacking.length === 0) return [];
   const all = everything(state);
@@ -76,7 +96,7 @@ export function bestBlocks(state, defender, puzzle) {
 const better = (a, b) => { for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return a[i] > b[i]; return false; };
 // Combat played out after these blocks, with no more spells: damage split the usual way (defaultAssignment). null when the blocks aren't legal.
 function playOut(state, blocks, bare) {
-  let now = tryAll(clone(state), blocks, bare);
+  let now = tryAll(state, blocks, bare); // (act copies the game: the state given is never changed)
   if (!now) return null;
   const all = everything(now);
   for (const uid of Object.keys(now.combat?.attacks ?? {})) {
