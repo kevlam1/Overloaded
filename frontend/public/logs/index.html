@@ -13,8 +13,8 @@
 <header class="top">
   <div class="wrap">
     <p class="crumb"><a href="/">Overloaded</a> / build log</p>
-    <h1>Build log <span class="version">Version 0.582</span></h1>
-    <p class="lede">582 entries, Oct 25 to Dec 19, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
+    <h1>Build log <span class="version">Version 0.583</span></h1>
+    <p class="lede">583 entries, Oct 25 to Dec 19, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
   </div>
 </header>
 
@@ -28,7 +28,7 @@
 <a class="week-link" href="#week-3" data-target="week-3"><span class="wl-name">Week 3</span><span class="wl-range">Nov 23 to Nov 29</span><span class="wl-count">60</span></a>
 <a class="week-link" href="#week-4" data-target="week-4"><span class="wl-name">Week 4</span><span class="wl-range">Nov 30 to Dec 6</span><span class="wl-count">117</span></a>
 <a class="week-link" href="#week-5" data-target="week-5"><span class="wl-name">Week 5</span><span class="wl-range">Dec 7 to Dec 13</span><span class="wl-count">108</span></a>
-<a class="week-link" href="#week-6" data-target="week-6"><span class="wl-name">Week 6</span><span class="wl-range">Dec 14 to Dec 20</span><span class="wl-count">28</span></a>
+<a class="week-link" href="#week-6" data-target="week-6"><span class="wl-name">Week 6</span><span class="wl-range">Dec 14 to Dec 20</span><span class="wl-count">29</span></a>
 <a class="week-link" href="#reflection" data-target="reflection"><span class="wl-name">Reflection</span><span class="wl-range">misreads and decisions</span></a>
 <a class="week-link" href="#feedback" data-target="feedback"><span class="wl-name">Feedback</span><span class="wl-range">180 things friends asked for</span></a>
 <a class="week-link" href="#todo" data-target="todo"><span class="wl-name">To-do list</span><span class="wl-range">42 open, 124 done</span></a>
@@ -9416,7 +9416,7 @@
 </div>
 </section>
 <section class="week collapsed" id="week-6" aria-labelledby="week-6-title">
-<h2 class="week-head" id="week-6-title"><button type="button" aria-expanded="false" aria-controls="week-6-days"><span class="wname">Week 6</span><span class="range">Dec 14 to Dec 20</span><span class="week-count">28 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
+<h2 class="week-head" id="week-6-title"><button type="button" aria-expanded="false" aria-controls="week-6-days"><span class="wname">Week 6</span><span class="range">Dec 14 to Dec 20</span><span class="week-count">29 entries</span><span class="caret" aria-hidden="true"></span></button></h2>
 <div class="days" id="week-6-days">
 <div class="day">
 <h3 class="day-title">Tuesday 15 December <span class="day-count">8</span></h3>
@@ -9827,7 +9827,7 @@
 </div>
 </div>
 <div class="day">
-<h3 class="day-title">Saturday 19 December <span class="day-count">4</span></h3>
+<h3 class="day-title">Saturday 19 December <span class="day-count">5</span></h3>
 <div class="entries">
 <article class="entry" id="entry-579" data-n="579">
   <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-579-body">
@@ -9895,6 +9895,23 @@
 <ul><li>9 solver tests on the &quot;Win this turn&quot; lesson turned into a puzzle. At 8 life it passes; at 7 life the solver finds the win that skips the Goblin. A real bait (Shock your own Bears) is accepted, and a fake one (playing a Mountain) is caught. With a Counterspell waiting for a creature, it finds no win.</li><li>A copy of the solver that ignored the move it was told to avoid failed 3 of the tests, and the file was put back byte for byte.</li><li><code>npm run test:puzzles</code>, the 142 quick suites, the build and the tutorial page check pass. The solver tests take about 24 seconds, which is one reason the puzzle tests stay out of <code>npm test</code>.</li></ul>
 <p class="sub"><strong>Decisions</strong></p>
 <ul><li>The solver only tries the usual way to split combat damage, the one the table picks for you. A puzzle that needs an unusual split would have to name it in its solution.</li></ul>
+  </div></div></div>
+</article>
+<article class="entry" id="entry-583" data-n="583">
+  <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-583-body">
+    <span class="num">583</span>
+    <span class="head-text"><span class="title">Puzzles: the pages</span><span class="sum">The next step of the overnight puzzle plan: the Puzzles tab itself.</span></span>
+    <span class="caret" aria-hidden="true"></span>
+  </button></h4>
+  <div class="body" id="entry-583-body"><div class="body-in"><div class="body-pad">
+<p class="sub"><strong>What I asked for</strong></p>
+<ul><li>The next step of the overnight puzzle plan: the Puzzles tab itself. A list with a daily puzzle on top, like [a chess site]'s, and one page per puzzle.</li></ul>
+<p class="sub"><strong>What changed</strong></p>
+<ul><li><code>/puzzles</code> lists every puzzle: today's puzzle at the top, then a group for each star count (Warm-up, Easy, Tricky, Hard, Expert), with filled and hollow stars, how many players, and a check mark on the ones I solved in this browser. The daily puzzle changes with the calendar day and goes through every puzzle once before any comes back.</li><li><code>/puzzles/ID</code> plays a puzzle on the lesson table. The coach shows the goal, the opponent's answers and their hand face up before I start (in [a handheld card game's puzzle duels] you can see everything), and a line saying they block to lose the least. Its buttons are Hint, Restart and Solution. Solution plays the winning line from the start, one move at a time, and doesn't count as solving it.</li><li>A Puzzles link in the top bar of the home, deck and tutorial pages.</li><li>The first puzzle, &quot;The open lane&quot; (1 star), so the pages have something to show: attack with both, they block the Bears, and Giant Growth goes on the Elves after blocks. The solver proves it.</li><li>The puzzles use the tutorial page in a puzzle mode instead of a copy of it, so every fix to the lesson table reaches them too.</li></ul>
+<p class="sub"><strong>What I checked</strong></p>
+<ul><li>Screenshots of the list, a puzzle and the shown solution at desktop width, with no page errors. The shown solution ended with the opponent at 0 and was not saved as solved.</li><li>18 new checks of the addresses, the Vercel rewrites and the daily pick. The puzzle suites, the 142 quick suites, the build, and the tutorial (118), deck (296) and lobby (68) page checks pass. The deck page check expects the exact top-bar links, so I added Puzzles to it.</li></ul>
+<p class="sub"><strong>Decisions</strong></p>
+<ul><li>A table of four draws only the first opponent's cards for now. Drawing all three is part of the pod puzzles step.</li></ul>
   </div></div></div>
 </article>
 </div>

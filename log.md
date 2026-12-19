@@ -12467,6 +12467,25 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 **Decisions**
 - The solver only tries the usual way to split combat damage, the one the table picks for you. A puzzle that needs an unusual split would have to name it in its solution.
 
+## 583. Puzzles: the pages (2026-12-19)
+
+**What I asked for**
+- The next step of the overnight puzzle plan: the Puzzles tab itself. A list with a daily puzzle on top, like [a chess site]'s, and one page per puzzle.
+
+**What changed**
+- `/puzzles` lists every puzzle: today's puzzle at the top, then a group for each star count (Warm-up, Easy, Tricky, Hard, Expert), with filled and hollow stars, how many players, and a check mark on the ones I solved in this browser. The daily puzzle changes with the calendar day and goes through every puzzle once before any comes back.
+- `/puzzles/ID` plays a puzzle on the lesson table. The coach shows the goal, the opponent's answers and their hand face up before I start (in [a handheld card game's puzzle duels] you can see everything), and a line saying they block to lose the least. Its buttons are Hint, Restart and Solution. Solution plays the winning line from the start, one move at a time, and doesn't count as solving it.
+- A Puzzles link in the top bar of the home, deck and tutorial pages.
+- The first puzzle, "The open lane" (1 star), so the pages have something to show: attack with both, they block the Bears, and Giant Growth goes on the Elves after blocks. The solver proves it.
+- The puzzles use the tutorial page in a puzzle mode instead of a copy of it, so every fix to the lesson table reaches them too.
+
+**What I checked**
+- Screenshots of the list, a puzzle and the shown solution at desktop width, with no page errors. The shown solution ended with the opponent at 0 and was not saved as solved.
+- 18 new checks of the addresses, the Vercel rewrites and the daily pick. The puzzle suites, the 142 quick suites, the build, and the tutorial (118), deck (296) and lobby (68) page checks pass. The deck page check expects the exact top-bar links, so I added Puzzles to it.
+
+**Decisions**
+- A table of four draws only the first opponent's cards for now. Drawing all three is part of the pod puzzles step.
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-19, entry 579) Claude's first version of the table page imported the new helper from one folder too high, so the live table would not have loaded; its solo page check could not see it and the build caught it before anything was committed. Its first run of the solo page also broke on a name it reused in the stack window and on placing the pile before the board was laid out. A note opened from a menu first lost the keys at once, which its own check caught. It had one unit test's expected place wrong and fixed the test. Its first Delete check could never fail, because a click on the floating card clears the table's selection; a copy of the page without the guard showed that, and it rewrote the check to rest the pointer on a card of the table instead. The note tile from entry 578 was too big with its words out of sight, although that entry says Claude looked at a screenshot of a note, and the note's words used the page's text colour on a dark tile; Claude found the colour by reading the code, not on screen.
 - (2026-12-18, entry 578) Claude's first rule for "resolved" made a card taken off by hand from under a note lift away as if it resolved, because it missed that Resolve top also takes the notes above the card; its own check caught it. Its first screenshots showed the whole pile jumping down each time a card was added and the resolving card lifting away behind the card coming forward; it fixed both. One of its checks first measured the pile while it was breathing.
