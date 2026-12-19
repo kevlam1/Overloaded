@@ -493,11 +493,14 @@ const ALWAYS_PILES = ['library', 'graveyard'];
 const fixedTable = (used) => Object.fromEntries(['you', 'opp'].map((who) => [who, { lands: LINE_PLACES, others: LINE_PLACES, piles: PILES.filter((zone) => ALWAYS_PILES.includes(zone) || used[who].piles.includes(zone)) }]));
 const FACING = { you: 0, opp: 2 }; // the opponent sits across the table: their cards face them, as in the Shared view
 
-// Each player's other permanents in a line toward the middle of the table and lands in a line behind, centered in the home.
+// Each player's other permanents in a line toward the middle of the table and lands in a line behind, centered in the home. A line too long for the home
+// (a puzzle with six lands) steps its cards closer, so it stays inside: at six, untapped cards still don't touch.
 function linePlaces(cards, y, home) {
-  const width = cards.length * CARD_ROWS + Math.max(0, cards.length - 1) * GAP;
+  const fits = cards.length * CARD_ROWS + Math.max(0, cards.length - 1) * GAP <= home.w;
+  const step = fits || cards.length < 2 ? CARD_ROWS + GAP : Math.max(3, Math.floor((home.w - CARD_ROWS) / (cards.length - 1)));
+  const width = cards.length ? (cards.length - 1) * step + CARD_ROWS : 0;
   const x0 = home.x + Math.max(0, Math.floor((home.w - width) / 2));
-  return cards.map((card, index) => [card.uid, { col: x0 + index * (CARD_ROWS + GAP) + Math.floor((CARD_ROWS - CARD_COLS) / 2), row: y }]);
+  return cards.map((card, index) => [card.uid, { col: x0 + index * step + Math.floor((CARD_ROWS - CARD_COLS) / 2), row: y }]);
 }
 function planeCells(who) {
   const { home } = PLANE[who];
