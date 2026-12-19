@@ -317,7 +317,7 @@ function tryAct(action, element = null, { solution = false } = {}) {
 // library with the draw sound, a tap clicks. The life flash comes from showLife in renderLesson. All of it is off under reduced motion or with Effects off, as on the table.
 const pileButton = (who, zone) => (who === 'you' ? $(`pile-${zone}`) : built?.wraps.opp.querySelector(`.opp-pile[data-zone="${zone}"]`) ?? null);
 function exitsBetween(before, after) {
-  return ['you', 'opp'].flatMap((who) => cardExits(before[who], after[who]).slice(0, MAX_EXITS).map((exit) => ({ ...exit, place: cardPlace(cardEl(who, aliasOf(exit.uid))), pile: exit.to === 'gone' ? null : pileButton(who, exit.to) })));
+  return SEATS.filter((who) => before[who] && after[who]).flatMap((who) => cardExits(before[who], after[who]).slice(0, MAX_EXITS).map((exit) => ({ ...exit, place: cardPlace(cardEl(who, aliasOf(exit.uid))), pile: exit.to === 'gone' || !['you', 'opp'].includes(who) ? null : pileButton(who, exit.to) }))); // (the other opponents have no piles drawn)
 }
 function showEffects(before, after, exits) {
   for (const exit of exits) cardExit(exit.place, exit);
@@ -1244,15 +1244,19 @@ function renderLesson() {
     $('lesson-kind').textContent = KIND_WORDS[lesson.kind];
     $('lesson-kind').className = `tut-kind tut-kind-${lesson.kind}`;
   }
-  for (const who of playersOf(state)) { showLife(built.pills[who], state[who].life); built.pills[who].classList.toggle('low', state[who].life <= 5); }
+  const left = state.left ?? []; // (a player at 0 at a table of four leaves the game, 800.4a: their pill stays, dimmed)
+  for (const who of [...playersOf(state), ...left]) { showLife(built.pills[who], state[who].life); built.pills[who].classList.toggle('low', state[who].life <= 5); }
+  for (const who of SEATS) built.pillBoxes[who]?.classList.toggle('tut-out', left.includes(who));
   for (const button of document.querySelectorAll('.tut-life-step')) button.hidden = !tools().includes('life');
   for (const who of playersOf(state)) { const counters = built.counterBoxes[who]; if (counters) counters.box.hidden = !counters.chips.update(chipEntries(state[who].poison ? { poison: state[who].poison } : {})); }
   renderPool();
   // the battlefield: your cards are the plane's own children, the opponent's are in their layer (table.js renderPlane)
   yours.place($('battlefield'), state.you.battlefield.map(view), { battlefield: true, cells: planeCells('you'), sharp: 'large' });
-  theirs.place(built.layer, state.opp.battlefield.map(view), { battlefield: true, cells: planeCells('opp'), sharp: 'large' });
+  const foes = SEATS.filter((who) => who !== 'you' && state[who] && PLANE[who]); // (at a table of four, each opponent's cards in their own home)
+  const theirCards = foes.flatMap((who) => state[who].battlefield);
+  theirs.place(built.layer, theirCards.map(view), { battlefield: true, cells: new Map(foes.flatMap((who) => [...planeCells(who)])), sharp: 'large' });
   for (const card of state.you.battlefield) decorate(yours.nodeFor(view(card)), card);
-  for (const card of state.opp.battlefield) decorate(theirs.nodeFor(view(card)), card);
+  for (const card of theirCards) decorate(theirs.nodeFor(view(card)), card);
   yours.place($('hand'), state.you.hand.filter((card) => card.uid !== aimingUid).map(view)); // (a spell being aimed floats over the table instead)
   renderFloat();
   $('hand-count').textContent = String(state.you.hand.length);

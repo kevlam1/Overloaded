@@ -108,6 +108,7 @@ body.playing.seats.tut-in-lesson .plane-piles .command-slots { gap: 16px; } /* (
 /* a pile the lesson never uses is left out (tutorial.js applyPlane sets each side's grid from the piles in use) */
 body.tut-in-lesson .plane-piles .tut-unused { display: none !important; }
 body.tut-in-lesson .plane-pill.tut-pill { translate: -50% -50%; rotate: none; white-space: nowrap; }
+body.tut-in-lesson .plane-pill.tut-pill.tut-out { opacity: 0.45; filter: grayscale(1); } /* a player who left the game (800.4a) */
 .tut-pill-name { color: var(--muted); font-size: 18px; font-weight: 700; }
 /* a player an arrow points at (Kevin, 2026-12-13: "the pill being highlighted to show its being targeted"), in the arrow's colour */
 body.tut-in-lesson .plane-pill.tut-pill.arrow-targeted { border-color: var(--target-color, #e3b341); box-shadow: 0 0 0 2px var(--target-color, #e3b341), 0 0 18px color-mix(in srgb, var(--target-color, #e3b341) 55%, transparent); }
