@@ -48,6 +48,7 @@ The plan, the research notes and the overnight build of 2026-12-19 are in `docs/
 - Kevin pressed E on Prodigal Pyromancer in A deadly ping, in Main 1, and got "Not now." with a red outline. E only looked for mana.
 - E now aims the ping in a main phase, and in the Attackers step opens a menu of the ping and Attack. The details are in `docs/features-tutorial.md` (the page code is shared).
 - All 54 moves of the ten solutions that tap a card can be done with E (`test-tutorial-tap-key.mjs --puzzles`, in `test:puzzles`).
+- Entry 592: Attack picked from a menu starts the arrow in a duel too. In pump-the-open-one, the Elves' Attack (beside "Tap for {G}") is now aimed at the opponent; the page check plays it that way.
 
 ## 2026-12-19: a QA round, overlaps fixed (log entry 589)
 - Every puzzle was played in Chrome at 1366x768 with motion on, with a screenshot after every move. Fixed:
