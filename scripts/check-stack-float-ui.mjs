@@ -2,7 +2,8 @@
 // a card put on the stack flies in from the hand and floats as 1 with the bar under it; a second goes in front; Resolve in the bar lifts the front card away; the more menu adds a
 // note that is written in place; the pointer on a card behind thumbs through the pile; a right-click moves a card; a drag puts it in another place or, far to the side, takes it
 // off; Alt and the arrow keys move one; Shift and a drag aims an arrow from a floating card; Alt shows the big picture; a card of the table dragged over the pile goes through it;
-// the title folds the pile and moves it (kept after a reload; Put it back); the wheel looks deeper; Clear and Undo from the more menu; Settings turns it off; reduced motion.
+// the title folds the pile and moves it, as tall at the top as anywhere (kept after a reload; Put it back); in a short window the wheel looks deeper; an arrow from a card behind
+// meets the middle of what shows of it; the pile breathes only up and down; Clear and Undo from the more menu; Settings turns it off; reduced motion.
 // Run from the repo root: node scripts/check-stack-float-ui.mjs [--screenshot]
 import { existsSync, readFileSync } from 'node:fs';
 import { createServer } from 'vite';
@@ -98,6 +99,9 @@ try {
   check('it flies in from the hand card', Boolean(first?.anims.includes('sf-fly')), JSON.stringify(first?.anims));
   const where = await boxOf('.stack-float .sf-pile');
   check('it sits over the right side of the board, inside it', where.right <= board.right && where.left > board.left + board.w / 2 && where.top >= board.top && where.bottom <= board.bottom, JSON.stringify({ where, board }));
+  // it breathes up and down only, a little (Kevin, 2026-12-19: "remove the wobbling to the left and right, reduce floatyness up and down by 25%": it rose 5px and turned 0.6deg)
+  const breath = await ev(`(() => { const a = document.querySelector('.stack-float .sf-pile').getAnimations().find((x) => x.animationName === 'sf-breathe'); return a ? a.effect.getKeyframes().map((k) => k.transform) : null; })()`);
+  check('the pile breathes up and down only, 3.75px', Array.isArray(breath) && breath.every((frame) => !/rotate|translateX|skew/.test(frame)) && breath.some((frame) => /translateY\(-3\.75px\)/.test(frame)), JSON.stringify(breath));
   if (SHOTS) { await sleep(150); await browser.screenshot('scratch-float-fly.png'); }
   await sleep(800);
   const frontTop = await ev(`document.querySelector('.stack-float').style.top`);
@@ -187,6 +191,23 @@ try {
   check('Shift+drag from a floating card to a creature draws an arrow that starts at the floating card', (await ev(`document.querySelectorAll('.stack-arrows .stack-arrow').length`)) === 1 && arrowStart && arrowStart.x >= xBox.left - 4 && arrowStart.x <= xBox.right + 4 && arrowStart.y >= xBox.top - 4 && arrowStart.y <= xBox.bottom + 4, JSON.stringify({ arrowStart, xBox }));
   if (SHOTS) await browser.screenshot('scratch-float-arrow.png');
 
+  // an arrow from a card behind meets the middle of the part of it that shows, also with the pointer on that card (Kevin, 2026-12-19: "as more cards cram the stack, it
+  // becomes difficult to know which one its pointing to ... maybe arrow can point to the middle of whats seen"; with the pointer on it, it used to meet the whole card's middle)
+  const arrowIds = () => ev(`[...document.querySelectorAll('.stack-arrows .stack-arrow')].map((g) => g.dataset.id)`);
+  const knownArrows = await arrowIds();
+  const zStrip = await stripBox(Z);
+  await drag({ x: zStrip.x, y: zStrip.y }, { x: elf.x, y: elf.y }, { modifiers: 8 }); await sleep(200);
+  const zArrow = (await arrowIds()).find((id) => !knownArrows.includes(id));
+  const ARROW_AT = `(() => { const d = document.querySelector('.stack-arrows .stack-arrow[data-id="${zArrow}"] .stack-arrow-line')?.getAttribute('d') ?? ''; const m = /^M ([\\d.]+) ([\\d.]+)/.exec(d);
+    const card = (id) => document.querySelector('.stack-float .sf-card[data-id="' + id + '"]').getBoundingClientRect(); const z = card('${Z}'); const front = card('${elfX}');
+    return m ? { y: Number(m[2]), top: Math.round(z.top), shows: Math.round(front.top), middle: Math.round((z.top + front.top) / 2) } : null; })()`;
+  await away(); await sleep(700);
+  const atRest = await ev(ARROW_AT);
+  check('an arrow from a card behind starts in the middle of the part of it that shows', Boolean(zArrow) && atRest && Math.abs(atRest.y - atRest.middle) <= 3, JSON.stringify({ zArrow, atRest }));
+  await move(zStrip.x, zStrip.y); await sleep(700);
+  const pointedAt = await ev(ARROW_AT);
+  check('with the pointer on that card, the arrow starts in the middle of what shows of it, not behind the card in front', pointedAt && Math.abs(pointedAt.y - pointedAt.middle) <= 3 && pointedAt.y < pointedAt.shows - 8, JSON.stringify(pointedAt));
+
   // Alt over a floating card: the big picture
   await move(xBox.x, xBox.y + 10); await sleep(300);
   await alt('rawKeyDown'); await sleep(250);
@@ -212,18 +233,29 @@ try {
   await clickAt(titleBox.x, titleBox.y); await sleep(700);
   check('another click unfolds it', !/folded/.test((await pile())?.cls) && (await ev(`getComputedStyle(document.querySelector('.stack-float .sf-card')).opacity`)) === '1');
 
-  // the title dragged to the top left: the pile moves, only the front card fits there, and the wheel looks deeper
+  // the title dragged to the top left: the pile moves and stops with its back card at the board's top, just as tall (Kevin, 2026-12-19: "make the new stack ui height
+  // consistent. i dont like how the height adjusts too much based on the vertical position"; up against the top it used to squeeze until only the front card stood)
+  const SPAN = `(() => { const l = document.querySelector('.stack-float'); const h = l.querySelector('.sf-pile').offsetHeight; const step = Number(l.style.getPropertyValue('--step'));
+    const standing = [...l.querySelectorAll('.sf-card:not(.leaving):not(.deep):not(.tucked)')]; const back = Math.max(0, ...standing.map((c) => Number(c.style.getPropertyValue('--i'))));
+    return { top: Math.round(parseFloat(l.style.top) - back * step * h), span: Math.round(back * step * h + h), standing: standing.length }; })()`;
   const leftBefore = await ev(`parseFloat(document.querySelector('.stack-float').style.left)`);
+  const tallBefore = await ev(SPAN);
   await drag({ x: titleBox.x, y: titleBox.y }, { x: titleBox.x - 500, y: titleBox.y - 500 }); await sleep(600);
   const movedTo = await ev(`({ left: parseFloat(document.querySelector('.stack-float').style.left), top: parseFloat(document.querySelector('.stack-float').style.top) })`);
-  const high = await pile();
-  check('dragging the title moves the pile; up against the top only the front card stands, and the bar says how many wait', movedTo.left < leftBefore - 400 && Math.abs(movedTo.top - (board.top + 12)) <= 1 && high?.hint === '2 more \u00b7 scroll' && high.cards.filter((c) => !/deep/.test(c.cls)).length === 1, JSON.stringify({ leftBefore, movedTo, high }));
+  const tallAfter = await ev(SPAN);
+  check('dragging the title moves the pile; at the top it stops with its back card on the board, just as tall as before', movedTo.left < leftBefore - 400 && tallBefore.standing === 3 && tallAfter.standing === 3 && tallAfter.span === tallBefore.span && Math.abs(tallAfter.top - (board.top + 12)) <= 1, JSON.stringify({ movedTo, leftBefore, tallBefore, tallAfter }));
+
+  // a window too short for the pile: only the front card stands, the bar says how many wait, and the wheel looks deeper
+  await browser.send('Emulation.setDeviceMetricsOverride', { width: 1366, height: 420, deviceScaleFactor: 1, mobile: false }); await sleep(600);
+  const short = await pile();
+  check('in a window too short for the pile, only the front card stands and the bar says how many wait', short?.hint === '2 more \u00b7 scroll' && short.cards.filter((c) => !/deep/.test(c.cls)).length === 1, JSON.stringify(short));
   const frontNow = await cardBox(elfX);
   await move(frontNow.x, frontNow.y); await sleep(100);
   await browser.send('Input.dispatchMouseEvent', { type: 'mouseWheel', x: frontNow.x, y: frontNow.y, deltaX: 0, deltaY: -100 }); await sleep(500);
   const deeper = await pile();
   check('the wheel over the pile looks deeper: the next card stands in front', deeper?.cards.find((c) => c.i === '0')?.id === Z, JSON.stringify(deeper?.cards));
   await away(); await sleep(1300);
+  await browser.send('Emulation.setDeviceMetricsOverride', { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false }); await sleep(600);
 
   // the more menu: Clear empties it and the bar stays a while; Undo brings it back
   await clickAt((await boxOf('.stack-float .sf-more')).x, (await boxOf('.stack-float .sf-more')).y); await sleep(150);
@@ -238,7 +270,7 @@ try {
   await open(); await away();
   await addFromHand(); await sleep(900);
   const kept = await ev(`({ left: parseFloat(document.querySelector('.stack-float').style.left), top: parseFloat(document.querySelector('.stack-float').style.top) })`);
-  check('after a reload the pile floats where it was moved', Math.abs(kept.left - movedTo.left) <= 2 && Math.abs(kept.top - movedTo.top) <= 2, JSON.stringify({ kept, movedTo }));
+  check('after a reload the pile floats where it was moved: as far left, at the top', Math.abs(kept.left - movedTo.left) <= 2 && Math.abs(kept.top - (board.top + 12)) <= 1, JSON.stringify({ kept, movedTo })); // (one card now: its top is the pile's top)
   await clickAt((await boxOf('.stack-float .sf-more')).x, (await boxOf('.stack-float .sf-more')).y); await sleep(150);
   await pickMenu('Put it back'); await sleep(300);
   check('Put it back in the more menu returns it to the right side', Math.abs((await ev(`parseFloat(document.querySelector('.stack-float').style.left)`)) - leftBefore) <= 2);

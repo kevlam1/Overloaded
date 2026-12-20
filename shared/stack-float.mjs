@@ -7,6 +7,7 @@ export const MIN_STEP = 0.11; // the least step, when many items share the room:
 export const MAX_FIT = 12; // never more than this in the pile at once, however small the step
 export const REVEAL = 0.55; // how much of a card the pointer is on shows (in card heights): the cards around it make room
 export const OFF_PILE = 1.1; // a card carried this many card widths to the side is let go off the stack
+export const MARGIN = 12; // px kept between the pile and the board's edges (above its back card, right of its cards)
 
 const clamp = (value, low, high) => Math.min(high, Math.max(low, value));
 const finite = (value) => typeof value === 'number' && Number.isFinite(value);
@@ -43,6 +44,15 @@ export function fitPile(n, room, height) {
   return { step, shown: clamp(Math.floor(free / (step * height) + 1e-6) + 1, 1, Math.min(n, MAX_FIT)) };
 }
 
+// How n items stand on a board `boardHeight` px tall (a card `height` px tall, the bar `bar` px under it): the fit for the whole board, wherever the pile is, plus `up`, the px
+// the older cards stand above the front card. Kevin, 2026-12-19: "make the new stack ui height consistent. i dont like how the height adjusts too much based on the vertical
+// position": the room was what was free above the pile where it stood, so it shrank near the top; now it is the room with the front card at its lowest, and placeIn keeps the
+// whole pile on the board instead (it stops at the top rather than squeezing).
+export function pileFit(n, boardHeight, height, bar = 0) {
+  const fit = fitPile(n, (finite(boardHeight) ? boardHeight : 0) - height - bar - MARGIN, height);
+  return { ...fit, up: n > 1 ? Math.round((fit.shown - 1) * fit.step * height) : 0 };
+}
+
 // The pointer on the card `k` places back from the front (steps of `step` card heights; `roomUp` card heights free above the pile): that card and the ones behind it rise
 // `up` and the ones in front of it sink `down` (card heights), so about REVEAL of it shows. The front card shows whole already.
 export function thumbShift(k, step, roomUp) {
@@ -71,10 +81,10 @@ export function makeRoom(depth, from, to) {
 export const offPile = (dx, width) => width > 0 && Math.abs(dx) > width * OFF_PILE;
 
 // The room the front card can stand in, inside the board's box `area` ({ left, top, width, height }): a card `w` by `h`, the bar under it `bar` px, `side` px on the
-// left for the numbers, `margin` px from the other edges.
-function bounds(area, { w, h, bar = 0, side = 34, margin = 12 }) {
+// left for the numbers, `margin` px from the other edges, and `up` px for the older cards standing above it (pileFit), so the whole pile stays on the board.
+function bounds(area, { w, h, bar = 0, side = 34, margin = MARGIN, up = 0 }) {
   const minX = area.left + side;
-  const minY = area.top + margin;
+  const minY = area.top + margin + Math.max(0, finite(up) ? up : 0);
   return { minX, minY, maxX: Math.max(minX, area.left + area.width - w - margin), maxY: Math.max(minY, area.top + area.height - h - bar) };
 }
 

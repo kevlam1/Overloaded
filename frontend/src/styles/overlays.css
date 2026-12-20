@@ -785,7 +785,7 @@ body.dragging-card .stack-float *, body.target-aiming .stack-float * { pointer-e
 }
 .stack-float .sf-card:focus-visible .sf-body, .stack-float .sf-card.stack-target .sf-body { outline: 3px solid var(--accent); outline-offset: 2px; }
 .stack-float .sf-card.stack-arrow-source .sf-body { outline: 2px solid var(--accent); outline-offset: 2px; }
-.stack-float .sf-strip { position: absolute; left: 0; right: 0; top: 0; height: calc(var(--step) * 100%); pointer-events: none; }
+.stack-float .sf-strip { position: absolute; left: 0; right: 0; top: 0; height: calc(var(--seen, var(--step)) * 100%); pointer-events: none; transition: height 0.45s var(--sf-spring); } /* (--seen: how much shows of the card the pointer is on) */
 .stack-float .sf-picture { position: absolute; inset: 0; z-index: 1; display: block; width: 100%; height: 100%; object-fit: cover; -webkit-user-drag: none; }
 .stack-float .sf-num { /* (beside the strip of the card that shows behind a newer one; smaller when the steps are, so neighbours never overlap) */
   --size: min(1.6rem, calc(var(--step) * var(--w, 120px) * 1.3));
@@ -867,8 +867,8 @@ body.dragging-card .stack-float *, body.target-aiming .stack-float * { pointer-e
 .stack-float .sf-card.leaving.resolved::after { content: ''; position: absolute; inset: 0; border: 3px solid var(--seat-color); border-radius: 6% / 4.5%; animation: sf-ring 0.6s ease-out forwards; }
 .stack-float .sf-card.leaving.dropped .sf-body { animation: sf-drop 0.52s cubic-bezier(0.5, 0, 0.75, 0) var(--delay, 0ms) forwards; }
 .stack-float.still .sf-pile, .stack-float.still .sf-body, .stack-float.still .sf-num, .stack-float.still .sf-bar, .stack-float.still .sf-dot, .stack-float.still .sf-resolve { animation: none; }
-.stack-float.still .sf-card, .stack-float.still .sf-pile, .stack-float.still .sf-bar, .stack-float.still .sf-resolve, .stack-float.still .sf-more { transition: none; }
-@keyframes sf-breathe { 0%, 100% { transform: translateY(0) rotate(0deg); } 50% { transform: translateY(-5px) rotate(0.6deg); } }
+.stack-float.still .sf-card, .stack-float.still .sf-pile, .stack-float.still .sf-bar, .stack-float.still .sf-resolve, .stack-float.still .sf-more, .stack-float.still .sf-strip { transition: none; }
+@keyframes sf-breathe { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3.75px); } } /* (Kevin, 2026-12-19: no turn, which swung the top of a tall pile left and right; and 25% less rise than the 5px it had) */
 @keyframes sf-arrive { from { opacity: 0; transform: translateY(75%) scale(0.5) rotate(-10deg); } 35% { opacity: 1; } to { opacity: 1; transform: none; } }
 @keyframes sf-hop { 0% { transform: none; } 30% { transform: translateY(-3%) scale(1.04, 0.95); } 62% { transform: translateY(1%) scale(0.98, 1.03); } 100% { transform: none; } }
 @keyframes sf-pop { from { transform: scale(0.2); } to { transform: scale(1); } }
@@ -884,5 +884,5 @@ body.dragging-card .stack-float *, body.target-aiming .stack-float * { pointer-e
 @keyframes sf-wait { 0%, 100% { opacity: 0.65; transform: scale(0.9); } 50% { opacity: 1; transform: scale(1.12); } }
 @media (prefers-reduced-motion: reduce) {
   .stack-float .sf-pile, .stack-float .sf-body, .stack-float .sf-num, .stack-float .sf-bar, .stack-float .sf-dot, .stack-float .sf-resolve, .stack-float .sf-card::after { animation: none !important; }
-  .stack-float .sf-card, .stack-float .sf-pile, .stack-float .sf-bar, .stack-float .sf-resolve, .stack-float .sf-more { transition: none !important; }
+  .stack-float .sf-card, .stack-float .sf-pile, .stack-float .sf-bar, .stack-float .sf-resolve, .stack-float .sf-more, .stack-float .sf-strip { transition: none !important; }
 }

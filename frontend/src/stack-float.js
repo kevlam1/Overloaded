@@ -18,7 +18,7 @@ import { imageUrl, cardBackUrl } from '../../shared/card-image.mjs';
 import { frameLook } from '../../shared/card-frame.mjs';
 import { MAX_TEXT } from '../../shared/stack.mjs';
 import { isMacPlatform, platformText } from '../../shared/platform-keys.mjs';
-import { floatPlan, fitPile, thumbShift, dropDepth, makeRoom, offPile, placeIn, placeFraction, readPlaces, STEP } from '../../shared/stack-float.mjs';
+import { floatPlan, pileFit, thumbShift, dropDepth, makeRoom, offPile, placeIn, placeFraction, readPlaces, STEP } from '../../shared/stack-float.mjs';
 import { cardFrame } from './card-frame.js';
 import { effectsMoving } from './vfx.js';
 import { makeSafeStore } from './safe-store.js';
@@ -112,7 +112,7 @@ export function mountStackFloat({ area, colorOf = () => null, sourceOf = () => n
   let last = null; // the stack as last shown
   const nodes = new Map(); // item id -> { element, body, num, strip, words, kind, item, depth, slot, number }
   let order = []; // the ids standing in the pile, the top of the stack first
-  let geometry = { w: 120, h: 167, spot: null, step: STEP, shown: 1, roomUp: 0 };
+  let geometry = { w: 120, h: 167, spot: null, step: STEP, shown: 1, up: 0, roomUp: 0 };
   let offset = 0; // how many items at the front are tucked away, to look deeper with the wheel
   let hoverId = null;
   let drag = null; // a card being carried: { entry, from, to, x, y, active, off, pointerId }
@@ -147,10 +147,9 @@ export function mountStackFloat({ area, colorOf = () => null, sourceOf = () => n
     if (!box || !box.width || !box.height) return null;
     const w = Math.round(Math.max(96, Math.min(150, box.width * 0.115, box.height * 0.3)));
     const h = Math.round(w * 340 / 244);
-    const spot = placeIn(box, { w, h, bar: BAR_ROOM, side: SIDE }, places[view()] ?? null);
-    const room = spot.top - box.top - 6;
-    const fit = fitPile(n, room, h);
-    return { box, w, h, spot, step: fit.step, shown: Math.max(1, fit.shown), roomUp: Math.max(0, room - (Math.max(1, fit.shown) - 1) * fit.step * h) / h };
+    const fit = pileFit(n, box.height, h, BAR_ROOM); // (the same steps wherever it stands: the room is the board's, not what is free above it, Kevin 2026-12-19)
+    const spot = placeIn(box, { w, h, bar: BAR_ROOM, side: SIDE, up: fit.up }, places[view()] ?? null);
+    return { box, w, h, spot, step: fit.step, shown: Math.max(1, fit.shown), up: fit.up, roomUp: Math.max(0, spot.top - box.top - 6 - fit.up) / h };
   }
   function position(g) {
     if (!g.spot) return; // (the board is not laid out yet: placed on the next look)
@@ -198,6 +197,9 @@ export function mountStackFloat({ area, colorOf = () => null, sourceOf = () => n
     for (const each of nodes.values()) {
       each.element.style.setProperty('--rise', String(!entry || k <= 0 ? 0 : Math.round((each.slot >= k ? up : -down) * 1000) / 1000));
       each.element.classList.toggle('hovered', each === entry);
+      // (how much of the card pointed at shows, its step and the room the others make: its strip, where its arrows meet it, is that part)
+      if (each === entry && k > 0) each.element.style.setProperty('--seen', String(Math.round((geometry.step + up + down) * 1000) / 1000));
+      else each.element.style.removeProperty('--seen');
     }
   }
   pile.addEventListener('pointerover', (event) => {
@@ -467,7 +469,7 @@ export function mountStackFloat({ area, colorOf = () => null, sourceOf = () => n
       if (!moved) { moved = true; layer.classList.add('moving'); setHover(null); }
       const box = area()?.getBoundingClientRect();
       if (!box) return;
-      places = { ...places, [view()]: placeFraction(box, { w: geometry.w, h: geometry.h, bar: BAR_ROOM, side: SIDE }, { left: start.left + dx, top: start.top + dy }) };
+      places = { ...places, [view()]: placeFraction(box, { w: geometry.w, h: geometry.h, bar: BAR_ROOM, side: SIDE, up: geometry.up }, { left: start.left + dx, top: start.top + dy }) };
       relayout();
     };
     const stop = () => {
@@ -625,13 +627,14 @@ export function mountStackFloat({ area, colorOf = () => null, sourceOf = () => n
   }
 
   // The element an arrow of the stack starts or ends at for an item, or null (the stack window uses its own list then): the front card whole, an older card the strip of it
-  // that shows, and the bar's title for one waiting unseen or while the pile is folded.
+  // that shows (also while the pointer is on it: the strip grows with what shows, so the arrow meets the middle of what is seen, not the middle of the card behind the next one;
+  // Kevin, 2026-12-19), and the bar's title for one waiting unseen or while the pile is folded.
   function anchorOf(id) {
     if (layer.hidden || !stackFloatOn()) return null;
     const entry = nodes.get(id);
     if (!entry || entry.element.classList.contains('leaving')) return null;
     if (folded || entry.slot < 0 || entry.slot >= geometry.shown) return title;
-    return entry.slot === 0 || drag?.entry === entry || entry.element.classList.contains('hovered') ? entry.element : entry.strip;
+    return entry.slot === 0 || drag?.entry === entry ? entry.element : entry.strip;
   }
 
   // Priority on the live table (shared/priority.mjs): dots: [{ uid, state: 'waiting' | 'passed' | 'holding', label, color }] for the players asked about the top card; line:

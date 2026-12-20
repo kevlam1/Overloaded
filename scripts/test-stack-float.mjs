@@ -1,6 +1,6 @@
 // Tests for shared/stack-float.mjs: what the stack floating over the table shows (one check per thing that can happen to the stack), how its cards fit and move, where it
 // stands and the priority dots under it.
-import { floatPlan, MAX_SHOWN, fitPile, STEP, MIN_STEP, MAX_FIT, thumbShift, REVEAL, dropDepth, makeRoom, offPile, placeIn, placeFraction, readPlaces, priorityDots } from '../shared/stack-float.mjs';
+import { floatPlan, MAX_SHOWN, fitPile, pileFit, MARGIN, STEP, MIN_STEP, MAX_FIT, thumbShift, REVEAL, dropDepth, makeRoom, offPile, placeIn, placeFraction, readPlaces, priorityDots } from '../shared/stack-float.mjs';
 
 let checks = 0;
 const same = (label, actual, expected) => {
@@ -67,6 +67,13 @@ same('a place the player chose', placeIn(area, size, { fx: 0, fy: 0 }), { left: 
 same('a place is kept inside the board', placeIn(area, size, { fx: 1, fy: 1 }), { left: 868, top: 393 });
 same('a moved place is kept as parts of the room, and read back the same', placeIn(area, size, placeFraction(area, size, { left: 451, top: 222 })), { left: 451, top: 222 });
 same('a place dragged past the edge is kept at the edge', placeFraction(area, size, { left: -50, top: 9999 }), { fx: 0, fy: 1 });
+// the same height wherever it stands (Kevin, 2026-12-19: "i dont like how the height adjusts too much based on the vertical position"): the fit is the board's, and the place keeps all of it on the board
+same('a few cards keep the full step, wherever the pile is', pileFit(3, 600, 167, 80), { step: STEP, shown: 3, up: 80 });
+same('eleven cards share the board\'s room with a smaller step, all standing', [pileFit(11, 600, 167, 80).shown, pileFit(11, 600, 167, 80).up], [11, 341]);
+const three = { ...size, up: pileFit(3, 600, 167, 80).up };
+same('moved up to the top, the pile stops with its back card on the board', placeIn(area, three, { fx: 0, fy: 0 }).top - three.up, area.top + MARGIN);
+same('a pile as tall as the board stays at that height, up or down', [placeIn(area, { ...size, up: 341 }, { fx: 0, fy: 0 }).top, placeIn(area, { ...size, up: 341 }, { fx: 1, fy: 1 }).top], [393, 393]);
+same('a moved place of a taller pile reads back the same', placeIn(area, three, placeFraction(area, three, { left: 451, top: 222 })), { left: 451, top: 222 });
 same('kept places are read strictly', readPlaces(JSON.stringify({ solo: { fx: 0.5, fy: 0.25 }, grid: { fx: 2, fy: 0 }, 'x y': { fx: 0, fy: 0 }, shared: 'no' })), { solo: { fx: 0.5, fy: 0.25 } });
 same('damaged text keeps nothing', readPlaces('{oops'), {});
 
