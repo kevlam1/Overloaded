@@ -4,7 +4,10 @@
 export const MAX_SHOWN = 6; // the pile's default: cards and notes standing in it; older ones wait unseen behind ("2 more")
 export const STEP = 0.24; // how far up each older card stands, in card heights: its name bar and some of its art show
 export const MIN_STEP = 0.11; // the least step, when many items share the room: the name bar still shows
-export const MAX_FIT = 12; // never more than this in the pile at once, however small the step
+export const MAX_FIT = 10; // never more than this in the pile at once, however small the step; the wheel rolls the rest into view (Kevin, 2026-12-19: "cap it to 10 items shown")
+export const TILT = 2.2; // degrees each older card leans back on the drum (about half of the sketch's; Kevin: "you dont need to make the cards look as rotated")
+export const SHRINK = 0.012; // how much smaller each older card is, as if further round the drum
+export const WHEEL_NOTCH = 40; // px of wheel that turn the drum one card (a mouse notch is about 100; a trackpad sends many small ones)
 export const REVEAL = 0.55; // how much of a card the pointer is on shows (in card heights): the cards around it make room
 export const OFF_PILE = 1.1; // a card carried this many card widths to the side is let go off the stack
 export const MARGIN = 12; // px kept between the pile and the board's edges (above its back card, right of its cards)
@@ -40,8 +43,9 @@ export function floatPlan(prev, next, { on = true, shown = MAX_SHOWN } = {}) {
 export function fitPile(n, room, height) {
   if (!(height > 0) || !(n > 1)) return { step: STEP, shown: n > 0 ? 1 : 0 };
   const free = Math.max(0, finite(room) ? room : 0);
-  const step = clamp(free / ((n - 1) * height), MIN_STEP, STEP);
-  return { step, shown: clamp(Math.floor(free / (step * height) + 1e-6) + 1, 1, Math.min(n, MAX_FIT)) };
+  const most = Math.min(n, MAX_FIT); // (past the cap the pile is as tall as at the cap: the rest wait unseen)
+  const step = clamp(free / ((most - 1) * height), MIN_STEP, STEP);
+  return { step, shown: clamp(Math.floor(free / (step * height) + 1e-6) + 1, 1, most) };
 }
 
 // How n items stand on a board `boardHeight` px tall (a card `height` px tall, the bar `bar` px under it): the fit for the whole board, wherever the pile is, plus `up`, the px
@@ -75,6 +79,27 @@ export function makeRoom(depth, from, to) {
   if (to > from && depth > from && depth <= to) return -1;
   if (to < from && depth >= to && depth < from) return 1;
   return 0;
+}
+
+// The pile stands on a drum that faces you (Kevin, 2026-12-19, choosing the drum of two sketches): the card `slot` places back from the front leans back `tilt` degrees and
+// is `scale` of its size, as if further round. Slot -1 or less: rolled down and out at the front (it leans toward you); `shown` or more: waiting over the top, one place past
+// the back card, so the wheel rolls it in from there. The steps between the cards stay pileFit's, so their strips, arrows and drops are where they were.
+export function drumPose(slot, shown) {
+  if (!finite(slot)) return { tilt: 0, scale: 1 };
+  if (slot < 0) return { tilt: Math.round(-5 * TILT * 100) / 100, scale: Math.round((1 + 3 * SHRINK) * 1000) / 1000 };
+  const k = Math.min(slot, Math.max(0, finite(shown) ? shown : 0));
+  return { tilt: Math.round(k * TILT * 100) / 100, scale: Math.round((1 - k * SHRINK) * 1000) / 1000 };
+}
+
+// The wheel over the pile: `sum` px gathered so far and the event's `dy` (down is positive; a page of lines or a page is turned into px by the caller). Returns { sum, turn }:
+// turn 1 rolls the drum one card deeper (the front card rolls down and out, an older one comes forward), -1 one card back toward the top of the stack, 0 not yet.
+// Turning the other way starts the count again.
+export function wheelTurn(sum, dy, notch = WHEEL_NOTCH) {
+  const kept = finite(sum) ? sum : 0;
+  if (!finite(dy) || dy === 0) return { sum: kept, turn: 0 };
+  const gathered = (Math.sign(kept) === Math.sign(dy) ? kept : 0) + dy;
+  if (Math.abs(gathered) < notch) return { sum: gathered, turn: 0 };
+  return { sum: 0, turn: gathered > 0 ? 1 : -1 };
 }
 
 // Carried this far to the side (dx px, a card `width` px wide), a card is off the pile: letting go takes it off the stack.

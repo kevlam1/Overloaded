@@ -6,8 +6,9 @@
 // view), Resolve, and the more button (Add note, Undo, Clear, Fold, Put it back); on the live table a dot for each player asked about the top card (priority).
 // The cards: the pointer on a card behind makes the others step aside so most of it shows (thumbing through the pile); Alt shows its big picture (src/card-hover.js); a
 // right-click opens its menu; a drag up or down puts it in another place, a drag far to the side takes it off the stack; Shift and a drag aims an arrow from it; a note is
-// written in place (double-click, or Enter); the keyboard reaches every item (Tab, Up and Down, Alt+Up and Alt+Down move, Delete, the Menu key). More items than fit: the
-// wheel over the pile looks deeper.
+// written in place (double-click, or Enter); the keyboard reaches every item (Tab, Up and Down, Alt+Up and Alt+Down move, Delete, the Menu key). At most 10 stand; the pile
+// is a drum that faces you (Kevin, 2026-12-19), each older card leaning back a little more, and the wheel over it rolls the drum: down rolls the front card down and out and
+// brings an older one forward, up rolls back (shared/stack-float.mjs drumPose, wheelTurn).
 // Only the cards and the bar take the pointer, and while a card of the table is dragged or a target aimed the pile fades and lets the pointer through (overlays.css).
 // Motion (none under reduced motion or with Effects off, src/vfx.js effectsMoving): a card put on the stack flies there from where it is (the hand, a battlefield, another
 // player's hand) along an arc and lands with a squash, or springs up from below when there is no such place; the cards behind it hop back a step; its number pops; the top card
@@ -18,7 +19,7 @@ import { imageUrl, cardBackUrl } from '../../shared/card-image.mjs';
 import { frameLook } from '../../shared/card-frame.mjs';
 import { MAX_TEXT } from '../../shared/stack.mjs';
 import { isMacPlatform, platformText } from '../../shared/platform-keys.mjs';
-import { floatPlan, pileFit, thumbShift, dropDepth, makeRoom, offPile, placeIn, placeFraction, readPlaces, STEP } from '../../shared/stack-float.mjs';
+import { floatPlan, pileFit, thumbShift, dropDepth, makeRoom, offPile, placeIn, placeFraction, readPlaces, drumPose, wheelTurn, STEP } from '../../shared/stack-float.mjs';
 import { cardFrame } from './card-frame.js';
 import { effectsMoving } from './vfx.js';
 import { makeSafeStore } from './safe-store.js';
@@ -114,6 +115,7 @@ export function mountStackFloat({ area, colorOf = () => null, sourceOf = () => n
   let order = []; // the ids standing in the pile, the top of the stack first
   let geometry = { w: 120, h: 167, spot: null, step: STEP, shown: 1, up: 0, roomUp: 0 };
   let offset = 0; // how many items at the front are tucked away, to look deeper with the wheel
+  let wheelSum = 0; // (px of wheel gathered toward the next turn of the drum)
   let hoverId = null;
   let drag = null; // a card being carried: { entry, from, to, x, y, active, off, pointerId }
   let editing = null; // a note being written: { id, at, before }
@@ -175,7 +177,10 @@ export function mountStackFloat({ area, colorOf = () => null, sourceOf = () => n
       if (!entry) return;
       const slot = depth - offset;
       entry.slot = slot;
-      entry.element.style.setProperty('--i', String(Math.max(-1, Math.min(slot, geometry.shown))));
+      entry.element.style.setProperty('--i', String(slot < 0 ? -2 : Math.min(slot, geometry.shown))); // (rolled out at the front: two steps down, so it clears the card coming forward)
+      const pose = drumPose(slot, geometry.shown);
+      entry.element.style.setProperty('--tilt', `${pose.tilt}deg`);
+      entry.element.style.setProperty('--sc', String(pose.scale));
       entry.element.classList.toggle('deep', slot >= geometry.shown);
       entry.element.classList.toggle('tucked', slot < 0);
       entry.element.tabIndex = !folded && slot >= 0 && slot < geometry.shown ? 0 : -1;
@@ -213,12 +218,15 @@ export function mountStackFloat({ area, colorOf = () => null, sourceOf = () => n
     clearTimeout(untuck);
     if (offset > 0) untuck = setTimeout(() => { if (!drag && !editing) { offset = 0; arrangeSlots(); controls?.refresh(); } }, UNTUCK_MS);
   });
-  // more items than fit: the wheel over the pile looks deeper (up) or back to the front (down)
+  // more items than fit: the wheel over the pile rolls the drum, down one card deeper (the front card rolls down and out), up back toward the top of the stack
   pile.addEventListener('wheel', (event) => {
     const waiting = order.length - geometry.shown;
     if (waiting <= 0 || folded) return;
     event.preventDefault();
-    const next = Math.max(0, Math.min(waiting, offset + (event.deltaY < 0 ? 1 : -1)));
+    const dy = event.deltaMode === 1 ? event.deltaY * 16 : event.deltaMode === 2 ? event.deltaY * 400 : event.deltaY; // (lines or pages, as some browsers send: in px)
+    const { sum, turn } = wheelTurn(wheelSum, dy);
+    wheelSum = sum;
+    const next = Math.max(0, Math.min(waiting, offset + turn));
     if (next === offset) return;
     offset = next;
     arrangeSlots();
@@ -249,7 +257,7 @@ export function mountStackFloat({ area, colorOf = () => null, sourceOf = () => n
       layer.classList.add('carrying');
     }
     event.preventDefault();
-    drag.entry.element.style.transform = `translate(${Math.round(dx)}px, ${Math.round(dy)}px) rotate(${Math.max(-9, Math.min(9, dx * 0.05)).toFixed(1)}deg) scale(1.06)`;
+    drag.entry.element.style.transform = `translate(${Math.round(dx)}px, ${Math.round(dy)}px) translateY(50%) rotate(${Math.max(-9, Math.min(9, dx * 0.05)).toFixed(1)}deg) scale(1.06) translateY(-50%)`; // (turned about its middle: a card's origin is its top edge, where it leans back on the drum)
     const off = offPile(dx, geometry.w);
     const to = off ? drag.from : dropDepth(drag.from, dy, geometry.step * geometry.h, Math.min(order.length - offset, geometry.shown));
     if (to === drag.to && off === drag.off) return;
@@ -592,7 +600,7 @@ export function mountStackFloat({ area, colorOf = () => null, sourceOf = () => n
       entry.element.setAttribute('aria-label', describe(item));
     }
     order = plan.items.map((item) => item.id);
-    if (arrived.length && order.length) offset = 0; // (something new: back to the front, where it lands)
+    if ((arrived.length || plan.resolved) && order.length) offset = 0; // (something new, or the top card resolved: back to the front, card 1)
     // (the oldest first in the page, the top of the stack last: it is drawn in front; a card that is leaving keeps its place)
     const now = [...pile.children].filter((element) => !element.classList.contains('leaving') && nodes.has(element.dataset.id)).map((element) => element.dataset.id);
     const wanted = [...order].reverse();

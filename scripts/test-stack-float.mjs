@@ -1,6 +1,6 @@
 // Tests for shared/stack-float.mjs: what the stack floating over the table shows (one check per thing that can happen to the stack), how its cards fit and move, where it
 // stands and the priority dots under it.
-import { floatPlan, MAX_SHOWN, fitPile, pileFit, MARGIN, STEP, MIN_STEP, MAX_FIT, thumbShift, REVEAL, dropDepth, makeRoom, offPile, placeIn, placeFraction, readPlaces, priorityDots } from '../shared/stack-float.mjs';
+import { floatPlan, MAX_SHOWN, fitPile, pileFit, MARGIN, STEP, MIN_STEP, MAX_FIT, TILT, SHRINK, drumPose, wheelTurn, thumbShift, REVEAL, dropDepth, makeRoom, offPile, placeIn, placeFraction, readPlaces, priorityDots } from '../shared/stack-float.mjs';
 
 let checks = 0;
 const same = (label, actual, expected) => {
@@ -40,8 +40,9 @@ same('a reorder is not a resolve', floatPlan(two, stack(card('s1', 'Shock'), car
 // fitting the room above the front card (a card 170 px tall)
 same('a few cards keep the full step', fitPile(3, 240, 170), { step: STEP, shown: 3 });
 same('more cards share the room with a smaller step, all standing', fitPile(9, 240, 170).shown, 9);
-same('the step never goes under the name bar', fitPile(30, 240, 170).step, MIN_STEP);
-same('past that, the rest wait behind', fitPile(30, 240, 170).shown, MAX_FIT);
+same('the step never goes under the name bar', fitPile(30, 120, 170).step, MIN_STEP);
+same('past that, the rest wait behind', fitPile(30, 120, 170).shown, 7);
+same('never more than ten stand, however much room (Kevin, 2026-12-19: "cap it to 10 items shown")', [MAX_FIT, fitPile(30, 2000, 170).shown], [10, 10]);
 same('no room above: only the front card stands', fitPile(4, 0, 170).shown, 1);
 same('one card stands alone', fitPile(1, 240, 170), { step: STEP, shown: 1 });
 
@@ -49,6 +50,17 @@ same('one card stands alone', fitPile(1, 240, 170), { step: STEP, shown: 1 });
 same('the front card shows whole already', thumbShift(0, STEP, 2), { up: 0, down: 0 });
 same('a card behind rises so most of it shows', thumbShift(2, STEP, 2).up, REVEAL - STEP);
 same('without room above, the cards in front sink instead', thumbShift(2, STEP, 0), { up: 0, down: Math.min(0.3, REVEAL - STEP) });
+
+// the drum (Kevin, 2026-12-19: the drum sketch, with the cards "not as rotated")
+same('the front card faces you, whole', drumPose(0, 10), { tilt: 0, scale: 1 });
+same('each older card leans back a little more and is a little smaller', [drumPose(1, 10), drumPose(9, 10)], [{ tilt: TILT, scale: 1 - SHRINK }, { tilt: 19.8, scale: 0.892 }]);
+same('a card waiting unseen stands one place over the back card, to roll in from there', [drumPose(10, 10), drumPose(13, 10)], [{ tilt: 22, scale: 0.88 }, { tilt: 22, scale: 0.88 }]);
+same('a card rolled out at the front leans toward you and comes closer', drumPose(-1, 10), { tilt: -11, scale: 1.036 });
+same('no place, no lean', drumPose(Number.NaN, 10), { tilt: 0, scale: 1 });
+same('a mouse notch down rolls the drum one card deeper', wheelTurn(0, 100), { sum: 0, turn: 1 });
+same('a notch up rolls it back toward the top of the stack', wheelTurn(0, -100), { sum: 0, turn: -1 });
+same('small trackpad moves add up to a turn', [wheelTurn(0, 15), wheelTurn(15, 15), wheelTurn(30, 15)], [{ sum: 15, turn: 0 }, { sum: 30, turn: 0 }, { sum: 0, turn: 1 }]);
+same('turning the other way starts the count again', wheelTurn(30, -15), { sum: -15, turn: 0 });
 
 // carrying a card in the pile (steps of 40 px, 4 cards)
 same('carried up two steps, it goes two places back', dropDepth(0, -80, 40, 4), 2);
@@ -69,7 +81,8 @@ same('a moved place is kept as parts of the room, and read back the same', place
 same('a place dragged past the edge is kept at the edge', placeFraction(area, size, { left: -50, top: 9999 }), { fx: 0, fy: 1 });
 // the same height wherever it stands (Kevin, 2026-12-19: "i dont like how the height adjusts too much based on the vertical position"): the fit is the board's, and the place keeps all of it on the board
 same('a few cards keep the full step, wherever the pile is', pileFit(3, 600, 167, 80), { step: STEP, shown: 3, up: 80 });
-same('eleven cards share the board\'s room with a smaller step, all standing', [pileFit(11, 600, 167, 80).shown, pileFit(11, 600, 167, 80).up], [11, 341]);
+same('ten cards share the board\'s room with a smaller step, all standing', [pileFit(10, 600, 167, 80).shown, pileFit(10, 600, 167, 80).up], [10, 341]);
+same('past ten, the pile is as tall as with ten, and the rest wait', pileFit(14, 600, 167, 80), pileFit(10, 600, 167, 80));
 const three = { ...size, up: pileFit(3, 600, 167, 80).up };
 same('moved up to the top, the pile stops with its back card on the board', placeIn(area, three, { fx: 0, fy: 0 }).top - three.up, area.top + MARGIN);
 same('a pile as tall as the board stays at that height, up or down', [placeIn(area, { ...size, up: 341 }, { fx: 0, fy: 0 }).top, placeIn(area, { ...size, up: 341 }, { fx: 1, fy: 1 }).top], [393, 393]);

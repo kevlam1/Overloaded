@@ -758,21 +758,25 @@ body .mat-row.drop-over .mat-preview { border-color: var(--accent); }
 .stack-float[hidden] { display: none; }
 body.dragging-card .stack-float, body.target-aiming .stack-float { opacity: 0.14; }
 body.dragging-card .stack-float *, body.target-aiming .stack-float * { pointer-events: none !important; }
-.stack-float .sf-pile { position: relative; width: 100%; aspect-ratio: 244 / 340; animation: sf-breathe 3.4s ease-in-out infinite; transition: scale 0.35s var(--sf-spring), rotate 0.35s var(--sf-spring); }
+.stack-float .sf-pile { position: relative; width: 100%; aspect-ratio: 244 / 340; perspective: 900px; animation: sf-breathe 3.4s ease-in-out infinite; transition: scale 0.35s var(--sf-spring), rotate 0.35s var(--sf-spring); }
 .stack-float.moving .sf-pile { scale: 1.04; rotate: -1.5deg; }
 .stack-float .sf-card {
   --seat-color: var(--gold); position: absolute; inset: 0; container-type: inline-size; pointer-events: auto; cursor: grab; user-select: none; -webkit-user-select: none; outline: none; touch-action: none;
   translate: 0 calc((var(--i, 0) + var(--di, 0)) * var(--step) * -100% - var(--rise, 0) * 100%);
-  transition: translate 0.45s var(--sf-spring), transform 0.5s var(--sf-spring), opacity 0.25s ease;
+  /* the drum (Kevin, 2026-12-19): each older card leans back and is a little smaller (src/stack-float.js sets --tilt and --sc from shared/stack-float.mjs drumPose). It turns
+     about its top edge, so the strip of it that shows, where its arrows meet it, stays exactly where the steps put it. */
+  transform-origin: 50% 0; rotate: x var(--tilt, 0deg); scale: var(--sc, 1);
+  transition: translate 0.45s var(--sf-spring), rotate 0.5s cubic-bezier(0.25, 1, 0.5, 1), scale 0.5s cubic-bezier(0.25, 1, 0.5, 1), transform 0.5s var(--sf-spring), opacity 0.25s ease;
 }
+.stack-float .sf-card.hovered, .stack-float .sf-card.dragging { rotate: none; scale: none; } /* (the card pointed at or carried turns to face you) */
 .stack-float .sf-card.deep, .stack-float .sf-card.tucked { opacity: 0; pointer-events: none; }
 .stack-float .sf-card.leaving { z-index: 1; pointer-events: none; } /* (over the rest: the card resolving lifts away in front of the one coming forward) */
-.stack-float .sf-card.dragging { z-index: 6; cursor: grabbing; transition: translate 0.45s var(--sf-spring), opacity 0.25s ease; } /* (no transition on transform: it follows the pointer) */
+.stack-float .sf-card.dragging { z-index: 6; cursor: grabbing; transition: translate 0.45s var(--sf-spring), rotate 0.3s ease, scale 0.3s ease, opacity 0.25s ease; } /* (no transition on transform: it follows the pointer) */
 .stack-float .sf-card.editing { cursor: text; }
-.stack-float.folded .sf-card { opacity: 0; transform: translateY(46%) scale(0.45); pointer-events: none; transition-delay: calc(max(var(--i, 0), 0) * 28ms); }
+.stack-float.folded .sf-card { opacity: 0; transform: translateY(96%) scale(0.45) translateY(-50%); pointer-events: none; transition-delay: calc(max(var(--i, 0), 0) * 28ms); }
 .stack-float .sf-body {
   position: absolute; inset: 0; overflow: hidden; border-radius: 4.75% / 3.4%; background: #151515;
-  filter: brightness(calc(1 - min(var(--i, 0), 4) * 0.14));
+  filter: brightness(calc(1 - clamp(0, var(--i, 0), 4) * 0.14));
   box-shadow: 0 16px 30px rgb(0 0 0 / 0.55), 0 0 0 2px var(--seat-color), 0 0 22px 3px color-mix(in srgb, var(--seat-color) 42%, transparent);
   transition: filter 0.3s ease, box-shadow 0.25s ease;
 }
