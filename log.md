@@ -12792,6 +12792,23 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 **Decisions**
 - The card menu in lessons and puzzles is the arc (design E2), smaller and closer to the card than on the canvas, with a closing motion. The tables keep their list until I say otherwise.
 
+## 596. No more Today's puzzle (2026-12-19)
+
+**What I asked for**
+- "remove the "today's Puzzle""
+
+**What changed**
+- Claude said how it read this before building: take the Today's puzzle box off the top of `/puzzles` and keep the list by stars as it is. Since nothing else used the daily pick, it deleted that code too (`shared/puzzles/daily.mjs`, picked by the date) instead of leaving it unused. Git still has it.
+- The top of `/puzzles` is now one column: the title, the line under it, and how many I've solved. The empty space where the box was is gone.
+- The puzzle page check now checks there's no such box, and opens the first puzzle in the list where it used to press the box's Play.
+
+**What I checked**
+- The puzzle address test (11; the 7 daily checks went with the code), the puzzle page check (907, every solution played by clicking), the tutorial page check (132), the build (no daily text left in it), `test:quick` and the source check pass.
+- A screenshot of `/puzzles` at desktop width: no box, the top in one column, the list right under it.
+
+**Decisions**
+- No daily puzzle: `/puzzles` is the list by stars.
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-19, entry 595) Claude's first arc layout moved the arc away from a tall card and squeezed seven lines until they overlapped; its new unit test caught both before anything ran in a browser. Then its pill styles also hit the lines of the Move to list and squashed them into one 10 px row, so the lesson page check crashed on Move to, and a screenshot showed why. Its first screenshots also showed Attack with the tap key E/Q instead of A, because attacking taps the creature. On the canvas, its first upload left the fill off the small mana pictures. With motion on, 4 flow checks failed in "Move to: where cards go": the click helper now waited for the old menu to slide away, so it clicked Shock while Shock was still gliding to its new place in my hand, and missed. The helper now waits for what it clicks to stop moving, as I would.
 - (2026-12-19, entry 593) Claude's first page check for aiming the Collar at the creature it's already on used a lesson where that creature was the only one left, so the Collar had nothing to do and the check failed. Running it caught that, and the check moved to A deadly ping, where there are other creatures.
@@ -12974,3 +12991,4 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - (2026-12-19, entry 593) Equip is one menu line and the targeting arrow to a creature of mine, and an equipped Equipment (or an Aura on a card of its own side) sits under its creature, 1 cell out, as on the tables.
 - (2026-12-19, entry 594) The floating stack's height depends only on how many items it has and the board's size, never on where it stands; arrows meet the middle of what shows of a card behind.
 - (2026-12-19, entry 595) A card's menu in lessons and puzzles is lines on a dotted arc beside the card (design E2: 34 px lines, 40 px apart, 8 px from the card), drawn and closed with motion; the tables keep their list for now.
+- (2026-12-19, entry 596) No daily puzzle: `/puzzles` is just the list by stars. The pick-by-date code was deleted, not left unused.
