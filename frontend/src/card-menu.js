@@ -9,6 +9,7 @@ import { fadeOut } from './fade.js';
 import { parseCount, startingCount } from '../../shared/number-input.mjs';
 import { makeSafeStore } from './safe-store.js';
 import { keybinds } from './keybinds.js';
+import { arcSuits, arcLine, placeArc, arcOut } from './menu-arc.js';
 
 // (Kevin, 2026-11-28: rework the menus) a line whose action has a key shows the key at its right (drawn from data-key by the style sheet, so the line's words stay its text),
 // and the lines are in groups with a thin line between them: what the card does, where it moves, then the stack, pings and details.
@@ -61,9 +62,13 @@ export function closeCardMenu() {
 // the number typed (nothing is called when the box is cancelled). onClose: called when the menu has closed, however it closed (a caret that turns while its menu is open uses it).
 // avoid: the box ({ top }) of that button: when the menu does not fit below y it opens above the button instead of being pushed up over it.
 // toggleOn: a button that opens this menu (a caret); a press on it does not count as "a click elsewhere", so the button itself can close the menu with closeCardMenu() instead of the menu closing first and the click opening it again.
-export function openCardMenu({ title, items, x, y, onPick, returnFocus = null, onClose = null, toggleOn = null, avoid = null }) {
+// around: the card's element, to put the lines on a dotted arc beside it instead of in a box at the pointer (lessons and puzzles, Kevin 2026-12-19: src/menu-arc.js),
+// each line with an icon (item.glyph) in its colour (item.tone); a menu with more lines than fit, or a line with its own number box, is the usual box. words(element, item):
+// draws a line's words into the element (the lesson page draws mana symbols there); the words then sit in a span of their own, so a symbol stays next to them.
+export function openCardMenu({ title, items, x, y, onPick, returnFocus = null, onClose = null, toggleOn = null, avoid = null, around = null, words = null }) {
   closeCardMenu();
-  const menu = make('div', 'card-menu');
+  const arc = Boolean(around?.isConnected) && arcSuits(items);
+  const menu = make('div', arc ? 'card-menu arc' : 'card-menu');
   menu.setAttribute('role', 'menu');
   menu.setAttribute('aria-label', String(title));
   menu.tabIndex = -1;
@@ -91,6 +96,14 @@ export function openCardMenu({ title, items, x, y, onPick, returnFocus = null, o
     button.setAttribute('role', 'menuitem');
     return button;
   };
+  const fillWords = (button, item) => { // (the words in a span of their own on an arc, its icon goes in front, or when the page draws them)
+    if (!arc && !words) return;
+    const label = make('span', 'card-menu-label');
+    if (words) words(label, item); else label.textContent = item.label;
+    button.replaceChildren(label);
+  };
+  // the lines of a menu or a list beside it, in order (on an arc each line sits inside the two holders that turn it: src/menu-arc.js)
+  const LINES = ':scope > [role="menuitem"], :scope > .card-menu-row [role="menuitem"], :scope > .arc-pivot > .arc-arm > [role="menuitem"]';
   const pick = (id, amount) => {
     close({ restore: false });
     onPick(id, amount);
@@ -109,10 +122,11 @@ export function openCardMenu({ title, items, x, y, onPick, returnFocus = null, o
   const placeFly = (head, sub) => { // beside the heading (on the right, or on the left when there is no room), kept inside the window
     const room = document.documentElement;
     const at = head.getBoundingClientRect();
-    const edge = menu.getBoundingClientRect(); // (beside the menu's outer edge, not the line's: the lines sit inside the menu's padding, 2026-11-28)
+    const edge = arc ? at : menu.getBoundingClientRect(); // (beside the menu's outer edge, not the line's: the lines sit inside the menu's padding, 2026-11-28; on an arc, beside the line)
     const box = sub.getBoundingClientRect();
     const right = edge.right + 2;
-    const onLeft = right + box.width > room.clientWidth - 8 && edge.left - box.width - 2 >= 8;
+    const leftFits = edge.left - box.width - 2 >= 8;
+    const onLeft = arc && menu.dataset.side === 'left' ? leftFits || right + box.width > room.clientWidth - 8 : right + box.width > room.clientWidth - 8 && leftFits; // (an arc on the card's left opens its lists on the left too)
     sub.style.left = `${Math.max(8, onLeft ? edge.left - box.width - 2 : Math.min(right, room.clientWidth - box.width - 8))}px`;
     sub.style.top = `${Math.max(8, Math.min(at.top - 4, room.clientHeight - box.height - 8))}px`;
     sub.dataset.side = onLeft ? 'left' : 'right';
@@ -128,7 +142,8 @@ export function openCardMenu({ title, items, x, y, onPick, returnFocus = null, o
   const closeFlyouts = () => { for (const other of flyouts) if (!other.sub.hidden && !other.filter?.value) expand(other.head, other.sub, false); };
 
   let lastGroup = null;
-  const groupLine = (item) => { // a thin line where the group changes
+  const groupLine = (item) => { // a thin line where the group changes (none on an arc: its lines stand apart already)
+    if (arc) return;
     const group = item.sec ?? groupOf(item.id); // (a line may name its section: shared/card-menu.mjs, log entry 526)
     if (lastGroup !== null && group !== lastGroup) { const line = make('div', 'card-menu-sep'); line.setAttribute('role', 'separator'); menu.append(line); }
     lastGroup = group;
@@ -139,6 +154,7 @@ export function openCardMenu({ title, items, x, y, onPick, returnFocus = null, o
     groupLine(item);
     if (Array.isArray(item.items)) {
       const head = itemButton(item.label, 'card-menu-item has-sub');
+      fillWords(head, item);
       head.setAttribute('aria-haspopup', 'menu');
       head.setAttribute('aria-expanded', 'false');
       head.append(chevron());
@@ -166,6 +182,7 @@ export function openCardMenu({ title, items, x, y, onPick, returnFocus = null, o
         else if (child.group && childGroup && child.group !== childGroup && !item.groups) { const line = make('div', 'card-menu-sep'); line.setAttribute('role', 'separator'); sub.append(line); }
         childGroup = child.group ?? childGroup;
         const button = itemButton(child.label, 'card-menu-item card-menu-subitem');
+        if (words) fillWords(button, child);
         bindChoice(button, child);
         keyHint(button, child); // (a line inside a submenu shows its key too: Rotate 90° under Card state, Kevin 2026-12-10, log entry 527)
         if (child.icon) { const icon = manaIcon(child.icon); if (icon) { button.prepend(icon); sub.dataset.icons = '1'; } } // (a line may name a Mana icon to show before its words)
@@ -188,7 +205,7 @@ export function openCardMenu({ title, items, x, y, onPick, returnFocus = null, o
       });
       head.addEventListener('pointerenter', (event) => { if (event.pointerType !== 'touch') expand(head, sub, true); });
       sub.addEventListener('keydown', onKeydown);
-      menu.append(head, sub);
+      menu.append(arc ? arcLine(head, item) : head, sub);
     } else if (item.number) {
       const min = item.number.min ?? 1;
       const max = item.number.max ?? 999;
@@ -225,16 +242,17 @@ export function openCardMenu({ title, items, x, y, onPick, returnFocus = null, o
       menu.append(row);
     } else {
       const button = itemButton(item.label, 'card-menu-item');
+      fillWords(button, item);
       keyHint(button, item);
       bindChoice(button, item);
       button.addEventListener('pointerenter', closeFlyouts);
-      menu.append(button);
+      menu.append(arc ? arcLine(button, item) : button);
     }
   }
 
   function onKeydown(event) {
     const container = event.currentTarget;
-    const list = [...container.querySelectorAll(':scope > [role="menuitem"], :scope > .card-menu-row [role="menuitem"]')].filter((line) => !line.hidden);
+    const list = [...container.querySelectorAll(LINES)].filter((line) => !line.hidden);
     const active = document.activeElement;
     const target = active?.classList?.contains('card-menu-number') ? active.parentElement.querySelector('[role="menuitem"]') : active; // (a number box counts as its line)
     const at = list.indexOf(target);
@@ -293,15 +311,17 @@ export function openCardMenu({ title, items, x, y, onPick, returnFocus = null, o
     window.removeEventListener('scroll', onScroll, true);
     window.removeEventListener('resize', onAway);
     window.removeEventListener('blur', onAway);
-    fadeOut(menu); // (fades out: src/fade.js)
+    if (arc) arcOut(menu); // (the lines slide back up the arc: src/menu-arc.js)
+    else fadeOut(menu); // (fades out: src/fade.js)
     if (current && current.menu === menu) current = null;
     if (onClose) onClose();
     if (restore && returnFocus && returnFocus.isConnected) returnFocus.focus({ preventScroll: true });
   }
 
   document.body.append(menu);
-  place();
-  menu.querySelector(':scope > [role="menuitem"], :scope > .card-menu-row [role="menuitem"]')?.focus({ preventScroll: true });
+  if (arc) placeArc(menu, around);
+  else place();
+  menu.querySelector(LINES)?.focus({ preventScroll: true });
   current = { menu, close };
   return () => close({ restore: false });
 }

@@ -413,7 +413,7 @@ function dropFromHand(uid, at) {
   if (plays.length === 1) { tryAct(plays[0].action, cardButton(uid)); return; }
   if (!plays.length) { clickCard(uid); return; }
   const card = locate(state, uid)?.card;
-  openCardMenu({ title: card?.n ?? 'Card', items: plays.map((option, index) => ({ id: String(index), label: option.label })), x: at.x, y: at.y, onPick: (id) => tryAct(plays[Number(id)].action, cardButton(uid)) });
+  openCardMenu({ title: card?.n ?? 'Card', items: plays.map((option, index) => ({ id: String(index), label: option.label, ...lineLook(option, card) })), x: at.x, y: at.y, around: cardButton(uid), words: richWords, onPick: (id) => tryAct(plays[Number(id)].action, cardButton(uid)) });
 }
 // In a guided lesson, Cast (or an ability, or Attack) that isn't the step is refused with the step's words, as a click on the wrong card is; it used to start the
 // arrow and say nothing (Kevin, 2026-12-17). A drill keeps it: casting is a move worth trying there.
@@ -422,6 +422,21 @@ function aimOrRefuse(uid, kind, element) {
   if (lesson.kind === 'locked' && !(want && want.ref === uid && want.kind === kind && (isAimed({ action: want }) || kind === 'attack'))) { refuse(want ? lesson.steps[state.at].say : 'Lesson done.', element); return; }
   startAim(uid, kind);
 }
+// The card menu's lines on a dotted arc beside the card (Kevin, 2026-12-19: design E2 of the card menu canvas; src/menu-arc.js), each with an icon and a colour for
+// its kind of move (mana in its own colour) and the key that does it here (E or Q taps, A attacks, V shows the details: keyOnCard).
+const LOOKS = { play: ['land', '#c9b27c'], cast: ['cast', '#b48cff'], attack: ['attack', '#ff7a6e'], block: ['block', '#6fb7ff'], equip: ['equip', '#e2c16f'], counter: ['counter', '#7fd3c8'], copy: ['copy', '#c3c6d1'], move: ['move', '#a8adbd'], details: ['details', '#c3c6d1'] };
+const MANA_TONES = { W: '#f3e7b5', U: '#8ec5f0', B: '#c2b0d6', R: '#f3a083', G: '#5fd896', C: '#cbc2bf' };
+function lineLook(option, card) {
+  const { kind, mana, to } = option.action;
+  const keys = kind === 'attack' ? ['attack'] : tapsIt(state, option) ? ['tap'] : undefined; // (Attack taps the creature too, but A is its key)
+  if (kind === 'tap') return { glyph: card?.sacMana ? 'sacrifice' : 'tap', tone: MANA_TONES[mana ?? card?.mn?.[0]] ?? '#d9b45f', keys };
+  if (kind === 'activate') return { glyph: /\{T\}/.test(card?.ability?.cost ?? '') ? 'tap' : 'ability', tone: '#ffa463', keys };
+  if (kind === 'move' && to === 'graveyard' && !option.under) return { glyph: 'discard', tone: '#ff8f87' };
+  const [glyph, tone] = LOOKS[kind] ?? LOOKS.move;
+  return { glyph, tone, keys };
+}
+// (mana symbols in "Tap for {G}"; an ability whose whole cost is {T} shows the tap icon in front, so its words leave out "{T}:", as the canvas design did)
+const richWords = (element, item) => { const words = item.glyph === 'tap' ? item.label.replace(/^\{T\}:\s*/, '') : item.label; if (SYMBOL.test(words)) setRich(element, words); else element.textContent = words; };
 function menuFor(uid, { x, y, element, details = false, only = null }) {
   const options = choicesFor(state, uid, tools()).filter((option) => !only || only(option)); // (only: the tap key's lines, keyOnCard)
   if (!options.length) { if (details) showDetails(uid, element); return; }
@@ -429,21 +444,20 @@ function menuFor(uid, { x, y, element, details = false, only = null }) {
   const items = [];
   options.forEach((option, index) => { // (a line with "under" goes in a submenu of that name, as the table's Move to)
     if (aimsInMenu(option)) return;
-    const line = { id: String(index), label: option.label };
+    const line = { id: String(index), label: option.label, ...lineLook(option, card) };
     if (!option.under) { items.push(line); return; }
     let head = items.find((item) => item.label === option.under && item.items);
-    if (!head) { head = { id: `under:${option.under}`, label: option.under, items: [] }; items.push(head); }
+    if (!head) { head = { id: `under:${option.under}`, label: option.under, items: [], glyph: LOOKS.move[0], tone: LOOKS.move[1] }; items.push(head); }
     head.items.push(line);
   });
   // one aiming line for each kind of aimed move, first (then the target is chosen with the arrow). Both can be there: in the Attackers step, Prodigal Pyromancer
   // attacks or pings (only the first was offered before 2026-12-19)
   const aimKinds = [...new Set(options.filter(aimsInMenu).map((option) => option.action.kind))];
-  items.unshift(...aimKinds.map((kind) => ({ id: `aim:${kind}`, label: kind === 'activate' ? abilityWords(card) : kind === 'attack' ? 'Attack' : kind === 'equip' ? 'Equip' : 'Cast' })));
-  if (details) items.push({ id: 'details', label: 'Details' }); // (a right-click, as on the table: the card's rules)
-  openCardMenu({ title: card?.n ?? 'Card', items, x, y, returnFocus: element, onPick: (id) => (id === 'details' ? showDetails(uid, element) : id.startsWith('aim:') ? aimOrRefuse(uid, id.slice(4), element) : tryAct(options[Number(id)].action, element)) });
+  items.unshift(...aimKinds.map((kind) => ({ id: `aim:${kind}`, label: kind === 'activate' ? abilityWords(card) : kind === 'attack' ? 'Attack' : kind === 'equip' ? 'Equip' : 'Cast', ...lineLook({ action: { kind, ref: uid } }, card) })));
+  if (details) items.push({ id: 'details', label: 'Details', glyph: LOOKS.details[0], tone: LOOKS.details[1], keys: ['view'] }); // (a right-click, as on the table: the card's rules)
+  openCardMenu({ title: card?.n ?? 'Card', items, x, y, returnFocus: element, around: element, words: richWords, onPick: (id) => (id === 'details' ? showDetails(uid, element) : id.startsWith('aim:') ? aimOrRefuse(uid, id.slice(4), element) : tryAct(options[Number(id)].action, element)) });
   const lines = document.querySelectorAll('.card-menu [role="menuitem"]');
   aimKinds.forEach((kind, index) => { if (lines[index]) lines[index].dataset.aim = kind; }); // (the aiming lines come first: a check finds one by its kind)
-  for (const item of document.querySelectorAll('.card-menu [role="menuitem"]')) if (SYMBOL.test(item.textContent)) setRich(item, item.textContent); // (mana symbols in "Tap for {G}")
 }
 function clickTheirs(uid, event) {
   const want = expected(state, lesson);

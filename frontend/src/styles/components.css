@@ -35,6 +35,21 @@ input::placeholder, textarea::placeholder { color: var(--muted); }
 .card-menu .has-sub[data-key] > svg { order: 2; margin-left: 6px; }
 .card-menu-sep { height: 1px; margin: 4px 6px; background: var(--line); }
 .card-menu-sub { padding: 4px; background: var(--surface-1); } /* (no backdrop-filter on a menu: it would make the menu the box its fixed flyouts are placed in, and clip them) */
+.card-menu .card-menu-label { display: inline-flex; align-items: center; gap: 0.25em; } /* (a line's words with a mana symbol, drawn by the lesson page: the symbol stays next to them) */
+/* the arc menu of a card in a lesson or a puzzle (src/menu-arc.js, Kevin 2026-12-19): pills on a dotted arc beside the card, each with an icon in its own colour (--tone).
+   The menu itself is a point at the circle's middle; each pill hangs from two holders that turn it along the arc (.arc-arm > a line: a list opened beside a pill, Move to, keeps the usual lines). The sizes match shared/menu-arc.mjs (34px high, icon middle 18px in). */
+.card-menu.arc { width: 0; height: 0; min-width: 0; max-width: none; max-height: none; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; overflow: visible; }
+.card-menu.arc > .card-menu-title { position: absolute; width: 1px; height: 1px; margin: 0; padding: 0; border: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.card-menu.arc .arc-line { position: absolute; left: 0; top: 0; overflow: visible; color: rgba(242, 242, 240, 0.45); pointer-events: none; }
+.card-menu.arc .arc-pivot, .card-menu.arc .arc-arm { position: absolute; left: 0; top: 0; width: 0; height: 0; }
+.card-menu.arc .arc-arm > .card-menu-item { --tone: var(--gold); position: absolute; left: -18px; top: -17px; width: auto; height: 34px; min-height: 0; gap: 8px; padding: 0 12px 0 3px; border: 1px solid color-mix(in srgb, var(--tone) 38%, transparent); border-radius: 999px; background: var(--surface-2); color: var(--text); font-size: var(--text-sm); font-weight: 600; white-space: nowrap; box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45); transition: scale 0.16s cubic-bezier(.3, 1.6, .5, 1), background-color 0.16s; }
+.card-menu.arc[data-side="left"] .arc-arm > .card-menu-item { left: auto; right: -18px; flex-direction: row-reverse; padding: 0 3px 0 12px; }
+.card-menu.arc .arc-arm > .card-menu-item:hover, .card-menu.arc .arc-arm > .card-menu-item:focus-visible, .card-menu.arc .arc-arm > .has-sub[aria-expanded="true"] { scale: 1.06; background: var(--surface-3); color: var(--text); box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45), 0 0 0 1px color-mix(in srgb, var(--tone) 70%, transparent); outline: none; }
+.card-menu.arc .arc-glyph { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--tone); color: #121212; }
+.card-menu.arc .arc-glyph .mana-icon { width: 16px; height: 16px; }
+.card-menu.arc .arc-arm > .card-menu-item[data-key]::after { margin-left: 2px; }
+.card-menu.arc .arc-arm > .has-sub .card-menu-arrow { margin-left: 0; }
+@media (prefers-reduced-motion: reduce) { .card-menu.arc .arc-arm > .card-menu-item { transition: none; } }
 
 /* the confirm window (frontend/src/confirm-box.js): replaces the browser's confirm() everywhere */
 .confirm-overlay { background: rgba(5, 5, 8, 0.6); }

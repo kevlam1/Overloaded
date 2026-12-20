@@ -25,7 +25,11 @@ export function lessonClicks(browser, { check, motion = false }) {
   };
   // a click as a player makes it: only on something on screen and on top
   // (with motion on, a drawn card is hidden while its copy flies out of the library, about half a second: look again for up to 1.5 s, as a player waits for it to land)
-  const settled = async (selectorJs) => { let at = await seen(selectorJs); for (let i = 0; MOTION && at.why && i < 15; i++) { await sleep(100); at = await seen(selectorJs); } return at; };
+  // (with motion on, a card menu's lines slide along their arc for about half a second: wait for them to stop, as a player waits to click one; src/menu-arc.js)
+  const MENU_STILL = "Promise.all([...document.querySelectorAll('.card-menu')].flatMap((menu) => menu.getAnimations({ subtree: true })).map((animation) => animation.finished.catch(() => null))).then(() => true)";
+  // (and the thing to click stops moving first: after a move the hand's cards glide to their new places, and a click measured mid-glide lands beside the card, 2026-12-19)
+  const STILL = (selectorJs) => `new Promise((done) => { let last = null; let same = 0; let frames = 0; const look = () => { const r = (${selectorJs})?.getBoundingClientRect(); const key = r ? [r.left, r.top, r.width, r.height].map(Math.round).join() : 'none'; same = key === last ? same + 1 : 0; last = key; if (same >= 4 || ++frames > 120) done(true); else requestAnimationFrame(look); }; requestAnimationFrame(look); })`;
+  const settled = async (selectorJs) => { if (MOTION) { await ev(MENU_STILL); await ev(STILL(selectorJs)); } let at = await seen(selectorJs); for (let i = 0; MOTION && at.why && i < 15; i++) { await sleep(100); at = await seen(selectorJs); } return at; };
   const press = async (label, selectorJs) => { const at = await settled(selectorJs); if (!check(`${label}: can be clicked`, !at.why, at.why)) return false; await mouse(at); return true; };
   const screenOk = async (label, camera) => {
     const bad = await ev(`(() => { const board = document.getElementById('my-board').getBoundingClientRect(); const out = [];

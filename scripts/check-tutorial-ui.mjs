@@ -472,6 +472,16 @@ try {
   await sleep(250);
   const equipLines = JSON.parse(await ev("JSON.stringify([...document.querySelectorAll('.card-menu [role=\"menuitem\"]')].map((line) => line.textContent))"));
   check('an Equipment\'s menu has one Equip line, not one for each creature', JSON.stringify(equipLines) === JSON.stringify(['Equip', 'Details']), JSON.stringify(equipLines));
+  // the menu's lines on a dotted arc beside the card, low and close (Kevin, 2026-12-19: design E2 of the card menu canvas, then "reduce the height and reduce the distance
+  // of the arc to the side of the card"; src/menu-arc.js)
+  const ARC_SHAPE = (uid) => `JSON.stringify((() => { const menu = document.querySelector('.card-menu'); const card = document.querySelector('#battlefield > .card[data-uid="${uid}"]').getBoundingClientRect();
+    const lines = [...menu.querySelectorAll('[role="menuitem"]')].map((line) => line.getBoundingClientRect()); const left = menu.dataset.side === 'left';
+    return { arc: menu.classList.contains('arc'), dots: Boolean(menu.querySelector('svg.arc-line path[mask]')), icons: menu.querySelectorAll('[role="menuitem"] > .arc-glyph').length, lines: lines.length,
+      gap: Math.round(Math.min(...lines.map((r) => (left ? card.left - r.right : r.left - card.right)))), height: Math.round(lines[0].height), apart: lines.length > 1 ? Math.round(lines[1].top - lines[0].top) : null,
+      inside: lines.every((r) => r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight) }; })())`;
+  const collarArc = JSON.parse(await ev(ARC_SHAPE('collar')));
+  check('its lines sit on a dotted arc beside the card, each with an icon', collarArc.arc && collarArc.dots && collarArc.icons === collarArc.lines, JSON.stringify(collarArc));
+  check('the arc is low and close: lines 34px high, 40px apart, 8px from the card, all on screen', collarArc.height === 34 && collarArc.apart === 40 && Math.abs(collarArc.gap - 8) <= 1 && collarArc.inside, JSON.stringify(collarArc));
   await clickEl("document.querySelector('.card-menu [data-aim=\"equip\"]')");
   check('Equip starts the arrow from it, and the creatures it can go on glow', (await ev('window.__tutorial.aimKind')) === 'equip' && (await ev('window.__tutorial.aimFrom')) === 'collar' && (await ev("[...document.querySelectorAll('#battlefield > .card.attach-target')].map((card) => card.dataset.uid).join()")) === 'elves');
   await clickEl("window.__tutorial.aimEl('elves')");
@@ -488,6 +498,24 @@ try {
   await clickEl("window.__tutorial.aimEl('collar')"); // (its strip)
   await clickEl("window.__tutorial.aimEl('pyromancer')");
   check('aimed at the creature it is on: refused, and the mana stays', (await ev("document.getElementById('coach-refused').textContent")) === 'It’s already on that one.' && (await ev('window.__tutorial.state.you.pool.R')) === 2);
+  // with motion on, the arc draws itself and the lines slide down it; closing slides them back up before the menu goes (Kevin, 2026-12-19: "have a menu closing animation too")
+  const rightClick = async (uid) => { const at = JSON.parse(await ev(`(() => { const r = document.querySelector('#battlefield > .card[data-uid="${uid}"]').getBoundingClientRect(); return JSON.stringify({ x: r.left + r.width / 2, y: r.top + r.height / 2 }); })()`));
+    for (const type of ['mouseMoved', 'mousePressed', 'mouseReleased']) await browser.send('Input.dispatchMouseEvent', { type, x: at.x, y: at.y, button: 'right', clickCount: 1 }); };
+  const escapeNow = async () => { for (const type of ['rawKeyDown', 'keyUp']) await browser.send('Input.dispatchKeyEvent', { type, key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 }); }; // (escape() waits 250 ms after: the closing would be over)
+  const RUNNING = "[...(document.querySelector('.card-menu.arc')?.getAnimations({ subtree: true }) ?? [])].filter((animation) => animation.playState === 'running').length";
+  await browser.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] });
+  await ev('window.__overloadedNoFade = false');
+  await rightClick('pyromancer');
+  await sleep(60);
+  check('with motion on, the arc draws itself and its lines slide in', (await ev(RUNNING)) >= 4, String(await ev(RUNNING)));
+  await sleep(900);
+  await escapeNow();
+  await sleep(60);
+  const closing = JSON.parse(await ev(`JSON.stringify({ running: ${RUNNING}, inert: document.querySelector('.card-menu.arc')?.inert === true })`));
+  await sleep(700);
+  check('closing slides the lines back up the arc, then the menu is gone', closing.running >= 3 && closing.inert && !(await ev("Boolean(document.querySelector('.card-menu'))")), JSON.stringify(closing));
+  await ev('window.__overloadedNoFade = true');
+  await browser.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
   // a drill says its goal, and the card preview explains keywords (Kevin, 2026-12-11: "i dont know what to do or what the goal is"; "the hexproof card has no tooltip info")
   await browser.goto(`${BASE}/tutorial/kw-hexproof`);
   await lessonOpen('kw-hexproof');
