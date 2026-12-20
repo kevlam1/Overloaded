@@ -2,6 +2,12 @@
 
 The plan, the reasons and the full drill catalog are in `docs/tutorial-plan.md`. This file says what is built and how to change it. Newest note first.
 
+## 2026-12-19: Keys is its own section, and the lesson's hidden stack window is gone (log entry 602)
+- Kevin: "only appears for lessons/puzzle; make it its own section, A separate foldable KEYS section in the right column, like Game history". `#key-hints` moved out of the coach into `<section class="tut-keys">` with a `#keys-head` button (the Game history head's look and chevron, `style.css` and `game-shell.css`). A click folds it, kept under `overloaded.tutorial.keysFolded` (`foldKeys` in `tutorial.js`); the Settings switch Key hints still hides it. It is the 'keys' tool of the rail (`tool-dock.js`, the focus default: players, history, keys, bar), between the coach and the buttons; under 1000 px it takes the grid area the stack window had (`"coach keys" "coach bar"`, `tutorial.css`).
+- The lesson page's own stack window (hidden by `tutorial.css` since the stack floated) and `renderStack`, `stackIdOf` and the window's fallbacks in `cardEl` and `aimTargetAt` are gone: the lesson stack is the floating cards.
+- The coach is shorter by the Keys section, so an open Settings box can run past its foot and the coach scrolls. `check-tutorial-ui`'s click helper scrolls a control into view first, as a player would.
+- Checks: `check-tutorial-ui` (136: Keys in the rail and not in the coach; folded, still folded after a reload, open again; no stack window; the floating cards are the lesson stack), `check-tutorial-everything` not run to the end (stopped twice; on `docs/todo.md`), `npm run test:puzzles` (7 suites; the puzzle page 907). Screenshots at 1366x768: a lesson with Keys open and folded, the same lesson 960 wide, and a puzzle.
+
 ## 2026-12-19: the same on the tables, one helper (log entry 600); the new attack arrow (log entry 601)
 - Kevin said "yes" to the tables doing it too. The code moved into `menuKey(action)` in `src/card-menu.js` (it reads the menu the module keeps open, so no inert check is needed), and `tutorial.js`, `solo.js` and `table.js` call it first in their key handlers. `check-tutorial-ui` (134) passes as before.
 - Lessons and puzzles draw attacks with the tables' `src/combat-lanes.js`, so they have the new attack arrow (design F) and the target's swords badge and ring too (`docs/features-table.md`, log entry 601).

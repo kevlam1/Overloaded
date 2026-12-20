@@ -107,7 +107,7 @@ All pages load scripts and styles with root-based paths (`/pages/solo/solo.js`),
 | Solo table page | `frontend/pages/solo/solo.js` |
 | Live table page | `frontend/pages/table/table.js` |
 | Lobby page | `frontend/pages/lobby/lobby.js` |
-| Shared page modules | `card-nodes.js` (card buttons), `board-drag.js` (drag and drop), `hand-view.js` (the hand fan), `hand-sort-ui.js`, `pile-stack.js`, `pile-viewer.js`, `order-window.js`, `scry-window.js`, `command-zone.js`, `card-fly.js` (animations), `card-hover.js` (Alt picture), `card-details.js`, `token-picker.js`, `marks-panel.js`, `stack-window.js`, `history-bar.js`, `floating-bar.js`, `tool-dock.js`, `players-panel.js`, `life-control.js`, `counter-panel.js`, `counter-chips.js`, `settings-menu.js`, `keybind-settings.js`, `keybinds.js`, `sound.js`, `confirm-box.js`, `text-box.js`, `number-box.js`, `spotlight.js`, `keep-alive.js`, `banner.js`, `safe-store.js` |
+| Shared page modules | `card-nodes.js` (card buttons), `board-drag.js` (drag and drop), `hand-view.js` (the hand fan), `hand-sort-ui.js`, `pile-stack.js`, `pile-viewer.js`, `order-window.js`, `scry-window.js`, `command-zone.js`, `card-fly.js` (animations), `card-hover.js` (Alt picture), `card-details.js`, `token-picker.js`, `marks-panel.js`, `stack-keeper.js` and `stack-float.js` (the stack; `stack-window.js` until log entry 602), `history-bar.js`, `floating-bar.js`, `tool-dock.js`, `players-panel.js`, `life-control.js`, `counter-panel.js`, `counter-chips.js`, `settings-menu.js`, `keybind-settings.js`, `keybinds.js`, `sound.js`, `confirm-box.js`, `text-box.js`, `number-box.js`, `spotlight.js`, `keep-alive.js`, `banner.js`, `safe-store.js` |
 | Live sync | `shared/game-sync.mjs` (game to database and back), `live-history.mjs`, `stack-sync.mjs`, `ping.mjs`, `presence.mjs`, `heartbeat.mjs`, `table-limits.mjs`, `table-ops.mjs` |
 | Database rules | `backend/database.rules.json` + `backend/test-*.mjs` |
 | Styles | `frontend/src/style.css` (one file; the last blocks are the Seats table and the newest additions) |
@@ -163,7 +163,7 @@ A one-line inventory of everything found, grouped by area, with the section that
 - Card menu per zone: Modify window, tap, flip, turn over, doesn't untap, sick, counters (fixed and 218 named), copy, play back face, stack, details, move
 - Card details window with rules and rulings
 - Alt big picture with wheel zoom and turning
-- Stack window with notes and arrows
+- The stack, floating over the table, with notes and arrows (a stack window in the right column until log entry 602)
 - Game history bar with Moves and Messages
 - Settings (General, Hand sorting, Keybinds, About), rebindable keys, sound
 
@@ -412,7 +412,7 @@ Notable action semantics: **Create copy** makes a token of only the face that sh
 
 ### 6.1 Zones [V `zones.mjs` `ZONES`]
 
-`library, hand, battlefield, graveyard, exile, command, sideboard`, plus the **stack window** (a visual aid, not a game zone; §6.8). Visibility on the live table: library, hand and sideboard are **private** (only their counts are public); battlefield, graveyard, exile and command are public.
+`library, hand, battlefield, graveyard, exile, command, sideboard`, plus the **stack** (floating over the table; a visual aid, not a game zone; §6.8). Visibility on the live table: library, hand and sideboard are **private** (only their counts are public); battlefield, graveyard, exile and command are public.
 
 ### 6.2 The universal move: `moveCard(game, uid, to, { position, cell, faceDown })` [V]
 
@@ -463,15 +463,17 @@ See §5.3 to §5.8 and §7.1.
 
 Holds the sideboard and companion cards of an import. Opened from Settings (General on solo, Game on the table); cards move out via their menu. Not reachable from the hand menu.
 
-### 6.8 The stack window (a visual aid) [V `stack-window.js`, `shared/stack.mjs`, `shared/stack-sync.mjs`]
+### 6.8 The stack (a visual aid) [V `stack-float.js`, `stack-keeper.js`, `shared/stack.mjs`, `shared/stack-float.mjs`, `shared/stack-sync.mjs`]
 
-- **Never changes the game.** "Add to the stack" (card menu; hand, battlefield, graveyard, exile, command) puts a **copy** of the card as it is now on top. Later changes to the real card do not touch the copy. (Adding from the hand on the live table reveals that card to everyone, by design.)
-- Head buttons: Resolve top (removes the top card and any notes above it; the game is untouched), Undo (30 steps; per page), Add note, Clear (no confirmation; Undo restores). Hint: "Drag to reorder. Shift+drag a card to aim an arrow."
-- Items: focusable; drag to reorder (mouse/pen, 6 px; others slide aside, everything glides home); right-click menu: Move up/down/to top/to bottom, Note below, Aim arrow... (cards), Remove arrows, Remove; keyboard Alt+Up/Down moves, Up/Down moves focus, Delete removes. Notes: up to 160 characters, saved on blur (one undo step), empty notes removed, Escape restores.
-- **Arrows:** Shift+drag from a stack card, or "Aim arrow..." then a click, to another stack card or a real battlefield card (on the live table any player's card; the arrow stores the owner). Right-angle paths with rounded corners, a dot and an arrowhead, redrawn every frame while visible; hidden while the target is off screen; right-click an arrow to remove it. Limits: 40 items, 24 arrows.
-- **Placement:** solo, a panel sliding out from a tab at the left edge. Live table, Grid view: **pinned open in a dock** (no tab, Escape does not close it); Sidebar view: the tab.
-- **Live:** one shared stack per table (`tables/{code}/stack`), any member edits it, each change writes the whole stack, **last write wins**, Undo is per page.
-- Classification: MUST PRESERVE (visual-aid stack with reorder, notes, arrows, undo, sharing); menu wording OPEN TO REDESIGN.
+(Since 2026-12-19, log entry 602, the stack floats over the table on the solo table, the live table and in lessons. The stack window in the right column, which this section described until then, is gone, with its Settings switch "Stack over the table" and the tables' Keys box.)
+
+- **Never changes the game.** "Add to the stack" (card menu; hand, battlefield, graveyard, exile, command) puts a **copy** of the card as it is now on top. Later changes to the real card do not touch the copy. (Adding from the hand on the live table reveals that card to everyone, by design.) The floating card shows the copy's picture only, not its counters (open: `docs/todo.md`).
+- **The pile:** over the right side of the board, hidden while the stack is empty. The top of the stack is in front and each older item a step up behind it, so its name shows; a number in the colour of the player who put it there (1 resolves first); notes are dashed tiles without a number. At most 10 stand; with more, the wheel over the pile rolls them (up deeper, down back) and a line says how many more wait ("2 more · scroll").
+- **The bar under it:** "The stack" and the count (a click folds the pile into the bar, a drag moves the pile; the place is kept for each view), Resolve (removes the top card and any notes above it; the game is untouched), and a more button: Add note, Undo (30 steps; per page), Clear (no confirmation; Undo restores), Fold or Unfold, Put it back. On an empty stack the board's right-click menu has "Note on the stack...". The "Fold or unfold the stack" key has no key until one is set in Settings > Keybinds.
+- **Items:** right-click menu: Resolve (the top card), Move forward / back / to the front / to the back, Add a note or Edit note, Aim arrow... and Remove arrows (cards), Remove. A drag up or down puts an item in another place, a drag far to the side takes it off. Keyboard: Tab, Up/Down, Alt+Up/Down moves, Delete removes, the Menu key. Notes: up to 160 characters, written in place; empty notes are removed.
+- **Arrows:** Shift+drag from a floating card, or "Aim arrow..." then a click, to another stack item or a real battlefield card (on the live table any player's card; the arrow stores the owner). An arrow starts at the part of its card that shows, and a card waiting behind the 10 peeks up for its arrow; arrows are hidden while their target is off screen; right-click an arrow to remove it. Limits: 40 items, 24 arrows.
+- **Live:** one shared stack per table (`tables/{code}/stack`), any member edits it, each change writes the whole stack, **last write wins**, Undo is per page. Under the pile, a dot for each player asked about the top card (priority).
+- Classification: MUST PRESERVE (visual-aid stack with reorder, notes, arrows, undo, sharing); menu wording and the pile's look OPEN TO REDESIGN.
 
 ---
 
@@ -723,7 +725,7 @@ Every convenience found, with where it lives. All verified unless marked.
 | Players panel | Everyone's life, commanders, tax and counters in one place | `players-panel.js` |
 | Rebindable keys | Actions with two slots, swap with confirmation, hold-to-reset | `keybinds.mjs`, `keybind-settings.js` |
 | Game history with Messages tab | Errors in red | `history-bar.js` |
-| Stack window with arrows and notes | | `stack-window.js` |
+| The stack floating over the table, with arrows and notes (the stack window until log entry 602) | | `stack-float.js`, `stack-keeper.js` |
 | Turn clock | | `turn-clock.js` |
 | Ping a card | | `ping.mjs`, `spotlight.js` |
 | Sounds at one quiet level | Per-file gains; only your own actions | `sound-settings.mjs` |
@@ -732,7 +734,7 @@ Every convenience found, with where it lives. All verified unless marked.
 | Confirm before destructive actions | `askConfirm` for deck delete and keybind swap; native `confirm()` elsewhere | `confirm-box.js` |
 | Background activity detection | No "are you still there?" popups | `keep-alive.js` |
 
-**Undo:** only the stack window has Undo. There is no undo for game moves (owner question left open in `docs/menus.md`).
+**Undo:** only the stack has Undo. There is no undo for game moves (owner question left open in `docs/menus.md`).
 
 ---
 
@@ -783,7 +785,7 @@ Every convenience found, with where it lives. All verified unless marked.
 - Moving the 251st card onto a live battlefield would be refused by the rules (no client cap on moves) [I].
 - New game on solo does not clear Shift-picks or hand pins; uids restart at c1, so they may attach to different cards [I].
 - Alt+Left with no battlefield card selected may navigate Back and lose an unsaved solo game [I].
-- `deal()` on solo does not clear the stack window (by design it is only a visual aid; not stated).
+- `deal()` on solo does not clear the stack (by design it is only a visual aid; not stated).
 
 ---
 
@@ -828,7 +830,7 @@ Firebase sign-in uses IndexedDB, not these keys.
 
 ### 12.4 Game state
 
-In memory (§5.1 card fields; game: `zones`, `life`, `turn`, `mulligans`, `nextUid`, `cmd`, `tax`, `pc`, `cd`, `pass`). Every function returns a new game (immutable updates). Page-only state not in the game: selection, picks, pins, sorts, peeks, top-revealed, command-slot choice, stack window, history, dealer state, drag state.
+In memory (§5.1 card fields; game: `zones`, `life`, `turn`, `mulligans`, `nextUid`, `cmd`, `tax`, `pc`, `cd`, `pass`). Every function returns a new game (immutable updates). Page-only state not in the game: selection, picks, pins, sorts, peeks, top-revealed, command-slot choice, the stack, history, dealer state, drag state.
 
 ### 12.5 Database (Firebase Realtime Database) [V `backend/database.rules.json`]
 
@@ -1007,7 +1009,7 @@ Legend: **MP** MUST PRESERVE, **PI** PRESERVE INTENT (implementation flexible), 
 | Mill / Move top X | MP | To graveyard one at a time (deepest ends on top), exile, exile face down (solo) | | `pile-menu.mjs` |
 | Command zone slots | PI | Two outlined slots; drag between slots (not saved) | | `command-zone.js` |
 | Commander tax | MP | By hand; click/right-click; live own write; others see bubble | Rules paste pending; stale tax across matches (NI); `cmd` rebuild (NI) | `commander-zone.mjs`, `game-sync.mjs`, `table.js saveTax` |
-| Stack window | MP | Copies, notes, arrows, undo 30, limits; live shared, last write wins; pinned in Grid docks | Arrow targets need owner uid live; in the Shared view the owner comes from the card's layer (fixed 2026-12-05, entry 406) | `stack-window.js`, `stack.mjs`, `stack-sync.mjs` |
+| The stack (floating over the table; the stack window until log entry 602) | MP | Copies, notes, arrows, undo 30, limits; live shared, last write wins; folds into its bar | Arrow targets need owner uid live; in the Shared view the owner comes from the card's layer (fixed 2026-12-05, entry 406) | `stack-float.js`, `stack-keeper.js`, `stack.mjs`, `stack-sync.mjs` |
 | Game history (solo) | PI | 200 entries, Moves/Messages | | `history-bar.js`, `game-history.mjs` |
 | Floating bar | PI | Grip drag, edge/middle/corner snap, column icons, keys, positions per page | Labels must change via `.act-label` (else icons vanish) | `floating-bar.js`, `bar-place.mjs` |
 | Tool docks | PI | Layout per seat count; drag in/out; floated list | **Persistence broken** (NI); no tests | `tool-dock.js` |

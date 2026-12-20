@@ -20,7 +20,7 @@ Read this file first. My shared preferences are in `../CLAUDE.md` (the `TCSS 490
 - The battlefield arranges itself (a row for lands and a row for other permanents) instead of free-form clutter, and cards show icons for keywords and states such as summoning sickness. Tap, flip, look at your hand while others cannot.
 - Fast and clear over fancy. A player should be at a table with a deck within a minute of opening the page.
 - Gameplay first, visuals after (as with MIDI Companion).
-- A simulator for playing the game. "Casual" mode only: players manage their own cards, like paper. A rules engine (Forge) was set aside on 2026-10-25, see "Open questions" in `docs/scope-and-questions.md`.
+- A simulator for playing the game. "Casual" mode only: players manage their own cards, like paper. A rules engine (Forge) was set aside on 2026-10-25, see "Open questions" in `docs/scope-and-questions.md`. Kevin, 2026-12-19: a greater plan will later look into implementing a rules engine; the rules helper steps (costs, timed triggers, enter effects, edicts) wait for it (`docs/todo.md`, "Dropped or parked").
 
 ## Architecture (proposed, high level)
 A multi-page site with a backend, not one `index.html`. The pieces and the folders for them:
@@ -43,6 +43,7 @@ A multi-page site with a backend, not one `index.html`. The pieces and the folde
 - `docs/features-live.md`: the database rules and their batches (with rollbacks), the lobby, the table page, Seats and Shared views, presence, heartbeat, takeover, ping, the API key restriction.
 - `docs/features-tutorial.md`: the `/tutorial` page, its lessons, progress and tests (the plan and drill catalog: `docs/tutorial-plan.md`).
 - `docs/features-puzzles.md`: the `/puzzles` page, the puzzle format and stars, the opponents' answers and blocks, the solver that proves each puzzle, how to add one, its known limits and tests (the plan and research: `docs/puzzles-plan.md`).
+- `docs/puzzle-drafts/`: 41 certified puzzle drafts by another Claude session, not in the game yet; `handoff.md` there, and steps 9 to 11 of `docs/puzzles-plan.md` say how to add them.
 - `docs/tooling.md`: the stack in detail, the test runner and check scripts, the version number, the `/logs/` page, repo files.
 - `docs/course.md`: the course page and the week dates.
 - `docs/scope-and-questions.md`: the phased plan of 2026-10-25 (phases 1 to 7, what is not planned) and the 15 open questions with their answers (rules engine, card data, fan content, live sync, hosting, accounts, scale, formats, deck import). Read it before changing scope or architecture.
