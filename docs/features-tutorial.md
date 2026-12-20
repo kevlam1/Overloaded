@@ -2,6 +2,22 @@
 
 The plan, the reasons and the full drill catalog are in `docs/tutorial-plan.md`. This file says what is built and how to change it. Newest note first.
 
+## 2026-12-19: the card menu is a dotted arc beside the card (log entry 595)
+- Kevin, on the menu designs (a design canvas outside the site, boards A to E2): "i really like E ... the dotted arc grows from the top, then each option slides from the top arc", then "reduce the height and reduce the distance of the arc to the side of the card, have a menu closing animation too ... bring over E2 Arc".
+- **Where:** a card's menu in lessons and puzzles only (a right-click or click on a battlefield card, the drop menu of a hand card). The tables, the deck page and the stack keep their list. `openCardMenu` (`src/card-menu.js`) takes two new options, `around` (the card: the arc goes beside it) and `words` (draws a line's words), so any other menu can opt in later.
+- **Still a list:** more than 7 lines, a window too short for them, a line with a number box, or no card to sit beside (`arcSuits`).
+- **The shape:** `shared/menu-arc.mjs` (`arcLayout`, pure; `scripts/test-menu-arc.mjs`, 24 checks).
+  - Pills 34 px high, 40 px apart top to bottom. Each line's icon sits on a circle (radius 88, bigger for more lines so the arc never turns past 1 rad), so the arc bows away from the card.
+  - The nearest line level with the card is 8 px from its side (`clear`). No line is ever over the card.
+  - Right of the card; on the left (mirrored) when the right has no room; moved up or down to stay inside the window.
+- **Each line:** an icon in a tinted circle (`GLYPHS` in `src/menu-arc.js`, my own simple drawings; tapping uses the site's tap symbol), its words, and its key. `lineLook` in `tutorial.js` picks them: tap for mana takes the tone of the mana's color, an ability tapping the card shows the tap icon (and its words leave out "{T}:"), Attack is red with A, Cast violet, Play a land tan, Equip gold, Details grey with V, Move to has its list.
+  - The words keep their mana symbols ("Tap for {G}" draws the icon next to the words: the old gap came from the list's `space-between`, and the words now sit in one `span.card-menu-label`).
+  - "Move to" opens its list beside the pill, as a plain list (the pill styles are scoped to `.arc-arm >` lines).
+- **Motion** (Web Animations; none under reduced motion, with Effects off, or with no `animate`):
+  - Opening: the dotted arc draws from its top end in 240 ms (a mask path, `pathLength` 1, its dash offset 1 to 0). The lowest line leaves the top end at 130 ms and slides down the arc to its place in 400 ms with a small overshoot, each line above it 50 ms later. Each pill turns round the circle's middle (`.arc-pivot`) and back the other way (`.arc-arm`), so it stays upright.
+  - Closing (Esc, a click outside, or a pick): the lines slide back up the arc, the top one first, 35 ms apart in 200 ms, fading after the first 40% of the way, then the arc pulls back to its top end. The menu is inert while it goes and is removed when the motion ends (or after 1.2 s at most). A close in the middle of the opening carries on from where each line is (`commitStyles`).
+- Checks: `check-tutorial-ui.mjs` (4): on the Collar's menu, the lines are on the dotted arc with an icon each; 34 px high, 40 px apart, 8 px from the card and on screen; with motion on, the arc and lines move on opening; Esc slides them back, the menu is inert and then gone. `scripts/lib/lesson-clicks.mjs` under `--motion` waits for a menu's motion to end, and for the thing it clicks to stop moving (4 still frames), before a click: a hand card glides to its new place after a move, and a click measured mid-glide missed it. `check-tutorial-flow --motion` passes (2,551).
+
 ## 2026-12-19: Equip is one line and an arrow, and Equipment sits under its creature (log entry 593)
 - Kevin: "option should be "Equip" and you get a targeting arrow to target whatever creature you have under your control. the equipment should move to under the card like outside of lessons/puzzles."
 - **Equip:** an Equipment's menu has one line, Equip, in place of an "Equip <creature>" line for each creature. `aimOf` gives an equip's `on` as what the arrow points at, so `isAimed` and the menu's aiming lines count it.

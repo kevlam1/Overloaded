@@ -44,6 +44,9 @@ The plan, the research notes and the overnight build of 2026-12-19 are in `docs/
   - `test-tutorial-tap-key.mjs --puzzles`: every move of a solution that taps a card can be done with the tap key E.
 - A change to `shared/tutorial/runner.mjs` can break a puzzle without any lesson test noticing. Run `test:puzzles` after one.
 
+## 2026-12-19: the card menu as a dotted arc (log entry 595)
+- A card's menu in a puzzle is now lines on a dotted arc beside the card, each with an icon, that slide down the arc on opening and back up on closing. The details are in `docs/features-tutorial.md` (the page code is shared). The tables keep their list.
+
 ## 2026-12-19: Equip with the arrow, Equipment under its creature (log entry 593)
 - Equip is one menu line and the arrow, and an equipped Collar sits under its creature, as on the tables. The details are in `docs/features-tutorial.md` (the page code is shared).
 - Three solutions equip the Collar: a-deadly-ping, over-the-top and every-mana-counts. The page check now plays each equip as a click on the Collar, then on the creature.
