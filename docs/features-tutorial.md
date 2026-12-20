@@ -2,6 +2,12 @@
 
 The plan, the reasons and the full drill catalog are in `docs/tutorial-plan.md`. This file says what is built and how to change it. Newest note first.
 
+## 2026-12-19: a key on an open card menu does its line (log entry 598)
+- Kevin, with a screenshot of the Llanowar Elves menu (Attack [A], Tap for {G} [E / Q]): "tapping e or q should close the options menu". E used to open the same menu again.
+- In `tutorial.js`'s keydown: with a `.card-menu` open (not inert, so not one sliding shut) and the tap or attack key pressed, the line whose `data-key` is that key's label (`keybinds.labels(action).join(' / ')`, as `keyHint` in `src/card-menu.js` writes it) is clicked, so the lesson's gate treats it as a click. No such line, or two (a land of two colors), only closes the menu.
+- The tables' card menus are unchanged: there E taps the picked card and the menu stays open (asked Kevin).
+- Checks: `check-tutorial-ui` (134): E again with the Pyromancer's menu open does its ping (the line marked E / Q) and closes the menu; A with the menu of a creature that also makes mana starts the attack arrow and closes it. With the new branch switched off in a copy both failed (file restored, hash checked).
+
 ## 2026-12-19: the card menu is a dotted arc beside the card (log entry 595)
 - Kevin, on the menu designs (a design canvas outside the site, boards A to E2): "i really like E ... the dotted arc grows from the top, then each option slides from the top arc", then "reduce the height and reduce the distance of the arc to the side of the card, have a menu closing animation too ... bring over E2 Arc".
 - **Where:** a card's menu in lessons and puzzles only (a right-click or click on a battlefield card, the drop menu of a hand card). The tables, the deck page and the stack keep their list. `openCardMenu` (`src/card-menu.js`) takes two new options, `around` (the card: the arc goes beside it) and `words` (draws a line's words), so any other menu can opt in later.
