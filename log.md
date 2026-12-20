@@ -12853,7 +12853,30 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - Layers over the table, bottom to top: the board, then the combat lanes, the arrows and the "Attacked" tags, then the floating stack and its own arrows, then every window.
 - The tables' card menus stay as they are for now: E there taps the card but leaves the menu open. Claude asked me whether they should close too.
 
+## 599. A flatter drum, one glow, and arrows to cards waiting past the tenth (2026-12-19)
+
+**What I asked for**
+- With two screenshots of the floating stack: "dont like how far back the 10th card looks like due to the curvature of the drum, make it more flat", "the glow is nice but its starting to look fried when the glow is stacked on top of each other, find a fix or alternative", and "i have an arrow from card 1 to card 11 and since card 11 needs to be scrolled to be seen, the arrow points to the stack box ui instead? a bit weird and needs a fix."
+- "reverse scrolling on the stack too". Claude asked which way I meant, and I said the wheel up should go deeper.
+- In the same message I also asked to remove the stack dock, to upgrade the attack arrow, and what's next; those come in the next entries.
+
+**What changed**
+- The drum is flatter: the back card leans about 9 degrees instead of 20 and shrinks less.
+- Only the front card glows now, and the card I point at. Every card used to have its own glow, so ten of them piled up into the burnt look at the edges.
+- A card waiting past the tenth that an arrow starts or ends at peeks out just over the back card, a little dimmer, with its number, and the arrow ends there instead of at the stack's bar. The pile makes room for it so it stays on the board.
+- The mouse wheel up rolls the stack deeper now and down rolls back toward card 1.
+
+**What I checked**
+- The floating stack unit tests (67, with the flatter lean, the wheel's direction, which waiting cards peek, and the room for them) and its page check (44: the back card about 9 degrees, only the front card glowing, an arrow to the card pushed to eleventh place peeking out on the board with the arrow ending there, the wheel up going deeper).
+- Close-up screenshots of the peek, the drum at rest and after one notch, and thumbing through.
+- `test:quick`, the stack window check, the source check and the build. The stack window check's known flaky step failed in one of three runs, as before.
+- Not run: the live checks, since only the pile's look, its arrows' ends and the wheel changed.
+
+**Decisions**
+- The wheel up goes deeper on the floating stack; only the front card glows; a waiting card an arrow touches peeks out over the back card.
+
 ## Where AI misread me, or I had to correct course
+- (2026-12-19, entry 599) Claude's first check for the peek aimed at the back item, which was a note, and an arrow can't point at a note ("No target."); it moved to the card behind. Its first peek also went off the top of the board, because the pile was already as tall as the board, so it made room for the peek. Its dashed outline for the peek was set but never painted, which a close-up showed, so it was dropped.
 - (2026-12-19, entry 598) The arrow layers sat above the floating stack, and the tables' page box was fixed, which put Settings under them; no check looked at what draws on top. While fixing it, Claude first changed only the live table's rule, and its own screenshot showed the solo table still drew the arrows and the floating card over Settings, since the same rule is there. Before that, one of its probes had said nothing put Settings under another layer, and another asked the page which element was on top, which skips anything the pointer passes through, as the arrows do. Its first check for A used a guided lesson whose step was the ping, so the lesson turned Attack down; the check moved to the Defender lesson.
 - (2026-12-19, entry 597) In Claude's first sketches, the card rolling out stayed half-faded over the new front card mid-turn; its own shots of the sketches caught it and it fixed that before telling me. Its first screenshots of the real drum were aimed at the wrong part of the board and showed only the numbers, so it aimed them at the pile and took them again.
 - (2026-12-19, entry 595) Claude's first arc layout moved the arc away from a tall card and squeezed seven lines until they overlapped; its new unit test caught both before anything ran in a browser. Then its pill styles also hit the lines of the Move to list and squashed them into one 10 px row, so the lesson page check crashed on Move to, and a screenshot showed why. Its first screenshots also showed Attack with the tap key E/Q instead of A, because attacking taps the creature. On the canvas, its first upload left the fill off the small mana pictures. With motion on, 4 flow checks failed in "Move to: where cards go": the click helper now waited for the old menu to slide away, so it clicked Shock while Shock was still gliding to its new place in my hand, and missed. The helper now waits for what it clicks to stop moving, as I would.
@@ -13040,3 +13063,4 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - (2026-12-19, entry 596) No daily puzzle: `/puzzles` is just the list by stars. The pick-by-date code was deleted, not left unused.
 - (2026-12-19, entry 597) The floating stack shows at most 10 items, on a drum the mouse wheel rolls (down goes deeper); the cards lean back only a little, about half the sketch's lean.
 - (2026-12-19, entry 598) Layers over the table, bottom to top: the board, the combat lanes, arrows and "Attacked" tags, the floating stack and its own arrows, then every window, Settings included. In a lesson, the key on an open card menu's line does that line and closes the menu.
+- (2026-12-19, entry 599) The floating stack's wheel: up goes deeper. Only the front card glows. A waiting card an arrow touches peeks out over the back card, and the pile makes room for it on the board.
