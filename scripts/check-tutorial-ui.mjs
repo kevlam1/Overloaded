@@ -438,6 +438,9 @@ try {
   await press('e');
   const eLines = JSON.parse(await ev("JSON.stringify([...document.querySelectorAll('.card-menu [role=\"menuitem\"]')].map((line) => line.textContent))"));
   check('E on it in the Attackers step: a menu of its ping and Attack', eLines.length === 2 && eLines.includes('Attack') && eLines.some((line) => /1 damage to any target$/.test(line)), JSON.stringify(eLines));
+  // the key on a line of the open menu does that line and closes the menu (Kevin, 2026-12-19: "tapping e or q should close the options menu"; E opened it again)
+  await press('e');
+  check('E again, with that menu open, does its ping line (the line marked E / Q) and the menu closes', !(await ev("Boolean(document.querySelector('.card-menu'))")) && (await ev('window.__tutorial.aimKind')) === 'activate' && (await ev('window.__tutorial.aimFrom')) === 'pyromancer');
   await escape();
   await browser.goto(`${BASE}/tutorial/combat-win-this-turn`);
   await lessonOpen('combat-win-this-turn');
@@ -453,6 +456,11 @@ try {
   await browser.goto(`${BASE}/tutorial/kw-defender`);
   await lessonOpen('kw-defender');
   await ev("(() => { const next = structuredClone(window.__tutorial.state); next.you.battlefield.find((card) => card.uid === 'bears').mn = ['G']; window.__tutorial.load(next); })()");
+  await hover('bears');
+  await press('e');
+  await press('a');
+  check('A, with its menu open (Attack, Tap for {G}), does the Attack line: the menu closes and the arrow starts', !(await ev("Boolean(document.querySelector('.card-menu'))")) && (await ev('window.__tutorial.aimKind')) === 'attack');
+  await escape();
   await hover('bears');
   await press('e');
   await clickEl("document.querySelector('.card-menu [data-aim=\"attack\"]')");
