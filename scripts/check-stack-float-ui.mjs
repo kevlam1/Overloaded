@@ -251,9 +251,9 @@ try {
   check('in a window too short for the pile, only the front card stands and the bar says how many wait', short?.hint === '2 more \u00b7 scroll' && short.cards.filter((c) => !/deep/.test(c.cls)).length === 1, JSON.stringify(short));
   const frontNow = await cardBox(elfX);
   await move(frontNow.x, frontNow.y); await sleep(100);
-  await browser.send('Input.dispatchMouseEvent', { type: 'mouseWheel', x: frontNow.x, y: frontNow.y, deltaX: 0, deltaY: 100 }); await sleep(500);
+  await browser.send('Input.dispatchMouseEvent', { type: 'mouseWheel', x: frontNow.x, y: frontNow.y, deltaX: 0, deltaY: -100 }); await sleep(500);
   const deeper = await pile();
-  check('the wheel down over the pile looks deeper: the next card stands in front', deeper?.cards.find((c) => c.i === '0')?.id === Z, JSON.stringify(deeper?.cards));
+  check('the wheel up over the pile looks deeper: the next card stands in front', deeper?.cards.find((c) => c.i === '0')?.id === Z, JSON.stringify(deeper?.cards));
   await away(); await sleep(1300);
   await browser.send('Emulation.setDeviceMetricsOverride', { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false }); await sleep(600);
 
@@ -274,25 +274,42 @@ try {
     await browser.send('Input.insertText', { text: `Note ${n}` });
     await key('Enter', 'Enter', 13, 0, '\r'); await sleep(150);
   }
+  // an arrow to a card that will wait unseen (Kevin, 2026-12-19: "i have an arrow from card 1 to card 11 and since card 11 needs to be scrolled to be seen, the arrow points to the
+  // stack box ui instead?"): Shift+drag from the third card from the back to the card behind it, then two more cards push that one to eleventh place
+  const tenIds = await stackOrder();
+  const [aimFrom, aimTo] = [tenIds[7], tenIds[8]]; // (two cards: the back item is a note, which an arrow can't point at)
+  const fromStrip = await stripBox(aimFrom), toStrip = await stripBox(aimTo);
+  const arrowsBefore = await arrowIds();
+  await drag({ x: fromStrip.x, y: fromStrip.y }, { x: toStrip.x, y: toStrip.y }, { modifiers: 8 }); await sleep(200);
+  const waitArrow = (await arrowIds()).find((id) => !arrowsBefore.includes(id));
+  await away(); await sleep(300);
   await addFromHand(); await sleep(300); await addFromHand(); await sleep(900);
+  const peekNow = await ev(`(() => { const c = document.querySelector('.stack-float .sf-card[data-id="${aimTo}"]'); const back = [...document.querySelectorAll('.stack-float .sf-card:not(.leaving)')].find((e) => e.style.getPropertyValue('--i') === '9');
+    const s = c.querySelector('.sf-strip').getBoundingClientRect(); const d = document.querySelector('.stack-arrows .stack-arrow[data-id="${waitArrow}"] .stack-arrow-line')?.getAttribute('d') ?? '';
+    const end = [...d.matchAll(/([\\d.]+) ([\\d.]+)/g)].map((m) => ({ x: Math.round(Number(m[1])), y: Math.round(Number(m[2])) })).at(-1) ?? null; const bar = document.querySelector('.stack-float .sf-bar').getBoundingClientRect();
+    return { peek: c.classList.contains('peek'), opacity: Number(getComputedStyle(c).opacity), stripTop: Math.round(s.top), stripBottom: Math.round(s.bottom), backTop: Math.round(back.getBoundingClientRect().top), end, barTop: Math.round(bar.top) }; })()`);
+  check('an arrow to a card waiting past the tenth: that card peeks out over the back card, on the board, and the arrow ends there, not at the bar', Boolean(waitArrow) && peekNow.peek && peekNow.opacity > 0.5 && peekNow.stripBottom <= peekNow.backTop + 4 && peekNow.stripTop >= board.top - 2 && peekNow.end !== null && peekNow.end.y >= peekNow.stripTop - 4 && peekNow.end.y <= peekNow.stripBottom + 4, JSON.stringify({ waitArrow, boardTop: board.top, ...peekNow }));
+  if (SHOTS) await browser.screenshot('scratch-float-peek.png', { clip: await (async () => { const p = await boxOf('.stack-float .sf-pile'); return { x: Math.max(0, p.left - 240), y: board.top, width: 480, height: board.h, scale: 2 }; })() });
   const twelve = await pile();
   const standing = (seen) => seen?.cards.filter((c) => !/\b(deep|tucked)\b/.test(c.cls)) ?? [];
   check('twelve on the stack: ten stand, and the bar says two more wait', (await stackOrder()).length === 12 && standing(twelve).length === 10 && twelve.hint === '2 more \u00b7 scroll', JSON.stringify({ n: (await stackOrder()).length, standing: standing(twelve).length, hint: twelve?.hint }));
   const leans = await ev(`[...document.querySelectorAll('.stack-float .sf-card:not(.leaving):not(.deep):not(.tucked)')].sort((a, b) => Number(a.style.getPropertyValue('--i')) - Number(b.style.getPropertyValue('--i'))).map((c) => { const r = getComputedStyle(c).rotate; return r === 'none' ? 0 : parseFloat(r.replace(/^x\s*/, '')); })`);
-  check('the front card faces you and each older one leans back a little more, the back one about 20 degrees', leans.length === 10 && leans[0] === 0 && leans.every((lean, k) => k === 0 || lean > leans[k - 1]) && Math.abs(leans[9] - 19.8) < 0.5, JSON.stringify(leans));
+  check('the front card faces you and each older one leans back a little more, the back one about 9 degrees', leans.length === 10 && leans[0] === 0 && leans.every((lean, k) => k === 0 || lean > leans[k - 1]) && Math.abs(leans[9] - 9) < 0.5, JSON.stringify(leans));
+  const glows = await ev(`[...document.querySelectorAll('.stack-float .sf-card:not(.leaving):not(.deep):not(.tucked)')].filter((c) => / 22px 3px/.test(getComputedStyle(c.querySelector('.sf-body')).boxShadow)).length`);
+  check('only the front card glows, not every card of the pile', glows === 1, String(glows));
   const [top1, top2] = await stackOrder();
   const pileClip = async () => { const p = await boxOf('.stack-float .sf-pile'); return { x: Math.max(0, p.left - 90), y: board.top, width: 360, height: board.h, scale: 2 }; };
   if (SHOTS) await browser.screenshot('scratch-float-twelve.png', { clip: await pileClip() });
   const drumFront = await cardBox(top1);
   await move(drumFront.x, drumFront.y + drumFront.h / 4); await sleep(100);
-  await browser.send('Input.dispatchMouseEvent', { type: 'mouseWheel', x: drumFront.x, y: drumFront.y + drumFront.h / 4, deltaX: 0, deltaY: 100 });
+  await browser.send('Input.dispatchMouseEvent', { type: 'mouseWheel', x: drumFront.x, y: drumFront.y + drumFront.h / 4, deltaX: 0, deltaY: -100 });
   if (SHOTS) { await sleep(140); await browser.screenshot('scratch-float-rolling.png', { clip: await pileClip() }); await sleep(460); } else await sleep(600);
   const rolled = await pile();
-  check('the wheel down rolls the drum one card: the front card rolls out and card 2 stands in front', rolled?.cards.find((c) => c.i === '0')?.id === top2 && /\btucked\b/.test(rolled.cards.find((c) => c.id === top1)?.cls ?? '') && rolled.hint === '2 more \u00b7 scroll', JSON.stringify(rolled?.cards.slice(0, 3)));
+  check('the wheel up rolls the drum one card: the front card rolls out and card 2 stands in front (Kevin, 2026-12-19: "reverse scrolling")', rolled?.cards.find((c) => c.i === '0')?.id === top2 && /\btucked\b/.test(rolled.cards.find((c) => c.id === top1)?.cls ?? '') && rolled.hint === '2 more \u00b7 scroll', JSON.stringify(rolled?.cards.slice(0, 3)));
   if (SHOTS) await browser.screenshot('scratch-float-drum.png', { clip: await pileClip() });
-  await browser.send('Input.dispatchMouseEvent', { type: 'mouseWheel', x: drumFront.x, y: drumFront.y + drumFront.h / 4, deltaX: 0, deltaY: -100 }); await sleep(600);
-  check('the wheel up rolls it back: card 1 stands in front again', (await pile())?.cards.find((c) => c.i === '0')?.id === top1);
-  await browser.send('Input.dispatchMouseEvent', { type: 'mouseWheel', x: drumFront.x, y: drumFront.y + drumFront.h / 4, deltaX: 0, deltaY: 100 }); await sleep(400);
+  await browser.send('Input.dispatchMouseEvent', { type: 'mouseWheel', x: drumFront.x, y: drumFront.y + drumFront.h / 4, deltaX: 0, deltaY: 100 }); await sleep(600);
+  check('the wheel down rolls it back: card 1 stands in front again', (await pile())?.cards.find((c) => c.i === '0')?.id === top1);
+  await browser.send('Input.dispatchMouseEvent', { type: 'mouseWheel', x: drumFront.x, y: drumFront.y + drumFront.h / 4, deltaX: 0, deltaY: -100 }); await sleep(400);
   const resolveNow = await boxOf('.stack-float .sf-resolve');
   await clickAt(resolveNow.x, resolveNow.y); await sleep(80); // (quicker than the pile's own return to the front after the pointer leaves it)
   check('rolled deeper, Resolve brings it back to the front: the new card 1 stands there', (await pile())?.cards.find((c) => c.i === '0')?.id === top2 && (await stackOrder())[0] === top2);

@@ -1,6 +1,6 @@
 // Tests for shared/stack-float.mjs: what the stack floating over the table shows (one check per thing that can happen to the stack), how its cards fit and move, where it
 // stands and the priority dots under it.
-import { floatPlan, MAX_SHOWN, fitPile, pileFit, MARGIN, STEP, MIN_STEP, MAX_FIT, TILT, SHRINK, drumPose, wheelTurn, thumbShift, REVEAL, dropDepth, makeRoom, offPile, placeIn, placeFraction, readPlaces, priorityDots } from '../shared/stack-float.mjs';
+import { floatPlan, MAX_SHOWN, fitPile, pileFit, MARGIN, STEP, MIN_STEP, MAX_FIT, TILT, SHRINK, drumPose, wheelTurn, peeking, PEEKS, thumbShift, REVEAL, dropDepth, makeRoom, offPile, placeIn, placeFraction, readPlaces, priorityDots } from '../shared/stack-float.mjs';
 
 let checks = 0;
 const same = (label, actual, expected) => {
@@ -53,14 +53,20 @@ same('without room above, the cards in front sink instead', thumbShift(2, STEP, 
 
 // the drum (Kevin, 2026-12-19: the drum sketch, with the cards "not as rotated")
 same('the front card faces you, whole', drumPose(0, 10), { tilt: 0, scale: 1 });
-same('each older card leans back a little more and is a little smaller', [drumPose(1, 10), drumPose(9, 10)], [{ tilt: TILT, scale: 1 - SHRINK }, { tilt: 19.8, scale: 0.892 }]);
-same('a card waiting unseen stands one place over the back card, to roll in from there', [drumPose(10, 10), drumPose(13, 10)], [{ tilt: 22, scale: 0.88 }, { tilt: 22, scale: 0.88 }]);
+same('each older card leans back a little more and is a little smaller, the back one about 9 degrees (flatter, Kevin 2026-12-19)', [drumPose(1, 10), drumPose(9, 10)], [{ tilt: TILT, scale: 1 - SHRINK }, { tilt: 9, scale: 0.955 }]);
+same('a card waiting unseen stands one place over the back card, to roll in from there', [drumPose(10, 10), drumPose(13, 10)], [{ tilt: 10, scale: 0.95 }, { tilt: 10, scale: 0.95 }]);
 same('a card rolled out at the front leans toward you and comes closer', drumPose(-1, 10), { tilt: -11, scale: 1.036 });
 same('no place, no lean', drumPose(Number.NaN, 10), { tilt: 0, scale: 1 });
-same('a mouse notch down rolls the drum one card deeper', wheelTurn(0, 100), { sum: 0, turn: 1 });
-same('a notch up rolls it back toward the top of the stack', wheelTurn(0, -100), { sum: 0, turn: -1 });
-same('small trackpad moves add up to a turn', [wheelTurn(0, 15), wheelTurn(15, 15), wheelTurn(30, 15)], [{ sum: 15, turn: 0 }, { sum: 30, turn: 0 }, { sum: 0, turn: 1 }]);
-same('turning the other way starts the count again', wheelTurn(30, -15), { sum: -15, turn: 0 });
+same('a mouse notch up rolls the drum one card deeper (Kevin, 2026-12-19: "reverse scrolling on the stack")', wheelTurn(0, -100), { sum: 0, turn: 1 });
+same('a notch down rolls it back toward the top of the stack', wheelTurn(0, 100), { sum: 0, turn: -1 });
+same('small trackpad moves add up to a turn', [wheelTurn(0, -15), wheelTurn(-15, -15), wheelTurn(-30, -15)], [{ sum: -15, turn: 0 }, { sum: -30, turn: 0 }, { sum: 0, turn: 1 }]);
+same('turning the other way starts the count again', wheelTurn(-30, 15), { sum: 15, turn: 0 });
+// a waiting card an arrow touches peeks out over the back card (Kevin, 2026-12-19: an arrow from card 1 to card 11 pointed at the stack's bar)
+same('a waiting card an arrow ends at peeks out', peeking(['k', 'l', 'm'], [{ id: 'a1', from: 'a', to: { item: 'l' } }]), ['l']);
+same('so does one an arrow starts at, nearest first', peeking(['k', 'l', 'm'], [{ id: 'a1', from: 'm', to: { card: 'c3' } }, { id: 'a2', from: 'a', to: { item: 'k' } }]), ['k', 'm']);
+same('an arrow to a card of the table or a standing card makes nothing peek', peeking(['k', 'l'], [{ id: 'a1', from: 'a', to: { card: 'c3' } }, { id: 'a2', from: 'a', to: { item: 'b' } }]), []);
+same(`at most ${PEEKS} peek`, peeking(['k', 'l', 'm', 'n'], ['k', 'l', 'm', 'n'].map((id, n) => ({ id: `a${n}`, from: 'a', to: { item: id } }))), ['k', 'l', 'm']);
+same('nothing waiting or no arrows, nothing peeks', [peeking([], [{ from: 'a', to: { item: 'k' } }]), peeking(['k'], undefined), peeking(null, [])], [[], [], []]);
 
 // carrying a card in the pile (steps of 40 px, 4 cards)
 same('carried up two steps, it goes two places back', dropDepth(0, -80, 40, 4), 2);
@@ -83,6 +89,10 @@ same('a place dragged past the edge is kept at the edge', placeFraction(area, si
 same('a few cards keep the full step, wherever the pile is', pileFit(3, 600, 167, 80), { step: STEP, shown: 3, up: 80 });
 same('ten cards share the board\'s room with a smaller step, all standing', [pileFit(10, 600, 167, 80).shown, pileFit(10, 600, 167, 80).up], [10, 341]);
 same('past ten, the pile is as tall as with ten, and the rest wait', pileFit(14, 600, 167, 80), pileFit(10, 600, 167, 80));
+// a waiting card an arrow touches peeks out over the back card: the steps make room for it, so it stays on the board and the pile is no taller
+const peeked = pileFit(12, 600, 167, 80, 1);
+same('with one card peeking out, ten still stand, the steps are smaller, and the pile with the peek is as tall as ten without', [peeked.shown, peeked.step < pileFit(12, 600, 167, 80).step, peeked.up], [10, true, 341]);
+same(`room for at most ${PEEKS} peeks`, pileFit(14, 600, 167, 80, 9).step, pileFit(14, 600, 167, 80, PEEKS).step);
 const three = { ...size, up: pileFit(3, 600, 167, 80).up };
 same('moved up to the top, the pile stops with its back card on the board', placeIn(area, three, { fx: 0, fy: 0 }).top - three.up, area.top + MARGIN);
 same('a pile as tall as the board stays at that height, up or down', [placeIn(area, { ...size, up: 341 }, { fx: 0, fy: 0 }).top, placeIn(area, { ...size, up: 341 }, { fx: 1, fy: 1 }).top], [393, 393]);

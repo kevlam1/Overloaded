@@ -770,6 +770,9 @@ body.dragging-card .stack-float *, body.target-aiming .stack-float * { pointer-e
 }
 .stack-float .sf-card.hovered, .stack-float .sf-card.dragging { rotate: none; scale: none; } /* (the card pointed at or carried turns to face you) */
 .stack-float .sf-card.deep, .stack-float .sf-card.tucked { opacity: 0; pointer-events: none; }
+/* a waiting card an arrow touches peeks out over the back card, dimmer, with its number, and its arrow meets it there (shared/stack-float.mjs peeking) */
+.stack-float .sf-card.deep.peek { opacity: 0.78; }
+.stack-float .sf-card.peek .sf-body { filter: brightness(0.7); }
 .stack-float .sf-card.leaving { z-index: 1; pointer-events: none; } /* (over the rest: the card resolving lifts away in front of the one coming forward) */
 .stack-float .sf-card.dragging { z-index: 6; cursor: grabbing; transition: translate 0.45s var(--sf-spring), rotate 0.3s ease, scale 0.3s ease, opacity 0.25s ease; } /* (no transition on transform: it follows the pointer) */
 .stack-float .sf-card.editing { cursor: text; }
@@ -777,9 +780,12 @@ body.dragging-card .stack-float *, body.target-aiming .stack-float * { pointer-e
 .stack-float .sf-body {
   position: absolute; inset: 0; overflow: hidden; border-radius: 4.75% / 3.4%; background: #151515;
   filter: brightness(calc(1 - clamp(0, var(--i, 0), 4) * 0.14));
-  box-shadow: 0 16px 30px rgb(0 0 0 / 0.55), 0 0 0 2px var(--seat-color), 0 0 22px 3px color-mix(in srgb, var(--seat-color) 42%, transparent);
+  box-shadow: 0 8px 18px rgb(0 0 0 / 0.45), 0 0 0 2px var(--seat-color);
   transition: filter 0.3s ease, box-shadow 0.25s ease;
 }
+/* one glow: the front card's, and the card pointed at (Kevin, 2026-12-19: "the glow is nice but its starting to look fried when the glow is stacked on top of each other";
+   every card had its own, so ten of them burned together at the pile's edges) */
+.stack-float .sf-card.front .sf-body, .stack-float .sf-card.hovered .sf-body { box-shadow: 0 16px 30px rgb(0 0 0 / 0.55), 0 0 0 2px var(--seat-color), 0 0 22px 3px color-mix(in srgb, var(--seat-color) 42%, transparent); }
 .stack-float .sf-card.hovered .sf-body, .stack-float .sf-card.dragging .sf-body, .stack-float .sf-card:focus-visible .sf-body { filter: brightness(1.06); }
 .stack-float .sf-card.dragging .sf-body { box-shadow: 0 28px 46px rgb(0 0 0 / 0.6), 0 0 0 2px var(--seat-color), 0 0 32px 7px color-mix(in srgb, var(--seat-color) 52%, transparent); }
 .stack-float .sf-card.off .sf-body { filter: grayscale(0.85) brightness(0.6); }

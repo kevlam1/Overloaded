@@ -5,8 +5,9 @@ export const MAX_SHOWN = 6; // the pile's default: cards and notes standing in i
 export const STEP = 0.24; // how far up each older card stands, in card heights: its name bar and some of its art show
 export const MIN_STEP = 0.11; // the least step, when many items share the room: the name bar still shows
 export const MAX_FIT = 10; // never more than this in the pile at once, however small the step; the wheel rolls the rest into view (Kevin, 2026-12-19: "cap it to 10 items shown")
-export const TILT = 2.2; // degrees each older card leans back on the drum (about half of the sketch's; Kevin: "you dont need to make the cards look as rotated")
-export const SHRINK = 0.012; // how much smaller each older card is, as if further round the drum
+export const TILT = 1; // degrees each older card leans back on the drum, about 9 at the back (Kevin: "you dont need to make the cards look as rotated", then 2026-12-19: "make it more flat"; it was 2.2)
+export const SHRINK = 0.005; // how much smaller each older card is, as if further round the drum (it was 0.012)
+export const PEEKS = 3; // at most this many waiting items an arrow touches peek out over the back card
 export const WHEEL_NOTCH = 40; // px of wheel that turn the drum one card (a mouse notch is about 100; a trackpad sends many small ones)
 export const REVEAL = 0.55; // how much of a card the pointer is on shows (in card heights): the cards around it make room
 export const OFF_PILE = 1.1; // a card carried this many card widths to the side is let go off the stack
@@ -39,22 +40,25 @@ export function floatPlan(prev, next, { on = true, shown = MAX_SHOWN } = {}) {
 }
 
 // How n items fit the room above the front card (room px, a card `height` px tall): the step between them (card heights) and how many stand in the pile.
-// The step shrinks from STEP to MIN_STEP so more fit; past that the rest wait behind.
-export function fitPile(n, room, height) {
+// The step shrinks from STEP to MIN_STEP so more fit; past that the rest wait behind. `extra`: waiting items that peek out over the back card (peeking), up to PEEKS,
+// each one more step the room must hold.
+export function fitPile(n, room, height, extra = 0) {
   if (!(height > 0) || !(n > 1)) return { step: STEP, shown: n > 0 ? 1 : 0 };
   const free = Math.max(0, finite(room) ? room : 0);
   const most = Math.min(n, MAX_FIT); // (past the cap the pile is as tall as at the cap: the rest wait unseen)
-  const step = clamp(free / ((most - 1) * height), MIN_STEP, STEP);
-  return { step, shown: clamp(Math.floor(free / (step * height) + 1e-6) + 1, 1, most) };
+  const more = peekSteps(extra);
+  const step = clamp(free / ((most - 1 + more) * height), MIN_STEP, STEP);
+  return { step, shown: clamp(Math.floor(free / (step * height) + 1e-6) + 1 - more, 1, most) };
 }
+const peekSteps = (extra) => clamp(Math.floor(finite(extra) ? extra : 0), 0, PEEKS);
 
 // How n items stand on a board `boardHeight` px tall (a card `height` px tall, the bar `bar` px under it): the fit for the whole board, wherever the pile is, plus `up`, the px
 // the older cards stand above the front card. Kevin, 2026-12-19: "make the new stack ui height consistent. i dont like how the height adjusts too much based on the vertical
 // position": the room was what was free above the pile where it stood, so it shrank near the top; now it is the room with the front card at its lowest, and placeIn keeps the
 // whole pile on the board instead (it stops at the top rather than squeezing).
-export function pileFit(n, boardHeight, height, bar = 0) {
-  const fit = fitPile(n, (finite(boardHeight) ? boardHeight : 0) - height - bar - MARGIN, height);
-  return { ...fit, up: n > 1 ? Math.round((fit.shown - 1) * fit.step * height) : 0 };
+export function pileFit(n, boardHeight, height, bar = 0, extra = 0) {
+  const fit = fitPile(n, (finite(boardHeight) ? boardHeight : 0) - height - bar - MARGIN, height, extra);
+  return { ...fit, up: n > 1 ? Math.round((fit.shown - 1 + (n > fit.shown ? peekSteps(extra) : 0)) * fit.step * height) : 0 }; // (a card peeking out stays on the board)
 }
 
 // The pointer on the card `k` places back from the front (steps of `step` card heights; `roomUp` card heights free above the pile): that card and the ones behind it rise
@@ -86,20 +90,30 @@ export function makeRoom(depth, from, to) {
 // the back card, so the wheel rolls it in from there. The steps between the cards stay pileFit's, so their strips, arrows and drops are where they were.
 export function drumPose(slot, shown) {
   if (!finite(slot)) return { tilt: 0, scale: 1 };
-  if (slot < 0) return { tilt: Math.round(-5 * TILT * 100) / 100, scale: Math.round((1 + 3 * SHRINK) * 1000) / 1000 };
+  if (slot < 0) return { tilt: -11, scale: 1.036 }; // (rolled out: the same roll toward you as before the drum went flatter)
   const k = Math.min(slot, Math.max(0, finite(shown) ? shown : 0));
   return { tilt: Math.round(k * TILT * 100) / 100, scale: Math.round((1 - k * SHRINK) * 1000) / 1000 };
 }
 
 // The wheel over the pile: `sum` px gathered so far and the event's `dy` (down is positive; a page of lines or a page is turned into px by the caller). Returns { sum, turn }:
 // turn 1 rolls the drum one card deeper (the front card rolls down and out, an older one comes forward), -1 one card back toward the top of the stack, 0 not yet.
+// The wheel UP rolls deeper, since the older cards stand higher up the pile (Kevin, 2026-12-19: "reverse scrolling on the stack"; down was deeper in log entry 597).
 // Turning the other way starts the count again.
 export function wheelTurn(sum, dy, notch = WHEEL_NOTCH) {
   const kept = finite(sum) ? sum : 0;
   if (!finite(dy) || dy === 0) return { sum: kept, turn: 0 };
   const gathered = (Math.sign(kept) === Math.sign(dy) ? kept : 0) + dy;
   if (Math.abs(gathered) < notch) return { sum: gathered, turn: 0 };
-  return { sum: 0, turn: gathered > 0 ? 1 : -1 };
+  return { sum: 0, turn: gathered < 0 ? 1 : -1 };
+}
+
+// The waiting items (unseen past the back card; `waiting` nearest first) that an arrow of the stack starts or ends at, at most `most`, nearest first. Each peeks out over the
+// back card, one step further up for each one before it, so its arrow meets it there (Kevin, 2026-12-19: an arrow from card 1 to card 11 pointed at the stack's bar).
+export function peeking(waiting, arrows = [], most = PEEKS) {
+  if (!Array.isArray(waiting) || !Array.isArray(arrows)) return [];
+  const touched = new Set();
+  for (const arrow of arrows) { touched.add(arrow?.from); if (arrow?.to?.item !== undefined) touched.add(arrow.to.item); }
+  return waiting.filter((id) => touched.has(id)).slice(0, Math.max(0, most));
 }
 
 // Carried this far to the side (dx px, a card `width` px wide), a card is off the pile: letting go takes it off the stack.

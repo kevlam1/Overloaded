@@ -19,7 +19,7 @@ import { imageUrl, cardBackUrl } from '../../shared/card-image.mjs';
 import { frameLook } from '../../shared/card-frame.mjs';
 import { MAX_TEXT } from '../../shared/stack.mjs';
 import { isMacPlatform, platformText } from '../../shared/platform-keys.mjs';
-import { floatPlan, pileFit, thumbShift, dropDepth, makeRoom, offPile, placeIn, placeFraction, readPlaces, drumPose, wheelTurn, STEP } from '../../shared/stack-float.mjs';
+import { floatPlan, pileFit, thumbShift, dropDepth, makeRoom, offPile, placeIn, placeFraction, readPlaces, drumPose, wheelTurn, peeking, STEP } from '../../shared/stack-float.mjs';
 import { cardFrame } from './card-frame.js';
 import { effectsMoving } from './vfx.js';
 import { makeSafeStore } from './safe-store.js';
@@ -144,12 +144,16 @@ export function mountStackFloat({ area, colorOf = () => null, sourceOf = () => n
   function stopEmptied() { clearTimeout(emptiedTimer); layer.classList.remove('emptied'); }
 
   // ---- where it stands and how many fit ----
-  function measure(n) {
+  // ids and arrows: the stack about to show (its items, top first), so a waiting card an arrow touches gets room to peek out over the back card (shared/stack-float.mjs
+  // peeking). Rolling the drum with the wheel does not measure again, so the pile keeps its size while it turns.
+  function measure(n, ids = order, arrows = last?.arrows) {
     const box = area()?.getBoundingClientRect();
     if (!box || !box.width || !box.height) return null;
     const w = Math.round(Math.max(96, Math.min(150, box.width * 0.115, box.height * 0.3)));
     const h = Math.round(w * 340 / 244);
-    const fit = pileFit(n, box.height, h, BAR_ROOM); // (the same steps wherever it stands: the room is the board's, not what is free above it, Kevin 2026-12-19)
+    let fit = pileFit(n, box.height, h, BAR_ROOM); // (the same steps wherever it stands: the room is the board's, not what is free above it, Kevin 2026-12-19)
+    const extra = peeking(ids.slice(offset + fit.shown), arrows).length;
+    if (extra) fit = pileFit(n, box.height, h, BAR_ROOM, extra);
     const spot = placeIn(box, { w, h, bar: BAR_ROOM, side: SIDE, up: fit.up }, places[view()] ?? null);
     return { box, w, h, spot, step: fit.step, shown: Math.max(1, fit.shown), up: fit.up, roomUp: Math.max(0, spot.top - box.top - 6 - fit.up) / h };
   }
@@ -172,12 +176,16 @@ export function mountStackFloat({ area, colorOf = () => null, sourceOf = () => n
   // Each item's place in the pile (its slot: 0 in front), which ones stand, which wait unseen, and which can be reached with Tab.
   function arrangeSlots() {
     offset = Math.max(0, Math.min(offset, order.length - geometry.shown));
+    const peeks = peeking(order.slice(offset + geometry.shown), last?.arrows); // (waiting items an arrow touches: they peek out over the back card, where the arrow meets them)
     order.forEach((id, depth) => {
       const entry = nodes.get(id);
       if (!entry) return;
       const slot = depth - offset;
       entry.slot = slot;
-      entry.element.style.setProperty('--i', String(slot < 0 ? -2 : Math.min(slot, geometry.shown))); // (rolled out at the front: two steps down, so it clears the card coming forward)
+      const peek = slot >= geometry.shown ? peeks.indexOf(id) : -1;
+      entry.element.style.setProperty('--i', String(slot < 0 ? -2 : slot >= geometry.shown ? geometry.shown + Math.max(0, peek) : slot)); // (rolled out at the front: two steps down, so it clears the card coming forward)
+      entry.element.classList.toggle('peek', peek >= 0);
+      entry.element.classList.toggle('front', slot === 0); // (only the front card glows: ten glows on top of each other looked burnt, Kevin 2026-12-19)
       const pose = drumPose(slot, geometry.shown);
       entry.element.style.setProperty('--tilt', `${pose.tilt}deg`);
       entry.element.style.setProperty('--sc', String(pose.scale));
@@ -218,7 +226,8 @@ export function mountStackFloat({ area, colorOf = () => null, sourceOf = () => n
     clearTimeout(untuck);
     if (offset > 0) untuck = setTimeout(() => { if (!drag && !editing) { offset = 0; arrangeSlots(); controls?.refresh(); } }, UNTUCK_MS);
   });
-  // more items than fit: the wheel over the pile rolls the drum, down one card deeper (the front card rolls down and out), up back toward the top of the stack
+  // more items than fit: the wheel over the pile rolls the drum, up one card deeper (the front card rolls down and out; the older cards stand higher up), down back toward the
+  // top of the stack (shared/stack-float.mjs wheelTurn; Kevin, 2026-12-19: "reverse scrolling on the stack")
   pile.addEventListener('wheel', (event) => {
     const waiting = order.length - geometry.shown;
     if (waiting <= 0 || folded) return;
@@ -556,7 +565,7 @@ export function mountStackFloat({ area, colorOf = () => null, sourceOf = () => n
   function show(stack) {
     const on = stackFloatOn();
     const n = on && Array.isArray(stack?.items) ? stack.items.length : 0;
-    const g = measure(n) ?? { ...geometry, shown: Math.max(1, Math.min(n, geometry.shown)) };
+    const g = measure(n, on && Array.isArray(stack?.items) ? stack.items.map((item) => item.id) : [], stack?.arrows) ?? { ...geometry, shown: Math.max(1, Math.min(n, geometry.shown)) };
     const plan = floatPlan(last, stack, { on, shown: g.shown });
     const firstLook = last === null;
     last = stack;
@@ -636,11 +645,13 @@ export function mountStackFloat({ area, colorOf = () => null, sourceOf = () => n
 
   // The element an arrow of the stack starts or ends at for an item, or null (the stack window uses its own list then): the front card whole, an older card the strip of it
   // that shows (also while the pointer is on it: the strip grows with what shows, so the arrow meets the middle of what is seen, not the middle of the card behind the next one;
-  // Kevin, 2026-12-19), and the bar's title for one waiting unseen or while the pile is folded.
+  // Kevin, 2026-12-19), the strip of one waiting unseen that peeks out over the back card for its arrow (Kevin, 2026-12-19: an arrow from card 1 to card 11 pointed at the bar),
+  // and the bar's title for one rolled out at the front or while the pile is folded.
   function anchorOf(id) {
     if (layer.hidden || !stackFloatOn()) return null;
     const entry = nodes.get(id);
     if (!entry || entry.element.classList.contains('leaving')) return null;
+    if (!folded && entry.slot >= geometry.shown && entry.element.classList.contains('peek')) return entry.strip;
     if (folded || entry.slot < 0 || entry.slot >= geometry.shown) return title;
     return entry.slot === 0 || drag?.entry === entry ? entry.element : entry.strip;
   }
