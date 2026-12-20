@@ -12767,7 +12767,33 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 **Decisions**
 - The floating stack's height depends only on how many items it has and the board's size, never on where it stands. With many items it fills the board's height and moves only sideways.
 
+## 595. The card menu is a dotted arc beside the card (2026-12-19)
+
+**What I asked for**
+- With a screenshot of the Llanowar Elves' menu: "can you make this menu more modern? perhaps splitting each one similar to the card hover marks in a way? perhaps use the tap icon along with tap for {G} for example? consider making multiple iterations on a separate html page outside of the main site if you think its better for me to look through the different plans and ideas"
+- On the designs: "i really like E, i think it could use some more tidying but overall its clean. the dotted arc grows from the top, then each option slides from the top arc, try that in the temporary page"
+- Then: "yes good, next would be the reduce the height and reduce the distance of the arc to the side of the card, have a menu closing animation too. i would say to add those things to the main site now so you may now bring over E2 Arc plus what i said in the first sentence. continue"
+
+**What changed**
+- Claude made a design canvas outside the site (a private page on Claude, not in the repo) with today's menu and five ideas: a cleaner list (A), split tags (B), split pills (C), an action bar (D) and lines on a dotted arc beside the card (E). I picked E. Claude added E2, where the arc draws itself from its top end and each line slides down it, lowest first, with a Slow button to watch it.
+- Claude said how it read my last message before building: smaller lines set closer together, the arc right beside the card, a closing that plays the opening backwards, and only in lessons and puzzles for now. The tables keep their list.
+- A card's menu in a lesson or a puzzle is now pills on a dotted arc beside the card. Each has an icon in a colored circle, its words and its key.
+  - The pills are 34 px high (46 on the canvas) and 40 px apart (76). The nearest one level with the card is 8 px from its side (about 60). The arc goes on the left when there's no room on the right, and moves up or down to stay on screen.
+  - Tap for mana shows the tap symbol, tinted with the mana's color, and "Tap for {G}" now draws the mana symbol right after the words, so the gap in my screenshot is gone. The Pyromancer's ping shows the tap icon, so its words leave out "{T}:". Attack is red and shows A, Details shows V, and Cast, Equip and Play a land have their own icons and colors.
+  - Opening: the arc draws from its top end, then the lines slide down it with a little bounce, lowest first. Closing: the lines slide back up, top first, and the arc pulls back in. Nothing moves with reduced motion or Effects off.
+  - Move to still opens its list beside its line. Menus with more than 7 lines, or a line with a number box, stay a list.
+
+**What I checked**
+- A new unit test (24 checks) for where the lines go: beside the card and never over it, 8 px off, evenly spaced, on the left at the right edge, moved up for a hand card, and seven lines without overlapping.
+- Four new page checks on the Collar's menu: the lines on the dotted arc with an icon each; 34 px high, 40 px apart, 8 px from the card and on screen; with motion on, the arc and lines move when it opens; and Esc slides them back before the menu goes.
+- The tutorial page check (132), `test:quick` (145 suites), the build, the source check, the lesson flow check (2,551; my first run of it stalled on lesson 76 of 103 while other checks ran beside it, that lesson alone passed, and a full rerun on its own passed), the same with motion on (2,551, every menu sliding in and out before its lines are clicked) and `test:puzzles` (7 suites; the puzzle page check, 907, clicks every solution through the new menu) pass.
+- Screenshots of A deadly ping at desktop width: the Pyromancer's menu mid-opening, settled and mid-closing, the Bears' Attack, Tap for {G} and Details, and the Collar's Equip and Details. Also Move to's list in a lesson.
+
+**Decisions**
+- The card menu in lessons and puzzles is the arc (design E2), smaller and closer to the card than on the canvas, with a closing motion. The tables keep their list until I say otherwise.
+
 ## Where AI misread me, or I had to correct course
+- (2026-12-19, entry 595) Claude's first arc layout moved the arc away from a tall card and squeezed seven lines until they overlapped; its new unit test caught both before anything ran in a browser. Then its pill styles also hit the lines of the Move to list and squashed them into one 10 px row, so the lesson page check crashed on Move to, and a screenshot showed why. Its first screenshots also showed Attack with the tap key E/Q instead of A, because attacking taps the creature. On the canvas, its first upload left the fill off the small mana pictures. With motion on, 4 flow checks failed in "Move to: where cards go": the click helper now waited for the old menu to slide away, so it clicked Shock while Shock was still gliding to its new place in my hand, and missed. The helper now waits for what it clicks to stop moving, as I would.
 - (2026-12-19, entry 593) Claude's first page check for aiming the Collar at the creature it's already on used a lesson where that creature was the only one left, so the Collar had nothing to do and the check failed. Running it caught that, and the check moved to A deadly ping, where there are other creatures.
 - (2026-12-19, entry 591) Claude's tap key on the lesson table (built 2026-12-11) looked only for mana, so a creature's {T} ability and Attack never counted, and every other card said "Not now." with a red outline that stayed on. Its page check only pressed E on a land.
 - (2026-12-19, entry 591) While building the fix, two of Claude's edits in a row joined the card menu's Move to line onto the comment above it, which would have turned off Move to in the "Using the table" lessons. Claude saw it in the diff before running anything. Its first reasons also mixed two kinds of apostrophe and let a long name run past 40 characters ("Monastery Swiftspear taps when it attacks."); the new test caught both.
@@ -12947,3 +12973,4 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - (2026-12-19, entry 592) In a duel, Attack picked from a menu (E's or a click's) starts the arrow and I click the opponent; a creature that can only attack still attacks with one click or key.
 - (2026-12-19, entry 593) Equip is one menu line and the targeting arrow to a creature of mine, and an equipped Equipment (or an Aura on a card of its own side) sits under its creature, 1 cell out, as on the tables.
 - (2026-12-19, entry 594) The floating stack's height depends only on how many items it has and the board's size, never on where it stands; arrows meet the middle of what shows of a card behind.
+- (2026-12-19, entry 595) A card's menu in lessons and puzzles is lines on a dotted arc beside the card (design E2: 34 px lines, 40 px apart, 8 px from the card), drawn and closed with motion; the tables keep their list for now.
