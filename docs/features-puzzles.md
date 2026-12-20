@@ -5,7 +5,7 @@ The plan, the research notes and the overnight build of 2026-12-19 are in `docs/
 ## What it is
 - "Win this turn" puzzles (Kevin, 2026-12-19): a set board, your hand, and one line of play that wins; no timer, no try count. 1 to 5 stars (filled and hollow), 1v1 or a pod of 4. From 3 stars, some cards are bait: they look right and lose. Opponents have scripted answers, shown before you start, and block to lose the least.
 - A wrong line plays on until the turn ends, then says only "Not this time" (Kevin, 2026-12-19, entry 590): a fail never says why, and a puzzle doesn't fail as soon as it can't be won. Each bait's `why` is for the tests and the puzzle's author, not the page.
-- `/puzzles` lists them: today's puzzle at the top (`shared/puzzles/daily.mjs`), then one group per star count (Warm-up, Easy, Tricky, Hard, Expert), with a check mark on each one solved in this browser (`overloaded.puzzlesSolved`).
+- `/puzzles` lists them: one group per star count (Warm-up, Easy, Tricky, Hard, Expert), with a check mark on each one solved in this browser (`overloaded.puzzlesSolved`).
 - `/puzzles/ID` plays one on the lessons' own table: the tutorial page in its puzzle mode (`PUZZLE_MODE` and `BOOK` in `frontend/pages/tutorial/tutorial.js`). The coach shows the goal, their answers, their hand face up, Hint, Restart and Solution. A shown solution is never marked solved.
 
 ## Where things are
@@ -16,7 +16,7 @@ The plan, the research notes and the overnight build of 2026-12-19 are in `docs/
 | `shared/puzzles/format.mjs` | The fields, `STAR_RULES` (what each star count allows), `measure`, `puzzleProblems`. |
 | `shared/puzzles/reactions.mjs` | The opponents: scripted answers (`reactions`) and best blocks. |
 | `shared/puzzles/solver.mjs` | `certify(puzzle)`: proves a puzzle by searching every line a player could click. |
-| `shared/puzzles/daily.mjs`, `route.mjs` | Today's puzzle; the addresses. |
+| `shared/puzzles/route.mjs` | The addresses. |
 | `shared/tutorial/runner.mjs` | The lesson engine the puzzles run on (shared with every lesson). |
 
 ## Adding a puzzle
@@ -39,10 +39,14 @@ The plan, the research notes and the overnight build of 2026-12-19 are in `docs/
   - `test-puzzles-reactions.mjs`: answers and blocks;
   - `test-puzzles-solver.mjs`: the solver;
   - `test-puzzles.mjs`: certifies every puzzle, about 2.5 minutes;
-  - `test-puzzles-pages.mjs`: addresses and the daily puzzle;
+  - `test-puzzles-pages.mjs`: the addresses and their rewrites;
   - `check-puzzles-ui.mjs`: the page in Chrome, about 75 s;
   - `test-tutorial-tap-key.mjs --puzzles`: every move of a solution that taps a card can be done with the tap key E.
 - A change to `shared/tutorial/runner.mjs` can break a puzzle without any lesson test noticing. Run `test:puzzles` after one.
+
+## 2026-12-19: no daily puzzle (log entry 596)
+- Kevin: remove the "today's Puzzle". The box at the top right of `/puzzles` (its eyebrow, the puzzle and a Play button) is gone, with `shared/puzzles/daily.mjs` (the pick by date), its 7 checks in `test-puzzles-pages.mjs` and its styles (`.puz-daily`). The list by stars is unchanged.
+- `check-puzzles-ui.mjs` now checks that there is no such box, and opens the first puzzle in the list where it used to press Play.
 
 ## 2026-12-19: the card menu as a dotted arc (log entry 595)
 - A card's menu in a puzzle is now lines on a dotted arc beside the card, each with an icon, that slide down the arc on opening and back up on closing. The details are in `docs/features-tutorial.md` (the page code is shared). The tables keep their list.
