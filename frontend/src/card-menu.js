@@ -54,6 +54,16 @@ export function closeCardMenu() {
   if (current) current.close({ restore: false });
 }
 
+// A table key pressed while a card menu is open (Kevin, 2026-12-19: "tapping e or q should close the options menu"): the line that shows that key does it, as a click would,
+// and the menu closes; a key on no line, or on several (a land of two colors), only closes it. False when no menu is open: the page then does the key as usual.
+export function menuKey(action) {
+  if (!current) return false;
+  const label = [...new Set(keybinds.labels(action) ?? [])].join(' / '); // (as keyHint below writes it on a line)
+  const lines = label ? [...current.menu.querySelectorAll('[role="menuitem"]')].filter((line) => line.dataset.key === label) : [];
+  if (lines.length === 1) lines[0].click(); else closeCardMenu();
+  return true;
+}
+
 // title: the card's name. items: from menuItems(). x, y: where the pointer is (window coordinates). onPick(id, amount) is called
 // after the menu has closed. returnFocus: the element to give focus back to when the menu closes (the card).
 // An item with `number: { key, min, max }` is a line with its own small number box inside it ("Scry [1]"): click the word and it is done with the number in the box, which starts at 1 or at the last number

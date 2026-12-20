@@ -787,6 +787,12 @@ try {
   await mouse('#battlefield .card[data-kind="other"]', { button: 'right', dy: 64 });
   menu = await menuState();
   check('a tapped card offers Untap', menu.items[0] === 'Untap', JSON.stringify(menu.items));
+  // E with a card's menu open does the line marked E / Q and the menu closes (Kevin, 2026-12-19: "yes" to the tables doing what lessons do; it used to tap and leave the menu showing the old line)
+  await key('e', 'KeyE', 69, 'e');
+  check('E with that menu open does its Untap line: the card untaps and the menu closes', (await menuState()) === null && !(await ev(`document.querySelector('#battlefield .card[data-kind="other"]').classList.contains('tapped')`)));
+  await mouse('#battlefield .card[data-kind="other"]', { button: 'right', dy: 64 });
+  await key('e', 'KeyE', 69, 'e'); // (tapped again, as the checks below expect)
+  await mouse('#battlefield .card[data-kind="other"]', { button: 'right', dy: 64 });
   await clickMenuItem('+1/+1 counters X...'); await sleep(150);
   await ev("document.querySelector('.number-box input').select()"); await browser.send('Input.insertText', { text: '3' });
   await browser.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13, text: '\r' }); await browser.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 }); await sleep(150);

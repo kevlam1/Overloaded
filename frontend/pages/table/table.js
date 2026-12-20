@@ -66,7 +66,7 @@ import { loadCardList } from '../../src/card-list.js';
 import { makeCardNodes, sharpenPicture, setDamageTurn } from '../../src/card-nodes.js';
 import { withDamage, damageOn } from '../../../shared/damage.mjs';
 import { mountMarksPanel } from '../../src/marks-panel.js';
-import { openCardMenu, closeCardMenu } from '../../src/card-menu.js';
+import { openCardMenu, closeCardMenu, menuKey } from '../../src/card-menu.js';
 import { mountFacing } from '../../src/facing.js';
 import { loadTokens } from '../../src/token-data.js';
 import { openTokenPicker } from '../../src/token-picker.js';
@@ -3064,6 +3064,7 @@ document.addEventListener('keydown', (event) => {
   const action = keybinds.match('table', event);
   if (action === null || action === 'settings') return;
   if (event.target instanceof Element && event.target.closest('input, select, textarea, [contenteditable]')) return; // typing a number or a search is not a tap
+  if ((action === 'tap' || action === 'attack') && menuKey(action)) { event.preventDefault(); return; } // a card menu is open: the key does the line it shows and the menu closes (src/card-menu.js menuKey)
   if (action === 'draw') { if (game) { event.preventDefault(); drawOne(); } return; }
   if (action === 'chat') { if (game) { event.preventDefault(); openChatWheel({ at: pointerAt, held: event.code, isChatKey, anchor: $('quick-chat'), color: playerColor(myUid), onPick: sendChat }); } return; } // (held: at the pointer, letting go sends)
   if (action === 'attack') { if (game && meta?.status === 'playing') { const cards = attackersNow(); if (cards.length) { event.preventDefault(); chooseDefender(cards, pointerAt); } else say('Pick cards on your battlefield, then press it.'); } return; } // (combat lanes)

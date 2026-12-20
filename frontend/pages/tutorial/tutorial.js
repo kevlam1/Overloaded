@@ -20,7 +20,7 @@ import { imageUrl, cardBackUrl } from '../../../shared/card-image.mjs';
 import { CARD_COLS, CARD_ROWS } from '../../../shared/board-grid.mjs';
 import { PHASES } from '../../../shared/phase.mjs';
 import { makeCardNodes } from '../../src/card-nodes.js';
-import { openCardMenu, closeCardMenu } from '../../src/card-menu.js';
+import { openCardMenu, closeCardMenu, menuKey } from '../../src/card-menu.js';
 import { makeSafeStore } from '../../src/safe-store.js';
 import { mountCardHover, mountAltModeSetting } from '../../src/card-hover.js';
 import { mountHand } from '../../src/hand-view.js';
@@ -1645,16 +1645,8 @@ document.addEventListener('keydown', (event) => {
   if (!lesson || event.repeat || event.target.closest?.('input, select, textarea, [contenteditable]')) return;
   const action = keybinds.match('table', event);
   if (!action) return;
-  // A card menu is open: the key shown on one of its lines does that line, as a click would, and the menu closes (Kevin, 2026-12-19: "tapping e or q should close the
-  // options menu"; E used to open the same menu again). A key on no line, or on several (a land of two colors), only closes it.
-  const openMenu = document.querySelector('.card-menu:not([inert])'); // (a menu still sliding shut is inert)
-  if (openMenu && (action === 'tap' || action === 'attack')) {
-    event.preventDefault();
-    const label = (keybinds.labels(action) ?? []).join(' / ');
-    const lines = label ? [...openMenu.querySelectorAll('[role="menuitem"]')].filter((line) => line.dataset.key === label) : [];
-    if (lines.length === 1) lines[0].click(); else closeCardMenu();
-    return;
-  }
+  // A card menu is open: the key shown on one of its lines does that line and the menu closes (src/card-menu.js menuKey; E used to open the same menu again)
+  if ((action === 'tap' || action === 'attack') && menuKey(action)) { event.preventDefault(); return; }
   const press = (id) => { const button = $(id); if (!button.disabled) { event.preventDefault(); button.click(); } };
   if (action === 'draw') { press('do-draw'); return; }
   if (action === 'nextPhase') { press('do-next'); return; }

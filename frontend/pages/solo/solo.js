@@ -73,7 +73,7 @@ import { cardBackUrl } from '../../../shared/card-image.mjs';
 import { makeCardNodes, setDamageTurn } from '../../src/card-nodes.js';
 import { withDamage, damageOn } from '../../../shared/damage.mjs';
 import { mountMarksPanel } from '../../src/marks-panel.js';
-import { openCardMenu, closeCardMenu } from '../../src/card-menu.js';
+import { openCardMenu, closeCardMenu, menuKey } from '../../src/card-menu.js';
 import { loadTokens } from '../../src/token-data.js';
 import { isDayNightToken, dayNightTokens } from '../../../shared/day-night.mjs';
 import { monarchMarkChange } from '../../../shared/monarch.mjs';
@@ -1243,6 +1243,7 @@ document.addEventListener('keydown', (event) => {
   const action = keybinds.match('table', event);
   if (action === null || action === 'settings') return;
   if (event.target instanceof Element && event.target.closest('input, select, textarea, [contenteditable]')) return; // typing a number or a search is not a tap
+  if ((action === 'tap' || action === 'attack') && menuKey(action)) { event.preventDefault(); return; } // a card menu is open: the key does the line it shows and the menu closes (src/card-menu.js menuKey)
   if (action === 'draw') { if (game) { event.preventDefault(); drawOne(); } return; }
   if (action === 'nextTurn') { if (game && !$('next-turn').disabled) { event.preventDefault(); goNextTurn(); } return; }
   if (action === 'untapAll') { const button = $('untap-all'); if (game && button && !button.disabled) { event.preventDefault(); button.click(); } return; }
