@@ -12914,7 +12914,66 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 **Decisions**
 - The attack arrow is design F with head 1 (Even), the target gets the swords badge and the ring, and the thin dark line under the edge stays for light playmats even though the mockup didn't have it.
 
+## 602. The stack window goes: the floating stack is the stack (2026-12-19)
+
+**What I asked for**
+- "you may also now remove the stack dock ui. the new stack ui will now officially replace it." I picked "Tables and lessons". For the Keys box at the foot of the window, I said yes to Claude's reading: none on the tables, and "only appears for lessons/puzzle; make it its own section, A separate foldable KEYS section in the right column, like Game history".
+
+**What changed**
+- The stack window is gone from the solo table, the live table and lessons. The stack is only the pile floating over the table, so the Settings switch "Stack over the table" went too, and so did the tables' Keys box and its "Key hints" switch (the keys are still in Settings, Keybinds).
+- The part that keeps the stack (Undo, sharing it on the live table, the arrows) stayed, renamed `stack-keeper.js`. A hidden line still tells a screen reader what is on the stack.
+- The stack key is now "Fold or unfold the stack". The board's right-click menu has "Note on the stack...": nothing floats while the stack is empty, and the window's Add note was the only way to start one with a note.
+- In the right column, an open Game history takes the room the window had. Closed, it's only its title, and my buttons stay at the bottom where they always were. Dragging the edge under it still sets its height.
+- A layout saved with the window in it loads without it, so nobody loses their arrangement.
+- In lessons and puzzles, Keys is its own section of the right column, between the coach and my buttons, with a title that folds it like Game history. The fold is remembered.
+
+**What I checked**
+- The unit suites (145), the dock tests (11, with a saved layout that names the window), the source check and the build.
+- The floating stack check (49). It now has the window check's checks that had nothing on the floating stack yet: Resolve leaves the game alone, the same arrow twice is refused, an arrow's own menu removes it, a hand card over an arrow hides it, and the limit of 40. Plus the Fold key, "Note on the stack..." and that no window, Keys box or switch is left. The window's own check (32) is retired.
+- The solo page (483), the history and select check (45), the side column (7), the table layout check (165), the effects check (20), the lesson page check (136, with Keys as its own section and still folded after a reload) and the puzzle suites (7, with the puzzle page at 907).
+- The every-move check of every lesson didn't finish: Claude Code stopped the first run when the machine ran low on memory, and Claude stopped the second to save my weekly usage. It's on the to-do list.
+- Three live checks on the real project with the kept test players, no new accounts: life and priority (35, with the priority dots and the floating card's size), the seats check (77) and the Shared view check (83, Bob aims from his floating card; 83 also in screenshot mode).
+- Screenshots at 1366x768: the solo column with the history closed and open, the board menu and its note, a lesson with Keys open and folded, the same lesson 960 wide, a puzzle, and the Grid and Shared views.
+
+**Decisions**
+- The stack window is gone for good: the floating stack is the stack on every table, in lessons and in puzzles. A floating card shows only its picture, so a copy's counters don't show anymore; that's on the to-do list in case a friend misses it.
+
+## 603. The rules helper waits for a rules engine, and the waiting rules item checked (2026-12-19)
+
+**What I asked for**
+- About the four steps of the rules helper plan from entry 497 (paying costs from the mana box, reminders for "at the beginning of..." triggers, simple enters-the-battlefield effects, and edicts): "these will be "removed" from the plans. these will be done in a greater plan where we will look into implementing a rules engine".
+- To continue the rules paste Claude reminded me of: the combat steps on the live tables (part 3 of entry 571) and the batch of rules changes waiting on the to-do list, so I paste once.
+
+**What changed**
+- The rules helper section moved from the open plans to "Dropped or parked" in the to-do list, under a heading for the later rules engine plan. What was decided for it stays there word for word, and `CLAUDE.md` says so too.
+- Before planning the paste, Claude checked the waiting rules item against the rules file and the old plans, and most of it was out of date: rad, ticket and speed already went in with rules batch 4, I decided against the table-code check in the first rules batch, and the rules can't count presence tab notes. What's left is the list of commanders, so other players see my two commanders in my order, and it can go in the same paste as the combat steps. The to-do item says so now.
+- I asked why the new attack arrow wasn't on the site. It was built into the site's code in entry 601, but only committed on Claude's machine. Claude pushed `development` (`f31c498..ff94104`), and when I said yes, fast-forwarded `main` to it (`87c5e68..ff94104`, 71 commits, no force). So entries 576 to 601 are live now: the floating stack, the new card menus and the new attack arrow. No rules change came with them, so no paste was needed.
+
+**What I checked**
+- The counter rules in `backend/database.rules.json` (rad, ticket and speed are there) and decision 2 in `docs/rules-batch-plan.md`.
+- After the push, the live site's lesson and table pages serve scripts with the new arrow's ring (`attack-ring`, which the old `main` didn't have); it took about 5 minutes to show up. The solo page has no attack arrows, so it has none.
+
+**Decisions**
+- The rules helper waits for a greater plan for a rules engine. The next rules paste is the combat steps with the list of commanders, planned with me before it's built.
+
+## 604. More puzzles: the drafts come into the repo, with the plan for adding them (2026-12-20)
+
+**What I asked for**
+- "can you prepare for the addition of more puzzles? another claude wrote up a bunch of stuff." and "other claude will take care of the work but i'd like for you to integrate the stuff in drafts into the main folder. this would be stuff like writing up the next plans for other claude to read and know what to do next."
+
+**What changed**
+- The drafts folder another Claude session wrote outside the repo is now `docs/puzzle-drafts/`, as written: 41 certified puzzles (27 duels, 6 pods, 6 of a new kind, "survive their attack", and 2 for a proposed 6-star tier), its checker, the rule quotes it may use, a repro of a bug, and its handoff notes. Its tools now read the repo's own code instead of a folder beside it.
+- `docs/puzzles-plan.md` has the next steps for the session that adds them: step 9 fixes the best-blocks bug with first strike and a gap in the solver's certificate, step 10 adds the drafts, step 11 adds the 6-star tier only if I say yes. My two questions (a "Survive" group, and how a sixth star looks) are under "Questions for Kevin". The to-do list and `CLAUDE.md` point there.
+
+**What I checked**
+- One draft certifies with the moved checker (`ten-is-enough`), so its new paths work. The puzzles aren't in the game yet, and none of the project's own puzzle tests have run on them.
+
+**Decisions**
+- The drafts wait in `docs/puzzle-drafts/` until another session adds them, starting with step 9.
+
 ## Where AI misread me, or I had to correct course
+- (2026-12-19, entry 603) When Claude reminded me of the rules paste, it said one more batch was waiting: the rad, ticket and speed counters, the list of commanders, a table-code check and a limit on presence notes. It took that from an old to-do item without checking. Three of the four were already done or decided against, which it found when it read the rules before planning. It also first wrote the wrong log entry number for the commanders note, and fixed it.
+- (2026-12-19, entry 602) Claude's notes had two files with the wrong line endings; its edit script refused them before anything was written. Its first rule for the right column let Game history fill it even when closed, as an empty box. Its fix for that kept my buttons at the bottom on the solo table but not on the live table, because a docked tool's margin is forced to 0, and the layout check caught it. With Keys under the coach, a lesson check's click meant for the Sound switch landed on the Keys title; Claude made the check scroll first, as a player would. Its first to-do note said the plain Shared view run had passed, when it passed 81 of 83, and it corrected that. It also found that its own comment in the floating stack still gave the wheel's direction from before entry 599, and fixed it.
 - (2026-12-19, entry 601) Claude's first F let the wide body run on to where the head began, and its tail was as blunt as the body. The next F's head looked off, and I couldn't say why. Claude found it in a close-up: the solid color started on a slant a few pixels before the head, because it faded along a straight line from tail to tip while the arrow curved, and the head was lined up with the curve at its base but its point sat at the curve's end, so one side came out longer. In the real build, its first badge came out a pale salmon (the dark theme's danger color is light) with about eight chevrons on one arrow; its own screenshot caught both.
 - (2026-12-19, entry 600) Asked where the Keys box should go once the stack window goes, Claude said lessons don't show one today. They do, at the bottom of the right column. It corrected that in its next reply.
 - (2026-12-19, entry 599) Claude's first check for the peek aimed at the back item, which was a note, and an arrow can't point at a note ("No target."); it moved to the card behind. Its first peek also went off the top of the board, because the pile was already as tall as the board, so it made room for the peek. Its dashed outline for the peek was set but never painted, which a close-up showed, so it was dropped.
@@ -13107,3 +13166,6 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - (2026-12-19, entry 599) The floating stack's wheel: up goes deeper. Only the front card glows. A waiting card an arrow touches peeks out over the back card, and the pile makes room for it on the board.
 - (2026-12-19, entry 600) The tap and attack keys on an open card menu do its line and close it, on every table and in lessons. Once the stack window goes, the Keys box is only in lessons and puzzles, as its own foldable section like Game history.
 - (2026-12-19, entry 601) The attack arrow is design F with the Even head: a narrow tail, a see-through body that brightens toward a solid head, light chevrons, and a thin dark line under the edge for light playmats. The target gets a red badge with crossed swords and the power nobody blocks, and a ring that pulses out from it.
+- (2026-12-19, entry 602) The stack window is gone; the floating stack is the stack on the tables, in lessons and in puzzles. An open Game history takes the right column's spare room. The stack key folds the floating stack, the board menu writes a note on the stack, and Keys is its own foldable section in lessons and puzzles only.
+- (2026-12-19, entry 603) The rules helper steps (costs from the mana box, reminders for timed triggers, enter effects, edicts) come off the plans and wait for a greater plan for a rules engine. The next rules paste is the combat steps with the list of commanders.
+- (2026-12-20, entry 604) The 41 puzzle drafts come into the repo as `docs/puzzle-drafts/`; the plan to add them is steps 9 to 11 of `docs/puzzles-plan.md`, with the engine fixes first and the 6-star tier only after my yes.
