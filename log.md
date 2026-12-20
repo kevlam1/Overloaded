@@ -12747,6 +12747,26 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 **Decisions**
 - Equip is aimed like a spell: one line, a click on the Equipment starts the arrow when that's all it can do, and Equipment and Auras sit under their creature like on the tables.
 
+## 594. The floating stack keeps its height, breathes calmer, and arrows meet what shows (2026-12-19)
+
+**What I asked for**
+- With three screenshots of 11 cards on the stack: "please make the new stack ui height consistent. i dont like how the height adjusts too much based on the vertical position. remove the wobbling to the left and right, reduce floatyness up and down by 25%. arrow is also pointing to and from the middle of the card WHICH IS RIGHT, but as more cards cram the stack, it becomes difficult to know which one its pointing to (i.e. is pointing to 11 but it looks like top of 10, maybe arrow can point to the middle of whats seen."
+
+**What changed**
+- The pile's height no longer depends on where it is. The gaps between cards came from the room above the pile, so it squeezed when I moved it up and stretched when I moved it down. Now they come from the whole board's height and how many items there are. Moved up, the pile stops when its back card reaches the top of the board.
+  - At 1366x768, five items stand 339 px tall in the middle, at the top and at the bottom. Eleven stand 460 px tall, which fills that board, so they can only move sideways. Past 12 items, or in a very short window, the rest still wait behind ("N more · scroll").
+- The pile's breathing no longer turns, which was the left-right wobble at the top of a tall pile, and it rises 3.75 px instead of 5.
+- An arrow to or from a card behind meets the middle of the part of it that shows, also while I point at that card. Before, pointing at it moved the arrow to the middle of the whole card, which is behind the card in front.
+
+**What I checked**
+- The floating stack's unit test (49, 5 new) and its page check on the solo table (34). The page check covers: the pile breathes only up and down, 3.75 px; moved to the top it keeps its height with its back card on the board; in a 420 px tall window only the front card stands and the wheel looks deeper; an arrow from a card behind starts in the middle of what shows of it, before and while I point at it. A copy with the old arrow end fails that last check: its arrow started 9 px above the card in front.
+- `test:quick` and the source check pass.
+- Screenshots of the solo table at desktop width: 11 items with an arrow from 1 to 11, at rest and with the pointer on 11, and 5 items in the middle, moved to the top and moved to the bottom.
+- Not run: the live two-browser checks. They float one card, or start an arrow at the front card, and neither changed.
+
+**Decisions**
+- The floating stack's height depends only on how many items it has and the board's size, never on where it stands. With many items it fills the board's height and moves only sideways.
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-19, entry 593) Claude's first page check for aiming the Collar at the creature it's already on used a lesson where that creature was the only one left, so the Collar had nothing to do and the check failed. Running it caught that, and the check moved to A deadly ping, where there are other creatures.
 - (2026-12-19, entry 591) Claude's tap key on the lesson table (built 2026-12-11) looked only for mana, so a creature's {T} ability and Attack never counted, and every other card said "Not now." with a red outline that stayed on. Its page check only pressed E on a land.
@@ -12926,3 +12946,4 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - (2026-12-19, entry 591) The tap key E does whatever tapping the card means (mana, a {T} ability or Attack), with a menu when there is more than one. There is still no bare Tap for a creature.
 - (2026-12-19, entry 592) In a duel, Attack picked from a menu (E's or a click's) starts the arrow and I click the opponent; a creature that can only attack still attacks with one click or key.
 - (2026-12-19, entry 593) Equip is one menu line and the targeting arrow to a creature of mine, and an equipped Equipment (or an Aura on a card of its own side) sits under its creature, 1 cell out, as on the tables.
+- (2026-12-19, entry 594) The floating stack's height depends only on how many items it has and the board's size, never on where it stands; arrows meet the middle of what shows of a card behind.
