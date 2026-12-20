@@ -12809,7 +12809,31 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 **Decisions**
 - No daily puzzle: `/puzzles` is the list by stars.
 
+## 597. The floating stack on a drum, ten at most (2026-12-19)
+
+**What I asked for**
+- "cap it to 10 items shown on the stack but allow scrolling through the stack ui, it should rotate like a front facing wheel"
+- Then, after trying two sketches: "ohhh yeah drum was what i was looking for, i'd say you dont need to make the cards look as rotated but yeah lets do drum"
+
+**What changed**
+- Claude asked which wheel I meant: a drum the pile sits on, rolling toward me, or a flat wheel facing me with the cards on its rim. I asked to see both first, so it made two moving sketches on a design canvas outside the site (not in the repo): 14 cards, 10 shown, the mouse wheel or two arrows turning them. I picked the drum.
+- Claude said how it read my answer before building: at most 10 cards stand and the wheel rolls the rest in, each card leans back about half as much as in the sketch, and since I hadn't answered its other question, its own suggestion for card 1: scrolling can roll it out of view, and the pile comes back to it when a card is added or resolves.
+- At most 10 items stand in the floating stack now (it was 12). With more, the pile is exactly as tall as with 10 and the bar says how many wait ("2 more · scroll").
+- The pile is a drum: each older card leans back a little more and is a little smaller, about 20 degrees at the back. The gaps between the cards didn't change, so the strips that show, the arrows, thumbing through and dragging work as before. The card I point at or carry turns to face me.
+- The wheel rolls the drum: down rolls the front card down and out and brings an older one forward, up rolls back, as in the sketch (it was the other way round before). One mouse notch is one card, and a trackpad's small moves add up to one.
+- Resolving the top card while rolled deeper brings the pile back to the front, as a new card and leaving the pile already did.
+
+**What I checked**
+- The floating stack unit tests (60, with the cap, each card's lean and size, and the wheel), and its page check (39: twelve items with ten standing, each card leaning back more than the one in front, the wheel rolling one card each way, Resolve bringing back the front). Claude broke the return on Resolve in a copy and that check failed, then put the file back.
+- The stack window (32), effects (20), marks pop-out (22) and solo table (484) page checks, `test:quick`, the source check and the build pass.
+- Screenshots at desktop width: twelve items at rest, mid-roll and after one notch, plus thumbing through, dragging and folding.
+- Not run: the live checks, since only the pile's look and its wheel changed.
+
+**Decisions**
+- The floating stack shows at most 10 items, on a drum the mouse wheel rolls (down goes deeper); the cards lean back only a little.
+
 ## Where AI misread me, or I had to correct course
+- (2026-12-19, entry 597) In Claude's first sketches, the card rolling out stayed half-faded over the new front card mid-turn; its own shots of the sketches caught it and it fixed that before telling me. Its first screenshots of the real drum were aimed at the wrong part of the board and showed only the numbers, so it aimed them at the pile and took them again.
 - (2026-12-19, entry 595) Claude's first arc layout moved the arc away from a tall card and squeezed seven lines until they overlapped; its new unit test caught both before anything ran in a browser. Then its pill styles also hit the lines of the Move to list and squashed them into one 10 px row, so the lesson page check crashed on Move to, and a screenshot showed why. Its first screenshots also showed Attack with the tap key E/Q instead of A, because attacking taps the creature. On the canvas, its first upload left the fill off the small mana pictures. With motion on, 4 flow checks failed in "Move to: where cards go": the click helper now waited for the old menu to slide away, so it clicked Shock while Shock was still gliding to its new place in my hand, and missed. The helper now waits for what it clicks to stop moving, as I would.
 - (2026-12-19, entry 593) Claude's first page check for aiming the Collar at the creature it's already on used a lesson where that creature was the only one left, so the Collar had nothing to do and the check failed. Running it caught that, and the check moved to A deadly ping, where there are other creatures.
 - (2026-12-19, entry 591) Claude's tap key on the lesson table (built 2026-12-11) looked only for mana, so a creature's {T} ability and Attack never counted, and every other card said "Not now." with a red outline that stayed on. Its page check only pressed E on a land.
@@ -12992,3 +13016,4 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - (2026-12-19, entry 594) The floating stack's height depends only on how many items it has and the board's size, never on where it stands; arrows meet the middle of what shows of a card behind.
 - (2026-12-19, entry 595) A card's menu in lessons and puzzles is lines on a dotted arc beside the card (design E2: 34 px lines, 40 px apart, 8 px from the card), drawn and closed with motion; the tables keep their list for now.
 - (2026-12-19, entry 596) No daily puzzle: `/puzzles` is just the list by stars. The pick-by-date code was deleted, not left unused.
+- (2026-12-19, entry 597) The floating stack shows at most 10 items, on a drum the mouse wheel rolls (down goes deeper); the cards lean back only a little, about half the sketch's lean.
