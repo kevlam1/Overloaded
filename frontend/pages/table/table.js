@@ -43,7 +43,6 @@ import { mountCastGlow, mountCastGlowSetting } from '../../src/cast-glow.js';
 import { mountPileViewer } from '../../src/pile-viewer.js';
 import { mountSettingsMenu } from '../../src/settings-menu.js';
 import { keybinds } from '../../src/keybinds.js';
-import { makeKeyHints, mountKeyHintsSetting } from '../../src/key-hints.js';
 import { mountKeybindSettings } from '../../src/keybind-settings.js';
 import { mountRailSlim } from '../../src/rail-slim.js';
 import { mountPileStack } from '../../src/pile-stack.js';
@@ -54,7 +53,7 @@ import { revealMenuItems, commanderColors } from '../../../shared/library-reveal
 import { runLibraryLine } from '../../src/library-reveal-ui.js';
 import { mountAltModeSetting, mountCardHover, bigPictureShown } from '../../src/card-hover.js';
 import { mountMarksPop, mountMarksPopSetting } from '../../src/marks-pop.js';
-import { mountStackFloat, mountStackFloatSetting } from '../../src/stack-float.js';
+import { mountStackFloat } from '../../src/stack-float.js';
 import { priorityDots } from '../../../shared/stack-float.mjs';
 import { cardNotes } from '../../../shared/card-notes.mjs';
 import { mountBoardDrag } from '../../src/board-drag.js';
@@ -79,7 +78,7 @@ import { createTrackerWindow } from '../../src/trackers.js';
 import { enterDungeon, enterRoom, completeDungeon, leaveDungeon, setRingBearer, dungeonOf, readTracker, trackersWanted, withTrackerTokens, initiativeTokens } from '../../../shared/trackers.mjs';
 import { mountFloatingBar } from '../../src/floating-bar.js';
 import { mountHistoryBar } from '../../src/history-bar.js';
-import { mountStackWindow } from '../../src/stack-window.js';
+import { mountStackKeeper } from '../../src/stack-keeper.js';
 import { createToolDocks } from '../../src/tool-dock.js';
 import { summarizeBoard } from '../../../shared/board-summary.mjs';
 import { tableColors, colorValue, inkOn } from '../../../shared/player-colors.mjs';
@@ -898,7 +897,7 @@ function pickFromMenu(uid, id, amount) {
       .then((key) => { if (key === null || !findCard(uid)) return; apply(() => changeCounter(game, uid, key, 1), `Added a ${counterLabel(key)} counter to ${found.card.n}.`); });
     return;
   }
-  if (id === 'stack') { stackWindow.add(found.card); return; } // a copy of the card as it is now goes on top of the table's stack (every player sees it; the real card does not move)
+  if (id === 'stack') { stackKeeper.add(found.card); return; } // a copy of the card as it is now goes on top of the table's stack (every player sees it; the real card does not move)
   if (id === 'peek') { // a look at the other face of a two-sided card in the hand (only for you)
     if (found.zone !== 'hand' || found.card.b !== 1) return;
     if (peeking.has(uid)) peeking.delete(uid); else peeking.add(uid);
@@ -2679,9 +2678,7 @@ function sendMat(url, words) {
 // The back of my library's cards in the draw and shuffle animations: my sleeve, else the usual back.
 function myBack(size) { return mySleeve ?? cardBackUrl(size); }
 mountEffectSettings($('look-settings'));
-mountKeyHintsSetting($('look-settings'), { onChange: (on) => { keyHints.hidden = !on; } });
 mountMarksPopSetting($('look-settings'));
-mountStackFloatSetting($('look-settings'));
 // (the table's stack, big, over the right side of the boards, each card in the colour of the player who put it there: src/stack-float.js, 2026-12-18)
 // (an item I just put there has no owner until it is stored: mine. A card put on the stack flies there from where its real card is: my hand, a battlefield, or another player's
 // hand, whose cards are not shown. The place the pile is moved to is kept for each view.)
@@ -2824,11 +2821,9 @@ for (const zone of ['library', 'graveyard', 'exile', 'sideboard']) {
 }
 const settings = mountSettingsMenu({ button: $('settings-button'), panel: $('settings-menu') });
 // The game history: a thin bar that opens downward (src/history-bar.js, as on the solo table), here with everyone's moves (shared/live-history.mjs); it starts at the right edge, over the column above the piles of the top area.
-// the docks are made before the tools are mounted (each floating tool asks them where a drag lands); the stack window is pinned by them, once it exists
-let stackWindowRef = null;
+// the docks are made before the tools are mounted (each floating tool asks them where a drag lands)
 const toolDocks = createToolDocks({
-  elements: { players: $('players-panel'), stack: $('stack-window'), history: $('history-bar'), bar: document.querySelector('.actions-panel') },
-  stackWindow: { pin: (on) => stackWindowRef?.pin(on) },
+  elements: { players: $('players-panel'), history: $('history-bar'), bar: document.querySelector('.actions-panel') },
   onFloat: () => { for (const bar of floatingBars) bar.relayout(); },
   store,
 });
@@ -2862,28 +2857,25 @@ const historyBar = mountHistoryBar({ root: $('history-bar'), store, key: 'overlo
 floatingBars.push(historyBar);
 floatingBars.push(mountTurnPiece({ piece: $('turn-piece'), grip: $('turn-grip'), bar: $('game-bar'), before: $('topbar-slot'), floatHost: $('game'), store, key: 'overloaded.seatsTurnPlace', room: columnRoom })); // (the turn and its steps: dragged out of the top bar to float, 2026-11-26 feedback)
 noteMessage = (message, options) => { if (document.body.classList.contains('playing')) historyBar.note(message, options); }; // (outside a game the line itself shows)
-// The stack window (src/stack-window.js, as on the solo table), shared by the table (shared/stack-sync.mjs): every change here is stored whole, every stored change is shown. Its arrows can point at any
-// player's card; every player's cards are numbered from c1, so an arrow to a card says whose it is.
+// The stack (src/stack-keeper.js keeps it and the floating stack shows it, as on the solo table), shared by the table (shared/stack-sync.mjs): every change here is stored whole, every stored change is
+// shown. Its arrows can point at any player's card; every player's cards are numbered from c1, so an arrow to a card says whose it is.
 let storedStack = null;
-const keyHints = makeKeyHints({ chat: true }); // (the Keys box at the foot of the stack window: src/key-hints.js, Kevin 2026-12-17)
-const stackWindow = mountStackWindow({
-  root: $('stack-window'), foot: keyHints, onDrawn: (stack) => stackFloat.show(stack), anchor: (id) => stackFloat.anchorOf(id), floatShowing: () => stackFloat.showing(), say, printedStats: (card) => printedOf(card, lookup), store, docking: toolDocks.dockingFor('stack'), room: columnRoom, placeKey: 'overloaded.seatsStackPlace',
+const stackKeeper = mountStackKeeper({
+  onDrawn: (stack) => stackFloat.show(stack), anchor: (id) => stackFloat.anchorOf(id), floatShowing: () => stackFloat.showing(), say,
   realCardSelector: '.battlefield .card[data-uid]',
   // whose card it is comes from ownerOf: in the Shared view another player's cards are in their layer on the table, not in a panel (they were taken as yours, entry 406)
   targetOf: (element) => ({ card: element.dataset.uid, owner: ownerOf(element) }),
   realCard: (target) => cardElement(target.owner || myUid, target.card),
   onChange: (stack) => { if (tableCode && myUid && meta) saveStack(tableCode, packStack(stack, myUid, meta.match)).catch((error) => say(`Stack not saved (${friendlyMessage(error)}).`, true)); renderPriority(); },
 });
-stackWindowRef = stackWindow;
-floatingBars.push(stackWindow);
-stackFloat.connect(stackWindow.controls); // (the floating stack changes the stack through the window, which keeps and stores it)
+stackFloat.connect(stackKeeper.controls); // (the floating stack changes the stack through the keeper, which keeps and stores it)
 let stackSoundSeen = null; // { match, count } of the stack as last drawn: the first look is only remembered, so a refresh plays nothing
 function showStoredStack() {
   const stack = readStack(storedStack, lookup ?? (() => null), meta?.match ?? null);
   const count = stack.items.length;
   if (stackSoundSeen?.match === (meta?.match ?? null)) moveSounds(stackSounds(stackSoundSeen.count, count)); // (anyone's spell going on the stack, or leaving it)
   stackSoundSeen = { match: meta?.match ?? null, count };
-  stackWindow.replace(stack);
+  stackKeeper.replace(stack);
   renderPriority();
 }
 // Priority (Kevin, 2026-12-08: "Priority ping is good; ensure it works well with our current stack function; consider upgrading it if needed."; shared/priority.mjs, rules batch 5):
@@ -2905,12 +2897,11 @@ priorityAsk.append(askWords, passButton, respondButton);
 document.body.append(priorityAsk);
 let askedFor = null; // the stack item I was last asked about (its ping plays once)
 let answeredFor = null; // the item I answered here: the ask goes at once, before the database says so
-const roundNow = () => (game && tableCode && myUid && meta?.status === 'playing' ? priorityRound(stackWindow.current(), playersInGame(), publicAll, myUid) : null);
+const roundNow = () => (game && tableCode && myUid && meta?.status === 'playing' ? priorityRound(stackKeeper.current(), playersInGame(), publicAll, myUid) : null);
 function renderPriority() {
-  stackWindow.bumpNext(nextAboveAnswers(publicAll)); // (so an old answer never counts for a new card: see nextAboveAnswers)
+  stackKeeper.bumpNext(nextAboveAnswers(publicAll)); // (so an old answer never counts for a new card: see nextAboveAnswers)
   const round = roundNow();
   const names = Object.fromEntries(Object.entries(members).map(([uid, member]) => [uid, member.name]));
-  stackWindow.priority({ line: roundWords(round, names, myUid), ready: Boolean(round?.allPassed && round.caster === myUid) });
   stackFloat.priority({ dots: priorityDots(round, names, myUid).map((dot) => ({ ...dot, color: playerColor(dot.uid) })), line: roundWords(round, names, myUid), ready: Boolean(round?.allPassed && round.caster === myUid) }); // (a dot for each player asked, under the floating stack)
   const ask = asksMe(round, myUid) && answeredFor !== round.item.id;
   if (ask) {
@@ -2994,10 +2985,11 @@ function flipFaceDown(found) {
 }
 // The other actions a key can do (Settings > Keybinds): the same as pressing the button or menu line; false when there is nothing to press.
 const GAME_KEYS = new Set(['undo', 'nextPhase', 'mulligan', 'shuffle', 'arrange', 'zoomFit', 'zoomMine', 'lifeUp', 'lifeDown', 'viewLibrary', 'viewGraveyard', 'viewExile', 'sortType', 'sortColor', 'sortCost', 'sortName', 'autoSort', 'history', 'stack', 'resolveStack']);
-const CLICKS = { history: '#history-bar .history-head', stack: '.stack-tab', viewLibrary: '#pile-library', viewGraveyard: '#pile-graveyard', viewExile: '#pile-exile', sortType: '.hand-sort[data-sort="type"]', sortColor: '.hand-sort[data-sort="color"]', sortCost: '.hand-sort[data-sort="cost"]', sortName: '.hand-sort[data-sort="name"]', autoSort: '.hand-sort-toggle' };
+const CLICKS = { history: '#history-bar .history-head', viewLibrary: '#pile-library', viewGraveyard: '#pile-graveyard', viewExile: '#pile-exile', sortType: '.hand-sort[data-sort="type"]', sortColor: '.hand-sort[data-sort="color"]', sortCost: '.hand-sort[data-sort="cost"]', sortName: '.hand-sort[data-sort="name"]', autoSort: '.hand-sort-toggle' };
 function runGameKey(action) {
   if (action === 'undo') { doUndo(); return true; }
-  if (action === 'resolveStack') return stackWindow.controls.resolve(); // (like the Resolve button of the stack)
+  if (action === 'resolveStack') return stackKeeper.controls.resolve(); // (like the Resolve button of the stack)
+  if (action === 'stack') { if (!stackFloat.showing()) return false; stackFloat.toggleFold(); return true; } // ("Fold or unfold the stack": the window it opened went in log entry 602)
   if (action === 'nextPhase') { const info = currentTurnInfo(); if (info.uid !== myUid) return false; setStep(nextStep(phaseNow(info))); return true; }
   if (action === 'shuffle') { pickFromPileMenu('library', 'shuffle'); return true; }
   if (action === 'mulligan') { doMulligan(); return true; } // (no button: it is in the hand's menu)
@@ -3264,7 +3256,7 @@ function makeNotepad() {
 // a right click on another player's area or the empty parts of the table, never on a card, a button, a pile, a hand or a name strip (Kevin, 2026-12-07, entry 448: "take the right click on the table options from shared view and move it over to the other views too").
 function openTableMenu(event) {
   menuPoint = { x: event.clientX, y: event.clientY };
-  openCardMenu({ title: 'Battlefield', items: [{ id: 'token', label: 'Create token...', sec: 'create' }, { id: 'emblem', label: 'Create emblem...', sec: 'create' }, { id: 'notepad', label: 'Create note...', sec: 'create' }, { id: 'card', label: 'Add a card...', sec: 'create' }, { id: 'dice', label: 'Roll dice / Flip coin...', sec: 'table' }, ...lifeMenuItems({ live: true, players: [...opponents.keys()].filter((uid) => Number.isSafeInteger(lifeOf(uid))).map((uid) => ({ uid, name: members[uid]?.name ?? 'A player' })) }).map((line) => ({ ...line, sec: 'table' })), ...(myArrows().length ? [{ id: 'clear-arrows', label: 'Clear my arrows', sec: 'combat' }] : []), ...(myAttacks().size ? [{ id: 'end-combat', label: 'End combat', sec: 'combat' }] : [])], x: event.clientX, y: event.clientY, returnFocus: $('battlefield'), onPick: (id, x) => { if (id === 'token' || id === 'emblem') openTokens($('battlefield'), id); else if (id === 'notepad') makeNotepad(); else if (id === 'card') openAdder(); else if (id === 'dice') rollOnTable(); else if (id === 'clear-arrows') clearMyArrows(); else if (id === 'end-combat') endCombat(); else if (id.startsWith('life:')) lifeMove(id, x); } });
+  openCardMenu({ title: 'Battlefield', items: [{ id: 'token', label: 'Create token...', sec: 'create' }, { id: 'emblem', label: 'Create emblem...', sec: 'create' }, { id: 'notepad', label: 'Create note...', sec: 'create' }, { id: 'stacknote', label: 'Note on the stack...', sec: 'create' }, { id: 'card', label: 'Add a card...', sec: 'create' }, { id: 'dice', label: 'Roll dice / Flip coin...', sec: 'table' }, ...lifeMenuItems({ live: true, players: [...opponents.keys()].filter((uid) => Number.isSafeInteger(lifeOf(uid))).map((uid) => ({ uid, name: members[uid]?.name ?? 'A player' })) }).map((line) => ({ ...line, sec: 'table' })), ...(myArrows().length ? [{ id: 'clear-arrows', label: 'Clear my arrows', sec: 'combat' }] : []), ...(myAttacks().size ? [{ id: 'end-combat', label: 'End combat', sec: 'combat' }] : [])], x: event.clientX, y: event.clientY, returnFocus: $('battlefield'), onPick: (id, x) => { if (id === 'token' || id === 'emblem') openTokens($('battlefield'), id); else if (id === 'notepad') makeNotepad(); else if (id === 'stacknote') stackFloat.addNote(); else if (id === 'card') openAdder(); else if (id === 'dice') rollOnTable(); else if (id === 'clear-arrows') clearMyArrows(); else if (id === 'end-combat') endCombat(); else if (id.startsWith('life:')) lifeMove(id, x); } });
 }
 $('battlefield').addEventListener('contextmenu', (event) => {
   if (event.defaultPrevented || event.target.closest('.card, [data-mark], [data-badge]') || !game) return;

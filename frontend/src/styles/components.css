@@ -5,7 +5,7 @@
 body { font-family: var(--font-ui); -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
 
 /* numbers: life totals, turn numbers, counts */
-.num, #life, .opp-life, .pp-life, #turn, .life-number, .chip-count, .history-count, .stack-tab-count { font-family: var(--font-num); font-variant-numeric: tabular-nums; }
+.num, #life, .opp-life, .pp-life, #turn, .life-number, .chip-count, .history-count { font-family: var(--font-num); font-variant-numeric: tabular-nums; }
 
 /* buttons that are not the main action */
 button.secondary { background: var(--surface-2); border-color: var(--line-strong); color: var(--text); }

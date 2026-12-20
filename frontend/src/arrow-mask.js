@@ -7,7 +7,7 @@ const NS = 'http://www.w3.org/2000/svg';
 const svgEl = (tag, attrs = {}) => { const element = document.createElementNS(NS, tag); for (const [name, value] of Object.entries(attrs)) element.setAttribute(name, String(value)); return element; };
 
 export const COVERS = ['#hand > .card', '.hand-lift-layer .card', '.hand-bar', '.hand-pill', '.opp-hand', '.game-bar', '.topbar', '.turn-piece.floating', '#life-area', '.hud-menu', '.actions-panel',
-  '.mana-pool', '.plane-controls', '.side-panels', '.tool-dock', '.history-panel', '.players-panel', '.stack-window', '.rail-toggle', '#spotlight', '.seat-tools', '.emblem-row', '.seat-status'];
+  '.mana-pool', '.plane-controls', '.side-panels', '.tool-dock', '.history-panel', '.players-panel', '.rail-toggle', '#spotlight', '.seat-tools', '.emblem-row', '.seat-status'];
 const SELECTOR = COVERS.join(', ');
 // my hand hides an arrow even where a box is kept (a kept box is a target's place inside a panel; the hand is never seen through)
 export const ALWAYS = ['#hand > .card', '.hand-lift-layer .card'];

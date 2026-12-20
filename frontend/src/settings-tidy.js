@@ -31,9 +31,7 @@ export const SETTING_WORDS = {
   'others-look': { name: 'Others’ sleeves and playmats', hint: 'The pictures other players picked.' },
   'effects-on': { name: 'Effects', hint: 'Animations when a commander is cast and when your hand is sorted.' },
   'commander-sound': { name: 'Commander sound', hint: 'Plays when a commander is cast.' },
-  'key-hints-on': { name: 'Key hints', hint: 'Your keys, under the stack.' },
-  'marks-pop-on': { name: 'Marks on hover', hint: "A card's counters, beside it." },
-  'stack-float-on': { name: 'Stack over the table', hint: 'The stack, big, on the board.' }, // (2026-12-18, src/stack-float.js) // (2026-12-18, src/marks-pop.js) // (2026-12-17, log entries 571 and 573)
+  'marks-pop-on': { name: 'Marks on hover', hint: "A card's counters, beside it." }, // (2026-12-18, src/marks-pop.js; Key hints and Stack over the table were here until log entry 602, when the stack window went)
   'chat-wheel-large': { name: 'Large chat wheel', hint: 'The quick chat wheel at full size.' }, // (2026-12-17, log entry 573)
   'sound-on': { name: 'Sound' },
   'sound-volume': { name: 'Volume' },

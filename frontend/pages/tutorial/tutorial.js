@@ -35,8 +35,6 @@ import { mountBoardDrag } from '../../src/board-drag.js';
 import { tableUse, PILES } from '../../../shared/tutorial/table-use.mjs';
 import { mountTargetArrows } from '../../src/target-arrows.js';
 import { mountCombatLanes } from '../../src/combat-lanes.js';
-import { mountStackWindow } from '../../src/stack-window.js';
-import { emptyStack, addCard } from '../../../shared/stack.mjs';
 import { mountManaPool, POOL_COLORS } from '../../src/mana-pool.js';
 import { cardPlace, cardExit, cardExitsShown, MAX_EXITS, commanderBurst, turnSweep, stepSweep, clearSweeps, effectsMoving } from '../../src/vfx.js';
 import { play, playYourTurn, mountSoundSettings } from '../../src/sound.js';
@@ -279,7 +277,7 @@ const handView = mountHand({ container: $('hand'), restHidden: handRest, costOf:
 const piles = Object.fromEntries([['library', 'Library'], ['graveyard', 'Graveyard'], ['exile', 'Exile']].map(([zone, label]) => [zone, mountPileStack($(`pile-${zone}`), { zone, label })]));
 const phaseStrip = mountPhaseStrip({ root: $('phase-strip'), onPick: () => {} });
 const playersPanel = mountPlayersPanel({ root: $('players-panel'), store });
-const toolDocks = createToolDocks({ elements: { players: $('players-panel'), history: $('coach'), stack: $('stack-window'), bar: document.querySelector('#lesson .actions-panel') }, stackWindow: { pin: () => {} }, store, key: 'overloaded.tutorialDocks' });
+const toolDocks = createToolDocks({ elements: { players: $('players-panel'), history: $('coach'), keys: $('key-hints'), bar: document.querySelector('#lesson .actions-panel') }, store, key: 'overloaded.tutorialDocks' });
 
 // What a card button shows: only the fields the card drawing reads (the tutorial's own fields, such as eo, mean other things there).
 // SICK only when the creature really can't attack yet: a creature with haste (its own or given by another card) shows none, as on the table (shared/zones.mjs, entersSick; Kevin, 2026-12-11: the Raging Goblin had haste and showed SICK).
@@ -1004,13 +1002,11 @@ function renderQuiz() {
 // (shared/target-arrows.mjs); a lesson's cards are named 'bears' or 'goblin', so each gets a stand-in 'cN' here, and cardEl turns it back into the card on the page.
 const alias = new Map(); const aliasBack = new Map();
 const aliasOf = (uid) => { if (!alias.has(uid)) { const name = `c${alias.size + 1}`; alias.set(uid, name); aliasBack.set(name, uid); } return alias.get(uid); };
-let stackIdOf = new Map(); // a spell's uid to its copy's id in the stack window ('s1' is the bottom)
 function cardEl(owner, name) {
   const uid = aliasBack.get(name);
   if (!uid) return null;
   const floating = built?.float.querySelector(`.tut-float-card[data-uid="${CSS.escape(uid)}"]:not(.leaving)`);
   if (floating) return floatAnchor(floating); // (a spell on the stack or being aimed: its floating card, or the strip that shows of it)
-  if (stackIdOf.has(uid)) return document.querySelector(`#stack-window .card[data-uid="stack-${stackIdOf.get(uid)}"]`); // (a spell: its copy in the stack window)
   return owner === 'you' ? document.querySelector(`#battlefield > .card[data-uid="${CSS.escape(uid)}"]`) : built?.layer.querySelector(`.card[data-uid="${CSS.escape(uid)}"]`) ?? null;
 }
 const playerEl = (owner) => built?.pillBoxes[owner] ?? null;
@@ -1069,13 +1065,20 @@ let guideOn = settingsStore.get(GUIDE_KEY) !== 'off';
 $('guide-on').checked = guideOn;
 $('guide-on').addEventListener('change', () => { guideOn = $('guide-on').checked; settingsStore.set(GUIDE_KEY, guideOn ? 'on' : 'off'); if (guideOn) guideOff = false; updateGuide(); });
 mountAltModeSetting($('tut-alt-mode'));
-// The key hints at the foot of the side panel: the player's own keys (Settings > Keybinds on the table), Alt first, as Option on a Mac; on or off in Settings
+// The Keys section of the right column (src/tool-dock.js puts it between the coach and your buttons): the player's own keys (Settings > Keybinds on the table), Alt first, as Option on
+// a Mac; on or off in Settings
 const KEYS_KEY = 'overloaded.tutorial.keys';
-function renderKeyHints() { fillKeyList($('key-list'), keyHintLines({ doStep: true })); } // (the lines are shared with the tables' Keys box: src/key-hints.js)
+function renderKeyHints() { fillKeyList($('key-list'), keyHintLines({ doStep: true })); } // (src/key-hints.js)
 const keysOn = () => settingsStore.get(KEYS_KEY) !== 'off';
 $('keys-on').checked = keysOn();
 $('key-hints').hidden = !keysOn();
 $('keys-on').addEventListener('change', () => { settingsStore.set(KEYS_KEY, $('keys-on').checked ? 'on' : 'off'); $('key-hints').hidden = !$('keys-on').checked; });
+// Keys folds like Game history on the tables (Kevin, 2026-12-19: "make it its own section, A separate foldable KEYS section in the right column, like Game history"): a click on
+// its title, kept in the browser
+const KEYS_FOLD_KEY = 'overloaded.tutorial.keysFolded';
+function foldKeys(folded) { $('key-hints').dataset.folded = String(folded); $('keys-head').setAttribute('aria-expanded', String(!folded)); $('key-list').hidden = folded; }
+foldKeys(settingsStore.get(KEYS_FOLD_KEY) === '1');
+$('keys-head').addEventListener('click', () => { const folded = $('key-hints').dataset.folded !== 'true'; settingsStore.set(KEYS_FOLD_KEY, folded ? '1' : '0'); foldKeys(folded); });
 $('alt-mode-pick')?.addEventListener('change', renderKeyHints);
 keybinds.onChange(renderKeyHints);
 renderKeyHints();
@@ -1204,14 +1207,9 @@ function aimTargetAt(element) {
     const item = state.stack.find((each) => each.card.uid === floating.dataset.uid);
     return item ? { target: { owner: item.by, card: aliasOf(item.card.uid) }, element: floating } : null;
   }
-  const card = element.closest?.('.card[data-uid]') ?? element.closest?.('#stack-window .stack-item')?.querySelector('.card[data-uid]'); // (a spell on the stack: anywhere on its entry)
+  const card = element.closest?.('.card[data-uid]'); // (a spell on the stack is its floating card, above)
   if (card) {
     const id = card.dataset.uid;
-    if (id.startsWith('stack-')) {
-      const uid = [...stackIdOf].find(([, copy]) => `stack-${copy}` === id)?.[0];
-      const item = uid && state.stack.find((each) => each.card.uid === uid);
-      return item ? { target: { owner: item.by, card: aliasOf(uid) }, element: card } : null;
-    }
     const found = locate(state, id);
     return found?.zone === 'battlefield' && card.closest('#battlefield, .plane-layer') ? { target: { owner: found.who, card: aliasOf(id) }, element: card } : null;
   }
@@ -1277,16 +1275,6 @@ function startAim(uid, kind = 'cast') {
   requestAnimationFrame(watch);
 }
 const combatLanes = mountCombatLanes({ lanes: lanesNow, cardEl, playerEl, colorOf, powerOf, blocks: blocksNow });
-// the stack window shows the lesson's stack; a change made in it (a drag, Remove) is put back at once, since the lesson's engine decides what is on the stack
-const stackWindow = mountStackWindow({ root: $('stack-window'), say: (text, isError) => { if (isError) refuse(text); }, realCardSelector: '.battlefield .card[data-uid]', onChange: () => renderStack() });
-stackWindow.pin(true);
-function renderStack() {
-  const items = state.stack; // (item 0 is the top of the stack, 405.2: the runner puts a new spell first)
-  let stack = emptyStack();
-  stackIdOf = new Map();
-  for (const item of [...items].reverse()) { stackIdOf.set(item.card.uid, `s${stack.next}`); stack = addCard(stack, { ...view(item.card), uid: aliasOf(item.card.uid) }); }
-  stackWindow.replace(stack);
-}
 function renderArrows() { targetArrows.sync(); combatLanes.sync(); }
 
 function renderPiles() {
@@ -1334,7 +1322,6 @@ function renderLesson() {
   $('hand').classList.toggle('is-empty', state.you.hand.length === 0);
   handView.arrange();
   renderPiles();
-  renderStack();
   renderArrows();
   renderTurn();
   renderPlayers();

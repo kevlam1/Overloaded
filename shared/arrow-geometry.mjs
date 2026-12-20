@@ -1,5 +1,5 @@
-// Where the arrows of the stack window go (Kevin, 2026-11-17; straight lines with right-angle corners since 2026-11-18): plain geometry with no browser code, so Node can test it
-// (scripts/test-arrow-geometry.mjs). A rect is { left, top, right, bottom } in pixels, like the browser's getBoundingClientRect. frontend/src/stack-window.js measures the cards, asks for a path here
+// Where the arrows of the stack go (Kevin, 2026-11-17; straight lines with right-angle corners since 2026-11-18): plain geometry with no browser code, so Node can test it
+// (scripts/test-arrow-geometry.mjs). A rect is { left, top, right, bottom } in pixels, like the browser's getBoundingClientRect. frontend/src/stack-keeper.js (the stack window until log entry 602) measures the cards, asks for a path here
 // and gives it to an SVG path. Every segment of a path is horizontal or vertical.
 export const GAP = 4; // pixels between the tip of an arrow and the card it points at
 export const LANE = 26; // how far an arrow runs out from a card before it turns

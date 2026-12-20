@@ -94,17 +94,9 @@ body.playing:is(.solo, .seats) .tool-dock > .tool-docked:last-child { border-bot
 .dock-drop-line { position: absolute; z-index: 2; left: 8px; right: 8px; height: 3px; border-radius: 2px; background: var(--gold); box-shadow: 0 0 8px var(--gold); pointer-events: none; }
 .dock-drop-line[hidden] { display: none; }
 /* a section's header: a small capital label, the grip that drags it out */
-body.playing:is(.solo, .seats) :is(.players-head, .history-head) { height: 32px; padding: 0 12px; color: var(--muted); font-size: var(--text-xs); font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
+body.playing:is(.solo, .seats) :is(.players-head, .history-head, .tut-keys-head) { height: 32px; padding: 0 12px; color: var(--muted); font-size: var(--text-xs); font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
 /* the game history in the rail: open, its list as tall as it needs up to a limit */
 body.playing:is(.solo, .seats) .tool-dock > .history-panel.tool-docked .history-list { max-height: min(14rem, 30vh); }
-/* the stack in the rail: its title like the other headers, its four buttons in one row */
-.tool-dock > .stack-window.tool-docked { --stack-w: 100%; flex: 1 1 0; min-height: 5rem; display: flex; pointer-events: auto; overflow: hidden; /* (a short rail: its buttons were drawn over the control bar, 2026-12-02) */ }
-.tool-dock > .stack-window.tool-docked .stack-tab { display: none; }
-body.playing:is(.solo, .seats) .tool-dock > .stack-window.tool-docked .stack-panel { width: 100%; gap: 8px; padding: 0 12px 10px; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
-body.playing:is(.solo, .seats) .tool-dock .stack-title { display: flex; align-items: center; height: 32px; margin: 0; color: var(--muted); font-size: var(--text-xs); font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
-body.playing:is(.solo, .seats) .tool-dock .stack-buttons { display: flex; flex-wrap: wrap; gap: 6px; }
-body.playing:is(.solo, .seats) .tool-dock .stack-button { flex: 1 1 auto; height: 26px; padding: 0 8px; font-size: var(--text-xs); }
-body.playing:is(.solo, .seats) .tool-dock .stack-hint { font-size: var(--text-xs); }
 /* your console in the rail: your life on one line, the buttons under it */
 body.playing:is(.solo, .seats) .tool-dock > .actions-panel.tool-docked { flex-wrap: wrap; justify-content: flex-start; align-items: center; gap: 8px; padding: 10px 12px 12px; }
 body.playing:is(.solo, .seats) .tool-dock > .actions-panel.tool-docked #life-area { flex: 1 1 auto; } /* (on the grip's line) */
@@ -288,31 +280,6 @@ body.playing:is(.solo, .seats) .seat-area.active { border-color: var(--seat-colo
 .pp-name { color: color-mix(in srgb, var(--seat-color) 72%, var(--text)); }
 .pp-sub > span.pp-cmd { color: color-mix(in srgb, var(--seat-color) 55%, var(--muted)); }
 
-/* ---- the stack's handle (2026-11-26 feedback, step 4): its title is a button like Game history's; a click folds it, a drag moves it out of the rail to float ---- */
-body.playing .stack-window .stack-grip, .stack-grip { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; width: 100%; min-height: 0; padding: 0; border: 0; background: none; box-shadow: none; color: inherit; font: inherit; text-align: left; cursor: grab; }
-.stack-grip:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
-.stack-window.dragging .stack-grip { cursor: grabbing; }
-.stack-grip::after { content: ""; flex: none; width: 0.4rem; height: 0.4rem; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); rotate: 225deg; translate: 0 0.08rem; }
-.stack-window[data-folded="true"] .stack-grip::after { rotate: 45deg; translate: 0 -0.1rem; }
-.stack-window[data-pinned="false"] .stack-grip { cursor: default; }
-.stack-window[data-pinned="false"] .stack-grip::after { display: none; }
-.stack-buttons[hidden], .stack-list[hidden], .stack-hint[hidden] { display: none; }
-/* folded in the rail: only its title, and the tools under it close up */
-.tool-dock > .stack-window.tool-docked[data-folded="true"] { flex: none; min-height: 0; }
-.tool-dock > .stack-window.tool-docked[data-folded="true"] .stack-panel { padding-bottom: 0; }
-/* floating: a window of its own, out where it was let go (its place is set by src/floating-bar.js) */
-body.playing:is(.solo, .seats) .stack-window[data-pinned="true"]:not(.tool-docked) { --stack-w: 15rem; position: absolute; bottom: auto; z-index: 13; height: min(30rem, 62vh); transform: none; pointer-events: auto; }
-body.playing:is(.solo, .seats) .stack-window[data-pinned="true"][data-folded="true"]:not(.tool-docked) { height: auto; }
-body.playing:is(.solo, .seats) .stack-window[data-pinned="true"]:not(.tool-docked) .stack-tab { display: none; }
-body.playing:is(.solo, .seats) .stack-window[data-pinned="true"]:not(.tool-docked) .stack-panel { gap: 8px; padding: 0 12px 10px; border: 1px solid var(--line); border-radius: 0.7rem; background: var(--surface-glass, var(--card)); box-shadow: 0 0.6rem 1.6rem rgba(0, 0, 0, 0.4); }
-body.playing:is(.solo, .seats) .stack-window[data-pinned="true"]:not(.tool-docked) .stack-title { display: flex; align-items: center; height: 32px; margin: 0; color: var(--muted); font-size: var(--text-xs); font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
-body.playing:is(.solo, .seats) .stack-window[data-pinned="true"]:not(.tool-docked) .stack-buttons { display: flex; flex-wrap: wrap; gap: 6px; }
-body.playing:is(.solo, .seats) .stack-window[data-pinned="true"]:not(.tool-docked) .stack-button { flex: 1 1 auto; height: 26px; padding: 0 8px; font-size: var(--text-xs); }
-body.playing:is(.solo, .seats) .stack-window[data-pinned="true"]:not(.tool-docked) .stack-hint { font-size: var(--text-xs); }
-body.playing:is(.solo, .seats) .stack-window[data-dock="left"]:not(.tool-docked) .stack-panel { border-left: 0; border-radius: 0 0.7rem 0.7rem 0; }
-body.playing:is(.solo, .seats) .stack-window[data-dock="right"]:not(.tool-docked) .stack-panel { border-right: 0; border-radius: 0.7rem 0 0 0.7rem; }
-body.playing:is(.solo, .seats) .stack-window.dragging .stack-panel { border-color: var(--ring); }
-
 /* ---- the turn piece (2026-11-26 feedback, step 4; src/turn-piece.js): the turn and its steps, with a grip; in the top bar, or floating like the control bar ---- */
 body.playing:is(.solo, .seats) .turn-piece { position: static !important; display: flex; flex: none; align-items: center; gap: 12px; min-width: 0; } /* (in the bar its floating place, set on it as left and top, does nothing) */
 body.playing:is(.solo, .seats) .turn-piece .turn-grip { min-height: 1.6rem; width: 1.1rem; }
@@ -328,7 +295,6 @@ body.playing:is(.solo, .seats) .turn-piece.floating[data-vertical="true"] .turn-
 body.playing:is(.solo, .seats) .turn-piece.floating[data-vertical="true"] .phase-strip { flex-direction: column; border-radius: 0.8rem; }
 /* the top bar while the piece is carried over it: letting go puts it back there */
 body.playing:is(.solo, .seats) .game-bar.turn-drop { box-shadow: inset 0 -3px 0 var(--gold); }
-body.playing:is(.solo, .seats) .stack-window .stack-grip { height: 32px; flex: none; } /* (the same height as the other headers in the rail) */
 
 /* ---- the Shared view, 2026-11-26 feedback (step 7a): each player's pill in the middle of their area, turned to face them, with their life (yours with - and +);
    each hand face down just outside their side of the table; the commons band has no word; Life is not in the console (it is on your pill) ---- */
@@ -416,13 +382,14 @@ body.playing.seats:not([data-view="shared"]) .seat-area .battlefield { box-shado
 #next-step .act-label { text-align: center; }
 .me { color: var(--seat-color, var(--gold)); text-shadow: 0 0 10px color-mix(in srgb, var(--seat-color, var(--gold)) 55%, transparent); }
 
-/* (Kevin, 2026-11-28) the stack window let go anywhere could end up in the top left corner under the top bar, where its handle could not be grabbed again: when it floats it is
-   shorter and above the top bar. With the stack out of the rail the game history takes the spare height, and your console keeps its own. */
-body.playing:is(.solo, .seats) .stack-window[data-pinned="true"]:not(.tool-docked) { z-index: 16; height: min(24rem, 45vh); }
+/* the open game history takes the spare height of the rail, and your console keeps its own (the stack window shared it until log entry 602). Closed, the history is only its
+   head, and a console below it stays at the bottom of the rail, where it always sat (also with the history floated out). */
 .tool-dock > .actions-panel.tool-docked { flex: none; }
-.tool-dock[data-dock="rail"]:not(:has(> .stack-window)) > .history-panel.tool-docked { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
-.tool-dock[data-dock="rail"]:not(:has(> .stack-window)) > .history-panel.tool-docked .history-body:not([hidden]) { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
-body.playing:is(.solo, .seats) .tool-dock[data-dock="rail"]:not(:has(> .stack-window)) > .history-panel.tool-docked .history-list { flex: 1 1 auto; max-height: none; }
+.tool-dock[data-dock="rail"] > .history-panel.tool-docked[data-open="true"] { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+.tool-dock[data-dock="rail"] > .history-panel.tool-docked ~ .actions-panel.tool-docked,
+.tool-dock[data-dock="rail"]:not(:has(> .history-panel.tool-docked)) > .actions-panel.tool-docked { margin-top: auto !important; } /* (!important: a docked tool's margin: 0 !important, above) */
+.tool-dock[data-dock="rail"] > .history-panel.tool-docked .history-body:not([hidden]) { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+body.playing:is(.solo, .seats) .tool-dock[data-dock="rail"] > .history-panel.tool-docked .history-list { flex: 1 1 auto; max-height: none; }
 
 /* ---- the life pills, 2026-11-28 (Kevin, second round): no growing when zoomed out; the commander damage chips (every other player, 0 too) on the side away from the
    middle of the table; - and + with their sign in the middle; chips are buttons (click +1, right click -1, hold to type) ---- */
@@ -436,16 +403,6 @@ body.playing .plane-pill .plane-cd:hover { filter: brightness(1.12); }
 .plane-pill-life { cursor: default; user-select: none; }
 /* (Kevin, 2026-11-28) with three players the fourth corner of the Shared view is an empty, grayed home */
 body.playing.seats .plane-home.empty { --seat-color: var(--muted); border: 2px dashed color-mix(in srgb, var(--muted) 45%, transparent); background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--muted) 10%, transparent) 0 14px, transparent 14px 28px); box-shadow: none; opacity: 0.7; }
-/* (Kevin, 2026-11-28) the stack attached to the left or right side folds INTO that side: a narrow tab with its title written down it, and the arrow points across (in to fold, out to open) */
-body.playing:is(.solo, .seats) .stack-window[data-pinned="true"]:is([data-dock="left"], [data-dock="right"]):not(.tool-docked) .stack-grip::after { rotate: 135deg; translate: 0.08rem 0; }
-body.playing:is(.solo, .seats) .stack-window[data-pinned="true"][data-dock="right"]:not(.tool-docked) .stack-grip::after { rotate: -45deg; translate: -0.08rem 0; }
-body.playing:is(.solo, .seats) .stack-window[data-pinned="true"][data-dock="left"][data-folded="true"]:not(.tool-docked) .stack-grip::after { rotate: -45deg; translate: -0.08rem 0; }
-body.playing:is(.solo, .seats) .stack-window[data-pinned="true"][data-dock="right"][data-folded="true"]:not(.tool-docked) .stack-grip::after { rotate: 135deg; translate: 0.08rem 0; }
-body.playing:is(.solo, .seats) .stack-window[data-pinned="true"][data-folded="true"]:is([data-dock="left"], [data-dock="right"]):not(.tool-docked) { --stack-w: 2.1rem; }
-body.playing:is(.solo, .seats) .stack-window[data-pinned="true"][data-folded="true"]:is([data-dock="left"], [data-dock="right"]):not(.tool-docked) .stack-panel { padding: 10px 0; }
-body.playing:is(.solo, .seats) .stack-window[data-pinned="true"][data-folded="true"]:is([data-dock="left"], [data-dock="right"]):not(.tool-docked) .stack-grip { flex-direction: column; justify-content: flex-start; gap: 10px; height: auto; padding: 0; }
-body.playing:is(.solo, .seats) .stack-window[data-pinned="true"][data-folded="true"]:is([data-dock="left"], [data-dock="right"]):not(.tool-docked) .stack-title { writing-mode: vertical-rl; height: auto; width: 100%; justify-content: center; }
-body.playing:is(.solo, .seats) .stack-window[data-pinned="true"][data-folded="true"][data-dock="left"]:not(.tool-docked) .stack-title { rotate: 180deg; } /* (read upward on the left, downward on the right: the top of the letters faces the middle of the table) */
 /* (Kevin, 2026-11-28) the Players section never scrolls: it takes the height of its cards, and the tools under it close up */
 body.playing:is(.solo, .seats) .players-panel { max-height: none; }
 body.playing:is(.solo, .seats) .tool-dock > .players-panel.tool-docked { flex: none; }
@@ -646,9 +603,6 @@ body.playing:is(.solo, .seats) .pile-slot .pile-stack { padding-left: 0; padding
 .counter-pick-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .counter-pick-custom { font-weight: 650; }
 .counter-picker-none { margin: 14px 0 0; color: var(--muted); }
-/* (Kevin, 2026-12-03: in the Sidebar view with four players and an open history, the docked stack was squeezed down to its buttons) the stack keeps room for its buttons
-   and about one card; when the rail is short, the open history gives way and its list scrolls (the Players section never does, Kevin 2026-11-28). A folded stack is only its title. */
-body.playing:is(.solo, .seats) .tool-dock[data-dock="rail"] > .stack-window.tool-docked:not([data-folded="true"]) { min-height: min(13rem, 34vh); }
 /* (Kevin, 2026-12-03) a player's counters (poison, energy, commander damage...) sit at the bottom right of their box, beside the commander and hand lines, instead of on a line of
    their own that made the box taller. The box is a grid: the name line across, then the lines on the left and the chips on the right, then the board summary across. */
 .pp-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px; align-items: end; }
@@ -719,7 +673,7 @@ body.playing:is(.solo, .seats).rail-slim .rail-toggle svg { rotate: 180deg; }
 /* (log entry 416, List 9 and Kevin: "not only do the life totals need to be better organized, the control buttons too"; a thin strip, his choice over hiding it all: a 64px strip,
    each player a small row with the name above a smaller life total, and the controls one column in the order of a turn, Draw first and New game apart at the end) */
 body.playing:is(.solo, .seats).rail-slim.rail-on { --rail-w: 64px; }
-body.playing:is(.solo, .seats).rail-slim .tool-dock > :is(.history-panel, .stack-window).tool-docked { display: none !important; }
+body.playing:is(.solo, .seats).rail-slim .tool-dock > .history-panel.tool-docked { display: none !important; }
 body.playing:is(.solo, .seats).rail-slim .tool-dock .players-head { justify-content: center; padding-inline: 0; }
 body.playing:is(.solo, .seats).rail-slim .tool-dock .players-title { font-size: 9px; letter-spacing: 0.04em; }
 body.playing:is(.solo, .seats).rail-slim .tool-dock .players-list { gap: 4px; padding: 0 4px 8px; }

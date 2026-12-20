@@ -113,25 +113,18 @@ body.tut-in-lesson .plane-pill.tut-pill.tut-out { opacity: 0.45; filter: graysca
 /* a player an arrow points at (Kevin, 2026-12-13: "the pill being highlighted to show its being targeted"), in the arrow's colour */
 body.tut-in-lesson .plane-pill.tut-pill.arrow-targeted { border-color: var(--target-color, #e3b341); box-shadow: 0 0 0 2px var(--target-color, #e3b341), 0 0 18px color-mix(in srgb, var(--target-color, #e3b341) 55%, transparent); }
 
-
 /* your hand: the table's fan, with the mana cost on each card */
 body.playing.tutorial #hand > .card .hand-cost { visibility: visible; }
 
-/* ---------- the rail: the coach and the stack (src/tool-dock.js puts them between Players and your buttons) ---------- */
+/* ---------- the rail: the coach and the Keys (src/tool-dock.js puts them between Players and your buttons) ---------- */
 #lesson .tut-coach { display: flex; flex-direction: column; gap: 0.55rem; margin: 0; padding: 14px; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: linear-gradient(180deg, color-mix(in srgb, var(--gold) 7%, transparent), transparent 70%); overflow-y: auto; }
 /* (the rail clips what doesn't fit: the coach takes the height that is left and scrolls, so Players and your buttons always show) */
 body.tut-in-lesson .tool-dock[data-dock="rail"] > #coach { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
 body.tut-in-lesson .tool-dock[data-dock="rail"] > #coach > * { flex: none; }
 /* (no resize grip on the coach: it already takes the height that is left, and the grip along its bottom edge covered Deal damage or a quiz answer scrolled there; the flow check found it, 2026-12-11) */
 body.tut-in-lesson #coach > .dock-resize { display: none; }
-body.tut-in-lesson .tool-dock[data-dock="rail"] > #stack-window { flex: none; max-height: 42%; overflow-y: auto; } /* (it doesn't shrink: only the coach scrolls when room runs short) */
+body.tut-in-lesson .tool-dock[data-dock="rail"] > #key-hints { flex: none; } /* (it doesn't shrink: only the coach scrolls when room runs short) */
 body.tut-in-lesson .tool-dock[data-dock="rail"] > :is(#players-panel, .actions-panel) { flex: none; }
-/* the table's stack window (src/stack-window.js) shows the lesson's stack: its editing tools are the table's, so a lesson hides them (Resolve is the lesson's own button), and its cards take no clicks */
-body.tut-in-lesson #stack-window :is(.stack-buttons, .stack-hint, .stack-tab) { display: none !important; }
-body.tut-in-lesson #stack-window .stack-item { pointer-events: none; }
-body.tut-in-lesson.target-aiming #stack-window .stack-item { pointer-events: auto; } /* (while aiming a spell, one on the stack is a target: Counterspell. The arrow takes that click before the stack window hears it) */
-body.tut-in-lesson #stack-window .stack-empty { font-size: 0; }
-body.tut-in-lesson #stack-window .stack-empty::after { content: "Empty"; font-size: 0.85rem; }
 /* no drop outline or snap guides while a card is carried (Kevin's video, 2026-12-11: the table slid while he dragged Shock): src/board-drag.js places them on the real table's
    112 by 50 cells, and on a lesson's smaller board (62 by 31 in Hexproof) one past its edge made the grid add columns and rows, which shrank and moved both homes.
    A lesson needs no cell: any drop on the table plays the card. Not displayed, they take no place in the grid. */
@@ -185,10 +178,10 @@ body.tut-in-lesson .tool-dock[data-dock="rail"] > #players-panel { display: none
 @media (max-width: 999px) {
   body.playing.seats.rail-on.tut-in-lesson { --rail-w: 0px; --tut-dock-h: clamp(190px, 36vh, 300px); }
   body.playing.seats.tut-in-lesson .seats-stage { bottom: var(--tut-dock-h); }
-  body.playing.seats.tut-in-lesson .tool-dock[data-dock="rail"] { top: auto; left: 0; right: 0; bottom: 0; width: auto; height: var(--tut-dock-h); display: grid; grid-template-columns: minmax(0, 1fr) minmax(170px, 36%); grid-template-rows: minmax(0, 1fr) auto; grid-template-areas: "coach stack" "coach bar"; border-left: 0; border-top: 1px solid var(--line); }
+  body.playing.seats.tut-in-lesson .tool-dock[data-dock="rail"] { top: auto; left: 0; right: 0; bottom: 0; width: auto; height: var(--tut-dock-h); display: grid; grid-template-columns: minmax(0, 1fr) minmax(170px, 36%); grid-template-rows: minmax(0, 1fr) auto; grid-template-areas: "coach keys" "coach bar"; border-left: 0; border-top: 1px solid var(--line); }
   body.playing.seats.tut-in-lesson .tool-dock[data-dock="rail"] > #players-panel { display: none; }
   body.playing.seats.tut-in-lesson .tool-dock[data-dock="rail"] > #coach { grid-area: coach; min-height: 0; border-top: 0; }
-  body.playing.seats.tut-in-lesson .tool-dock[data-dock="rail"] > #stack-window { grid-area: stack; min-height: 0; max-height: none; border-top: 0; border-left: 1px solid var(--line); }
+  body.playing.seats.tut-in-lesson .tool-dock[data-dock="rail"] > #key-hints { grid-area: keys; min-height: 0; overflow-y: auto; border-top: 0; border-left: 1px solid var(--line); }
   body.playing.seats.tut-in-lesson .tool-dock[data-dock="rail"] > .actions-panel { grid-area: bar; border-left: 1px solid var(--line); }
   /* the top bar: the current phase and step as one chip in place of the strip, and the title moves to the coach */
   body.tut-in-lesson #phase-strip, body.tut-in-lesson .topbar-slot { display: none !important; }
@@ -291,8 +284,6 @@ body.target-aiming .tut-float-card:not(.aiming, .leaving) { pointer-events: auto
 }
 @keyframes tut-ability-spawn { from { transform: translate(var(--from-x, 0), var(--from-y, 0)) scale(0.3); opacity: 0.2; } }
 @keyframes tut-activated { 0% { filter: brightness(1); } 30% { filter: brightness(1.6) drop-shadow(0 0 14px var(--gold)); } 100% { filter: brightness(1); } }
-/* the stack window in the side panel showed the same spells squeezed small; in a lesson the stack over the table replaces it (Kevin chose this, 2026-12-12) */
-body.tut-in-lesson #stack-window { display: none !important; }
 
 /* The guide (frontend/src/tutorial-guide.js; Kevin, 2026-12-12: "an interactive bubbly animated pop up on the screen or guide lines pointing the players in the right
    direction"): a bubble beside the thing to click, a curved dotted line to it, and a pulsing ring around it. Only the bubble's close button takes clicks. */
@@ -348,11 +339,12 @@ body.tutorial .tip-bubble { z-index: 960; }
 .tut-settings-body input[type="checkbox"] { flex: none; width: 16px; height: 16px; min-width: 0; margin: 0; accent-color: var(--gold); }
 .tut-settings-body label:has(> input[type="checkbox"]) { flex-wrap: nowrap; }
 
-/* The key hints (tutorial.js renderKeyHints; Kevin, 2026-12-12): at the foot of the side panel, a key cap and a few words per line, Alt first */
-#lesson .tut-keys { margin-top: auto; padding: 8px 10px; border: 1px solid var(--line); border-radius: 0.6rem; background: var(--surface-2); font-size: 0.8rem; }
-#lesson .tut-keys[hidden] { display: none; }
-.tut-keys-title { margin: 0 0 6px; color: var(--muted, #a49c88); font-size: 0.7rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; }
-.tut-keys dl { display: grid; grid-template-columns: 5.6rem 1fr; gap: 5px 10px; align-items: center; margin: 0; }
+/* The Keys (tutorial.js renderKeyHints; Kevin, 2026-12-12): a key cap and a few words per line, Alt first. Since log entry 602 (Kevin, 2026-12-19: "make it its own section, A separate
+   foldable KEYS section in the right column, like Game history") a section of the rail with a title like Game history's (styles/game-shell.css, style.css): a click folds it */
+#lesson .tut-keys { margin: 0; padding: 0 0 10px; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: transparent; font-size: 0.8rem; }
+#lesson .tut-keys[hidden], #lesson .tut-keys dl[hidden] { display: none; }
+#lesson .tut-keys[data-folded="true"] { padding-bottom: 0; }
+.tut-keys dl { display: grid; grid-template-columns: 5.6rem 1fr; gap: 5px 10px; align-items: center; margin: 0; padding: 2px 12px 0; }
 .tut-keys dt { margin: 0; white-space: nowrap; }
 .tut-keys dd { margin: 0; color: var(--text, #e9e2c8); }
 .tut-keys kbd { display: inline-block; min-width: 1.7rem; padding: 0 7px; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 5px; background: var(--surface-3, rgb(255 255 255 / 0.06)); color: var(--text, #e9e2c8); font: 600 0.72rem/1.55 var(--font-ui, inherit); text-align: center; }

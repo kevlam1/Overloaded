@@ -179,7 +179,6 @@ h3 { margin: 1rem 0 0.4rem; font-size: 1rem; }
 .card-peek.two-faced:not([hidden]) { display: grid; grid-template-columns: 1fr 1fr; gap: 0.4rem; width: 34.4rem; max-width: calc(100vw - 1rem); }
 .card-peek.two-faced .card-peek-note { grid-column: 1 / -1; margin-top: 0; }
 
-
 /* The solo table: a wide page, cards as pictures, a tapped card turned sideways, and the controls around them. */
 main.table { max-width: 80rem; }
 .button-link { display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0.4rem 1rem; border: 1px solid var(--accent); border-radius: 0.5rem; background: var(--accent); color: var(--accent-text); font-weight: 600; text-decoration: none; }
@@ -1382,7 +1381,6 @@ body.playing:is(.solo, .seats) .actions-panel[data-vertical="true"] .turn-stat {
 @keyframes bar-hint-in { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .bar-snap-hint, .bar-center-hint, .bar-corner-hint { animation: none; } }
 
-
 /* the piles and the command zone: a row at the bottom right */
 body.playing:is(.solo, .seats) .side-panels { position: absolute; z-index: 9; right: 0.8rem; bottom: 0.2rem; display: block; } /* the bottom of the row nearly touches the bottom of the window (Kevin, 2026-11-14) */
 body.playing:is(.solo, .seats) .side-panels > section { padding: 0; }
@@ -1639,52 +1637,9 @@ body.playing:is(.solo, .seats) .pile-head .pile-caret { width: 1.05rem; height: 
 .viewer-overlay { align-items: flex-start; }
 .viewer-window { min-height: min(34rem, 100%); }
 
-/* The stack window (Kevin, 2026-11-17, solo table): a panel that slides out from the left edge with copies of cards (the top of the stack highest) and text boxes between them. The tab stays at the edge.
-   The list shows only the cards and the text boxes, no buttons beside them: a card is dragged, and the rest is in its right-click menu. */
-.stack-window { --stack-w: 13.5rem; position: fixed; left: 0; top: 6.5rem; bottom: 13rem; z-index: 47; display: flex; align-items: stretch; transform: translateX(calc(-1 * var(--stack-w))); pointer-events: none; }
-.stack-window[data-open="true"] { transform: translateX(0); }
-@media (prefers-reduced-motion: no-preference) { .stack-window { transition: transform 0.22s ease; } }
-.stack-panel { width: var(--stack-w); display: flex; flex-direction: column; gap: 0.4rem; padding: 0.5rem; background: var(--card); color: var(--text); border: 1px solid var(--line); border-left: 0; border-radius: 0 0.7rem 0.7rem 0; box-shadow: 0 0.5rem 1.5rem rgba(0, 0, 0, 0.35); pointer-events: auto; min-height: 0; }
-.stack-head { display: flex; flex-direction: column; gap: 0.35rem; }
-.stack-title { margin: 0; font-size: 1rem; }
-.stack-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 0.3rem; }
-.stack-button { padding: 0.2rem 0.4rem; font-size: 0.8rem; min-height: 0; white-space: nowrap; }
-.stack-button:disabled { opacity: 0.45; cursor: default; }
-.stack-hint { margin: 0; color: var(--muted); font-size: 0.72rem; line-height: 1.3; }
-.stack-tab { align-self: center; pointer-events: auto; display: flex; flex-direction: column; align-items: center; gap: 0.35rem; padding: 0.7rem 0.35rem; border: 1px solid var(--line); border-left: 0; border-radius: 0 0.6rem 0.6rem 0; background: var(--card); color: var(--text); box-shadow: 0 0.3rem 1rem rgba(0, 0, 0, 0.3); cursor: pointer; font: inherit; }
-.stack-tab:hover { background: color-mix(in srgb, var(--accent) 12%, var(--card)); }
-.stack-tab:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
-.stack-tab-word { writing-mode: vertical-rl; letter-spacing: 0.08em; font-size: 0.85rem; font-weight: 600; }
-.stack-tab-count { min-width: 1.3rem; padding: 0 0.3rem; border-radius: 0.7rem; background: var(--accent); color: var(--accent-text); font-size: 0.75rem; font-weight: 700; text-align: center; }
-.stack-list { list-style: none; margin: 0; padding: 0.2rem 0.1rem; display: flex; flex-direction: column; gap: 0.5rem; overflow-y: auto; overflow-x: hidden; min-height: 0; flex: 1 1 auto; }
-/* the Keys box at the foot of the stack window (src/key-hints.js; from the tutorial, Kevin 2026-12-17): each key in its cap, plain words beside it. It steps aside when the panel is
-   short (.no-room, set by src/stack-window.js) and when Settings turn it off ([hidden]) */
-.key-hints { flex: none; margin-top: auto; padding: 8px 10px; border: 1px solid var(--line); border-radius: 0.6rem; background: var(--surface-2); font-size: 0.8rem; }
-.key-hints:is([hidden], .no-room) { display: none; }
-.key-hints-title { margin: 0 0 6px; color: var(--muted, #a49c88); font-size: 0.7rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; }
-.key-hints dl { display: grid; grid-template-columns: 5.6rem 1fr; gap: 5px 10px; align-items: center; margin: 0; }
-.key-hints dt, .key-hints dd { margin: 0; }
-.key-hints dt { white-space: nowrap; }
-.key-hints dd { color: var(--muted, #a49c88); }
-.key-hints kbd { display: inline-block; min-width: 1.7rem; padding: 0 7px; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 5px; background: var(--surface-3, rgb(255 255 255 / 0.06)); color: var(--text, #e9e2c8); font: 600 0.72rem/1.55 var(--font-ui, inherit); text-align: center; }
-.stack-item { position: relative; border-radius: 0.5rem; touch-action: pan-y; }
-.stack-item:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
-.stack-card { width: 9.5rem; align-self: center; flex: none; cursor: grab; }
-.stack-item.dragging { z-index: 2; cursor: grabbing; filter: drop-shadow(0 0.4rem 0.7rem rgba(0, 0, 0, 0.5)); }
-.stack-item.dragging, .stack-item.dragging * { transition: none; }
-.stack-card .card { width: 100%; height: auto; aspect-ratio: 488 / 680; position: relative; pointer-events: none; border: 0; padding: 0; background: none; box-shadow: none; border-radius: 4.8% / 3.4%; }
-.stack-card .card .face { width: 100%; height: 100%; border-radius: 4.8% / 3.4%; overflow: hidden; }
-/* (2026-12-08) during a game, body.playing .card sizes every card by --cw, which nothing sets for the stack window, so a card on the stack took its picture's own width:
-   nothing at all until the picture loaded, or if it failed. These are stronger, so it keeps its card shape and its gray stand-in like every other card. */
-body.playing .stack-card .card { width: 100%; height: auto; }
-body.playing .stack-card .card .face { width: 100%; height: 100%; }
-.stack-text { flex: none; padding: 0 0.3rem 0.3rem; border: 1px dashed var(--line); background: color-mix(in srgb, var(--text) 4%, transparent); cursor: grab; }
-.stack-grip { display: block; height: 0.9rem; cursor: grab; background: radial-gradient(circle, var(--muted) 1.2px, transparent 1.6px) center / 0.45rem 0.45rem repeat-x; opacity: 0.7; }
-.stack-note { display: block; width: 100%; resize: vertical; min-height: 2.6rem; padding: 0.3rem 0.4rem; border: 1px solid var(--line); border-radius: 0.4rem; background: var(--bg); color: var(--text); font: inherit; font-size: 0.85rem; cursor: text; }
-.stack-empty { padding: 1rem 0.5rem; color: var(--muted); font-size: 0.85rem; text-align: center; }
 .order-window.order-active { overflow: hidden; } /* while a card is carried and gliding home: no scroll bars (Kevin, 2026-11-17: a card moved past the right edge made the window show one) */
 
-/* the arrows of the stack window (Kevin, 2026-11-17): one layer over the page, from a card of the stack to another card of it or to a card on the battlefield */
+/* the stack's arrows (Kevin, 2026-11-17): one layer over the page, from a card of the floating stack to another card of it or to a card on the battlefield */
 .stack-arrows { position: fixed; left: 0; top: 0; z-index: 29; overflow: visible; pointer-events: none; color: var(--accent); }
 /* since 2026-12-06 (log entry 441) a ribbon like the target arrows (shared/ribbon.mjs): the body in the accent colour with a dark edge and a glow, white chevrons flowing on it */
 .stack-arrow, .stack-arrow-draft { filter: drop-shadow(0 0 4px color-mix(in srgb, currentColor 60%, transparent)) drop-shadow(0 1px 2px rgba(0, 0, 0, 0.6)); }
@@ -1698,7 +1653,6 @@ body.playing .stack-card .card .face { width: 100%; height: 100%; }
 @keyframes aim-ring { from { outline-offset: 2px; box-shadow: 0 0 8px 1px color-mix(in srgb, var(--accent) 45%, transparent); } to { outline-offset: 5px; box-shadow: 0 0 20px 6px color-mix(in srgb, var(--accent) 70%, transparent); } }
 .stack-arrow-source { outline: 2px dashed var(--accent); outline-offset: 2px; }
 body.stack-aiming, body.stack-aiming * { cursor: crosshair !important; }
-.stack-card .card:disabled, .stack-card .card { opacity: 1; filter: none; } /* a read-only card button is greyed by default: not in the stack (Kevin, 2026-11-18) */
 
 /* the Game history bar (Kevin, 2026-11-18): a thin bar that floats like the action bar and opens downward; the whole top is the handle (click opens, drag moves) and docked to an edge it touches the edge like the stack window */
 body.playing:is(.solo, .seats) .history-panel { position: absolute; top: 0; left: 0; padding: 0; z-index: 12; /* under the menu button, whose Settings menu opens over this corner */ width: 13rem; overflow: hidden; border: 1px solid var(--line); border-radius: 0.7rem; background: var(--glass); backdrop-filter: blur(8px); box-shadow: 0 0.5rem 1.4rem rgba(0, 0, 0, 0.4); transition: left 0.25s ease, top 0.25s ease, border-color 0.2s ease, box-shadow 0.2s ease; }
@@ -1708,12 +1662,12 @@ body.playing:is(.solo, .seats) .history-panel[data-dock="left"] { border-left: 0
 body.playing:is(.solo, .seats) .history-panel[data-dock="right"] { border-right: 0; border-radius: 0.7rem 0 0 0.7rem; }
 body.playing:is(.solo, .seats) .history-panel[data-dock="top"] { border-top: 0; border-radius: 0 0 0.7rem 0.7rem; }
 body.playing:is(.solo, .seats) .history-panel[data-dock="bottom"] { border-bottom: 0; border-radius: 0.7rem 0.7rem 0 0; }
-body.playing:is(.solo, .seats) .history-head { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; width: 100%; height: 1.7rem; min-height: 0; line-height: 1.2; padding: 0 0.7rem; border: 0; background: none; color: var(--text); font: inherit; font-size: 0.78rem; font-weight: 600; text-align: left; cursor: pointer; touch-action: none; user-select: none; }
+body.playing:is(.solo, .seats) :is(.history-head, .tut-keys-head) { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; width: 100%; height: 1.7rem; min-height: 0; line-height: 1.2; padding: 0 0.7rem; border: 0; background: none; color: var(--text); font: inherit; font-size: 0.78rem; font-weight: 600; text-align: left; cursor: pointer; touch-action: none; user-select: none; }
 .history-panel.dragging .history-head { cursor: grabbing; }
-.history-head:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
+:is(.history-head, .tut-keys-head):focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
 .history-count { min-width: 1.2rem; padding: 0 0.3rem; border-radius: 0.7rem; background: color-mix(in srgb, var(--text) 14%, transparent); font-size: 0.68rem; text-align: center; }
-.history-head::after { content: ""; width: 0.4rem; height: 0.4rem; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); rotate: 45deg; translate: 0 -0.1rem; flex: none; }
-.history-panel[data-open="true"] .history-head::after { rotate: 225deg; translate: 0 0.08rem; }
+:is(.history-head, .tut-keys-head)::after { content: ""; width: 0.4rem; height: 0.4rem; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); rotate: 45deg; translate: 0 -0.1rem; flex: none; }
+.history-panel[data-open="true"] .history-head::after, .tut-keys:not([data-folded="true"]) .tut-keys-head::after { rotate: 225deg; translate: 0 0.08rem; } /* (the Keys section of lessons folds like Game history, log entry 602) */
 .history-list { list-style: none; margin: 0; padding: 0.15rem 0.6rem 0.4rem; max-height: 16rem; overflow-y: auto; border-top: 1px solid var(--line); font-size: 0.78rem; }
 .history-list[hidden], .history-body[hidden] { display: none; }
 /* its two tabs, Moves and Messages (Kevin, 2026-11-21) */
@@ -2085,7 +2039,6 @@ body[data-screen] .deck-import-tile:not(.secondary) { box-shadow: none; border-r
 .seat-warn::before { content: "! "; font-weight: 900; }
 .seat.over-limit:not(.mine) { border-color: color-mix(in srgb, #f0b429 70%, var(--line)); }
 
-
 /* ---- the Seats table, version 3 (Kevin, 2026-11-20: "our solo table is so strong"): every player's area is a small solo table, and two views.
    GRID VIEW shows every area at once: 2 players, the other above you, each the full width; 3 players, the two others side by side on top and you in the middle below; 4 players, 2 by 2 with you
    at the bottom left. SIDEBAR VIEW shows one area large and every player small in a column on the right (the small ones are the same areas, shrunk: frontend/pages/table/table.js layoutSeats).
@@ -2240,7 +2193,6 @@ body.playing.seats .opp-back { flex: none; width: calc(var(--bh) / 1.4015); heig
 body.playing.seats .opp-back:first-child { margin-left: 0; }
 body.playing.seats .opp-hand-pill { right: calc(100cqw - var(--bl) - var(--hw) + 0.3rem); }
 
-
 /* a pinged card shows at the top right */
 body.playing.seats #spotlight { position: absolute; z-index: 16; top: 3rem; right: 0.6rem; width: 12.5rem; }
 body.playing.seats #spotlight:not([data-mode="ping"]) { display: none; } /* (only a pinged card shows here) */
@@ -2273,7 +2225,6 @@ body.playing.seats .pile-stack[data-empty="true"] .stack-layers::after,
 body.playing.seats :is(.cmd-slot.empty-slot, .opp-command:empty)::after { content: attr(data-short); position: absolute; inset: 0; display: grid; place-items: center; color: var(--text); opacity: 0.32; font-size: calc(var(--sw) * 0.24); font-weight: 700; letter-spacing: 0.04em; pointer-events: none; }
 body.playing.seats :is(.cmd-slot.empty-slot, .opp-command:empty) { position: relative; } /* (the slot's own ::before and ::after are its gold diamonds, so the word is on the slot) */
 body.playing.seats :is(.cmd-slot.empty-slot, .opp-command:empty)::after { content: "CMD"; }
-
 
 /* another player's piles (Kevin, 2026-11-23): the name that shows on hover is ABOVE the pile, in the same room as the CMD label, so the piles and the command zone sit level; their commander tax is a
    bubble at the top right of the command zone, like the count of a pile (hidden at 0) */
@@ -2376,14 +2327,6 @@ body.playing.seats .opp-hand-pill { right: auto; left: calc(var(--bl) + var(--hw
 /* (Kevin, 2026-12-02) the commander tax sits at the top center of its slot in every view, and a pile's count at the middle of the pile across (its height is unchanged) */
 body.playing.seats .cmd-slot .tax, body.playing.seats .slot-tax { left: 50%; right: auto; translate: -50% 0; }
 body.playing .pile-stack.pile-stack.pile-stack.pile-stack::before { left: 50%; right: auto; margin: 0; translate: -50% 0; }
-
-/* (Kevin, 2026-12-02) the stack: cards to the left, so the arrows run between them and the scroll bar; the text view; taller when it floats */
-.stack-card { align-self: flex-start; margin-left: 0.2rem; }
-.stack-card.stack-line { width: calc(100% - 3.2rem); display: flex; align-items: center; justify-content: space-between; gap: 0.4rem; min-height: 2rem; padding: 0.2rem 0.5rem; border: 1px solid var(--line); background: var(--bg); font-size: 0.85rem; }
-.stack-line-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.stack-line-cost { flex: none; color: var(--muted); font-size: 0.75rem; }
-.stack-card.stack-line[data-top="true"] { border-color: var(--ring); }
-body.playing:is(.solo, .seats) .stack-window[data-pinned="true"]:not(.tool-docked):not([data-folded="true"]) { height: min(42rem, 80vh); }
 
 /* (Kevin, 2026-12-02) the ping box on the table grows with what it holds, so its buttons are never cut off (as a "size" container its height did not follow its content) */
 body.playing.seats #spotlight { container-type: normal; height: auto; max-height: calc(100vh - 4rem); overflow: auto; flex: none; }

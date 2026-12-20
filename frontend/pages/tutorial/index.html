@@ -106,7 +106,7 @@
           </section>
         </div>
 
-        <!-- the rail (src/tool-dock.js): Players, the coach, the stack, your buttons -->
+        <!-- the rail (src/tool-dock.js): Players, the coach, the Keys, your buttons -->
         <section id="players-panel" class="players-panel" aria-label="Players"></section>
         <section id="coach" class="tut-coach" aria-label="Coach">
           <p id="coach-title" class="tut-coach-title" aria-hidden="true"></p>
@@ -149,11 +149,10 @@
               <div id="tut-sound"></div>
             </div>
           </details>
-          <!-- the key hints (Kevin, 2026-12-12: "have simple keybind hints in the bottom corner ... most important is alt to see the card"); tutorial.js fills them with the player's own keys -->
-          <div id="key-hints" class="tut-keys" role="note" aria-label="Keys"><p class="tut-keys-title">Keys</p><dl id="key-list"></dl></div>
         </section>
-        <!-- the table's stack window (src/stack-window.js), pinned open: the page shows the lesson's stack in it after every move -->
-        <aside id="stack-window" class="stack-window" data-open="false"></aside>
+        <!-- the Keys (Kevin, 2026-12-12: "have simple keybind hints in the bottom corner ... most important is alt to see the card"; 2026-12-19: "make it its own section, A separate
+             foldable KEYS section in the right column, like Game history"): tutorial.js fills them with the player's own keys, and a click on the title folds them -->
+        <section id="key-hints" class="tut-keys" aria-labelledby="keys-head"><button id="keys-head" class="tut-keys-head" type="button" aria-expanded="true" aria-controls="key-list">Keys</button><dl id="key-list"></dl></section>
         <section class="actions-panel" aria-label="Your actions">
           <div class="actions" role="group" aria-label="Actions">
             <button id="do-draw" type="button" title="Draw"><svg class="act-icon" width="18" height="18" viewBox="0 0 18 18" fill="currentColor" aria-hidden="true"><path d="M5 1.5h8A1.5 1.5 0 0 1 14.5 3v12a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 15V3A1.5 1.5 0 0 1 5 1.5Zm0 1.5v12h8V3Zm4 1.8 3.2 3.4H10V12H8V7.9H5.8Z"/></svg><span class="act-label">Draw</span></button>

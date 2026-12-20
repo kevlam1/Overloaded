@@ -7,14 +7,14 @@
 // The cards: the pointer on a card behind makes the others step aside so most of it shows (thumbing through the pile); Alt shows its big picture (src/card-hover.js); a
 // right-click opens its menu; a drag up or down puts it in another place, a drag far to the side takes it off the stack; Shift and a drag aims an arrow from it; a note is
 // written in place (double-click, or Enter); the keyboard reaches every item (Tab, Up and Down, Alt+Up and Alt+Down move, Delete, the Menu key). At most 10 stand; the pile
-// is a drum that faces you (Kevin, 2026-12-19), each older card leaning back a little more, and the wheel over it rolls the drum: down rolls the front card down and out and
-// brings an older one forward, up rolls back (shared/stack-float.mjs drumPose, wheelTurn).
+// is a drum that faces you (Kevin, 2026-12-19), each older card leaning back a little more, and the wheel over it rolls the drum: up rolls deeper (the front card rolls out and
+// an older one comes forward), down rolls back (log entry 599; shared/stack-float.mjs drumPose, wheelTurn).
 // Only the cards and the bar take the pointer, and while a card of the table is dragged or a target aimed the pile fades and lets the pointer through (overlays.css).
 // Motion (none under reduced motion or with Effects off, src/vfx.js effectsMoving): a card put on the stack flies there from where it is (the hand, a battlefield, another
 // player's hand) along an arc and lands with a squash, or springs up from below when there is no such place; the cards behind it hop back a step; its number pops; the top card
 // resolving swells and lifts away with a ring in its player's colour; one taken off by hand drops; the pile breathes; thumbing, carrying, moving and folding spring.
-// The stack itself is kept by the stack window (src/stack-window.js): every change goes through its `controls` (connect), and every stack it shows comes here (show).
-// Settings > Look & sound: "Stack over the table", on by default.
+// The stack itself is kept by src/stack-keeper.js: every change goes through its `controls` (connect), and every stack it shows comes here (show). Since log entry 602 this is
+// the only place the stack shows (the stack window in the right column is gone, and with it the Settings switch "Stack over the table").
 import { imageUrl, cardBackUrl } from '../../shared/card-image.mjs';
 import { frameLook } from '../../shared/card-frame.mjs';
 import { MAX_TEXT } from '../../shared/stack.mjs';
@@ -25,11 +25,9 @@ import { effectsMoving } from './vfx.js';
 import { makeSafeStore } from './safe-store.js';
 import { openCardMenu } from './card-menu.js';
 
-export const STACK_FLOAT_KEY = 'overloaded.stackFloat'; // 'off' turns it off; on by default
 const PLACE_KEY = 'overloaded.stackFloatPlace'; // where the player moved it, for each view (shared/stack-float.mjs readPlaces)
 const FOLD_KEY = 'overloaded.stackFloatFolded'; // '1': folded into its bar
 const store = makeSafeStore();
-export const stackFloatOn = () => store.get(STACK_FLOAT_KEY) !== 'off';
 const SIDE = 34; // px on the left of the cards for their numbers
 const BAR_ROOM = 104; // px kept under the front card for the bar (its gap, its rows, and the priority dots of the live table)
 const LEAVE_MS = 700; // the longest leaving motion, then the card is gone
@@ -37,7 +35,6 @@ const EMPTIED_MS = 6000; // the bar stays this long after the stack empties, so 
 const FLY_MS = 680;
 const DRAG_START = 6; // px the pointer moves before a press on a card carries it
 const UNTUCK_MS = 900; // after the pointer leaves, a pile scrolled deeper comes back to the front
-const listeners = new Set(); // (the Settings switch tells every floating stack on the page)
 const MORE = String.fromCharCode(0x22ef);
 const TICK = String.fromCharCode(0x2713);
 const ELLIPSIS = String.fromCharCode(0x2026);
@@ -563,10 +560,9 @@ export function mountStackFloat({ area, colorOf = () => null, sourceOf = () => n
   const describe = (item) => platformText(`${item.kind === 'card' ? `${item.card.n}, ${item.number}${item.number === 1 ? ', resolves first' : ''}` : `Note: ${item.text || 'empty'}`}. Alt+arrows move, Delete removes.`, mac);
 
   function show(stack) {
-    const on = stackFloatOn();
-    const n = on && Array.isArray(stack?.items) ? stack.items.length : 0;
-    const g = measure(n, on && Array.isArray(stack?.items) ? stack.items.map((item) => item.id) : [], stack?.arrows) ?? { ...geometry, shown: Math.max(1, Math.min(n, geometry.shown)) };
-    const plan = floatPlan(last, stack, { on, shown: g.shown });
+    const n = Array.isArray(stack?.items) ? stack.items.length : 0;
+    const g = measure(n, Array.isArray(stack?.items) ? stack.items.map((item) => item.id) : [], stack?.arrows) ?? { ...geometry, shown: Math.max(1, Math.min(n, geometry.shown)) };
+    const plan = floatPlan(last, stack, { shown: g.shown });
     const firstLook = last === null;
     last = stack;
     geometry = g;
@@ -575,12 +571,12 @@ export function mountStackFloat({ area, colorOf = () => null, sourceOf = () => n
     layer.classList.toggle('still', !moving);
     const wasShowing = !layer.hidden && order.length > 0;
 
-    // the ones that went: the top card resolving lifts away, the rest drop one after another (turned off in Settings: all go at once)
+    // the ones that went: the top card resolving lifts away, the rest drop one after another
     let dropped = 0;
     for (const [id, entry] of [...nodes]) {
       if (plan.items.some((item) => item.id === id) || editing?.id === id) continue; // (a note being written stays until it is left)
       nodes.delete(id);
-      if (!on || !motion) { entry.element.remove(); continue; }
+      if (!motion) { entry.element.remove(); continue; }
       leave(entry, plan.resolved === id ? 'resolved' : 'dropped', plan.resolved === id ? 0 : 70 * dropped++);
     }
     const arrived = [];
@@ -620,8 +616,7 @@ export function mountStackFloat({ area, colorOf = () => null, sourceOf = () => n
     }
 
     if (order.length) { stopEmptied(); layer.hidden = false; }
-    else if (on && wasShowing && controls?.canUndo()) startEmptied();
-    else if (!on) stopEmptied();
+    else if (wasShowing && controls?.canUndo()) startEmptied();
     if (!order.length) hideWhenDone();
     layer.classList.toggle('empty', order.length === 0);
     layer.classList.toggle('folded', folded);
@@ -648,7 +643,7 @@ export function mountStackFloat({ area, colorOf = () => null, sourceOf = () => n
   // Kevin, 2026-12-19), the strip of one waiting unseen that peeks out over the back card for its arrow (Kevin, 2026-12-19: an arrow from card 1 to card 11 pointed at the bar),
   // and the bar's title for one rolled out at the front or while the pile is folded.
   function anchorOf(id) {
-    if (layer.hidden || !stackFloatOn()) return null;
+    if (layer.hidden) return null;
     const entry = nodes.get(id);
     if (!entry || entry.element.classList.contains('leaving')) return null;
     if (!folded && entry.slot >= geometry.shown && entry.element.classList.contains('peek')) return entry.strip;
@@ -685,28 +680,16 @@ export function mountStackFloat({ area, colorOf = () => null, sourceOf = () => n
   window.addEventListener('resize', relayout);
   const watching = new ResizeObserver(() => relayout());
   let watched = null;
-  listeners.add(() => { if (last) show(last); });
   return {
     show,
     relayout,
     element: layer,
     connect(next) { controls = next; },
     anchorOf,
-    showing: () => !layer.hidden && stackFloatOn() && order.length > 0,
+    showing: () => !layer.hidden && order.length > 0,
     priority,
     fold: (on) => setFolded(on),
+    toggleFold: () => setFolded(!folded), // (the "Fold or unfold the stack" key)
+    addNote: () => afterMenu(() => newNote(0)), // (the board menu's "Note on the stack...": also when the stack is empty and nothing floats yet)
   };
-}
-
-// The switch in Settings > Look & sound (settings-tidy.js names it: "Stack over the table").
-export function mountStackFloatSetting(host) {
-  if (!host) return;
-  const label = make('label', 'stack-float-setting');
-  const box = document.createElement('input');
-  box.type = 'checkbox';
-  box.id = 'stack-float-on';
-  box.checked = stackFloatOn();
-  box.addEventListener('change', () => { store.set(STACK_FLOAT_KEY, box.checked ? 'on' : 'off'); for (const tell of listeners) tell(); });
-  label.append(box, ' Stack over the table');
-  host.append(label);
 }
