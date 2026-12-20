@@ -9,7 +9,6 @@ import { createServer } from 'vite';
 import { openBrowser, closeAllBrowsers, waitFor, sleep } from './lib/browser.mjs';
 import { lessonClicks } from './lib/lesson-clicks.mjs';
 import { PUZZLES } from '../shared/puzzles/index.mjs';
-import { dailyPuzzle } from '../shared/puzzles/daily.mjs';
 import { act, start } from '../shared/tutorial/runner.mjs';
 
 const PORT = 5232;
@@ -66,18 +65,17 @@ try {
     return true;
   };
 
-  // the list, and today's puzzle
+  // the list, with no daily puzzle (Kevin, 2026-12-19: remove the "today's Puzzle")
   await browser.goto(`${BASE}/puzzles`);
   await listed();
   const ids = JSON.parse(await ev("JSON.stringify([...document.querySelectorAll('#puzzle-list .puz-link')].map((link) => link.dataset.lesson))"));
   check('the list shows every puzzle once', ids.length === PUZZLES.length && new Set(ids).size === PUZZLES.length && PUZZLES.every((puzzle) => ids.includes(puzzle.id)), ids.join(' '));
   check('none is solved yet', (await ev("document.getElementById('puzzle-count').textContent")) === `0 of ${PUZZLES.length} solved`);
-  const today = dailyPuzzle(PUZZLES);
-  check('today’s puzzle is at the top', (await ev("document.querySelector('#daily .puz-today')?.dataset.lesson")) === today.id);
+  check('there is no Today’s puzzle box', !(await ev("Boolean(document.querySelector('#daily, .puz-today, .puz-daily'))")));
   await shot('list');
-  if (await press('Play today’s puzzle', "document.querySelector('#daily .button-link')")) {
-    await opened(today.id);
-    check('Play opens today’s puzzle at its own address', (await ev('window.__tutorial.lesson')) === today.id && (await ev('location.pathname')) === `/puzzles/${today.id}`);
+  if (await press('the first puzzle in the list', "document.querySelector('#puzzle-list .puz-link')")) {
+    await opened(ids[0]);
+    check('a puzzle in the list opens at its own address', (await ev('window.__tutorial.lesson')) === ids[0] && (await ev('location.pathname')) === `/puzzles/${ids[0]}`);
   }
 
   // a wrong line: passing the turn without the win

@@ -1,8 +1,7 @@
-// The puzzles' addresses (shared/puzzles/route.mjs), their rewrites in vercel.json, and the daily puzzle (shared/puzzles/daily.mjs).
+// The puzzles' addresses (shared/puzzles/route.mjs) and their rewrites in vercel.json. (The daily puzzle and its checks went on 2026-12-19, log entry 596.)
 // Run: node scripts/test-puzzles-pages.mjs (or npm run test:puzzles)
 import { readFileSync } from 'node:fs';
 import { isPuzzlePath, puzzleFromPath, puzzlePath } from '../shared/puzzles/route.mjs';
-import { dailyPuzzle, dailyOrder, dayNumber } from '../shared/puzzles/daily.mjs';
 
 let checks = 0;
 const failures = [];
@@ -23,17 +22,6 @@ const to = (source) => rewrites.find((rule) => rule.source === source)?.destinat
 same('vercel.json sends /puzzles and /puzzles/:puzzle to the tutorial page', [to('/puzzles'), to('/puzzles/:puzzle')], ['/pages/tutorial/index.html', '/pages/tutorial/index.html']);
 const vite = readFileSync('vite.config.js', 'utf8');
 same('the dev server rewrites /puzzles too', /\(tutorial\|puzzles\)/.test(vite), true);
-
-const list = ['a', 'b', 'c', 'd', 'e'].map((id) => ({ id }));
-const day = (y, m, d, h = 12) => new Date(y, m - 1, d, h);
-same('the same calendar day gives the same puzzle, morning or night', dailyPuzzle(list, day(2026, 12, 19, 0)).id, dailyPuzzle(list, day(2026, 12, 19, 23)).id);
-const week = Array.from({ length: list.length }, (_, n) => dailyPuzzle(list, day(2026, 12, 19 + n)).id);
-same('five days in a row show all five puzzles once', [...week].sort(), ['a', 'b', 'c', 'd', 'e']);
-same('then they come round again in the same order', dailyPuzzle(list, day(2026, 12, 24)).id, week[0]);
-same('the order mixes them (not by id)', dailyOrder(list).map((each) => each.id).join('') !== 'abcde', true);
-same('the order does not depend on the order given', dailyOrder([...list].reverse()).map((each) => each.id), dailyOrder(list).map((each) => each.id));
-same('day numbers count calendar days', dayNumber(day(2026, 12, 20)) - dayNumber(day(2026, 12, 19)), 1);
-same('no puzzles: no daily puzzle', dailyPuzzle([], day(2026, 12, 19)), null);
 
 if (failures.length) { for (const line of failures) console.log(`FAILED CHECK: ${line}`); console.log(`FAILED: ${failures.length} of ${checks} puzzle page checks.`); process.exit(1); }
 console.log(`All ${checks} puzzle page checks passed.`);

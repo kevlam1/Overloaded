@@ -394,12 +394,7 @@ body.tut-study-on #hand-section, body.tut-study-on .mana-pool { visibility: hidd
 .puz-star.off { color: color-mix(in srgb, var(--gold) 55%, var(--muted)); }
 .puz-stars { display: inline-flex; align-items: center; flex: none; }
 .puz-stars .puz-star { width: 15px; height: 15px; }
-.puz-hero { grid-template-columns: minmax(0, 1fr) minmax(18rem, 26rem); }
-.puz-daily { display: flex; flex-direction: column; gap: 0.6rem; padding: 1rem; border: 1px solid color-mix(in srgb, var(--gold) 45%, var(--line)); border-radius: 0.9rem; background: color-mix(in srgb, var(--gold) 6%, var(--surface-1)); }
-.puz-daily:empty { display: none; }
-.puz-daily .tut-eyebrow { margin: 0; }
-.puz-daily .button-link { align-self: flex-start; }
-.puz-daily .tut-lesson-link { margin: 0; }
+.puz-hero { grid-template-columns: minmax(0, 1fr); } /* (one column: the daily puzzle's box beside the words went on 2026-12-19) */
 .puz-list { display: flex; flex-direction: column; gap: 1rem; }
 .puz-group-title { display: flex; align-items: center; gap: 0.6rem; }
 .puz-group-title .puz-star { width: 16px; height: 16px; }

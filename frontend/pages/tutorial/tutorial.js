@@ -16,7 +16,6 @@ import { DONE_KEY, readDone, writeDone, markDone } from '../../../shared/tutoria
 import { lessonFromPath, lessonPath } from '../../../shared/tutorial/route.mjs';
 import { PUZZLES, puzzleById } from '../../../shared/puzzles/index.mjs';
 import { isPuzzlePath, puzzleFromPath, puzzlePath } from '../../../shared/puzzles/route.mjs';
-import { dailyPuzzle } from '../../../shared/puzzles/daily.mjs';
 import { imageUrl, cardBackUrl } from '../../../shared/card-image.mjs';
 import { CARD_COLS, CARD_ROWS } from '../../../shared/board-grid.mjs';
 import { PHASES } from '../../../shared/phase.mjs';
@@ -1451,7 +1450,7 @@ function showSolution() {
   renderLesson();
   watching.timer = setTimeout(step, SOLUTION_MS);
 }
-// The list: today's puzzle at the top, then every puzzle by its stars, with a mark on each one solved in this browser.
+// The list: every puzzle by its stars, with a mark on each one solved in this browser (no daily puzzle since 2026-12-19: Kevin, remove the "today's Puzzle").
 function puzzleLink(puzzle, className) {
   const link = make('a', `tut-lesson-link puz-link ${className}`);
   link.href = puzzlePath(puzzle.id);
@@ -1473,15 +1472,6 @@ function renderPuzzlePicker() {
   const solved = done.length;
   $('puzzle-count').textContent = PUZZLES.length ? `${solved} of ${PUZZLES.length} solved` : 'No puzzles yet.';
   $('puzzle-meter').style.width = `${PUZZLES.length ? Math.round((solved / PUZZLES.length) * 100) : 0}%`;
-  const today = dailyPuzzle(PUZZLES);
-  const daily = $('daily');
-  daily.replaceChildren();
-  if (today) {
-    daily.append(make('p', 'tut-eyebrow', 'Today’s puzzle'), puzzleLink(today, 'puz-today'));
-    const play = make('a', 'button-link big', done.includes(today.id) ? 'Play again' : 'Play');
-    play.href = puzzlePath(today.id); play.dataset.lesson = today.id;
-    daily.append(play);
-  }
   const groups = [1, 2, 3, 4, 5].map((stars) => [stars, PUZZLES.filter((puzzle) => puzzle.stars === stars)]).filter(([, list]) => list.length);
   $('puzzle-list').replaceChildren(...groups.map(([stars, list]) => {
     const section = make('section', 'tut-category puz-group');
