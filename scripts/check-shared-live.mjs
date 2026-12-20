@@ -134,12 +134,13 @@ try {
   record("Settings' Playmat opacity at 100% clears the tint over Alice's own playmat (only on her page)", slid === '100' && tintBefore !== tintAfter && ['transparent', ' 0)', '/ 0)'].some((word) => (tintAfter ?? '').includes(word)), JSON.stringify({ slid, tintBefore, tintAfter }));
   if (process.argv.includes('--screenshot')) await alice.screenshot('scratch-mat-opacity.png');
   if (process.argv.includes('--screenshot')) { await alice.eval(`document.getElementById('settings-button').click()`); await sleep(300); await alice.eval(`document.getElementById('tab-look')?.click()`); await sleep(200); await alice.eval(`document.getElementById('mat-opacity')?.scrollIntoView({ block: 'center' })`); await sleep(200); await alice.screenshot('scratch-mat-setting.png'); await alice.eval(`document.getElementById('settings-button').click()`); await sleep(200); }
-  { // (2026-12-17, log entry 573) the Key hints and Large chat wheel switches are rows Settings shows (Key hints was first left in the hidden pile the rows are taken from)
+  { // (2026-12-17, log entry 573) the Large chat wheel switch is a row Settings shows (the Key hints row, first left in the hidden pile the rows are taken from, went with the
+    // tables' Keys box in log entry 602)
     await alice.eval(`document.getElementById('settings-button').click()`); await sleep(300); await alice.eval(`document.getElementById('tab-look')?.click()`); await sleep(200);
-    const rows = await alice.eval(`['key-hints-on', 'chat-wheel-large'].map((id) => { const box = document.getElementById(id); const r = box?.getBoundingClientRect(); return [box?.closest('#page-look .set-list .set-row')?.querySelector('.set-name')?.textContent ?? null, Boolean(r && r.width > 0)]; })`);
+    const rows = await alice.eval(`['chat-wheel-large'].map((id) => { const box = document.getElementById(id); const r = box?.getBoundingClientRect(); return [box?.closest('#page-look .set-list .set-row')?.querySelector('.set-name')?.textContent ?? null, Boolean(r && r.width > 0)]; })`);
     if (process.argv.includes('--screenshot')) { await alice.eval(`document.getElementById('chat-wheel-large')?.scrollIntoView({ block: 'center' })`); await sleep(200); await alice.screenshot('scratch-look-rows.png'); }
     await alice.eval(`document.getElementById('settings-close').click()`); await sleep(200);
-    record("Settings, Look & sound on the table shows a Key hints row and a Large chat wheel row", JSON.stringify(rows) === '[["Key hints",true],["Large chat wheel",true]]', JSON.stringify(rows));
+    record("Settings, Look & sound on the table shows a Large chat wheel row (and no Key hints row)", JSON.stringify(rows) === '[["Large chat wheel",true]]' && !(await alice.eval(`Boolean(document.getElementById('key-hints-on'))`)), JSON.stringify(rows));
   }
   await alice.eval(`(() => { const s = document.getElementById('mat-opacity'); s.value = '55'; s.dispatchEvent(new Event('input', { bubbles: true })); })()`);
   // A card Alice turns face down (F, pointing at it) shows her sleeve on Bob's page: its picture is pushed out of view and the sleeve is its background
@@ -628,7 +629,8 @@ try {
   record('Ctrl and a drag on the empty table moves it, Space and a drag does not (it holds the big picture), and with Ctrl emptied in Settings (Escape on its key) Ctrl does not', Boolean(panSteps) && panSteps.afterCtrl !== panSteps.start && panSteps.afterSpace === panSteps.afterCtrl && panSteps.afterCtrlOff === panSteps.afterSpace && JSON.stringify(panSteps.choices) === '["Ctrl","Add key","Add key","Add key"]', JSON.stringify({ emptySpot, ...panSteps }));
   // A stack arrow at another player's card (docs/todo.md, entry 406): Bob puts a card of his hand on the stack and aims an arrow at a card of Alice's on the shared table (any: the Bonesplitter step above is flaky). Every player's
   // cards are numbered from c1, so the arrow must say whose card it is: both pages draw it ending at her card, not at a card of Bob's with the same number.
-  const stackButton = (page, words) => page.eval(`(() => { const b = [...document.querySelectorAll('#stack-window button')].find((x) => x.textContent.trim() === ${JSON.stringify(words)}); if (!b) return false; b.click(); return true; })()`);
+  // (a line of the more menu under the floating stack: the stack window's buttons went in log entry 602)
+  const stackMore = async (page, words) => { await page.eval(`document.querySelector('.stack-float .sf-more')?.click()`); await sleep(150); return page.eval(`(() => { const b = [...document.querySelectorAll('.card-menu [role="menuitem"]')].find((x) => x.textContent.trim() === ${JSON.stringify(words)}); if (!b) return false; b.click(); return true; })()`); };
   const arrowEnd = (page, selector) => page.eval(`(() => { const line = document.querySelector('.stack-arrows .stack-arrow-line'); const card = document.querySelector(${JSON.stringify(selector)}); if (!line || !card) return { line: Boolean(line), card: Boolean(card) }; if (!line.getAttribute('d')) return { line: 'drawn nowhere' }; const n = ((line.getAttribute('d') ?? '').match(/-?[0-9.]+/g) || []).map(Number); const x = n[n.length - 2], y = n[n.length - 1]; const r = card.getBoundingClientRect(); const out = Math.max(r.left - x, x - r.right, r.top - y, y - r.bottom, 0); return { x: Math.round(x), y: Math.round(y), card: [Math.round(r.left), Math.round(r.top), Math.round(r.right), Math.round(r.bottom)], out: Math.round(out) }; })()`);
   let aimed = null;
   let floated = null;
@@ -636,8 +638,8 @@ try {
   if (herCard) {
     await bob.eval(`document.querySelector('.plane-button[aria-label="See the whole table"]').click()`); await alice.eval(`document.querySelector('.plane-button[aria-label="See the whole table"]').click()`); await sleep(600);
     await bob.eval("(() => { const c = document.querySelector('#hand > .card'); const r = c.getBoundingClientRect(); c.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: r.x + r.width / 2, clientY: Math.min(r.y + 20, innerHeight - 20) })); })()"); await sleep(200);
-    const added = await bob.eval(`(() => { const m = [...document.querySelectorAll('.card-menu [role="menuitem"]')].find((x) => x.textContent.trim() === 'Add to the stack'); if (!m) return false; m.click(); return true; })()`); await sleep(500);
-    const note = await cardCentre(bob, '#stack-window .stack-card');
+    const added = await bob.eval(`(() => { const m = [...document.querySelectorAll('.card-menu [role="menuitem"]')].find((x) => x.textContent.trim() === 'Add to the stack'); if (!m) return false; m.click(); return true; })()`); await sleep(900);
+    const note = await cardCentre(bob, '.stack-float:not([hidden]) .sf-card:not(.leaving)'); // (the floating card: the arrow is aimed from its own menu)
     const target = await cardCentre(bob, `#battlefield .plane-layer > .card[data-uid="${herCard}"]`);
     if (added && note && target) {
       await bob.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: note.x, y: note.y, button: 'none', buttons: 0 });
@@ -646,7 +648,7 @@ try {
       if (aiming) { await mouse(bob, 'mouseMoved', target.x, target.y); await sleep(80); await mouse(bob, 'mousePressed', target.x, target.y, 1); await mouse(bob, 'mouseReleased', target.x, target.y); await sleep(500); }
       const onBob = await arrowEnd(bob, `#battlefield .plane-layer > .card[data-uid="${herCard}"]`);
       const onAlice = await waitFor(async () => { const end = await arrowEnd(alice, `#battlefield > .card[data-uid="${herCard}"]`); return end?.out <= 30 ? end : null; }, 15000, 250).catch(() => null) ?? await arrowEnd(alice, `#battlefield > .card[data-uid="${herCard}"]`);
-      aimed = { aiming, onBob, onAlice, note, under: await bob.eval(`(() => { const e = document.elementFromPoint(${note.x}, ${note.y}); return e ? e.tagName + '.' + e.className + ' in ' + (e.closest('[id]')?.id ?? '') : null; })()`), open: await bob.eval("document.getElementById('stack-window').dataset.open"), status: await bob.eval("document.getElementById('status').textContent") };
+      aimed = { aiming, onBob, onAlice, note, under: await bob.eval(`(() => { const e = document.elementFromPoint(${note.x}, ${note.y}); return e ? e.tagName + '.' + e.className + ' in ' + (e.closest('[id]')?.id ?? '') : null; })()`), status: await bob.eval("document.getElementById('status').textContent") };
       // the stack floating over the table (src/stack-float.js, 2026-12-18): Bob's card floats on both pages as 1, in Bob's colour, over the table
       const floatOf = (page) => page.eval(`(() => { const l = document.querySelector('.stack-float'); if (!l || l.hidden) return null; const c = [...l.querySelectorAll('.sf-card:not(.leaving)')]; const pile = l.querySelector('.sf-pile').getBoundingClientRect(); const stage = document.getElementById('seats-stage').getBoundingClientRect();
         return { n: c.length, num: c[0]?.querySelector('.sf-num').textContent, color: c[0] ? getComputedStyle(c[0].querySelector('.sf-num')).backgroundColor : null, inside: pile.left >= stage.left && pile.right <= stage.right && pile.top >= stage.top && pile.bottom <= stage.bottom }; })()`);
@@ -655,7 +657,7 @@ try {
       const arrowFrom = (page) => page.eval(`(() => { const line = document.querySelector('.stack-arrows .stack-arrow-line'); const card = document.querySelector('.stack-float .sf-card:not(.leaving)'); if (!line || !card) return { line: Boolean(line), card: Boolean(card) }; const m = /^M (-?[0-9.]+) (-?[0-9.]+)/.exec(line.getAttribute('d') ?? ''); if (!m) return { line: 'drawn nowhere' }; const x = Number(m[1]), y = Number(m[2]); const r = card.getBoundingClientRect(); return { x: Math.round(x), y: Math.round(y), out: Math.round(Math.max(r.left - x, x - r.right, r.top - y, y - r.bottom, 0)) }; })()`);
       floated.from = { bob: await arrowFrom(bob), alice: await waitFor(async () => { const at = await arrowFrom(alice); return at?.out <= 12 ? at : null; }, 10000, 250).catch(() => null) ?? await arrowFrom(alice) };
       if (process.argv.includes('--screenshot')) { await alice.screenshot('scratch-shared-arrow-alice.png'); await bob.screenshot('scratch-shared-arrow-bob.png'); }
-      await stackButton(bob, 'Clear'); await sleep(400);
+      await stackMore(bob, 'Clear'); await sleep(400);
       floated.cleared = await waitFor(async () => ((await floatOf(alice)) === null ? true : null), 10000, 250).catch(() => false);
     } else aimed = { added, note, target };
   }

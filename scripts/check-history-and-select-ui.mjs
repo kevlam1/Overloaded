@@ -52,7 +52,10 @@ try {
   const tops = [];
   for (let n = 0; n < 6; n++) { await ev("document.getElementById('draw').click()"); await sleep(90); tops.push((await bar()).top); }
   check('new moves add rows and the count follows, and the window does not jump (the top edge never changes)', (await bar()).count === '8' && new Set(tops).size === 1 && tops[0] === opened.top, JSON.stringify(tops));
-  for (let n = 0; n < 8; n++) { await ev("document.getElementById('draw').click()"); await sleep(40); } // (enough moves for the list to need scrolling)
+  // (enough moves for the list to need scrolling: since log entry 602 the open history fills the rail, so it takes more than the 8 it took beside the stack window)
+  const overflows = () => ev("(() => { const l = document.getElementById('history-list'); return l.scrollHeight > l.clientHeight + 20; })()");
+  for (let n = 0; n < 40 && !(await overflows()); n++) { await ev("document.getElementById('draw').click()"); await sleep(40); }
+  await sleep(100);
   check('the newest move is the last row, and a long list is scrolled to the bottom', await ev(`(() => { const l = document.getElementById('history-list'); return l.scrollHeight > l.clientHeight + 20 && l.scrollTop + l.clientHeight >= l.scrollHeight - 2 && l.lastElementChild.querySelector('.history-turn') !== null; })()`));
   if (process.argv.includes('--screenshot')) await browser.screenshot('scratch-history.png');
   // the whole top is the handle: drag it into the middle of the screen (it is free there, and a drag does not close it), then to the left edge (it attaches, flush)
@@ -249,50 +252,25 @@ try {
     await browser.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: b.x, y: a.y, button: 'left', buttons: 0, clickCount: 1, modifiers: 8 }); await sleep(200);
     const picked = await ev("document.querySelectorAll('#hand > .card.selected').length");
     check('Shift and a drag across the hand from a card picks the cards it crosses', picked >= 4, String(picked)); }
-  // ---- step 4 of the 2026-11-26 feedback: the turn piece and the stack move like the control bar; the stack folds ----
+  // ---- step 4 of the 2026-11-26 feedback: the turn piece moves like the control bar (the stack window's docking and folding checks went with it in log entry 602) ----
   { const where = () => ev("(() => { const p = document.getElementById('turn-piece'); const r = p.getBoundingClientRect(); return { inBar: p.parentElement.id === 'game-bar', floating: p.classList.contains('floating'), top: r.top, left: r.left }; })()");
     await drag(await rectOf('#turn-grip'), { x: 500, y: 420 });
     const out = await where();
     await drag(await rectOf('#turn-grip'), { x: 300, y: 20 });
     const back = await where();
     check('the turn dragged by its grip floats where it is let go, and dragged onto the top bar it goes back', !out.inBar && out.floating && out.top > 300 && back.inBar && !back.floating, JSON.stringify({ out, back })); }
-  { const stackState = () => ev("(() => { const w = document.getElementById('stack-window'); const r = w.getBoundingClientRect(); return { docked: w.classList.contains('tool-docked'), folded: w.dataset.folded, listShown: !w.querySelector('.stack-list').hidden, h: r.height, left: r.left }; })()");
-    const before = await stackState();
-    await click('#stack-window .stack-grip');
-    const folded = await stackState();
-    await click('#stack-window .stack-grip');
-    check('a click on the stack title folds it to its title and a second click opens it', before.listShown && folded.folded === 'true' && !folded.listShown && folded.h < before.h && (await stackState()).listShown, JSON.stringify({ before, folded }));
-    await drag(await rectOf('#stack-window .stack-grip'), { x: 450, y: 300 });
-    const floated = await stackState();
-    // (Kevin, 2026-11-28) let go at the left edge it attaches there, and its title folds it INTO the side: a narrow tab, the arrow pointing across
-    await drag(await rectOf('#stack-window .stack-grip'), { x: 4, y: 300 });
-    const side = await ev("document.getElementById('stack-window').dataset.dock");
-    await click('#stack-window .stack-grip');
-    const tab = await ev("(() => { const w = document.getElementById('stack-window'); const r = w.getBoundingClientRect(); return { w: r.width, h: r.height, left: r.left, writing: getComputedStyle(w.querySelector('.stack-title')).writingMode, arrow: getComputedStyle(w.querySelector('.stack-grip'), '::after').rotate }; })()");
-    if (process.argv.includes('--screenshot')) await browser.screenshot('scratch-stack-side.png');
-    await click('#stack-window .stack-grip');
-    check('attached to the left side, the stack folds into it as a narrow tab with its title down it, and opens again', side === 'left' && tab.w < 50 && tab.left === 0 && tab.writing === 'vertical-rl' && tab.arrow === '-45deg' && (await stackState()).listShown, JSON.stringify({ side, tab }));
-    const rail = await rectOf('.tool-dock[data-dock="rail"]');
-    await drag(await rectOf('#stack-window .stack-grip'), { x: rail.cx, y: rail.y + 60 });
-    const redocked = await stackState();
-    check('the stack dragged by its title floats out of the rail, and dropped on the rail it docks again', !floated.docked && floated.listShown && floated.left < rail.x && redocked.docked, JSON.stringify({ floated, redocked }));
-    // (Kevin, 2026-11-28: very hard to put the stack back above the control bar) let go over the top half of the bar: it docks right above it
-    await drag(await rectOf('#stack-window .stack-grip'), { x: 450, y: 300 });
-    const barBox = await rectOf('.tool-dock[data-dock="rail"] > .actions-panel');
-    if (barBox) await drag(await rectOf('#stack-window .stack-grip'), { x: barBox.cx, y: barBox.y + 6 });
-    const order = await ev("[...document.querySelector('.tool-dock[data-dock=\"rail\"]').children].filter((c) => c.classList.contains('tool-docked')).map((c) => c.id || c.className.split(' ')[0])");
-    check('let go over the top of the docked control bar, the stack docks right above it', Boolean(barBox) && order.indexOf('stack-window') === order.length - 2 && /actions-panel/.test(order.at(-1)), JSON.stringify(order)); }
   // (Kevin, 2026-11-28) the handle along the bottom of a docked tool sets its height; a double click gives it back its own
   { const height = () => ev("Math.round(document.getElementById('history-bar').getBoundingClientRect().height)");
     if (!(await ev("document.getElementById('history-bar').classList.contains('tool-docked')"))) { const rail = await rectOf('.tool-dock[data-dock="rail"]'); await drag(await rectOf('.history-head'), { x: rail.cx, y: rail.y + 8 }); } // (it floats since an earlier check: back into the rail, at the top)
     if ((await ev("document.getElementById('history-bar').dataset.open")) !== 'true') await click('.history-head');
     const was = await height();
     const handle = await rectOf('.dock-resize[data-tool="history"]');
-    if (handle) await drag(handle, { x: handle.cx, y: handle.cy + 60 });
-    const taller = await height();
+    // (since log entry 602 the open history fills the rail, so the drag goes up: 60 px shorter, with the room under it left empty)
+    if (handle) await drag(handle, { x: handle.cx, y: handle.cy - 60 });
+    const shorter = await height();
     if (process.argv.includes('--screenshot')) await browser.screenshot('scratch-dock-resize.png');
     if (handle) { const again = await rectOf('.dock-resize[data-tool="history"]'); await mouse('mouseMoved', again.cx, again.cy); await browser.send('Input.dispatchMouseEvent', { type: 'mousePressed', x: again.cx, y: again.cy, button: 'left', buttons: 1, clickCount: 2 }); await browser.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: again.cx, y: again.cy, button: 'left', buttons: 0, clickCount: 2 }); await sleep(150); }
-    check('dragging the edge under the history makes it 60 px taller, and a double click gives it its own height back', Boolean(handle) && Math.abs(taller - was - 60) <= 3 && (await height()) === was, JSON.stringify({ handle, was, taller, after: await height(), sized: await ev("document.getElementById('history-bar').className + ' ' + localStorage.getItem('overloaded.dockHeights')"), under: handle ? await ev(`(() => { const e = document.elementFromPoint(${handle.cx}, ${handle.cy}); return e ? e.tagName + '.' + e.className : 'none'; })()`) : '' })); }
+    check('the open history fills the rail; dragging the edge under it makes it 60 px shorter, and a double click gives it its own height back', Boolean(handle) && Math.abs(was - shorter - 60) <= 3 && (await height()) === was, JSON.stringify({ handle, was, shorter, after: await height(), sized: await ev("document.getElementById('history-bar').className + ' ' + localStorage.getItem('overloaded.dockHeights')"), under: handle ? await ev(`(() => { const e = document.elementFromPoint(${handle.cx}, ${handle.cy}); return e ? e.tagName + '.' + e.className : 'none'; })()`) : '' })); }
   // ---- (Kevin, 2026-12-02) several picked battlefield cards move together, and the cards of a pile window are rearranged by dragging inside it ----
   { await mouse('mouseMoved', 5, 5); await ev("document.getElementById('new-game').click()"); await sleep(500);
     const pressItem = async (text) => { const p = await ev(`(() => { const b = [...document.querySelectorAll('.card-menu [role="menuitem"]')].filter((x) => !x.closest('[hidden]')).find((x) => x.textContent.replace(String.fromCharCode(0x25b8), '').trim() === ${JSON.stringify(text)}); if (!b) return null; const r = b.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; })()`); if (!p) return false; await mouse('mouseMoved', p.x, p.y); await sleep(120); await mouse('mousePressed', p.x, p.y, 1); await mouse('mouseReleased', p.x, p.y); await sleep(250); return true; };

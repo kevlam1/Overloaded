@@ -252,23 +252,24 @@ try {
     const again = await alice.eval(`new Promise((done) => { const line = document.querySelector('.chat-spoken'); const seen = []; const watcher = new MutationObserver(() => seen.push(line.textContent)); watcher.observe(line, { childList: true, characterData: true, subtree: true }); import('/src/quick-chat.js').then((m) => { m.speakChat('Bob: GG'); setTimeout(() => { watcher.disconnect(); done({ seen, now: line.textContent }); }, 300); }); })`);
     record('the same chat a second time is spoken again: its line is emptied, then says "Bob: GG"', JSON.stringify(again?.seen) === JSON.stringify(['', 'Bob: GG']) && again.now === 'Bob: GG', JSON.stringify(again));
   }
-  // ---- Priority (Kevin, 2026-12-08), in Grid view: Bob adds a card of his hand to the stack. Alice is asked under the top bar and Bob's stack window says she is waiting (both need
-  // only the stack, which the rules already allow). She presses Pass: after the paste Bob's window says everyone passed and his Resolve top is lit; before it, she is told it was not sent. ----
+  // ---- Priority (Kevin, 2026-12-08), in Grid view: Bob adds a card of his hand to the stack. Alice is asked under the top bar and a dot under Bob's floating stack says she is
+  // waiting (both need only the stack, which the rules already allow). She presses Pass: after the paste her dot says she passed and Bob's Resolve is lit; before it, she is told
+  // it was not sent. (The stack window's priority line said the same until log entry 602; the floating stack is the only stack now.) ----
   const stacked = await menuOn(bob, '#hand > .card', ['Add to the stack']);
   const priorityAsked = await waitFor(async () => (await alice.eval(`(() => { const a = document.getElementById('priority-ask'); return a && !a.hidden ? a.querySelector('.priority-words').textContent : null; })()`)), 15000, 150).catch(() => null);
-  const bobLine = async () => bob.eval(`document.querySelector('#stack-window .stack-priority')?.textContent ?? ''`);
-  const waiting = await waitFor(async () => ((await bobLine()) === 'Waiting for Alice.') || null, 15000, 150).catch(() => false);
+  const bobDots = async () => bob.eval(`[...document.querySelectorAll('.stack-float .sf-dots:not([hidden]) .sf-dot')].map((d) => ({ state: d.dataset.state, label: d.title })).concat([{ ready: document.querySelector('.stack-float .sf-resolve')?.classList.contains('ready') ?? null }])`);
+  const waiting = await waitFor(async () => { const d = await bobDots(); return (d.length === 2 && d[0].state === 'waiting') || null; }, 15000, 150).catch(() => false);
   if (process.argv.includes('--screenshot')) await alice.screenshot('scratch-priority-ask.png');
-  record("Bob adds a card to the stack: Alice is asked \"Bob put ... on the stack.\" with Pass and Respond, and Bob's stack window says it is waiting for Alice", stacked === true && /^Bob put .+ on the stack\.$/.test(priorityAsked ?? '') && Boolean(waiting) && (await alice.eval(`[...document.querySelectorAll('#priority-ask button')].map((b) => b.textContent).join()`)) === 'Pass,Respond', JSON.stringify({ stacked, priorityAsked, bobLine: await bobLine() }));
-  // (2026-12-08) a card on the stack took its picture's own width, so with this check's tiny stand-in pictures it was 1 pixel wide (and with real ones, nothing until loaded)
-  const stackCard = await alice.eval(`(() => { const r = document.querySelector('#stack-window .stack-card .card')?.getBoundingClientRect(); return r ? { w: Math.round(r.width), h: Math.round(r.height) } : null; })()`);
-  record('the card Bob put on the stack is drawn card-sized in Alice\'s stack window, whatever the size of its picture', Boolean(stackCard) && stackCard.w >= 100 && Math.abs(stackCard.h / stackCard.w - 680 / 488) < 0.03, JSON.stringify(stackCard));
+  record("Bob adds a card to the stack: Alice is asked \"Bob put ... on the stack.\" with Pass and Respond, and Bob's page waits for her", stacked === true && /^Bob put .+ on the stack\.$/.test(priorityAsked ?? '') && Boolean(waiting) && (await alice.eval(`[...document.querySelectorAll('#priority-ask button')].map((b) => b.textContent).join()`)) === 'Pass,Respond', JSON.stringify({ stacked, priorityAsked, bobDots: await bobDots() }));
+  // (2026-12-08) a card on the stack took its picture's own width, so with this check's tiny stand-in pictures it was 1 pixel wide (and with real ones, nothing until loaded);
+  // since log entry 602 that is the floating card
+  const stackCard = await waitFor(async () => alice.eval(`(() => { const r = document.querySelector('.stack-float:not([hidden]) .sf-card:not(.leaving) .sf-body')?.getBoundingClientRect(); return r && r.width > 0 ? { w: Math.round(r.width), h: Math.round(r.height) } : null; })()`), 8000, 100).catch(() => null);
+  record('the card Bob put on the stack floats card-sized on Alice\'s page, whatever the size of its picture', Boolean(stackCard) && stackCard.w >= 100 && Math.abs(stackCard.h / stackCard.w - 340 / 244) < 0.03, JSON.stringify(stackCard));
   // (2026-12-18) the stack floating over the table (src/stack-float.js) in Grid view: Bob's card floats on Alice's page as 1, in Bob's colour, over the table
   const floating = await alice.eval(`(() => { const l = document.querySelector('.stack-float'); if (!l || l.hidden) return null; const c = l.querySelector('.sf-card:not(.leaving)'); const p = l.querySelector('.sf-pile').getBoundingClientRect(); const s = document.getElementById('seats-stage').getBoundingClientRect(); const bobDot = document.querySelector('.opponent .plate-dot'); return { num: c?.querySelector('.sf-num').textContent, color: c ? getComputedStyle(c.querySelector('.sf-num')).backgroundColor : null, bob: bobDot ? getComputedStyle(bobDot).backgroundColor : null, inside: p.left >= s.left && p.right <= s.right && p.top >= s.top && p.bottom <= s.bottom }; })()`);
   if (process.argv.includes('--screenshot')) await alice.screenshot('scratch-stack-float-grid.png');
   record("Bob's card on the stack floats over Alice's table in Grid view, as 1 in Bob's colour", floating?.num === '1' && floating.inside && Boolean(floating.color) && floating.color === floating.bob, JSON.stringify(floating));
   // (2026-12-18) under Bob's floating stack, a dot for Alice says she is still to answer
-  const bobDots = async () => bob.eval(`[...document.querySelectorAll('.stack-float .sf-dots:not([hidden]) .sf-dot')].map((d) => ({ state: d.dataset.state, label: d.title })).concat([{ ready: document.querySelector('.stack-float .sf-resolve')?.classList.contains('ready') ?? null }])`);
   const dotsWaiting = await bobDots();
   record("under Bob's floating stack a dot says Alice is still to answer, and its Resolve is not lit yet", dotsWaiting.length === 2 && dotsWaiting[0].state === 'waiting' && /Alice/.test(dotsWaiting[0].label) && dotsWaiting[1].ready === false, JSON.stringify(dotsWaiting));
   // (2026-12-08) the dice banner and the priority bar shared the spot under the top bar: a banner shown while Alice is asked goes under the bar (the page's own banner)
@@ -279,19 +280,21 @@ try {
   await alice.eval(`[...document.querySelectorAll('#priority-ask button')].find((b) => b.textContent === 'Pass').click()`);
   const passOutcome = await waitFor(async () => {
     if (/database rules need updating/.test(await alice.eval(`document.getElementById('status').textContent`))) return 'unpublished';
-    return (await bobLine()) === 'Everyone passed.' && (await bob.eval(`Boolean(document.querySelector('#stack-window .stack-button.ready'))`)) && (await alice.eval(`document.getElementById('priority-ask').hidden`)) ? 'published' : null;
+    const d = await bobDots();
+    return d.length === 2 && d[0].state === 'passed' && d[1].ready === true && (await alice.eval(`document.getElementById('priority-ask').hidden`)) ? 'published' : null;
   }, 20000, 150).catch(() => null);
   if (passOutcome === 'unpublished') {
     console.log('NOTE  rules batch 5 is not published yet: the next check is the "before the paste" one.');
     record('(before the paste) Alice presses Pass: the database refuses it, she is told so, and she is asked again', (await waitFor(async () => (await alice.eval(`!document.getElementById('priority-ask').hidden`)) || null, 5000, 100).catch(() => false)) === true, JSON.stringify({ alice: await alice.eval(`document.getElementById('status').textContent`) }));
   } else {
     if (process.argv.includes('--screenshot')) await bob.screenshot('scratch-priority-ready.png');
-    record("Alice presses Pass: her ask goes, Bob's stack window says everyone passed, and his Resolve top is lit", passOutcome === 'published', JSON.stringify({ passOutcome, bobLine: await bobLine() }));
+    record("Alice presses Pass: her ask goes, and Bob's page hears it", passOutcome === 'published', JSON.stringify({ passOutcome, bobDots: await bobDots() }));
     const dotsPassed = await bobDots();
     if (process.argv.includes('--screenshot')) await bob.screenshot('scratch-priority-float.png');
     record("...and under Bob's floating stack her dot says she passed, and its Resolve is lit", dotsPassed.length === 2 && dotsPassed[0].state === 'passed' && /Alice passed/.test(dotsPassed[0].label) && dotsPassed[1].ready === true, JSON.stringify(dotsPassed));
   }
-  await bob.eval(`document.querySelector('#stack-window .stack-button[title="Remove everything"]')?.click()`);
+  await bob.eval(`document.querySelector('.stack-float .sf-more')?.click()`); await sleep(150); // (Clear in the more menu of Bob's floating stack)
+  await bob.eval(`[...document.querySelectorAll('[role="menuitem"]')].find((b) => b.textContent.trim() === 'Clear')?.click()`);
   await waitFor(async () => (await alice.eval(`document.getElementById('priority-ask').hidden`)) || null, 15000, 150).catch(() => {});
   // ---- An arrow at a player in Grid view ends at their Players row (2026-12-08): their life box there is out of sight (kept for screen readers), and arrows pointed under the
   // side rail before. Needs only the arrows, which the published rules already allow. ----

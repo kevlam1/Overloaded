@@ -1,5 +1,5 @@
 // Folding the right column (List 9, 2026-12-05, log entry 409): the tab on its left edge folds it to a narrow strip (the board gets the room), the control bar keeps its buttons as
-// icons that still work, the history and the stack hide, the choice is kept across a reload, and the tab opens it again. Real headless Chrome on the solo page (the live table has the
+// icons that still work, the history hides, the choice is kept across a reload, and the tab opens it again. Real headless Chrome on the solo page (the live table has the
 // same tab; its Players section is checked in check-shared-live). Run from the repo root: node scripts/check-rail-slim-ui.mjs
 import { existsSync, readFileSync } from 'node:fs';
 import { createServer } from 'vite';
@@ -50,14 +50,14 @@ try {
   };
   const key = async (name, code, vk) => { await browser.send('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: name, code, windowsVirtualKeyCode: vk }); await browser.send('Input.dispatchKeyEvent', { type: 'keyUp', key: name, code, windowsVirtualKeyCode: vk }); await sleep(300); };
 
-  const shape = () => ev(`(() => { const rail = document.querySelector('.tool-dock[data-dock="rail"]'); const shown = (sel) => { const e = document.querySelector(sel); if (!e) return null; const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== 'hidden'; }; const tab = document.querySelector('.rail-toggle'); return { rail: Math.round(rail.getBoundingClientRect().width), board: Math.round(document.getElementById('battlefield').getBoundingClientRect().width), tab: tab && shown('.rail-toggle') ? tab.getAttribute('aria-label') : null, history: shown('.tool-dock .history-panel'), stack: shown('.tool-dock .stack-window'), draw: shown('.tool-dock #draw'), drawWords: document.querySelector('#draw .act-label')?.getBoundingClientRect().width ?? null, life: shown('.tool-dock #life') }; })()`);
+  const shape = () => ev(`(() => { const rail = document.querySelector('.tool-dock[data-dock="rail"]'); const shown = (sel) => { const e = document.querySelector(sel); if (!e) return null; const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== 'hidden'; }; const tab = document.querySelector('.rail-toggle'); return { rail: Math.round(rail.getBoundingClientRect().width), board: Math.round(document.getElementById('battlefield').getBoundingClientRect().width), tab: tab && shown('.rail-toggle') ? tab.getAttribute('aria-label') : null, history: shown('.tool-dock .history-panel'), draw: shown('.tool-dock #draw'), drawWords: document.querySelector('#draw .act-label')?.getBoundingClientRect().width ?? null, life: shown('.tool-dock #life') }; })()`);
   const tab = async () => { await ev("document.querySelector('.rail-toggle').click()"); await sleep(400); };
   const wide = await shape();
-  check('the column starts open, with a tab on its edge to fold it', wide.rail > 250 && wide.tab === 'Fold the side column' && wide.history && wide.stack && wide.draw, JSON.stringify(wide));
+  check('the column starts open, with a tab on its edge to fold it', wide.rail > 250 && wide.tab === 'Fold the side column' && wide.history && wide.draw, JSON.stringify(wide));
   await tab();
   const slim = await shape();
   check('the tab folds it to a thin strip (64px, entry 416), and the board gets the room', slim.rail <= 70 && slim.board > wide.board + 100 && slim.tab === 'Open the side column', JSON.stringify({ wide, slim }));
-  check('...the history and the stack hide, the control bar shows icons, and your life shows', !slim.history && !slim.stack && slim.draw && slim.drawWords <= 1 && slim.life, JSON.stringify(slim));
+  check('...the history hides, the control bar shows icons, and your life shows', !slim.history && slim.draw && slim.drawWords <= 1 && slim.life, JSON.stringify(slim));
   const handBefore = await ev("document.querySelectorAll('#hand > .card').length");
   await ev("document.getElementById('draw').click()"); await sleep(400);
   check('...and the Draw icon still draws', (await ev("document.querySelectorAll('#hand > .card').length")) === handBefore + 1);
@@ -68,7 +68,7 @@ try {
   check('folded stays folded after a reload', again.rail <= 70 && again.tab === 'Open the side column', JSON.stringify(again));
   await tab();
   const open = await shape();
-  check('the tab opens it again, with the history and the stack', open.rail > 250 && open.history && open.stack && open.tab === 'Fold the side column', JSON.stringify(open));
+  check('the tab opens it again, with the history', open.rail > 250 && open.history && open.tab === 'Fold the side column', JSON.stringify(open));
 
   check('no page errors', !browser.logs.some((l) => /^exception:/.test(l)), browser.logs.filter((l) => /^exception:/.test(l)).join(' | '));
 } catch (error) {

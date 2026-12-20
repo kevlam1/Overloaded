@@ -25,9 +25,9 @@ const FILL = (opponents) => `(() => {
   const board = (grid, lands, others) => { grid.replaceChildren(); const put = (n, col, row, kind) => { const b = card(n, false); b.dataset.col = String(col); b.dataset.row = String(row); b.dataset.kind = kind; grid.append(b); }; for (let i = 0; i < lands; i++) put(i, (i % 16) * 7, 40 - 10 * Math.floor(i / 16), 'land'); for (let i = 0; i < others; i++) put(100 + i, (i % 16) * 7, 10 * Math.floor(i / 16), 'other'); };
   const pile = (zone, label, count) => { const b = make('button', 'opp-pile pile-stack'); b.type = 'button'; b.dataset.zone = zone; b.dataset.label = label; b.dataset.count = String(count); b.dataset.empty = 'false'; const layers = make('span', 'stack-layers'); layers.append(make('span', 'stack-layer'), make('span', 'stack-layer'), make('span', 'stack-face' + (zone === 'library' ? ' back' : ''))); b.append(layers); return b; };
   document.body.classList.add('playing', 'seats', 'rail-on');
-  // the rail as the page fills it in Grid view (frontend/src/tool-dock.js layout('grid')): Players, the history, the stack and your console, top to bottom
+  // the rail as the page fills it in Grid view (frontend/src/tool-dock.js layout('grid')): Players, the history and your console, top to bottom (no stack window since log entry 602)
   const rail = document.querySelector('.tool-dock[data-dock="rail"]'); rail.hidden = false;
-  for (const tool of [document.getElementById('players-panel'), document.getElementById('history-bar'), document.getElementById('stack-window'), document.querySelector('.actions-panel')]) { tool.classList.add('tool-docked'); rail.append(tool); }
+  for (const tool of [document.getElementById('players-panel'), document.getElementById('history-bar'), document.querySelector('.actions-panel')]) { tool.classList.add('tool-docked'); rail.append(tool); }
   document.getElementById('players-panel').hidden = false;
   document.body.dataset.seats = String(${opponents} + 1);
   document.body.dataset.view = 'grid';

@@ -158,7 +158,9 @@ try {
 
   // a real mouse click at the middle of an element (the target arrow listens for the press, which element.click() never makes)
   const clickEl = async (js) => {
-    const p = JSON.parse(await ev(`(() => { const r = (${js}).getBoundingClientRect(); return JSON.stringify({ x: r.left + r.width / 2, y: r.top + Math.min(r.height / 2, 30) }); })()`));
+    // (scrolled into view first, as a player would: since log entry 602 Keys is a section of its own under the coach, so the coach is shorter and its open Settings box
+    // runs past its foot; a click at a hidden switch's place pressed the Keys head instead)
+    const p = JSON.parse(await ev(`(() => { const e = (${js}); e.scrollIntoView({ block: 'nearest' }); const r = e.getBoundingClientRect(); return JSON.stringify({ x: r.left + r.width / 2, y: r.top + Math.min(r.height / 2, 30) }); })()`));
     await browser.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: p.x, y: p.y });
     await browser.send('Input.dispatchMouseEvent', { type: 'mousePressed', x: p.x, y: p.y, button: 'left', buttons: 1, clickCount: 1 });
     await browser.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: p.x, y: p.y, button: 'left', buttons: 0, clickCount: 1 });
@@ -350,6 +352,15 @@ try {
   check('Settings: Key hints off hides them, after a reload too', await ev("document.getElementById('key-hints').hidden"));
   await ev("document.getElementById('tut-settings').open = true");
   await clickEl("document.getElementById('keys-on')");
+  // (Kevin, 2026-12-19, log entry 602: "only appears for lessons/puzzle; make it its own section") Keys is its own section of the right column, out of the coach, and folds like Game history
+  const keysPlace = await ev("(() => { const k = document.getElementById('key-hints'); return { inRail: Boolean(k.parentElement?.matches('.tool-dock[data-dock=\"rail\"]')), inCoach: Boolean(k.closest('#coach')), head: document.getElementById('keys-head')?.textContent ?? null, open: document.getElementById('keys-head')?.getAttribute('aria-expanded'), shown: k.getBoundingClientRect().height > 0 }; })()");
+  check('Keys is its own section in the right column, not in the coach, with a Keys head', keysPlace.inRail && !keysPlace.inCoach && keysPlace.head === 'Keys' && keysPlace.open === 'true' && keysPlace.shown, JSON.stringify(keysPlace));
+  await clickEl("document.getElementById('keys-head')"); await sleep(150);
+  await browser.goto(`${BASE}/tutorial/basics-tap-mana`);
+  await lessonOpen('basics-tap-mana');
+  const keysFolded = await ev("({ list: document.getElementById('key-list').hidden, open: document.getElementById('keys-head').getAttribute('aria-expanded') })");
+  await clickEl("document.getElementById('keys-head')"); await sleep(150);
+  check('a click on its head folds it, it stays folded after a reload, and another click opens it', keysFolded.list && keysFolded.open === 'false' && !(await ev("document.getElementById('key-list').hidden")), JSON.stringify(keysFolded));
 
   // a spell you can't pay for stays in the hand and says why, before any arrow (combat-win-this-turn, 2026-12-12)
   await browser.goto(`${BASE}/tutorial/combat-win-this-turn`);
@@ -365,7 +376,7 @@ try {
   const numbers = () => ev("JSON.stringify([...document.querySelectorAll('.tut-float-card:not(.leaving)')].map((card) => card.dataset.uid + ' ' + card.querySelector('.tut-float-num').textContent))");
   check('each spell on the stack shows its number: the newest is 1', (await numbers()) === JSON.stringify(['shock 2', 'growth 1']), await numbers());
   check('the stack over the table has its heading', (await ev("document.querySelector('.tut-stack-head:not([hidden])')?.textContent")) === 'The stack1 resolves first');
-  check('a lesson hides the side panel\'s squeezed stack', (await ev("document.getElementById('stack-window').getBoundingClientRect().height")) === 0);
+  check('a lesson has no stack window: the stack over the table is the only one (log entry 602)', await ev("!document.getElementById('stack-window') && !document.querySelector('.stack-panel, .stack-tab')"));
   await follow(1); // (Resolve: Giant Growth)
   check('a resolved spell leaves the stack and the next one becomes 1', (await numbers()) === JSON.stringify(['shock 1']), await numbers());
   // an ability on the stack (2026-12-15): a tile, not its source's card, with the tap symbol drawn; the source stays on the battlefield
@@ -403,7 +414,7 @@ try {
   check('each attacker draws a combat lane', (await count('svg.combat-lanes g[data-card]')) === (await ev('Object.keys(window.__tutorial.state.combat.attacks).length')) && (await count('svg.combat-lanes g[data-card]')) > 0);
   check('each block draws a Block arrow', (await count('svg.target-arrows g[data-kind="b"]')) === (await ev('Object.keys(window.__tutorial.state.combat.blocks).length')) && (await count('svg.target-arrows g[data-kind="b"]')) > 0);
   check('a spell on the stack draws a Target arrow', (await count('svg.target-arrows g[data-kind="t"]')) === 1 && (await ev('window.__tutorial.state.stack.length')) === 1);
-  check('the stack window shows the lesson stack', (await count('#stack-window .stack-item.stack-card')) === (await ev('window.__tutorial.state.stack.length')));
+  check('the stack over the table shows the lesson stack', (await count('.tut-float-card:not(.leaving, .aiming)')) === (await ev('window.__tutorial.state.stack.length')));
   check('the history bar lists each move', (await count('#history-bar .history-row')) === (await ev('window.__tutorial.state.log.length')) && (await count('#history-bar .history-row')) > 0);
   await ev("(() => { const card = document.querySelector('.plane-layer .card[data-uid]'); const box = card.getBoundingClientRect(); card.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: box.left + 10, clientY: box.top + 10 })); })()");
   await sleep(300);

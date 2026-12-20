@@ -3,7 +3,9 @@
 // note that is written in place; the pointer on a card behind thumbs through the pile; a right-click moves a card; a drag puts it in another place or, far to the side, takes it
 // off; Alt and the arrow keys move one; Shift and a drag aims an arrow from a floating card; Alt shows the big picture; a card of the table dragged over the pile goes through it;
 // the title folds the pile and moves it, as tall at the top as anywhere (kept after a reload; Put it back); in a short window the wheel looks deeper; an arrow from a card behind
-// meets the middle of what shows of it; the pile breathes only up and down; Clear and Undo from the more menu; Settings turns it off; reduced motion.
+// meets the middle of what shows of it; the pile breathes only up and down; Clear and Undo from the more menu; reduced motion. Since log entry 602 it is the only stack (the
+// stack window is gone), so this check also has the window's checks that were not here yet: Resolve leaves the game alone, an arrow twice or onto its own card is refused,
+// an arrow's own menu removes it, a hand card over an arrow hides it there, the stack holds 40; and what is new: the Fold key and the board menu's "Note on the stack...".
 // Run from the repo root: node scripts/check-stack-float-ui.mjs [--screenshot]
 import { existsSync, readFileSync } from 'node:fs';
 import { createServer } from 'vite';
@@ -74,7 +76,8 @@ try {
   const addFromHand = async () => { await handMenu(null); return pickMenu('Add to the stack'); };
 
   // ---- what shows ----
-  const stackOrder = () => ev(`[...document.querySelectorAll('#stack-window .stack-item')].map((li) => li.dataset.id)`); // (the stack itself, kept by the window)
+  const stackOrder = () => ev(`[...document.querySelectorAll('.stack-float .sf-card:not(.leaving)')].map((c) => c.dataset.id).reverse()`); // (the stack itself: the pile holds every item, the oldest first in the page, src/stack-float.js show)
+  const fromMore = async (label) => { const b = await boxOf('.stack-float .sf-more'); await clickAt(b.x, b.y); await sleep(150); return pickMenu(label); }; // (a line of the more menu under the pile)
   const pile = () => ev(`(() => { const l = document.querySelector('.stack-float'); if (!l || l.hidden) return null; const live = [...l.querySelectorAll('.sf-card:not(.leaving)')].sort((a, b) => Number(a.style.getPropertyValue('--i')) - Number(b.style.getPropertyValue('--i')));
     return { ids: live.map((c) => c.dataset.id), cards: live.map((c) => ({ id: c.dataset.id, name: c.dataset.name ?? null, num: c.querySelector('.sf-num').hidden ? null : c.querySelector('.sf-num').textContent, i: c.style.getPropertyValue('--i'), note: c.classList.contains('sf-note'), rise: Number(c.style.getPropertyValue('--rise') || 0), cls: c.className })),
       leaving: [...l.querySelectorAll('.sf-card.leaving')].map((c) => c.className), count: l.querySelector('.sf-count').textContent, top: getComputedStyle(l.querySelector('.sf-top')).display === 'none' ? null : l.querySelector('.sf-top').textContent,
@@ -114,10 +117,13 @@ try {
   check('the front card stays where it was', (await ev(`document.querySelector('.stack-float').style.top`)) === frontTop, frontTop);
 
   // Resolve in the bar: the front card lifts away with a ring, the other comes forward as 1
+  const gameNow = () => ev(`({ hand: document.querySelectorAll('#hand > .card').length, table: document.querySelectorAll('#battlefield > .card').length })`);
+  const gameBefore = await gameNow();
   const resolveButton = await boxOf('.stack-float .sf-resolve');
   await clickAt(resolveButton.x, resolveButton.y); await sleep(60);
   const resolving = await pile();
   check('Resolve in the bar lifts the front card away with a ring, and the other comes forward as 1', resolving?.leaving.some((c) => /resolved/.test(c)) && resolving.anims.includes('sf-resolve') && resolving.anims.includes('sf-ring') && JSON.stringify(resolving.cards.map((c) => c.num)) === '["1"]', JSON.stringify(resolving));
+  check('...and the game is not touched: the hand and the table as they were (moved from the stack window\'s check)', JSON.stringify(await gameNow()) === JSON.stringify(gameBefore), JSON.stringify({ gameBefore, now: await gameNow() }));
   if (SHOTS) await browser.screenshot('scratch-float-resolve.png', { clip: { x: board.right - 300, y: board.top, width: 300, height: board.h, scale: 2 } });
   await sleep(900);
 
@@ -181,7 +187,7 @@ try {
   await key('Delete', 'Delete', 46); await sleep(400);
   const afterDelete = { keysOn, order: await stackOrder(), status: await ev(`document.getElementById('status').textContent`), creatures: await ev(`document.querySelectorAll('#battlefield > .card').length`) };
   check('Delete on a floating card takes it off the stack, and not the card of the table the pointer rests on', keysOn === Z && JSON.stringify(afterDelete.order) === JSON.stringify([elfX, noteId]) && afterDelete.creatures === 1 && afterDelete.status === statusBefore, JSON.stringify({ afterDelete, statusBefore }));
-  await ev(`[...document.querySelectorAll('#stack-window .stack-button')].find((b) => b.textContent === 'Undo').click()`); await sleep(500); // (Z back for the steps below)
+  await fromMore('Undo'); await sleep(500); // (Z back for the steps below)
 
   // Shift and a drag from the front card to the creature: an arrow from the floating card
   await away(); await sleep(300);
@@ -190,6 +196,41 @@ try {
   const arrowStart = await ev(`(() => { const d = document.querySelector('.stack-arrows .stack-arrow .stack-arrow-line')?.getAttribute('d') ?? ''; const m = /^M ([\\d.]+) ([\\d.]+)/.exec(d); return m ? { x: Number(m[1]), y: Number(m[2]) } : null; })()`);
   check('Shift+drag from a floating card to a creature draws an arrow that starts at the floating card', (await ev(`document.querySelectorAll('.stack-arrows .stack-arrow').length`)) === 1 && arrowStart && arrowStart.x >= xBox.left - 4 && arrowStart.x <= xBox.right + 4 && arrowStart.y >= xBox.top - 4 && arrowStart.y <= xBox.bottom + 4, JSON.stringify({ arrowStart, xBox }));
   if (SHOTS) await browser.screenshot('scratch-float-arrow.png');
+  // (moved from the stack window's check, log entry 602) the same arrow again, or one onto its own card, is refused
+  await drag({ x: xBox.x, y: xBox.y }, { x: elf.x, y: elf.y }, { modifiers: 8 }); await sleep(200);
+  const twice = await ev(`document.getElementById('status').textContent`);
+  await drag({ x: xBox.x, y: xBox.y }, { x: xBox.x + 4, y: xBox.y + 24 }, { modifiers: 8 }); await sleep(200);
+  check('an arrow onto the same card twice, or onto its own card, is refused', (await ev(`document.querySelectorAll('.stack-arrows .stack-arrow').length`)) === 1 && /Already there/.test(twice), JSON.stringify({ twice, now: await ev(`document.getElementById('status').textContent`) }));
+  // a right click on the arrow: its own menu, Remove takes it away, and Undo in the more menu brings it back
+  await away(); await sleep(200);
+  // (a stretch of the arrow that shows: this one runs up the board's edge and along its top to the elf, partly under the top bar)
+  const mid = await ev(`(() => { const p = document.querySelector('.stack-arrows .stack-arrow-hit'); for (let s = 20; s < p.getTotalLength(); s += 4) { const q = p.getPointAtLength(s); if (document.elementFromPoint(q.x, q.y) === p) return { x: q.x, y: q.y }; } return null; })()`);
+  if (mid) { await clickAt(mid.x, mid.y, 'right'); await sleep(150); }
+  const arrowLines = await menuLabels();
+  const removed = (await pickMenu('Remove')) && (await ev(`document.querySelectorAll('.stack-arrows .stack-arrow').length`)) === 0;
+  await fromMore('Undo'); await sleep(300);
+  check('right-clicking an arrow offers Remove, and it takes the arrow away; Undo brings it back', JSON.stringify(arrowLines) === '["Remove"]' && removed && (await ev(`document.querySelectorAll('.stack-arrows .stack-arrow').length`)) === 1, JSON.stringify({ mid, arrowLines, removed }));
+  // (Kevin, 2026-12-09, log entry 484: arrows never over the page's controls, "especially my hand") a hand card moved over a shown stretch of the arrow hides it there, and a
+  // press there reaches the hand card, not the arrow (the search is retried: an arrow Undo just brought back may not be drawn yet)
+  const findUnder = () => ev(`(async () => {
+    const card = document.querySelector('#hand > .card');
+    if (!card) return { card: false };
+    const hand = card.getBoundingClientRect();
+    let at = null;
+    for (const each of document.querySelectorAll('.stack-arrows .stack-arrow-hit')) { for (let s = 20; s < each.getTotalLength() && !at; s += 4) { const p = each.getPointAtLength(s); if (p.y < hand.top - 40 && document.elementFromPoint(p.x, p.y) === each) at = { x: p.x, y: p.y }; } }
+    if (!at) return { at };
+    const before = document.elementFromPoint(at.x, at.y)?.className?.baseVal ?? null;
+    card.style.translate = (at.x - hand.left - hand.width / 2) + 'px ' + (at.y - hand.top - hand.height / 2) + 'px';
+    await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))); await new Promise((done) => setTimeout(done, 60));
+    const r = card.getBoundingClientRect();
+    const cut = [...document.querySelectorAll('.stack-arrows mask path[fill="#000000"]')].map((path) => path.getAttribute('d')).join(' ');
+    const box = 'M ' + Math.round(r.left) + ' ' + Math.round(r.top) + ' H ' + Math.round(r.right);
+    return { at, before, cutHasCard: cut.includes(box), onTop: document.elementFromPoint(at.x, at.y)?.closest('#hand > .card') === card };
+  })()`);
+  let under = await findUnder();
+  for (let tries = 0; tries < 20 && under && under.at === null; tries++) { await sleep(100); under = await findUnder(); }
+  await ev(`document.querySelector('#hand > .card').style.translate = ''`); await sleep(100);
+  check('a hand card over an arrow hides it there, and a press there reaches the card, not the arrow', under?.before === 'stack-arrow-hit' && under.cutHasCard && under.onTop, JSON.stringify(under));
 
   // an arrow from a card behind meets the middle of the part of it that shows, also with the pointer on that card (Kevin, 2026-12-19: "as more cards cram the stack, it
   // becomes difficult to know which one its pointing to ... maybe arrow can point to the middle of whats seen"; with the pointer on it, it used to meet the whole card's middle)
@@ -232,6 +273,13 @@ try {
   if (SHOTS) await browser.screenshot('scratch-float-folded.png', { clip: { x: board.right - 300, y: board.top, width: 300, height: board.h, scale: 2 } });
   await clickAt(titleBox.x, titleBox.y); await sleep(700);
   check('another click unfolds it', !/folded/.test((await pile())?.cls) && (await ev(`getComputedStyle(document.querySelector('.stack-float .sf-card')).opacity`)) === '1');
+  // (log entry 602) the key "Fold or unfold the stack" (no key by default: J here, set as Settings > Keybinds would) folds the pile and opens it again; it opened the stack window before
+  await ev(`window.dispatchEvent(new StorageEvent('storage', { key: 'overloaded.keybinds', newValue: JSON.stringify({ version: 1, binds: { stack: ['j', null] } }) }))`);
+  await away(); await sleep(100);
+  await key('j', 'KeyJ', 74, 0, 'j'); await sleep(350);
+  const keyFolded = /folded/.test((await pile())?.cls);
+  await key('j', 'KeyJ', 74, 0, 'j'); await sleep(350);
+  check('the "Fold or unfold the stack" key folds the pile and opens it again', keyFolded && !/folded/.test((await pile())?.cls), JSON.stringify({ keyFolded }));
 
   // the title dragged to the top left: the pile moves and stops with its back card at the board's top, just as tall (Kevin, 2026-12-19: "make the new stack ui height
   // consistent. i dont like how the height adjusts too much based on the vertical position"; up against the top it used to squeeze until only the front card stood)
@@ -348,16 +396,12 @@ try {
   check('and on the live table\'s layout too', (await onTopAt(seatsPanel.x, seatsPanel.y)) === 'Settings', await onTopAt(seatsPanel.x, seatsPanel.y));
   await ev("document.body.classList.remove('seats'); document.querySelectorAll('.check-layer').forEach((e) => e.remove()); document.getElementById('settings-close').click()"); await sleep(300);
 
-  // Settings > Look & sound: "Stack over the table" off, with a real click on its row
+  // (log entry 602) the stack window is gone, and with it the Keys box at its foot and Settings' "Stack over the table" and "Key hints" switches
   await ev("document.getElementById('settings-button').click()"); await sleep(200); await ev("document.getElementById('tab-look').click()"); await sleep(250);
-  const row = await ev(`(() => { const box = document.getElementById('stack-float-on'); const r = box.getBoundingClientRect(); const row = box.closest('.set-row'); return { x: r.x + r.width / 2, y: r.y + r.height / 2, visible: r.width > 0 && r.height > 0, name: row?.querySelector('.set-name')?.textContent ?? null, on: box.checked }; })()`);
-  check('Settings shows a "Stack over the table" switch, on', row.visible && row.name === 'Stack over the table' && row.on, JSON.stringify(row));
-  await clickAt(row.x, row.y); await sleep(150);
-  check('clicking it turns it off, keeps that, and the floating stack goes', (await ev(`localStorage.getItem('overloaded.stackFloat')`)) === 'off' && (await pile()) === null);
-  await clickAt(row.x, row.y); await sleep(150);
-  check('clicking it again brings it back', (await pile())?.cards.length === 1);
+  const left = await ev(`({ window: Boolean(document.getElementById('stack-window') || document.querySelector('.stack-tab, .stack-panel')), keys: Boolean(document.querySelector('.key-hints')), switches: ['stack-float-on', 'key-hints-on'].filter((id) => document.getElementById(id)), names: [...document.querySelectorAll('.set-name')].map((n) => n.textContent).filter((t) => /Stack over|Key hints/.test(t)) })`);
+  check('no stack window and no Keys box on the table, and Settings has no "Stack over the table" or "Key hints" switch', JSON.stringify(left) === '{"window":false,"keys":false,"switches":[],"names":[]}', JSON.stringify(left));
   await ev("document.getElementById('settings-close').click()"); await sleep(300);
-  await ev(`[...document.querySelectorAll('#stack-window .stack-button')].find((b) => b.textContent === 'Clear').click()`); await sleep(1000); // (the window's Clear)
+  await fromMore('Clear'); await sleep(1000);
 
   // reduced motion: no flying, springing or breathing
   await motion('reduce');
@@ -365,6 +409,21 @@ try {
   const still = await pile();
   check('under reduced motion nothing moves', still?.cards.length === 1 && still.anims.length === 0, JSON.stringify(still?.anims));
   await motion('no-preference');
+
+  // (log entry 602) with the stack empty nothing floats, so the board's own menu starts it with a note: "Note on the stack...", written in place on the pile
+  await fromMore('Clear'); await sleep(1200);
+  const spot = await ev(`(() => { const field = document.getElementById('battlefield'); const b = field.getBoundingClientRect(); for (let y = b.top + 40; y < b.bottom - 120; y += 30) for (let x = b.left + 40; x < b.left + b.width / 2; x += 30) if (document.elementFromPoint(x, y) === field) return { x, y }; return null; })()`);
+  await clickAt(spot.x, spot.y, 'right'); await sleep(150);
+  const offered = (await menuLabels()).includes('Note on the stack...');
+  await pickMenu('Note on the stack...'); await sleep(250);
+  await browser.send('Input.insertText', { text: 'Soul Warden trigger' });
+  await key('Enter', 'Enter', 13, 0, '\r'); await sleep(300);
+  const started = await ev(`(() => { const l = document.querySelector('.stack-float'); return l && !l.hidden ? [...l.querySelectorAll('.sf-card:not(.leaving)')].map((c) => [c.dataset.kind, c.querySelector('.sf-note-words')?.textContent ?? null]) : null; })()`);
+  if (SHOTS) await browser.screenshot('scratch-float-board-note.png');
+  check('on an empty stack the board menu\'s "Note on the stack..." starts it with a note, written in place', offered && JSON.stringify(started) === '[["text","Soul Warden trigger"]]', JSON.stringify({ spot, offered, started }));
+  // (moved from the stack window's check) the stack holds 40 items, and says "Stack full." for more
+  for (let n = 0; n < 40; n++) { await fromMore('Add note'); await sleep(60); await browser.send('Input.insertText', { text: 'n' + n }); await key('Enter', 'Enter', 13, 0, '\r'); await sleep(60); }
+  check('the stack holds 40 items and says "Stack full." for more', (await stackOrder()).length === 40 && /Stack full/.test(await ev(`document.getElementById('status').textContent`)), JSON.stringify({ items: (await stackOrder()).length, status: await ev(`document.getElementById('status').textContent`) }));
 
   const errors = browser.logs.filter((line) => /exception|uncaught|error/i.test(line));
   check('no page errors', errors.length === 0, errors.slice(0, 3).join(' | '));

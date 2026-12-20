@@ -169,7 +169,6 @@ if (!quick) {
   suites.push({ name: 'the table fits one screen: 5 window sizes, 0 to 3 other players (headless Chrome)', cmd: node, args: ['scripts/check-table-layout.mjs'] });
   suites.push({ name: 'deck page in headless Chrome (needs the card list)', cmd: node, args: ['scripts/check-deck-ui.mjs'] });
   suites.push({ name: 'solo table in headless Chrome (needs the card list)', cmd: node, args: ['scripts/check-solo-ui.mjs'] });
-  suites.push({ name: 'stack window in headless Chrome (needs the card list)', cmd: node, args: ['scripts/check-stack-ui.mjs'] });
   suites.push({ name: 'history bar and hand selection in headless Chrome (needs the card list)', cmd: node, args: ['scripts/check-history-and-select-ui.mjs'] });
   suites.push({ name: 'a menu and the Alt picture stay open when another box scrolls (needs the card list)', cmd: node, args: ['scripts/check-scroll-close-ui.mjs'] });
   suites.push({ name: 'with Alt as a toggle, E and Q still tap (needs the card list)', cmd: node, args: ['scripts/check-alt-keys-ui.mjs'] });

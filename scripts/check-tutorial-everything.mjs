@@ -45,7 +45,7 @@ const PAGE_PROBLEMS = `(() => {
   if (floating !== s.stack.map((item) => item.card.uid).sort().join()) problems.push('floating spells ' + floating + ' but the stack has ' + s.stack.map((item) => item.card.uid).sort().join());
   if (ids('#battlefield > .card') !== want(s.you.battlefield)) problems.push('your battlefield on the page ' + ids('#battlefield > .card') + ' but the lesson has ' + want(s.you.battlefield));
   if (ids('.plane-layer > .card') !== want(s.opp.battlefield)) problems.push('their battlefield on the page ' + ids('.plane-layer > .card') + ' but the lesson has ' + want(s.opp.battlefield));
-  if (document.querySelectorAll('#stack-window .stack-item.stack-card').length !== s.stack.length) problems.push('the stack window shows ' + document.querySelectorAll('#stack-window .stack-item.stack-card').length + ' of ' + s.stack.length);
+  // (the stack window's count went with the window in log entry 602: the floating spells above are the stack)
   for (const who of ['you', 'opp']) { const shown = document.getElementById(who + '-life')?.textContent; if (shown !== String(s[who].life)) problems.push(who + ' life shows ' + shown + ' not ' + s[who].life); }
   if (document.body.classList.contains('dragging-card')) problems.push('the page still thinks a card is carried');
   const left = document.querySelectorAll('.card.dragging, .drag-ghost, .fly-ghost').length; if (left) problems.push(left + ' drag pictures left on the page');
