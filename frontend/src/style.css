@@ -1324,7 +1324,7 @@ body.playing .pile-stack .stack-face.back { border: 0; border-radius: 4.8% / 3.4
    No panels. The board fills the window (under a strip kept free at the top for the floating pieces); the life is a small floating piece at the top left, the menu button and the turn at the top right,
    the action bar floats where you put it (frontend/src/floating-bar.js), the card preview floats under the turn, and the piles and the command zone are a row at the bottom right. The hand is at the
    bottom, as before. Only the solo page: the table page keeps its layout until this one is right. */
-body.playing:is(.solo, .seats) main.table { display: block; position: fixed; inset: 0; margin: 0; padding: 0; overflow: hidden; }
+body.playing:is(.solo, .seats) main.table { display: block; position: absolute; inset: 0; margin: 0; padding: 0; overflow: hidden; } /* (absolute, not fixed: a fixed box is a layer of its own, so Settings, the viewer and the marks windows inside it drew under the arrows, the "Attacked" tags and the floating stack, Kevin 2026-12-19: "arrows appear above settings menu". The page never scrolls while playing, so absolute sits in the same place. The board's own pieces stay under z-index 16: game-shell.css lists the layers.) */
 body.playing:is(.solo, .seats) #my-board { position: absolute; inset: 0; padding: 3.7rem 2.8rem 0; border: 0; border-radius: 0; background: none; } /* the same room at both sides: the battlefield is in the middle of the window (it was flush with the right edge, Kevin 2026-11-14) */
 /* a line round the battlefield (2 px: 4 was too thick, Kevin 2026-11-14), drawn outside it so the cells and the places of the cards do not move */
 body.playing:is(.solo, .seats) .board.mine > .battlefield { align-self: center; outline: 2px solid color-mix(in srgb, var(--text) 40%, transparent); outline-offset: 0; }
@@ -2099,7 +2099,7 @@ body[data-screen] .deck-import-tile:not(.secondary) { box-shadow: none; border-r
    The battlefield is as large as one of two shapes allows, whichever is larger: BESIDE (the piles to its right, the hand's resting cards under it) for a wide area, or BELOW (the piles and the hand in a
    band under it) for a narrow one. Nothing rests on top of a battlefield: the hand only rises over its bottom edge while the pointer is in it. ---- */
 body.playing.seats #game { display: block; position: fixed; inset: 0; z-index: 1; }
-body.playing.seats main.table { display: block; position: fixed; inset: 0; margin: 0; padding: 0; overflow: hidden; }
+body.playing.seats main.table { display: block; position: absolute; inset: 0; margin: 0; padding: 0; overflow: hidden; } /* (absolute, not fixed: see the solo rule) */
 body.playing.seats #deck-line, body.playing.seats .hint.extra { display: none; }
 body.playing.seats #players-slot, body.playing.seats #players-section { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; } /* (the players are the areas; the list stays for screen readers) */
 

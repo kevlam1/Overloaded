@@ -307,6 +307,30 @@ try {
   await pickMenu('Put it back'); await sleep(300);
   check('Put it back in the more menu returns it to the right side', Math.abs((await ev(`parseFloat(document.querySelector('.stack-float').style.left)`)) - leftBefore) <= 2);
 
+  // what draws on top (Kevin, 2026-12-19: "arrows and ui on the board shouldn't be above the stack cards and UI"; "arrows appear above settings menu"): a board arrow, a
+  // combat lane and an "Attacked" tag across a point, made with the real classes and given the pointer, so the page itself says which one is on top there
+  const crossAt = (x, y) => ev(`(() => { document.querySelectorAll('.check-layer').forEach((e) => e.remove()); const ns = 'http://www.w3.org/2000/svg';
+    for (const cls of ['target-arrows', 'combat-lanes']) { const svg = document.createElementNS(ns, 'svg'); svg.setAttribute('class', cls + ' check-layer'); svg.setAttribute('width', innerWidth); svg.setAttribute('height', innerHeight); svg.setAttribute('fill', 'none'); svg.style.pointerEvents = 'auto';
+      const line = document.createElementNS(ns, 'line'); for (const [k, v] of [['x1', ${x} - 150], ['y1', ${y}], ['x2', ${x} + 150], ['y2', ${y}], ['stroke', '#d9b45f'], ['stroke-width', 14], ['fill', 'none']]) line.setAttribute(k, v); svg.append(line); document.body.append(svg); }
+    const tag = document.createElement('div'); tag.className = 'attack-tag check-layer'; tag.textContent = 'Attacked'; tag.style.cssText = 'left: ${x}px; top: ${y + 8}px; pointer-events: auto;'; document.body.append(tag); })()`);
+  const onTopAt = (x, y) => ev(`(() => { const e = document.elementFromPoint(${x}, ${y}); return e?.closest('.check-layer')?.getAttribute('class').split(' ')[0] ?? (e?.closest('.stack-float') ? 'the floating stack' : e?.closest('#settings-menu') ? 'Settings' : e?.tagName); })()`);
+  const lone = await boxOf('.stack-float .sf-card');
+  await crossAt(lone.x, lone.y);
+  const overCard = await onTopAt(lone.x, lone.y);
+  const resolveAt = await boxOf('.stack-float .sf-resolve');
+  await crossAt(resolveAt.x, resolveAt.y);
+  const overBar = await onTopAt(resolveAt.x, resolveAt.y);
+  check('an arrow, a combat lane and an "Attacked" tag across the floating stack draw under its card and its bar', overCard === 'the floating stack' && overBar === 'the floating stack', JSON.stringify({ overCard, overBar }));
+  await ev("document.getElementById('settings-button').click()"); await sleep(300);
+  const panel = await ev(`(() => { const r = document.getElementById('settings-menu').getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + 200 }; })()`);
+  await crossAt(panel.x, panel.y);
+  check('Settings draws over them', (await onTopAt(panel.x, panel.y)) === 'Settings', await onTopAt(panel.x, panel.y));
+  await ev("document.body.classList.add('seats')"); await sleep(100); // (the live table's own rule for the page's box)
+  const seatsPanel = await ev(`(() => { const r = document.getElementById('settings-menu').getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + 200 }; })()`);
+  await crossAt(seatsPanel.x, seatsPanel.y);
+  check('and on the live table\'s layout too', (await onTopAt(seatsPanel.x, seatsPanel.y)) === 'Settings', await onTopAt(seatsPanel.x, seatsPanel.y));
+  await ev("document.body.classList.remove('seats'); document.querySelectorAll('.check-layer').forEach((e) => e.remove()); document.getElementById('settings-close').click()"); await sleep(300);
+
   // Settings > Look & sound: "Stack over the table" off, with a real click on its row
   await ev("document.getElementById('settings-button').click()"); await sleep(200); await ev("document.getElementById('tab-look').click()"); await sleep(250);
   const row = await ev(`(() => { const box = document.getElementById('stack-float-on'); const r = box.getBoundingClientRect(); const row = box.closest('.set-row'); return { x: r.x + r.width / 2, y: r.y + r.height / 2, visible: r.width > 0 && r.height > 0, name: row?.querySelector('.set-name')?.textContent ?? null, on: box.checked }; })()`);

@@ -754,7 +754,9 @@ body.playing.seats .plane-piles.mine .plane-side-count { font-weight: 700; font-
 
 /* Target arrows (List 9, log entry 428; src/target-arrows.js): one layer over the table, each arrow its maker's colour, Block dashed. While aiming, the life pills and the
    Players rows glow, and the thing under the pointer is outlined. The glow pulses only when motion is allowed. */
-.target-arrows { position: fixed; left: 0; top: 0; z-index: 28; overflow: visible; pointer-events: none; }
+/* The layers over the table, bottom to top (Kevin, 2026-12-19: "arrows and ui on the board shouldn't be above the stack cards and UI", and arrows over Settings): the board, then the
+   combat lanes 21, these arrows 22 and the "Attacked" tags 23, then the floating stack 24 (overlays.css) and the stack's own arrows 29, then every window (30 and up). */
+.target-arrows { position: fixed; left: 0; top: 0; z-index: 22; overflow: visible; pointer-events: none; }
 .target-arrows > g > g { transition: opacity 0.14s ease; }
 .target-arrows > g > g.arrow-gone { opacity: 0; }
 /* Since 2026-12-06 a ribbon (shared ribbonPath): the body in the maker's colour with a dark edge, a glow of that colour, white chevrons (Choose Target) or plates (Block). Since 2026-12-09 (log entry 483) Choose Target is dots and a crosshair ring, drawn with the same classes. */
@@ -782,7 +784,7 @@ body.target-aiming .target-hover { outline: 2px solid var(--accent); outline-off
 /* Combat lanes (2026-12-08, src/combat-lanes.js): one arrow for each attacking card, thin with a large head, solid in its player's colour with a dark edge (Kevin, 2026-12-08:
    "far too thick", one arrow per attacker); attacking cards tilt forward, float with a shadow below and bob gently when motion is allowed, with a ring of that colour, a blocker has a dashed ring of its own player's colour, and each target shows "Attacked by N power". The tilt eases in only when motion
    is allowed (body.lanes-still: the Effects switch is off). */
-.combat-lanes { position: fixed; left: 0; top: 0; z-index: 27; overflow: visible; pointer-events: none; }
+.combat-lanes { position: fixed; left: 0; top: 0; z-index: 21; overflow: visible; pointer-events: none; }
 .combat-lane { transition: opacity 0.14s ease; }
 .combat-lane.lane-gone { opacity: 0; }
 .combat-lane-body { fill-opacity: 0.92; stroke: rgba(0, 0, 0, 0.55); stroke-width: 1px; stroke-linejoin: round; paint-order: stroke; }
@@ -794,7 +796,7 @@ body.target-aiming .target-hover { outline: 2px solid var(--accent); outline-off
 .card.blocking { outline: 2px dashed var(--block-color, var(--accent)); outline-offset: 3px; }
 /* (:where keeps this rule weaker than any other on a face, like the attach lift's own transition in style.css, which it would otherwise replace on every card) */
 @media (prefers-reduced-motion: no-preference) { :where(body:not(.lanes-still) .card) > .face { transition: rotate 0.2s ease-out, translate 0.2s ease-out; } }
-.attack-tag { position: fixed; z-index: 48; translate: -50% -100%; padding: 1px 8px; border-radius: 999px; background: color-mix(in srgb, var(--danger) 85%, #000); color: #fff; font-size: 0.72rem; font-weight: 700; line-height: 1.5; white-space: nowrap; pointer-events: none; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45); }
+.attack-tag { position: fixed; z-index: 23; translate: -50% -100%; padding: 1px 8px; border-radius: 999px; background: color-mix(in srgb, var(--danger) 85%, #000); color: #fff; font-size: 0.72rem; font-weight: 700; line-height: 1.5; white-space: nowrap; pointer-events: none; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45); }
 .attack-tag.below { translate: -50% 0; }
 .attack-tag.on-row { translate: -50% -50%; } /* (on a Players row's top edge, src/combat-lanes.js) */
 

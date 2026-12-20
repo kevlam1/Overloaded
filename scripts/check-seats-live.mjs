@@ -174,7 +174,16 @@ try {
     if (seats === 2) { // (the Settings rework, Kevin 2026-12-07) at a table Settings opens on Match, and the Table tab has the settings only a table has
       await alice.eval("document.getElementById('settings-button').click()"); await sleep(400);
       const match = await alice.eval("(() => { const tab = document.querySelector('#settings-menu [role=tab][aria-selected=true]')?.dataset.tab; const seen = (id) => { const e = document.getElementById(id); return Boolean(e) && e.getClientRects().length > 0; }; return { tab, concede: seen('concede'), leave: seen('leave'), sideboard: seen('pile-sideboard') }; })()");
+      // an arrow and an "Attacked" tag across Settings draw under it (Kevin, 2026-12-19: "arrows appear above settings menu"): stand-ins with the real classes, given the pointer
+      const overSettings = await alice.eval(`(() => { const r = document.getElementById('settings-menu').getBoundingClientRect(); const x = r.x + r.width / 2, y = r.y + 200, ns = 'http://www.w3.org/2000/svg';
+        const svg = document.createElementNS(ns, 'svg'); svg.setAttribute('class', 'target-arrows check-layer'); svg.setAttribute('width', innerWidth); svg.setAttribute('height', innerHeight); svg.setAttribute('fill', 'none'); svg.style.pointerEvents = 'auto';
+        const line = document.createElementNS(ns, 'line'); for (const [k, v] of [['x1', x - 200], ['y1', y], ['x2', x + 200], ['y2', y], ['stroke', '#d9b45f'], ['stroke-width', 14], ['fill', 'none']]) line.setAttribute(k, v); svg.append(line); document.body.append(svg);
+        const tag = document.createElement('div'); tag.className = 'attack-tag check-layer'; tag.textContent = 'Attacked'; tag.style.cssText = 'left: ' + (x + 60) + 'px; top: ' + (y + 8) + 'px; pointer-events: auto;'; document.body.append(tag);
+        const at = (px, py) => { const e = document.elementFromPoint(px, py); return e?.closest('#settings-menu') ? 'Settings' : (e?.closest('.check-layer')?.getAttribute('class') ?? e?.tagName); };
+        return [at(x - 100, y), at(x + 60, y)]; })()`);
       if (process.argv.includes('--screenshot')) await alice.screenshot('scratch-seats-settings-match.png');
+      await alice.eval("document.querySelectorAll('.check-layer').forEach((e) => e.remove())");
+      record('An arrow and an "Attacked" tag across Settings draw under it (2026-12-19)', overSettings.every((top) => top === 'Settings'), JSON.stringify(overSettings));
       await alice.eval("document.getElementById('tab-table').click()"); await sleep(300);
       const rows = await alice.eval("[...document.querySelectorAll('#page-table .set-list > label.set-row')].filter((l) => l.getClientRects().length).map((l) => l.querySelector('.set-name')?.textContent)");
       if (process.argv.includes('--screenshot')) await alice.screenshot('scratch-seats-settings-table.png');
