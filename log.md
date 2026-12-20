@@ -12875,7 +12875,48 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 **Decisions**
 - The wheel up goes deeper on the floating stack; only the front card glows; a waiting card an arrow touches peeks out over the back card.
 
+## 600. E and Q close a card menu on the tables too (2026-12-19)
+
+**What I asked for**
+- Claude asked again whether the solo and live tables should do what lessons have done since entry 598: with a card's menu open, E or Q does the menu's line and closes the menu. I said yes.
+- I also answered where the Keys box goes once the stack window is gone: only in lessons and puzzles, as its own foldable section in the right column, like Game history. Claude first said lessons don't show a Keys box today, then corrected itself (they do, at the bottom of the right column; on the tables it sits at the foot of the stack window), and I said yes to its reading. That move comes with removing the stack window, in a later entry.
+
+**What changed**
+- On the solo and live tables, E or Q (or A for Attack) with a card's menu open does the line that shows that key, as a click would, and the menu closes. A key that's on no line, or on more than one, just closes it. Before, E tapped the card and the menu stayed open, still saying "Tap".
+- Lessons do the same through the same small piece of code now, instead of their own copy.
+
+**What I checked**
+- The solo table check (485, one new: E with a tapped card's menu open untaps it and the menu closes). Claude also ran it once with the new line taken out, and exactly that check failed; the file was put back the same.
+- The lesson page check (134), `test:quick`, the source check and the build.
+- Not run: a live check of the menu. The live table runs the same line as the solo table.
+
+**Decisions**
+- On every table and in lessons, the tap and attack keys on an open card menu do its line and close it.
+
+## 601. A new attack arrow (2026-12-19)
+
+**What I asked for**
+- "upgrade the attack arrow's ui." Claude offered moving mockups first, and I picked that: a design canvas outside the site with today's arrow and four others (Blade, Arc, Comet, Lane).
+- I said "combine B & E". Claude drew F: Lane's see-through body with Blade's glow, sharp head and hit ring, and Lane's chevrons and popping badge.
+- On F: "There needs to be some fixes, the arrow's body is still wide going past the arrowhead, i would also like the body to be more pointed from the tail too but not too much". On the next version: "Arrowhead looks a little off". Claude drew four heads side by side and I picked "1 · Even".
+
+**What changed**
+- The attack arrow on the tables, in lessons and in puzzles is now one tapered shape: it starts narrow at the card (about 4 px, not a sharp point), widens over the first part of the way, and stops at the base of a solid head about twice as wide, with its wings swept back a little. The body is see-through in the player's color and brightens toward the target, with a soft glow, a light edge and light chevrons flowing along it. A thin dark line under the edge keeps it visible on a light playmat.
+- The red "Attacked by 5 power" pill is now a red badge with crossed swords and "−5" (the power nobody blocks; "Blocked" when everyone is). Screen readers still hear the old words. A ring in the attacker's color pulses out from the player under attack, and the badge pops in time with it.
+- The chevrons, the ring and the pop all stay still with reduced motion or the Effects switch off.
+
+**What I checked**
+- The combat unit tests (49, with the narrow tail, the head as its own piece, the open chevrons and the badge's words) and the ribbon and target arrow tests, unchanged.
+- The lesson page check (134), the floating stack check (44, the layers), `test:quick`, the source check and the build.
+- Two live checks on the real project with the kept test players: the attack check (35, the badge shows "−2" on both pages) and the Shared view check (83, two arrows end apart and both heads point at the life pill). No new accounts.
+- Screenshots of the Defender lesson at 1366x768, moving and with reduced motion, and close-ups of the head and the badge.
+
+**Decisions**
+- The attack arrow is design F with head 1 (Even), the target gets the swords badge and the ring, and the thin dark line under the edge stays for light playmats even though the mockup didn't have it.
+
 ## Where AI misread me, or I had to correct course
+- (2026-12-19, entry 601) Claude's first F let the wide body run on to where the head began, and its tail was as blunt as the body. The next F's head looked off, and I couldn't say why. Claude found it in a close-up: the solid color started on a slant a few pixels before the head, because it faded along a straight line from tail to tip while the arrow curved, and the head was lined up with the curve at its base but its point sat at the curve's end, so one side came out longer. In the real build, its first badge came out a pale salmon (the dark theme's danger color is light) with about eight chevrons on one arrow; its own screenshot caught both.
+- (2026-12-19, entry 600) Asked where the Keys box should go once the stack window goes, Claude said lessons don't show one today. They do, at the bottom of the right column. It corrected that in its next reply.
 - (2026-12-19, entry 599) Claude's first check for the peek aimed at the back item, which was a note, and an arrow can't point at a note ("No target."); it moved to the card behind. Its first peek also went off the top of the board, because the pile was already as tall as the board, so it made room for the peek. Its dashed outline for the peek was set but never painted, which a close-up showed, so it was dropped.
 - (2026-12-19, entry 598) The arrow layers sat above the floating stack, and the tables' page box was fixed, which put Settings under them; no check looked at what draws on top. While fixing it, Claude first changed only the live table's rule, and its own screenshot showed the solo table still drew the arrows and the floating card over Settings, since the same rule is there. Before that, one of its probes had said nothing put Settings under another layer, and another asked the page which element was on top, which skips anything the pointer passes through, as the arrows do. Its first check for A used a guided lesson whose step was the ping, so the lesson turned Attack down; the check moved to the Defender lesson.
 - (2026-12-19, entry 597) In Claude's first sketches, the card rolling out stayed half-faded over the new front card mid-turn; its own shots of the sketches caught it and it fixed that before telling me. Its first screenshots of the real drum were aimed at the wrong part of the board and showed only the numbers, so it aimed them at the pile and took them again.
@@ -13064,3 +13105,5 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - (2026-12-19, entry 597) The floating stack shows at most 10 items, on a drum the mouse wheel rolls (down goes deeper); the cards lean back only a little, about half the sketch's lean.
 - (2026-12-19, entry 598) Layers over the table, bottom to top: the board, the combat lanes, arrows and "Attacked" tags, the floating stack and its own arrows, then every window, Settings included. In a lesson, the key on an open card menu's line does that line and closes the menu.
 - (2026-12-19, entry 599) The floating stack's wheel: up goes deeper. Only the front card glows. A waiting card an arrow touches peeks out over the back card, and the pile makes room for it on the board.
+- (2026-12-19, entry 600) The tap and attack keys on an open card menu do its line and close it, on every table and in lessons. Once the stack window goes, the Keys box is only in lessons and puzzles, as its own foldable section like Game history.
+- (2026-12-19, entry 601) The attack arrow is design F with the Even head: a narrow tail, a see-through body that brightens toward a solid head, light chevrons, and a thin dark line under the edge for light playmats. The target gets a red badge with crossed swords and the power nobody blocks, and a ring that pulses out from it.
