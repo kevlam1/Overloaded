@@ -2,10 +2,14 @@
 
 The plan, the reasons and the full drill catalog are in `docs/tutorial-plan.md`. This file says what is built and how to change it. Newest note first.
 
+## 2026-12-19: the same on the tables, one helper (log entry 600); the new attack arrow (log entry 601)
+- Kevin said "yes" to the tables doing it too. The code moved into `menuKey(action)` in `src/card-menu.js` (it reads the menu the module keeps open, so no inert check is needed), and `tutorial.js`, `solo.js` and `table.js` call it first in their key handlers. `check-tutorial-ui` (134) passes as before.
+- Lessons and puzzles draw attacks with the tables' `src/combat-lanes.js`, so they have the new attack arrow (design F) and the target's swords badge and ring too (`docs/features-table.md`, log entry 601).
+
 ## 2026-12-19: a key on an open card menu does its line (log entry 598)
 - Kevin, with a screenshot of the Llanowar Elves menu (Attack [A], Tap for {G} [E / Q]): "tapping e or q should close the options menu". E used to open the same menu again.
 - In `tutorial.js`'s keydown: with a `.card-menu` open (not inert, so not one sliding shut) and the tap or attack key pressed, the line whose `data-key` is that key's label (`keybinds.labels(action).join(' / ')`, as `keyHint` in `src/card-menu.js` writes it) is clicked, so the lesson's gate treats it as a click. No such line, or two (a land of two colors), only closes the menu.
-- The tables' card menus are unchanged: there E taps the picked card and the menu stays open (asked Kevin).
+- The tables' card menus were unchanged here: there E tapped the picked card and the menu stayed open (asked Kevin; done in log entry 600).
 - Checks: `check-tutorial-ui` (134): E again with the Pyromancer's menu open does its ping (the line marked E / Q) and closes the menu; A with the menu of a creature that also makes mana starts the attack arrow and closes it. With the new branch switched off in a copy both failed (file restored, hash checked).
 
 ## 2026-12-19: the card menu is a dotted arc beside the card (log entry 595)
