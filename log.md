@@ -12832,7 +12832,29 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 **Decisions**
 - The floating stack shows at most 10 items, on a drum the mouse wheel rolls (down goes deeper); the cards lean back only a little.
 
+## 598. Arrows under the floating stack and Settings, and E closes a lesson menu (2026-12-19)
+
+**What I asked for**
+- With three screenshots: "arrows appear above settings menu which shouldnt be a thing", "arrows and ui on the board shouldn't be above the stack cards and UI", and "tapping e or q should close the options menu"
+
+**What changed**
+- Claude said how it read them: no arrow or "Attacked" tag should ever draw over the Settings window, board arrows and tags should draw under the floating stack's cards and its bar, and in a lesson or puzzle card menu, E or Q (the key shown on "Tap for {G}") should do that line and close the menu, like a click.
+- Settings: the page's box on both tables was fixed in place, and a fixed box is a layer of its own, so Settings, the card viewer and the marks windows inside it all drew under the arrows, the combat lanes, the "Attacked" tags and the floating stack. The box sits in the same place now without being fixed (the page never scrolls while playing), so Settings draws over all of them. The board's own pieces still sit under the arrows.
+- The floating stack: the combat lanes, the target arrows and the "Attacked" tags now sit just under it (they were above it). The stack's own arrows still draw over it.
+- The lesson menu: with a card's menu open, the key on one of its lines does that line and closes the menu: E or Q on "Tap for {G}" taps for mana, and A on Attack starts the attack arrow. Before, E opened the same menu again. A key on no line, or on two lines (a land of two colors), just closes it.
+
+**What I checked**
+- New checks on the solo table: an arrow, a combat lane and an "Attacked" tag across the floating stack draw under its card and its bar, and across Settings they draw under Settings, on the solo layout and on the live table's. Claude put the old values back in copies and those checks failed, then put the files back.
+- New lesson checks: E with the Pyromancer's menu open does its ping and closes the menu, and A with a menu of Attack and Tap for {G} starts the attack arrow and closes it. With the new code switched off in a copy, both failed.
+- The live Seats check against the real project with its kept test players (77, with a new one: an arrow and an "Attacked" tag across Settings draw under it at a real table). Its screenshots at 2, 3 and 4 seats look as before.
+- The floating stack (42), lesson (134), solo table (484), stack window (32), effects (20) and marks pop-out (22) page checks, `test:quick`, the source check and the build pass. Screenshots at desktop width: the pile with an arrow and a tag across it, and Settings over them, before and after. Claude also checked that the playing page can't scroll, so the box no longer being fixed doesn't move it.
+
+**Decisions**
+- Layers over the table, bottom to top: the board, then the combat lanes, the arrows and the "Attacked" tags, then the floating stack and its own arrows, then every window.
+- The tables' card menus stay as they are for now: E there taps the card but leaves the menu open. Claude asked me whether they should close too.
+
 ## Where AI misread me, or I had to correct course
+- (2026-12-19, entry 598) The arrow layers sat above the floating stack, and the tables' page box was fixed, which put Settings under them; no check looked at what draws on top. While fixing it, Claude first changed only the live table's rule, and its own screenshot showed the solo table still drew the arrows and the floating card over Settings, since the same rule is there. Before that, one of its probes had said nothing put Settings under another layer, and another asked the page which element was on top, which skips anything the pointer passes through, as the arrows do. Its first check for A used a guided lesson whose step was the ping, so the lesson turned Attack down; the check moved to the Defender lesson.
 - (2026-12-19, entry 597) In Claude's first sketches, the card rolling out stayed half-faded over the new front card mid-turn; its own shots of the sketches caught it and it fixed that before telling me. Its first screenshots of the real drum were aimed at the wrong part of the board and showed only the numbers, so it aimed them at the pile and took them again.
 - (2026-12-19, entry 595) Claude's first arc layout moved the arc away from a tall card and squeezed seven lines until they overlapped; its new unit test caught both before anything ran in a browser. Then its pill styles also hit the lines of the Move to list and squashed them into one 10 px row, so the lesson page check crashed on Move to, and a screenshot showed why. Its first screenshots also showed Attack with the tap key E/Q instead of A, because attacking taps the creature. On the canvas, its first upload left the fill off the small mana pictures. With motion on, 4 flow checks failed in "Move to: where cards go": the click helper now waited for the old menu to slide away, so it clicked Shock while Shock was still gliding to its new place in my hand, and missed. The helper now waits for what it clicks to stop moving, as I would.
 - (2026-12-19, entry 593) Claude's first page check for aiming the Collar at the creature it's already on used a lesson where that creature was the only one left, so the Collar had nothing to do and the check failed. Running it caught that, and the check moved to A deadly ping, where there are other creatures.
@@ -13017,3 +13039,4 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - (2026-12-19, entry 595) A card's menu in lessons and puzzles is lines on a dotted arc beside the card (design E2: 34 px lines, 40 px apart, 8 px from the card), drawn and closed with motion; the tables keep their list for now.
 - (2026-12-19, entry 596) No daily puzzle: `/puzzles` is just the list by stars. The pick-by-date code was deleted, not left unused.
 - (2026-12-19, entry 597) The floating stack shows at most 10 items, on a drum the mouse wheel rolls (down goes deeper); the cards lean back only a little, about half the sketch's lean.
+- (2026-12-19, entry 598) Layers over the table, bottom to top: the board, the combat lanes, arrows and "Attacked" tags, the floating stack and its own arrows, then every window, Settings included. In a lesson, the key on an open card menu's line does that line and closes the menu.
