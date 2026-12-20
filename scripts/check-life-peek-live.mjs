@@ -314,7 +314,8 @@ try {
   // cleared when the turn passes; before it, the database refuses and Alice is told so. ----
   const atkOf = async () => (await rest('GET', `tables/${code}/public/${aliceUid}/atk`, aliceToken)).json;
   const laneOn = (page) => page.eval(`(() => { const g = document.querySelector('.combat-lane[data-owner="${aliceUid}"][data-target="${bobUid}"]'); return Boolean(g && !g.classList.contains('lane-gone') && g.querySelector('.combat-lane-body').getAttribute('d')); })()`);
-  const tagOn = (page) => page.eval(`document.querySelector('.attack-tag[data-target="${bobUid}"]:not([hidden])')?.textContent ?? null`);
+  const tagOn = (page) => page.eval(`document.querySelector('.attack-tag[data-target="${bobUid}"]:not([hidden])')?.getAttribute('aria-label') ?? null`); // (the badge's words for screen readers; design F, 2026-12-19)
+  const badgeOn = (page) => page.eval(`document.querySelector('.attack-tag[data-target="${bobUid}"]:not([hidden]) .attack-tag-n')?.textContent ?? null`); // (what it shows: a minus and the power)
   const bearOn = { alice: `#battlefield > .card[data-uid="${bearUid}"]`, bob: theirBear };
   const attackingOn = (page, selector) => page.eval(`Boolean(document.querySelector('${selector}')?.classList.contains('attacking'))`);
   const pressA = async () => {
@@ -343,6 +344,7 @@ try {
     // (the Bears came in this turn and show SICK: Alice is reminded, and nothing stops the attack, 2026-12-08)
     const reminded = await waitFor(async () => (await alice.eval(`document.getElementById('status').textContent`)) === 'Grizzly Bears attacks Bob. Tapped. It is summoning sick.' || null, 10000, 150).catch(() => false);
     record('Alice points at her Grizzly Bears and presses A: it attacks Bob; both pages draw the lane, ring the Bears and say "Attacked by 2 power"; she is told it tapped, and reminded it is summoning sick', attackOutcome === 'published' && Boolean(reminded), JSON.stringify({ attackOutcome, attackSeen, alice: await alice.eval(`document.getElementById('status').textContent`) }));
+    record('...and the badge at Bob shows crossed swords and "\u22122" on both pages (design F, 2026-12-19)', (await badgeOn(alice)) === '\u22122' && (await badgeOn(bob)) === '\u22122' && (await alice.eval(`Boolean(document.querySelector('.attack-tag svg'))`)), JSON.stringify([await badgeOn(alice), await badgeOn(bob)]));
     // Bob blocks: Block Target from his Cathar at Alice's Bears gives his Cathar a dashed ring on both pages
     const catharUid = await bob.eval(`document.querySelector('${catharSel}')?.dataset.uid ?? null`);
     await bob.eval(`(() => { const c = document.querySelector('${catharSel}'); const r = c.getBoundingClientRect(); c.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: r.x + r.width / 2, clientY: r.y + r.height / 2 })); })()`); await sleep(300);

@@ -895,7 +895,7 @@ try {
     let laneSeen = null;
     const laneOutcome = attacker && await waitFor(async () => {
       if (/database rules need updating/.test(await alice.eval(`document.getElementById('status').textContent`))) return 'unpublished';
-      laneSeen = { stored: (await atkOf())?.a?.[attacker.uid] ?? null, lanes: [await laneOn(alice), await laneOn(bob)], tag: await bob.eval(`document.querySelector('.attack-tag[data-target="${bobUid}"]:not([hidden])')?.textContent ?? null`), ring: await bob.eval(`Boolean(document.querySelector('#battlefield .plane-layer > .card[data-uid="${attacker.uid}"].attacking'))`) };
+      laneSeen = { stored: (await atkOf())?.a?.[attacker.uid] ?? null, lanes: [await laneOn(alice), await laneOn(bob)], tag: await bob.eval(`document.querySelector('.attack-tag[data-target="${bobUid}"]:not([hidden])')?.getAttribute('aria-label') ?? null`), ring: await bob.eval(`Boolean(document.querySelector('#battlefield .plane-layer > .card[data-uid="${attacker.uid}"].attacking'))`) };
       return laneSeen.stored === bobUid && laneSeen.lanes.every(Boolean) && /^Attacked/.test(laneSeen.tag ?? '') && laneSeen.ring ? 'published' : null;
     }, 20000, 150).catch(() => null);
     if (laneOutcome === 'unpublished') {

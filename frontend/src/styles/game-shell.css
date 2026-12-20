@@ -787,8 +787,12 @@ body.target-aiming .target-hover { outline: 2px solid var(--accent); outline-off
 .combat-lanes { position: fixed; left: 0; top: 0; z-index: 21; overflow: visible; pointer-events: none; }
 .combat-lane { transition: opacity 0.14s ease; }
 .combat-lane.lane-gone { opacity: 0; }
-.combat-lane-body { fill-opacity: 0.92; stroke: rgba(0, 0, 0, 0.55); stroke-width: 1px; stroke-linejoin: round; paint-order: stroke; }
-.combat-lane-marks { fill-opacity: 0.75; }
+/* Since 2026-12-19 (design F, picked by Kevin on a canvas of six): a soft glow, a see-through body that brightens toward the target (its fill is the arrow's own gradient,
+   src/combat-lanes.js), a solid head, a light edge over a thin dark line (so the arrow shows on a light playmat) and light open chevrons; --k is the arrow's size. */
+.combat-lane-glow { fill-opacity: 0.3; filter: blur(5px); }
+.combat-lane-shade { stroke: rgba(0, 0, 0, 0.45); stroke-width: calc(2.6px * var(--k, 1)); stroke-linejoin: round; }
+.combat-lane-body { stroke-width: calc(1.3px * var(--k, 1)); stroke-linejoin: round; }
+.combat-lane-marks { stroke: #fffbe8; stroke-width: calc(2.4px * var(--k, 1)); stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 3px currentColor); }
 .card.attacking { perspective: 30rem; }
 .card.attacking > .face { rotate: x 16deg; translate: 0 -5%; box-shadow: 0 0 0 2px var(--atk-color, var(--accent)), 0 6px 14px 2px color-mix(in srgb, var(--atk-color, var(--accent)) 55%, transparent), 0 22px 18px -8px rgba(0, 0, 0, 0.7); }
 @keyframes attack-hover { 0%, 100% { translate: 0 -4%; } 50% { translate: 0 -7.5%; } }
@@ -796,8 +800,19 @@ body.target-aiming .target-hover { outline: 2px solid var(--accent); outline-off
 .card.blocking { outline: 2px dashed var(--block-color, var(--accent)); outline-offset: 3px; }
 /* (:where keeps this rule weaker than any other on a face, like the attach lift's own transition in style.css, which it would otherwise replace on every card) */
 @media (prefers-reduced-motion: no-preference) { :where(body:not(.lanes-still) .card) > .face { transition: rotate 0.2s ease-out, translate 0.2s ease-out; } }
-.attack-tag { position: fixed; z-index: 23; translate: -50% -100%; padding: 1px 8px; border-radius: 999px; background: color-mix(in srgb, var(--danger) 85%, #000); color: #fff; font-size: 0.72rem; font-weight: 700; line-height: 1.5; white-space: nowrap; pointer-events: none; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45); }
-.attack-tag.below { translate: -50% 0; }
+/* The target's badge (design F): crossed swords and the power nobody blocks ("Blocked" when every attacker is), popping in time with a ring in the attacker's colour that
+   pulses out from the target's edge (.attack-ring, the target's own box and corners). Both are still under reduced motion or with the Effects switch off. The red is fixed,
+   not --danger: the dark theme's --danger is a light salmon, too pale under white numbers. */
+.attack-tag { position: fixed; z-index: 23; translate: -50% -100%; display: flex; align-items: center; gap: 3px; height: 1.4rem; box-sizing: border-box; padding: 0 0.5rem 0 0.4rem; border-radius: 7px; border: 2px solid rgba(0, 0, 0, 0.6); background: #b8352b; color: #fff; font-size: 0.8rem; font-weight: 800; line-height: 1; white-space: nowrap; pointer-events: none; box-shadow: 0 3px 8px rgba(0, 0, 0, 0.5); transform-origin: 50% 100%; }
+.attack-tag[hidden], .attack-ring[hidden], .attack-tag-n:empty { display: none; }
+.attack-ring { position: fixed; z-index: 23; box-sizing: border-box; pointer-events: none; }
+@keyframes attack-pop { 0%, 58% { scale: 1; transform: translateY(0); } 70% { scale: 1.15; transform: translateY(-6px); } 100% { scale: 1; transform: translateY(0); } }
+@keyframes attack-hit { 0%, 55% { box-shadow: 0 0 0 0 transparent; } 60% { box-shadow: 0 0 0 2px var(--ring-color, var(--accent)); } 100% { box-shadow: 0 0 0 14px transparent; } }
+@media (prefers-reduced-motion: no-preference) {
+  body:not(.lanes-still) .attack-tag { animation: attack-pop 1.8s ease-out infinite; }
+  body:not(.lanes-still) .attack-ring { animation: attack-hit 1.8s ease-out infinite; }
+}
+.attack-tag.below { translate: -50% 0; transform-origin: 50% 0; }
 .attack-tag.on-row { translate: -50% -50%; } /* (on a Players row's top edge, src/combat-lanes.js) */
 
 /* Snap guides (Settings > Snap to other cards, off by default; Kevin, 2026-12-03; log entry 441, src/board-drag.js): a glowing line on the board's own grid, from the cards a

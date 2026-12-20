@@ -109,13 +109,18 @@ export function powerAt(lanes, powerOf, blocked = new Set()) {
 
 // The words on a target: "Attacked by 9 power"; "Attacked" when the attackers nobody blocks have no power; "Attacked, all blocked" when every attacker is blocked.
 export const attackWords = ({ power = 0, open = 0, blocked = 0 } = {}) => (open === 0 && blocked > 0 ? 'Attacked, all blocked' : power > 0 ? `Attacked by ${power} power` : 'Attacked');
+// The short words on the target's badge, beside its crossed swords (Kevin, 2026-12-19, design F): a minus sign and 9 for 9 power nobody blocks, "Blocked" when every attacker is
+// blocked, nothing when the open attackers have no power. The badge's label for screen readers is attackWords.
+export const attackBadge = ({ power = 0, open = 0, blocked = 0 } = {}) => (open === 0 && blocked > 0 ? 'Blocked' : power > 0 ? `\u2212${power}` : '');
 
 // The arrow of one attacking card (Kevin, 2026-12-08: "the arrows seem far too thick ... keep them fairly thin but the arrow point larger", "the tail point should be thinner and
-// more pointier", "the arrow points off to the side", one arrow per attacker). From the middle of the card's box to the edge of the target's box, as a curve built backwards from
+// more pointier", "the arrow points off to the side", one arrow per attacker). Since 2026-12-19 (design F, picked on a canvas of six: "combine B & E", then "the arrow's body is
+// still wide going past the arrowhead", "more pointed from the tail too but not too much", head "1 · Even"): a wider see-through body that starts narrow (tail), widens over
+// the first 45% of its length and ends at the base of a solid head a little over twice as wide, its wings swept back a tenth of its length; open chevrons flow along it. From the middle of the card's box to the edge of the target's box, as a curve built backwards from
 // the target, so the head always points at the target's middle; several arrows at one target (index of count) fan out round it. Everything is sized from the card's width on
 // screen, so the arrows grow and shrink with the cards (zoomed far out they are thin). Returns the ribbon (shared/ribbon.mjs: { body, marks, origin }) with tip and aim
 // (the point the head points at), or null.
-export const ATTACK_ARROW = { tail: 0, neck: 9, headLength: 36, headWidth: 40, chevronGap: 26, taper: 70, card: 120, fan: 16, single: 10, maxFan: 40, gap: 4, widest: 75 };
+export const ATTACK_ARROW = { tail: 4, neck: 16, headLength: 34, headWidth: 36, sweep: 0.1, chevronGap: 72, taperShare: 0.45, card: 120, fan: 16, single: 10, maxFan: 40, gap: 4, widest: 75 };
 const box = (r) => r && [r.left, r.top, r.width, r.height].every(Number.isFinite) && r.width >= 0 && r.height >= 0;
 // The ways in for every arrow at one target (2026-12-09, log entry 483: turning by place in the list let two arrows meet when their cards lay at different angles): each card's
 // own direction from the target's middle, kept in the order the cards lie round it and spread at least ATTACK_ARROW.fan degrees apart, about their middle; one arrow alone is
@@ -167,7 +172,7 @@ export function attackArrowPath(fromBox, toBox, { index = 0, count = 1, phase = 
   const c = { x: b.x + d.x * length * 0.45, y: b.y + d.y * length * 0.45 }; // (on the line from the target's middle through the tip: the curve arrives along it)
   const points = Array.from({ length: 49 }, (_, i) => { const t = i / 48; const v = 1 - t; return { x: v * v * a.x + 2 * v * t * c.x + t * t * b.x, y: v * v * a.y + 2 * v * t * c.y + t * t * b.y }; });
   const k = Math.max(0.35, Math.min(1.1, fromBox.width / ATTACK_ARROW.card));
-  const { tail, neck, headLength, headWidth, chevronGap, taper } = ATTACK_ARROW;
-  const ribbon = ribbonOf(points, { kind: 'solid', phase, dims: { tail: tail * k, neck: neck * k, headLength: headLength * k, headWidth: headWidth * k, chevronGap: chevronGap * k }, taper: taper * k });
+  const { tail, neck, headLength, headWidth, sweep, chevronGap, taperShare } = ATTACK_ARROW;
+  const ribbon = ribbonOf(points, { kind: 'solid', phase, dims: { tail: tail * k, neck: neck * k, headLength: headLength * k, headWidth: headWidth * k, chevronGap: chevronGap * k, sweep }, taperShare, ease: 'out', marks: 'open' });
   return ribbon && { ...ribbon, tip: b, aim: middle, route: points, scale: k };
 }

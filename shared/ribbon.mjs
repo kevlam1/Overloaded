@@ -5,9 +5,12 @@
 //   kind 'plates'  the ribbon cut into plates, the head on its own (Block Target).
 // phase is how far the marks have moved, in pixels (0 = still). size scales every number of the size (a short route scales it down further, to 55% at most).
 // dims overrides any of RIBBON's numbers (an attack arrow is thin with a large head, shared/combat.mjs); taper is how far from the start the body reaches its full width
-// (default: all the way to the head; a short taper with tail 0 gives a sharp point at the start).
-// Returns { body, marks, origin: { x, y, r } } (body and marks SVG path text), or null.
-export const RIBBON = { tail: 6, neck: 22, headLength: 34, headWidth: 48, chevronGap: 34, plate: 20, plateGap: 7 };
+// (default: all the way to the head; a short taper with tail 0 gives a sharp point at the start). taperShare is the same as a share of the body's length (0.45: the
+// first 45%), and ease 'out' widens it fast at first and gently at the end. sweep (in dims) is how far the wings sweep back behind the head's base, as a share of its length.
+// marks 'open' draws the chevrons as open lines to be stroked, only where the body is wide enough to hold one (the attack arrow, 2026-12-19).
+// Returns { body, marks, origin: { x, y, r } } (body and marks SVG path text), or null. A solid ribbon also gives shaft (the body without the head, running half a pixel
+// under it), head (the head alone, meeting the shaft on a straight cut across its base) and base (the middle of that cut), to paint the two differently.
+export const RIBBON = { tail: 6, neck: 22, headLength: 34, headWidth: 48, chevronGap: 34, plate: 20, plateGap: 7, sweep: 0.18 };
 
 const r1 = (n) => Math.round(n * 10) / 10;
 const pts = (list) => list.map((q) => `${r1(q.x)} ${r1(q.y)}`).join(' L ');
@@ -30,7 +33,7 @@ export function alongPoints(points) {
   return { total, at, end: list.at(-1) };
 }
 
-export function ribbonOf(points, { kind = 'solid', phase = 0, size = 1, dims = null, taper = null } = {}) {
+export function ribbonOf(points, { kind = 'solid', phase = 0, size = 1, dims = null, taper = null, taperShare = null, ease = null, marks: markStyle = 'filled' } = {}) {
   const route = alongPoints(points ?? []);
   if (!route || route.total < 1) return null;
   const { total, at } = route;
@@ -44,8 +47,9 @@ export function ribbonOf(points, { kind = 'solid', phase = 0, size = 1, dims = n
   const headLength = Math.max(Math.min(fullHead, run / 1.3), Math.min(fullHead, 5 * scale)); // (1.3: room for the wings, which sweep back behind the head's base)
   const headWidth = fullWidth * headLength / fullHead;
   const base = Math.max(0, total - headLength);
-  const reach = Number.isFinite(taper) && taper > 0 ? Math.min(base, taper * scale) : base;
-  const width = (s) => tail + (neck - tail) * Math.pow(Math.min(1, s / (reach || 1)), 0.9);
+  const reach = Number.isFinite(taperShare) && taperShare > 0 ? base * Math.min(1, taperShare) : Number.isFinite(taper) && taper > 0 ? Math.min(base, taper * scale) : base;
+  const grown = (x) => (ease === 'out' ? 1 - (1 - x) ** 2 : Math.pow(x, 0.9));
+  const width = (s) => tail + (neck - tail) * grown(Math.min(1, s / (reach || 1)));
   const side = (s, sign) => { const { p, n } = at(s); const w = width(s) / 2 * sign; return { x: p.x + n.x * w, y: p.y + n.y * w }; };
   // the steps along the body: every 6 pixels (close enough for a corner rounded by 7 pixels or more)
   const range = (from, till) => {
@@ -54,12 +58,13 @@ export function ribbonOf(points, { kind = 'solid', phase = 0, size = 1, dims = n
   };
   // the head: wings swept back a little from the base, the tip at the end of the route
   const { p: bp, u, n } = at(base);
-  const back = headLength * 0.18;
+  const back = headLength * (Number.isFinite(sizes.sweep) ? sizes.sweep : 0.18);
   const wingL = { x: bp.x - u.x * back + n.x * headWidth / 2, y: bp.y - u.y * back + n.y * headWidth / 2 };
   const wingR = { x: bp.x - u.x * back - n.x * headWidth / 2, y: bp.y - u.y * back - n.y * headWidth / 2 };
   const tip = route.end;
   let body;
   let marks = '';
+  let parts = {};
   if (kind === 'plates') {
     const pieces = [];
     const step = (sizes.plate + sizes.plateGap) * scale;
@@ -74,17 +79,29 @@ export function ribbonOf(points, { kind = 'solid', phase = 0, size = 1, dims = n
   } else {
     const span = range(0, base);
     body = `M ${pts([...span.map((s) => side(s, 1)), wingL, tip, wingR, ...[...span].reverse().map((s) => side(s, -1))])} Z`;
+    const under = range(0, Math.min(total, base + 0.5));
+    parts = {
+      shaft: `M ${pts([...under.map((s) => side(s, 1)), ...[...under].reverse().map((s) => side(s, -1))])} Z`,
+      head: `M ${pts([side(base, 1), wingL, tip, wingR, side(base, -1)])} Z`,
+      base: { x: r1(bp.x), y: r1(bp.y) },
+    };
     const gap = sizes.chevronGap * scale;
     const chevrons = [];
     for (let s = phase % gap; s < base - 4 * scale; s += gap) {
       if (s < 10 * scale) continue;
       const { p, u: d, n: m } = at(s);
-      const h = width(s) * 0.38;
       const point = (along, across) => ({ x: p.x + d.x * along + m.x * across, y: p.y + d.y * along + m.y * across });
+      if (markStyle === 'open') { // (an open chevron, stroked: only where the body is at least 60% of its full width, so none crowd the narrow tail)
+        if (width(s) < neck * 0.6) continue;
+        const h = width(s) * 0.33;
+        chevrons.push(`M ${pts([point(-h * 0.6, h), point(h * 0.6, 0), point(-h * 0.6, -h)])}`);
+        continue;
+      }
+      const h = width(s) * 0.38;
       chevrons.push(`M ${pts([point(-h * 0.5, h), point(h * 0.7, 0), point(-h * 0.5, -h), point(0, 0)])} Z`);
     }
     marks = chevrons.join(' ');
   }
   const start = at(0).p;
-  return { body, marks, origin: { x: r1(start.x), y: r1(start.y), r: r1(5 * scale) } };
+  return { body, marks, origin: { x: r1(start.x), y: r1(start.y), r: r1(5 * scale) }, ...parts };
 }

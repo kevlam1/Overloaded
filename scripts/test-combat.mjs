@@ -1,6 +1,6 @@
 // Tests for shared/combat.mjs: reading and storing attacks, declaring and taking them back, cards that leave, the lanes every page draws, and the power at each target.
 // Run: node scripts/test-combat.mjs
-import { readAttacks, packAttacks, declareAttack, stillAttacking, combatLanes, powerAt, attackWords, MAX_ATTACKERS, attackArrowPath, ATTACK_ARROW, wayIn, hasVigilance, attackTaps, untapOnStop, tapWords } from '../shared/combat.mjs';
+import { readAttacks, packAttacks, declareAttack, stillAttacking, combatLanes, powerAt, attackWords, attackBadge, MAX_ATTACKERS, attackArrowPath, ATTACK_ARROW, wayIn, hasVigilance, attackTaps, untapOnStop, tapWords } from '../shared/combat.mjs';
 
 let checks = 0;
 const same = (label, actual, expected) => {
@@ -66,6 +66,8 @@ same('Bob blocks the 7-power attacker: 2 power is coming at him, 1 attacker open
 same('...and the words count only the open one', attackWords(blocked.get('bob')), 'Attacked by 2 power');
 const allBlocked = powerAt(lanes, powerOf, new Set(['alice:c3', 'alice:c5']));
 same('every attacker at Bob blocked: "Attacked, all blocked"', attackWords(allBlocked.get('bob')), 'Attacked, all blocked');
+// the badge on the target (design F, 2026-12-19): a minus and the power nobody blocks, "Blocked" when all are, nothing when the open ones have no power
+same('the badge: -9, Blocked, or nothing', [attackBadge({ power: 9, open: 2 }), attackBadge(allBlocked.get('bob')), attackBadge({ power: 0, open: 1 })], [`${String.fromCharCode(0x2212)}9`, 'Blocked', '']);
 same('a block on another player’s card of the same number does not count', powerAt(lanes, powerOf, new Set(['carol:c3'])).get('bob').power, 9);
 
 // One arrow per attacking card (Kevin, 2026-12-08): the head points at the target's middle, the tail is a sharp point, the size follows the card's size on screen, and several fan out
@@ -78,7 +80,9 @@ const headWay = deg({ x: last.x - before.x, y: last.y - before.y }); const toMid
 same("the head points at the target's middle (within 2 degrees)", Math.abs(headWay - toMiddle) < 2, true);
 same("the tip is just outside the target's box", arrow.tip.y >= pill.top + pill.height && arrow.tip.y <= pill.top + pill.height + ATTACK_ARROW.gap + 0.01 || arrow.tip.x >= pill.left + pill.width, true);
 const firstBody = arrow.body.match(/^M ([\d.-]+) ([\d.-]+)/).slice(1).map(Number);
-same("the tail starts as a point (no width at the card)", Math.hypot(firstBody[0] - arrow.origin.x, firstBody[1] - arrow.origin.y) < 0.2, true);
+same("the tail starts narrow, not sharp: about 4 px wide on a full-size card (Kevin, 2026-12-19)", Math.abs(Math.hypot(firstBody[0] - arrow.origin.x, firstBody[1] - arrow.origin.y) - ATTACK_ARROW.tail / 2) < 0.3, true);
+same("the head is a solid piece of its own, and the body stops at its base", [typeof arrow.head, typeof arrow.shaft, Number.isFinite(arrow.base?.x)], ['string', 'string', true]);
+same("the chevrons are open lines (stroked), none closed", [arrow.marks.length > 0, arrow.marks.includes('Z')], [true, false]);
 same("a card zoomed far out (30 px) gets a thin arrow, a card at full size a full one", [attackArrowPath(card(1000, 380, 30), pill).scale, attackArrowPath(card(1000, 380, 120), pill).scale], [0.35, 1]);
 const fanned = [0, 1].map((index) => attackArrowPath(card(1000, 380), pill, { index, count: 2 }).tip);
 same("two attackers at one target: two arrows that end apart", Math.hypot(fanned[0].x - fanned[1].x, fanned[0].y - fanned[1].y) > 10, true);
