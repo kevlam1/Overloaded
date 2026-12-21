@@ -27,7 +27,8 @@ ok('a 3-star puzzle with no bait and no answers is refused', puzzleProblems({ ..
 ok('bait must be one of your cards', puzzleProblems({ ...withBait, stars: 3, bait: [{ ...withBait.bait[0], ref: 'nobody' }] }).some((line) => /ref must be one of your cards/.test(line)));
 ok('a pod of 4 needs three opponents in its setup', puzzleProblems({ ...one, pod: 4 }).some((line) => /pod: 4 players, the setup seats 2/.test(line)));
 ok('an id must be lowercase words joined by -', puzzleProblems({ ...one, id: 'Win This' }).some((line) => /^id:/.test(line)));
-ok('stars must be 1 to 5', puzzleProblems({ ...one, stars: 6 }).some((line) => /^stars:/.test(line)));
+ok('stars must be 1 to 6 (6 is Master, Kevin 2026-12-21): 7 and 0 are refused', [7, 0].every((stars) => puzzleProblems({ ...one, stars }).some((line) => /^stars:/.test(line))) && !puzzleProblems({ ...one, stars: 6 }).some((line) => /^stars:/.test(line)));
+ok('Master (6 stars) asks for more than 5 stars of ideas, bait and answers, but no more moves', STAR_RULES[6].ideas[0] > STAR_RULES[5].ideas[0] && STAR_RULES[6].bait[0] > STAR_RULES[5].bait[0] && STAR_RULES[6].answers[0] > STAR_RULES[5].answers[0] && STAR_RULES[6].actions[0] === STAR_RULES[5].actions[0]);
 ok('a puzzle needs a goal and a way to fail', ['goal', 'fail'].every((key) => puzzleProblems({ ...one, [key]: undefined }).some((line) => line.startsWith(`${key}:`))));
 ok('a puzzle is a drill', puzzleProblems({ ...one, kind: 'locked' }).some((line) => /^kind:/.test(line)));
 ok('a mana creature tapped counts as an action, a land does not', measure({ ...one, setup: { you: { battlefield: [{ ref: 'elves', name: 'Llanowar Elves' }, { ref: 'f', name: 'Forest' }] } }, solution: [{ kind: 'tap', ref: 'elves' }, { kind: 'tap', ref: 'f' }] }).actions === 1);

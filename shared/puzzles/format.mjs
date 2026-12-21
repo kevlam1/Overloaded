@@ -1,7 +1,7 @@
 // Puzzles (docs/puzzles-plan.md; Kevin, 2026-12-19): a fixed board where a win exists this turn, played on the lesson engine
 // (shared/tutorial/runner.mjs). A puzzle is a drill lesson with the fields below added. Plain JavaScript with no browser code, so Node tests load it.
 //
-// A puzzle: { id, kind: 'drill', title, stars (1 to 5), pod (2: you and one opponent; 4: you and three), aim (a few words: "Win this turn."),
+// A puzzle: { id, kind: 'drill', title, stars (1 to 6; 6 is Master), pod (2: you and one opponent; 4: you and three), aim (a few words: "Win this turn."),
 //   ideas: [the key ideas of the solution, a few words each, never shown before it is solved], answers: [what an opponent will do, shown before
 //   you start, a few words each: "Counters your first spell."], setup (as a lesson's), goal(state), fail(state), react?(state, action) (built from
 //   `reactions`, step 2 of the plan), hints, explain, solution: [actions], bait: [{ ref, why, line: [actions] }] (each bait card, why it looks
@@ -17,6 +17,9 @@ export const STAR_RULES = {
   3: { ideas: [2, 2], actions: [6, 10], bait: [1, 1], answers: [1, 1] },
   4: { ideas: [3, 3], actions: [8, 13], bait: [2, 2], answers: [1, 2] },
   5: { ideas: [3, 9], actions: [10, 60], bait: [3, 9], answers: [2, 9] },
+  // Master (Kevin, 2026-12-21): more ideas, bait and answers to combine, but no more moves than 5 stars: the solver's BUDGET is the real ceiling, and
+  // drafts with 11 to 14 moves and four answers ran past it.
+  6: { ideas: [4, 9], actions: [10, 80], bait: [4, 9], answers: [3, 9] },
 };
 const MEASURES = { ideas: 'key ideas', actions: 'actions', bait: 'bait cards', answers: 'answers' };
 
@@ -52,7 +55,7 @@ export function puzzleProblems(puzzle) {
   if (puzzle?.kind !== 'drill') problems.push('kind: a puzzle is a drill');
   if (!words(puzzle?.title, 40)) problems.push('title: 1 to 40 characters');
   if (!words(puzzle?.aim, 40)) problems.push('aim: 1 to 40 characters');
-  if (!Number.isInteger(puzzle?.stars) || puzzle.stars < 1 || puzzle.stars > 5) problems.push('stars: 1 to 5');
+  if (!Number.isInteger(puzzle?.stars) || puzzle.stars < 1 || puzzle.stars > 6) problems.push('stars: 1 to 6');
   if (![2, 4].includes(puzzle?.pod)) problems.push('pod: 2 or 4 players');
   else {
     const seats = SEAT_KEYS.filter((who) => who === 'you' || who === 'opp' || puzzle.setup?.[who]).length;

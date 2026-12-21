@@ -1370,20 +1370,22 @@ function renderLesson() {
 }
 
 // ---- the puzzles (docs/puzzles-plan.md) ----
-const STAR_WORDS = { 1: 'Warm-up', 2: 'Easy', 3: 'Tricky', 4: 'Hard', 5: 'Expert' };
+const STAR_WORDS = { 1: 'Warm-up', 2: 'Easy', 3: 'Tricky', 4: 'Hard', 5: 'Expert', 6: 'Master' };
 const podWords = (puzzle) => (puzzle.pod === 4 ? 'Pod of 4' : '1 vs 1');
 const SVG = 'http://www.w3.org/2000/svg';
-// Five stars, the puzzle's number of them filled and the rest hollow.
+// Five stars, the puzzle's number of them filled and the rest hollow. A Master puzzle has six, all filled, the sixth red (Kevin, 2026-12-21: "six
+// stars, the sixth star is red", only on Master; 1 to 5 stars keep their five).
 function starsNode(count) {
   const box = make('span', 'puz-star-row');
   box.setAttribute('role', 'img');
-  box.setAttribute('aria-label', `${count} of 5 stars`);
-  for (let n = 1; n <= 5; n++) {
+  box.setAttribute('aria-label', count === 6 ? 'Master: 6 stars' : `${count} of 5 stars`);
+  for (let n = 1; n <= Math.max(5, count); n++) {
     const svg = document.createElementNS(SVG, 'svg');
     svg.setAttribute('width', '14'); svg.setAttribute('height', '14'); svg.setAttribute('viewBox', '0 0 24 24');
     svg.setAttribute('fill', n <= count ? 'currentColor' : 'none');
     svg.setAttribute('aria-hidden', 'true');
     svg.classList.add('puz-star', n <= count ? 'on' : 'off');
+    if (n === 6) svg.classList.add('master');
     const path = document.createElementNS(SVG, 'path');
     path.setAttribute('d', 'M12 2.6l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.4l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8z');
     if (n > count) { path.setAttribute('stroke', 'currentColor'); path.setAttribute('stroke-width', '1.8'); path.setAttribute('stroke-linejoin', 'round'); }
@@ -1459,7 +1461,7 @@ function renderPuzzlePicker() {
   const solved = done.length;
   $('puzzle-count').textContent = PUZZLES.length ? `${solved} of ${PUZZLES.length} solved` : 'No puzzles yet.';
   $('puzzle-meter').style.width = `${PUZZLES.length ? Math.round((solved / PUZZLES.length) * 100) : 0}%`;
-  const groups = [1, 2, 3, 4, 5].map((stars) => [stars, PUZZLES.filter((puzzle) => puzzle.stars === stars)]).filter(([, list]) => list.length);
+  const groups = [1, 2, 3, 4, 5, 6].map((stars) => [stars, PUZZLES.filter((puzzle) => puzzle.stars === stars)]).filter(([, list]) => list.length);
   $('puzzle-list').replaceChildren(...groups.map(([stars, list]) => {
     const section = make('section', 'tut-category puz-group');
     const head = make('div', 'tut-category-head');

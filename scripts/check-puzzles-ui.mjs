@@ -71,6 +71,14 @@ try {
   const ids = JSON.parse(await ev("JSON.stringify([...document.querySelectorAll('#puzzle-list .puz-link')].map((link) => link.dataset.lesson))"));
   check('the list shows every puzzle once', ids.length === PUZZLES.length && new Set(ids).size === PUZZLES.length && PUZZLES.every((puzzle) => ids.includes(puzzle.id)), ids.join(' '));
   check('none is solved yet', (await ev("document.getElementById('puzzle-count').textContent")) === `0 of ${PUZZLES.length} solved`);
+  // the stars (Kevin, 2026-12-21): 1 to 5 stars keep five; a Master puzzle has six, all filled, the sixth red
+  const groupStars = JSON.parse(await ev(`JSON.stringify([...document.querySelectorAll('#puzzle-list .puz-group')].map((group) => ({ title: group.querySelector('.puz-group-title').textContent,
+    rows: [...group.querySelectorAll('.puz-star-row')].map((row) => [...row.querySelectorAll('.puz-star')].map((star) => star.classList.contains('master') ? 'red' : star.classList.contains('on') ? 'on' : 'off').join(' ')),
+    red: [...group.querySelectorAll('.puz-star.master')].map((star) => getComputedStyle(star).color) })))`));
+  check('the groups are Warm-up to Expert, then Master', groupStars.map((group) => group.title).join(' ') === 'Warm-up Easy Tricky Hard Expert Master', groupStars.map((group) => group.title).join(' '));
+  check('every star row from Warm-up to Expert has five stars, none red', groupStars.slice(0, 5).every((group, index) => group.rows.every((row) => row === Array.from({ length: 5 }, (_, n) => (n <= index ? 'on' : 'off')).join(' '))), JSON.stringify(groupStars.slice(0, 5).map((group) => group.rows[0])));
+  const master = groupStars.find((group) => group.title === 'Master');
+  check('every Master star row has six stars, the sixth red', Boolean(master?.rows.length) && master.rows.every((row) => row === 'on on on on on red') && master.red.every((color) => color === 'rgb(255, 74, 61)'), JSON.stringify(master));
   check('there is no Today’s puzzle box', !(await ev("Boolean(document.querySelector('#daily, .puz-today, .puz-daily'))")));
   await shot('list');
   if (await press('the first puzzle in the list', "document.querySelector('#puzzle-list .puz-link')")) {

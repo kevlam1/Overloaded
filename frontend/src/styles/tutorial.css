@@ -384,6 +384,7 @@ body.tut-study-on #hand-section, body.tut-study-on .mana-pool { visibility: hidd
 /* ---------- the puzzles (/puzzles, docs/puzzles-plan.md): the same page in puzzle mode ---------- */
 .puz-star-row { display: inline-flex; gap: 1px; color: var(--gold); line-height: 0; }
 .puz-star.off { color: color-mix(in srgb, var(--gold) 55%, var(--muted)); }
+.puz-star.master { color: #ff4a3d; } /* (the sixth star, Master only: red, Kevin 2026-12-21; not --danger, a pale salmon in the dark theme) */
 .puz-stars { display: inline-flex; align-items: center; flex: none; }
 .puz-stars .puz-star { width: 15px; height: 15px; }
 .puz-hero { grid-template-columns: minmax(0, 1fr); } /* (one column: the daily puzzle's box beside the words went on 2026-12-19) */
