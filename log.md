@@ -12991,7 +12991,31 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 **Decisions**
 - Survive puzzles go in by stars with the rest, and a sixth star comes in step 11.
 
+## 606. 39 more puzzles, with a new kind: survive their attack (2026-12-21)
+
+**What I asked for**
+- Step 10 of the puzzle plan: add the other session's drafts (all but the two 6-star ones), check the new survive kind on the page, run everything, look at screenshots, merge its features notes, and delete the drafts folder when it all passes. I had picked "Mixed in by stars" for where survive puzzles go in the list.
+
+**What changed**
+- 39 puzzles came in as written: 27 duels in `duels.mjs`, 6 pods in `pods.mjs` (with the 800.4a quote, `OWNED`), and the 6 survive puzzles as their own file, `shared/puzzles/survive.mjs`, mixed into the list by stars. There are 49 now: 10 Warm-up, 12 Easy, 13 Tricky, 10 Hard, 4 Expert.
+- A survive puzzle starts in the opponent's attack: their attackers already aim at me, and I block, cast instants and flash creatures, and reach my own turn alive.
+- The page check found a real problem. When an attacking creature has an Aura or Equipment, it steps toward the middle with it, and in "A loan from Bo" the stolen Dreadmaw's Control Magic covered Bo's life pill, so the Bolt couldn't be aimed at him. The life pills on the lesson table now sit above the cards.
+- The same check also counted an attacker's Aura or Equipment as a card outside its frame. It already lets an attacker step out on purpose, so now it lets what's attached to one step out too.
+- The drafts' notes are in `docs/features-puzzles.md` (the survive kind, how to add one, the new known limits, the test times), and `docs/puzzle-drafts/` is deleted; git keeps it at `b0ecea4`, where step 11 takes its two 6-star puzzles from.
+- Claude asked me what "six stars, the sixth star is red" meant: six stars only on Master puzzles, five gold and the sixth red, with the 1 to 5 star puzzles unchanged.
+
+**What I checked**
+- The other session's checker on all 41 drafts against the code with entry 605's fixes, before copying: all certified.
+- `npm run test:puzzles`: 49 puzzles certified (about 4 minutes), and the page check played every solution by clicking (4,104 checks, about 5 minutes). Its first run failed 63: the attachments counted as outside their frame, and the covered pill, which also stopped "A loan from Bo" being solved. Every survive puzzle was played by clicking, blocks in the opponent's turn too, and each one won.
+- `npm test`: 183 of 186 suites passed. The lesson page check failed only because Claude ran it at the same time on the same port; alone it passed 136. The scroll check (1 of 9) and the chat wheel check (1 of 18) fail the same way on the code before these changes, so they're older; both are on the to-do list now.
+- The build and the source check.
+- Screenshots at 1366x768, looked at and deleted: the list (Warm-up with the survive puzzles mixed in), a 5-star duel, a 4-star pod and a 4-star survive puzzle at their start, the attacking Drake with its Aura, and Bo's pill above the Control Magic.
+
+**Decisions**
+- Survive puzzles are mixed in by stars. The list's heading still says "Win this turn" and "one winning line"; Claude didn't change it, and it's mine to decide.
+
 ## Where AI misread me, or I had to correct course
+- (2026-12-21, entry 606) Claude ran the lesson page check by hand while `npm test` was running the same check, so `npm test`'s copy couldn't start its server and failed, and its screenshot runs overlapped `npm test` too; it reran each failure alone. Its first helper for those screenshots stopped on a page with no Bo, from a debug line it had left in.
 - (2026-12-19, entry 603) When Claude reminded me of the rules paste, it said one more batch was waiting: the rad, ticket and speed counters, the list of commanders, a table-code check and a limit on presence notes. It took that from an old to-do item without checking. Three of the four were already done or decided against, which it found when it read the rules before planning. It also first wrote the wrong log entry number for the commanders note, and fixed it.
 - (2026-12-19, entry 602) Claude's notes had two files with the wrong line endings; its edit script refused them before anything was written. Its first rule for the right column let Game history fill it even when closed, as an empty box. Its fix for that kept my buttons at the bottom on the solo table but not on the live table, because a docked tool's margin is forced to 0, and the layout check caught it. With Keys under the coach, a lesson check's click meant for the Sound switch landed on the Keys title; Claude made the check scroll first, as a player would. Its first to-do note said the plain Shared view run had passed, when it passed 81 of 83, and it corrected that. It also found that its own comment in the floating stack still gave the wheel's direction from before entry 599, and fixed it.
 - (2026-12-19, entry 601) Claude's first F let the wide body run on to where the head began, and its tail was as blunt as the body. The next F's head looked off, and I couldn't say why. Claude found it in a close-up: the solid color started on a slant a few pixels before the head, because it faded along a straight line from tail to tip while the arrow curved, and the head was lined up with the curve at its base but its point sat at the curve's end, so one side came out longer. In the real build, its first badge came out a pale salmon (the dark theme's danger color is light) with about eight chevrons on one arrow; its own screenshot caught both.
@@ -13189,3 +13213,5 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - (2026-12-19, entry 602) The stack window is gone; the floating stack is the stack on the tables, in lessons and in puzzles. An open Game history takes the right column's spare room. The stack key folds the floating stack, the board menu writes a note on the stack, and Keys is its own foldable section in lessons and puzzles only.
 - (2026-12-19, entry 603) The rules helper steps (costs from the mana box, reminders for timed triggers, enter effects, edicts) come off the plans and wait for a greater plan for a rules engine. The next rules paste is the combat steps with the list of commanders.
 - (2026-12-20, entry 604) The 41 puzzle drafts come into the repo as `docs/puzzle-drafts/`; the plan to add them is steps 9 to 11 of `docs/puzzles-plan.md`, with the engine fixes first and the 6-star tier only after my yes.
+- (2026-12-21, entry 605) The puzzles' best blocks count the whole combat with first strike, and the solver reports a puzzle it can't find a win in. Survive puzzles mix in by stars; a sixth star, Master, comes in step 11.
+- (2026-12-21, entry 606) 39 drafts are in the game (49 puzzles), with survive puzzles as a new kind, and the drafts folder is deleted (git history at `b0ecea4`).
