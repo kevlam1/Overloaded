@@ -13,8 +13,8 @@
 <header class="top">
   <div class="wrap">
     <p class="crumb"><a href="/">Overloaded</a> / build log</p>
-    <h1>Build log <span class="version">Version 0.604</span></h1>
-    <p class="lede">604 entries, Oct 25 to Dec 20, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
+    <h1>Build log <span class="version">Version 0.605</span></h1>
+    <p class="lede">605 entries, Oct 25 to Dec 21, 2026. Written as I went, in my own words, grouped into weeks (Monday to Sunday). Each line is a summary: open an entry to read all of it. The last two sections are the feedback my friends gave me, with what it changed, and my to-do list.</p>
   </div>
 </header>
 
@@ -29,6 +29,7 @@
 <a class="week-link" href="#week-4" data-target="week-4"><span class="wl-name">Week 4</span><span class="wl-range">Nov 30 to Dec 6</span><span class="wl-count">117</span></a>
 <a class="week-link" href="#week-5" data-target="week-5"><span class="wl-name">Week 5</span><span class="wl-range">Dec 7 to Dec 13</span><span class="wl-count">108</span></a>
 <a class="week-link" href="#week-6" data-target="week-6"><span class="wl-name">Week 6</span><span class="wl-range">Dec 14 to Dec 20</span><span class="wl-count">50</span></a>
+<a class="week-link" href="#week-7" data-target="week-7"><span class="wl-name">Week 7</span><span class="wl-range">Dec 21 to Dec 27</span><span class="wl-count">1</span></a>
 <a class="week-link" href="#reflection" data-target="reflection"><span class="wl-name">Reflection</span><span class="wl-range">misreads and decisions</span></a>
 <a class="week-link" href="#feedback" data-target="feedback"><span class="wl-name">Feedback</span><span class="wl-range">180 things friends asked for</span></a>
 <a class="week-link" href="#todo" data-target="todo"><span class="wl-name">To-do list</span><span class="wl-range">40 open, 127 done</span></a>
@@ -10274,6 +10275,33 @@
 <ul><li>One draft certifies with the moved checker (<code>ten-is-enough</code>), so its new paths work. The puzzles aren't in the game yet, and none of the project's own puzzle tests have run on them.</li></ul>
 <p class="sub"><strong>Decisions</strong></p>
 <ul><li>The drafts wait in <code>docs/puzzle-drafts/</code> until another session adds them, starting with step 9.</li></ul>
+  </div></div></div>
+</article>
+</div>
+</div>
+</div>
+</section>
+<section class="week collapsed" id="week-7" aria-labelledby="week-7-title">
+<h2 class="week-head" id="week-7-title"><button type="button" aria-expanded="false" aria-controls="week-7-days"><span class="wname">Week 7</span><span class="range">Dec 21 to Dec 27</span><span class="week-count">1 entry</span><span class="caret" aria-hidden="true"></span></button></h2>
+<div class="days" id="week-7-days">
+<div class="day">
+<h3 class="day-title">Monday 21 December <span class="day-count">1</span></h3>
+<div class="entries">
+<article class="entry" id="entry-605" data-n="605">
+  <h4 class="entry-head"><button type="button" aria-expanded="false" aria-controls="entry-605-body">
+    <span class="num">605</span>
+    <span class="head-text"><span class="title">Puzzle engine fixes before more puzzles: best blocks with first strike, and no empty certificate</span><span class="sum">Steps 9 to 11 of the puzzle plan, one at a time, starting with step 9: the two engine fixes the other Claude session found while writing the drafts, each with a test, and then all 10 puzzles still certified.</span></span>
+    <span class="caret" aria-hidden="true"></span>
+  </button></h4>
+  <div class="body" id="entry-605-body"><div class="body-in"><div class="body-pad">
+<p class="sub"><strong>What I asked for</strong></p>
+<ul><li>Steps 9 to 11 of the puzzle plan, one at a time, starting with step 9: the two engine fixes the other Claude session found while writing the drafts, each with a test, and then all 10 puzzles still certified.</li><li>Before step 10, Claude asked my two open questions. The survive puzzles: &quot;Mixed in by stars&quot;. A sixth star: &quot;Yes: six stars, the sixth star is red&quot;.</li></ul>
+<p class="sub"><strong>What changed</strong></p>
+<ul><li>The opponents' best blocks now count the whole combat when first strike is in the fight. Before, the damage split for a block that needs one (two blockers on one attacker, or a blocked trampler) was set once and cleared by the engine after first-strike damage, so such a block was scored after first strike only. Against a Fencing Ace, a Vigilant Baloth and a Hill Giant at 15 life, a Wall of Stone and a Darksteel Myr used to both block the Ace and end at 7; now they block the other two and end at 13. The fix is the other session's <code>splitAsUsual</code> in <code>shared/puzzles/reactions.mjs</code>, as written in its handoff.</li><li>The solver now says so when its search finds no win at all (&quot;the search finds no win&quot;). Before, such a puzzle passed, because with no win found there was nothing to find a shortcut or a bait win in. That happens when a solution needs a move the solver never tries.</li><li>The two optional items in the plan weren't done: a bait line still can't end in the opponent's attack step (no draft needs it), and a block is still accepted after a spell in Blockers (that is a lesson engine change, so it waits).</li><li>My two answers are under &quot;Questions for Kevin&quot; in the plan.</li></ul>
+<p class="sub"><strong>What I checked</strong></p>
+<ul><li>A new check in <code>test-puzzles-reactions.mjs</code> built from that board (17 pass), and one in <code>test-puzzles-solver.mjs</code> with a &quot;win&quot; by Shocking yourself to 18 (20 pass). Each fails on the old code: Claude put the old file back for one run, it failed with both blockers on the Ace and with the empty certificate passed, then restored it with the same hash.</li><li><code>npm run test:puzzles</code>: all 7 suites, the 10 puzzles certified (140 s), the page check (907) and the tap key check. <code>npm run test:quick</code> (145).</li><li>Nothing on the page changed, so no screenshots.</li></ul>
+<p class="sub"><strong>Decisions</strong></p>
+<ul><li>Survive puzzles go in by stars with the rest, and a sixth star comes in step 11.</li></ul>
   </div></div></div>
 </article>
 </div>

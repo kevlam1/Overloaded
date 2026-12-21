@@ -12971,6 +12971,26 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 **Decisions**
 - The drafts wait in `docs/puzzle-drafts/` until another session adds them, starting with step 9.
 
+## 605. Puzzle engine fixes before more puzzles: best blocks with first strike, and no empty certificate (2026-12-21)
+
+**What I asked for**
+- Steps 9 to 11 of the puzzle plan, one at a time, starting with step 9: the two engine fixes the other Claude session found while writing the drafts, each with a test, and then all 10 puzzles still certified.
+- Before step 10, Claude asked my two open questions. The survive puzzles: "Mixed in by stars". A sixth star: "Yes: six stars, the sixth star is red".
+
+**What changed**
+- The opponents' best blocks now count the whole combat when first strike is in the fight. Before, the damage split for a block that needs one (two blockers on one attacker, or a blocked trampler) was set once and cleared by the engine after first-strike damage, so such a block was scored after first strike only. Against a Fencing Ace, a Vigilant Baloth and a Hill Giant at 15 life, a Wall of Stone and a Darksteel Myr used to both block the Ace and end at 7; now they block the other two and end at 13. The fix is the other session's `splitAsUsual` in `shared/puzzles/reactions.mjs`, as written in its handoff.
+- The solver now says so when its search finds no win at all ("the search finds no win"). Before, such a puzzle passed, because with no win found there was nothing to find a shortcut or a bait win in. That happens when a solution needs a move the solver never tries.
+- The two optional items in the plan weren't done: a bait line still can't end in the opponent's attack step (no draft needs it), and a block is still accepted after a spell in Blockers (that is a lesson engine change, so it waits).
+- My two answers are under "Questions for Kevin" in the plan.
+
+**What I checked**
+- A new check in `test-puzzles-reactions.mjs` built from that board (17 pass), and one in `test-puzzles-solver.mjs` with a "win" by Shocking yourself to 18 (20 pass). Each fails on the old code: Claude put the old file back for one run, it failed with both blockers on the Ace and with the empty certificate passed, then restored it with the same hash.
+- `npm run test:puzzles`: all 7 suites, the 10 puzzles certified (140 s), the page check (907) and the tap key check. `npm run test:quick` (145).
+- Nothing on the page changed, so no screenshots.
+
+**Decisions**
+- Survive puzzles go in by stars with the rest, and a sixth star comes in step 11.
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-19, entry 603) When Claude reminded me of the rules paste, it said one more batch was waiting: the rad, ticket and speed counters, the list of commanders, a table-code check and a limit on presence notes. It took that from an old to-do item without checking. Three of the four were already done or decided against, which it found when it read the rules before planning. It also first wrote the wrong log entry number for the commanders note, and fixed it.
 - (2026-12-19, entry 602) Claude's notes had two files with the wrong line endings; its edit script refused them before anything was written. Its first rule for the right column let Game history fill it even when closed, as an empty box. Its fix for that kept my buttons at the bottom on the solo table but not on the live table, because a docked tool's margin is forced to 0, and the layout check caught it. With Keys under the coach, a lesson check's click meant for the Sound switch landed on the Keys title; Claude made the check scroll first, as a player would. Its first to-do note said the plain Shared view run had passed, when it passed 81 of 83, and it corrected that. It also found that its own comment in the floating stack still gave the wheel's direction from before entry 599, and fixed it.
