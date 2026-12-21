@@ -79,5 +79,16 @@ const attackBoth = [NEXT, NEXT, { kind: 'attack', ref: 'bears' }, { kind: 'attac
   ok('...it resolves (your Bears die), then their Elves block the Giant', where(after, 'bears') === 'you.graveyard' && blocksOf(after) === JSON.stringify([['elves', 'giant']]), `${where(after, 'bears')} ${blocksOf(after)}`);
 }
 
+{
+  // with first strike in the fight, a block that needs a damage split is scored over the whole combat, not after first-strike damage only
+  // (playOut sets the usual split again before each damage step). Blocking the double striker with both loses 8; blocking the other two loses 2.
+  const fight = puzzle({
+    you: { battlefield: [{ ref: 'ace', name: 'Fencing Ace' }, { ref: 'baloth', name: 'Vigilant Baloth' }, { ref: 'giant', name: 'Hill Giant' }] },
+    opp: { life: 15, battlefield: [{ ref: 'wall', name: 'Wall of Stone' }, { ref: 'myr', name: 'Darksteel Myr' }] },
+  });
+  const blocked = run(fight, [NEXT, NEXT, { kind: 'attack', ref: 'ace' }, { kind: 'attack', ref: 'baloth' }, { kind: 'attack', ref: 'giant' }, NEXT]);
+  const good = [JSON.stringify([['myr', 'baloth'], ['wall', 'giant']]), JSON.stringify([['myr', 'giant'], ['wall', 'baloth']])];
+  ok('against a double striker, a 5/5 and a 3/3, their Wall and Myr block the 5/5 and the 3/3 (they end at 13), not both the double striker', good.includes(blocksOf(blocked)), blocksOf(blocked));
+}
 if (failures.length) { for (const line of failures) console.log(`FAILED CHECK: ${line}`); console.log(`FAILED: ${failures.length} of ${checks} puzzle reaction checks.`); process.exit(1); }
 console.log(`All ${checks} puzzle reaction checks passed.`);

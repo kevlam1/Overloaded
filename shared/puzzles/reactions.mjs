@@ -94,21 +94,31 @@ function workOutBlocks(whole, defender, puzzle) {
   return best?.blocks ?? [];
 }
 const better = (a, b) => { for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return a[i] > b[i]; return false; };
-// Combat played out after these blocks, with no more spells: damage split the usual way (defaultAssignment). null when the blocks aren't legal.
-function playOut(state, blocks, bare) {
-  let now = tryAll(state, blocks, bare); // (act copies the game: the state given is never changed)
-  if (!now) return null;
+// The usual damage split for each attacker that needs one (two blockers, or a blocked trampler), set before a damage step: the engine clears it after
+// each one (runner.mjs, combatDamage), so with first strike in the fight it is set again before the regular step. Blockers that died don't count.
+function splitAsUsual(now, bare) {
+  if (!['blockers', 'first-damage'].includes(now.step)) return now;
   const all = everything(now);
   for (const uid of Object.keys(now.combat?.attacks ?? {})) {
     const found = locate(now, uid);
-    const blockers = Object.entries(now.combat.blocks).filter(([, on]) => on === uid).map(([blocker]) => locate(now, blocker)?.card).filter(Boolean);
+    const blockers = Object.entries(now.combat.blocks).filter(([blocker, on]) => on === uid && locate(now, blocker)?.zone === 'battlefield').map(([blocker]) => locate(now, blocker).card);
     if (found?.zone === 'battlefield' && blockers.length && damageRoute(found.card, true, blockers, all).kind === 'choose') {
       now = tryAll(now, [{ kind: 'assign', by: found.who, ref: uid, to: defaultAssignment(found.card, blockers, all) }], bare);
       if (!now) return null;
     }
   }
+  return now;
+}
+// Combat played out after these blocks, with no more spells: damage split the usual way (defaultAssignment) before each damage step. null when the
+// blocks aren't legal.
+function playOut(state, blocks, bare) {
+  let now = tryAll(state, blocks, bare); // (act copies the game: the state given is never changed)
+  if (!now) return null;
   for (let guard = 0; guard < 4 && COMBAT_STEPS.includes(now.step) && !now.lost; guard++) {
     for (let n = 0; n < 8 && now.stack?.length; n++) { const resolved = tryAll(now, [{ kind: 'pass' }], bare); if (!resolved) break; now = resolved; } // (an answer made as the attack began, still on the stack, resolves first: Next waits for it)
+    const split = splitAsUsual(now, bare);
+    if (!split) return guard === 0 ? null : now;
+    now = split;
     const next = tryAll(now, [{ kind: 'next' }], bare);
     if (!next) return guard === 0 ? null : now; // (the first Next checks the blocks: refused means not legal)
     now = next;

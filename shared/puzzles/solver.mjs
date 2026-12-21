@@ -378,6 +378,7 @@ export function certify(puzzle, { budget = BUDGET } = {}) {
   else if (puzzle.lethal?.some((who) => solved.state[who].life > 0)) problems.push('the solution wins with a lethal player still alive (goal and lethal disagree)');
   const run = analyze(puzzle, { budget });
   const root = run.at(start(puzzle));
+  if (!run.tooBig && !root.win) problems.push('the search finds no win: the solution uses a move the solver never tries'); // (else nothing below could fail: an empty certificate)
   for (const [n, bait] of (puzzle.bait ?? []).entries()) {
     const tried = play(puzzle, bait.line);
     if (tried.refused) { problems.push(`bait ${n + 1}: its line is refused at ${JSON.stringify(tried.refused.move)}`); continue; }

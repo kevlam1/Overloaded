@@ -28,6 +28,9 @@ ok('a "bait" after which a win is still there is reported', has(notBait, /bait 1
 const refusedBait = certify(make({ bait: [{ ref: 'growth', why: 'Pump it.', line: [{ kind: 'cast', ref: 'growth', target: 'bears' }] }] }));
 ok('a bait line the game refuses (no mana) is reported', has(refusedBait, /bait 1: its line is refused/), refusedBait.problems.join(' | '));
 
+// a win only through a move the solver never tries (Shock at yourself): nothing to find shortcuts or bait wins in, so it must be reported
+const selfShock = certify(make({ goal: (state) => state.you.life <= 18, solution: [{ kind: 'tap', ref: 'mountain-1' }, { kind: 'cast', ref: 'shock', target: 'you' }, { kind: 'pass' }] }));
+ok('a solution the search never finds (Shock yourself to 18) is reported, not passed as an empty certificate', has(selfShock, /the search finds no win/), selfShock.problems.join(' | '));
 const short = certify(make({ solution: base.solution.slice(0, 4) }));
 ok('a solution that does not win is reported', has(short, /the solution does not win/), short.problems.join(' | '));
 const tiny = certify(make(), { budget: 50 });
