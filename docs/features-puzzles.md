@@ -3,7 +3,7 @@
 The plan, the research notes and the overnight build of 2026-12-19 are in `docs/puzzles-plan.md`. This file says what is built and how to change it. Newest note first.
 
 ## What it is
-- "Win this turn" puzzles (Kevin, 2026-12-19): a set board, your hand, and one line of play that wins; no timer, no try count. 1 to 5 stars (filled and hollow), 1v1 or a pod of 4. From 3 stars, some cards are bait: they look right and lose. Opponents have scripted answers, shown before you start, and block to lose the least.
+- "Win this turn" puzzles (Kevin, 2026-12-19), and "survive their attack" puzzles that start in the opponent's turn (2026-12-21): a set board, your hand, and one line of play that wins; no timer, no try count. 1 to 5 stars (filled and hollow), 1v1 or a pod of 4. From 3 stars, some cards are bait: they look right and lose. Opponents have scripted answers, shown before you start, and block to lose the least.
 - A wrong line plays on until the turn ends, then says only "Not this time" (Kevin, 2026-12-19, entry 590): a fail never says why, and a puzzle doesn't fail as soon as it can't be won. Each bait's `why` is for the tests and the puzzle's author, not the page.
 - `/puzzles` lists them: one group per star count (Warm-up, Easy, Tricky, Hard, Expert), with a check mark on each one solved in this browser (`overloaded.puzzlesSolved`).
 - `/puzzles/ID` plays one on the lessons' own table: the tutorial page in its puzzle mode (`PUZZLE_MODE` and `BOOK` in `frontend/pages/tutorial/tutorial.js`). The coach shows the goal, their answers, their hand face up, Hint, Restart and Solution. A shown solution is never marked solved.
@@ -12,6 +12,7 @@ The plan, the research notes and the overnight build of 2026-12-19 are in `docs/
 | File | What it holds |
 |---|---|
 | `shared/puzzles/duels.mjs`, `pods.mjs` | The puzzles: 1v1, and pods of 4. |
+| `shared/puzzles/survive.mjs` | The survive puzzles: their attack is declared; reach your own turn alive. In the list they mix in by stars (Kevin, 2026-12-21). |
 | `shared/puzzles/index.mjs` | `PUZZLES` (sorted by stars) with the lessons' cards and each puzzle's `react`; `puzzleById`. |
 | `shared/puzzles/format.mjs` | The fields, `STAR_RULES` (what each star count allows), `measure`, `puzzleProblems`. |
 | `shared/puzzles/reactions.mjs` | The opponents: scripted answers (`reactions`) and best blocks. |
@@ -27,22 +28,36 @@ The plan, the research notes and the overnight build of 2026-12-19 are in `docs/
 5. Set `lethal` to the players the goal takes to 0, so the solver can cut lines that can't deal that much.
 6. Run `npm run test:puzzles`. The solver must show that the solution wins, every bait line loses, and no win skips a key action. The page check then plays the solution by clicking.
 7. A puzzle the solver can't finish within `BUDGET` (1,000,000 positions) fails. Shrink the board: every extra land or creature multiplies the lines.
+8. A survive puzzle: `setup.active: 'opp'`, `step: 'attackers'`, their attack in `setup.opening`, `blocks: 'none'`, no `lethal`; the goal is `state.active === 'you'`, the fail `state.lost === 'you'`. The solver acts only in Blockers there (their attack step isn't one of its windows), so a bait line ends with a Next into Blockers, and the solution casts any flash creature in their attack step.
+9. `certify` ignores targets: a second target that also wins passes. To see one, search again while avoiding the exact move: `search(start(puzzle), puzzle, { avoid: (move) => ... })`. The other session's checker did this for every move (`--strict`).
 
 ## Known limits
 - The best blocks weigh poison, life and creatures, not a planeswalker's loyalty, so no puzzle should depend on an attacked planeswalker.
 - Act of Treason has no behaviour in the engine yet (a question for Kevin in the plan). Control Magic's creature can't attack the turn it is taken.
-- Diabolic Edict picks the first creature by itself. Never aim it at you.
+- Diabolic Edict picks the first creature by itself. Never aim it at you. At an opponent, list first the creature a real player would give up, and cast it before they can flash one in (a new creature goes to the end of the list, so the Edict would take their best one).
+- Boggart Ram-Gang can't start in a hand: its hybrid cost `{R/G}` breaks the cost parser. On the battlefield it is fine.
+- The solver never tries a harmful move at your own side or a helpful one at an opponent's creature, so a puzzle can't need Swords or Unsummon on your own creature, or a pump on theirs.
+- In Blockers, a block is accepted after a spell, so a creature flashed in during Blockers can still block (real Magic declares blocks as the step begins, 509.1). A survive puzzle's explain says to cast it in their attack step.
+- A `step` answer fires on the Next into that step, before your moves in it. In their turn, "they pump after you block" can't be scripted.
+- Commander damage isn't modeled (commander tax is).
 
 ## Tests
-- `npm run test:puzzles` runs only the puzzle suites (about 4 minutes). `npm test` and `npm run test:quick` never run them (Kevin, 2026-12-19).
+- `npm run test:puzzles` runs only the puzzle suites (about 10 minutes). `npm test` and `npm run test:quick` never run them (Kevin, 2026-12-19).
   - `test-puzzles-format.mjs`: the star rules;
   - `test-puzzles-reactions.mjs`: answers and blocks;
   - `test-puzzles-solver.mjs`: the solver;
-  - `test-puzzles.mjs`: certifies every puzzle, about 2.5 minutes;
+  - `test-puzzles.mjs`: certifies every puzzle, about 4 minutes;
   - `test-puzzles-pages.mjs`: the addresses and their rewrites;
-  - `check-puzzles-ui.mjs`: the page in Chrome, about 75 s;
+  - `check-puzzles-ui.mjs`: the page in Chrome, about 5 minutes;
   - `test-tutorial-tap-key.mjs --puzzles`: every move of a solution that taps a card can be done with the tap key E.
 - A change to `shared/tutorial/runner.mjs` can break a puzzle without any lesson test noticing. Run `test:puzzles` after one.
+
+## 2026-12-21: 39 more puzzles and the survive kind (log entry 606)
+- 39 puzzles written by another Claude session on Kevin's other account, as drafts outside the repo (`docs/puzzle-drafts/` until they came in, now in git history): 27 in `duels.mjs`, 6 pods in `pods.mjs`, and 6 survive puzzles in `survive.mjs`. 49 puzzles in all: 10 at 1 star, 12 at 2, 13 at 3, 10 at 4, 4 at 5. Its 2 six-star drafts wait for step 11 of the plan. Before they came in, its checker certified all 41 drafts against the code with the step 9 fixes. Its own strict search showed which moves can change (only natural ones: a pump on another unblocked attacker, another attacker sent at the same player, blockers swapping places).
+- What they teach that the first ten didn't: infect and poison, menace, protection from a color (blocks, Pyroclasm and targets), hexproof, ward, indestructible (against toughness 0, and against a sacrifice), flash blockers, Sol Ring, a Treasure, an Aura cast before blocks, Swords giving them life, an Edict past hexproof, deathtouch with trample, lifelink in the damage step, Control Magic on a creature with haste, a pod player's Pacifism leaving with them, and a borrowed creature leaving with its owner.
+- Survive puzzles start in the opponent's declare attackers step with their attack declared (`setup.opening`): block, cast instants and flash creatures, and reach your own turn. Six, from 1 to 4 stars. The page check clicks their blocks in the opponent's turn.
+- Page: the lesson table's life pills sit above the cards (`z-index: 5` on `.tut-pill` in `tutorial.css`). An attacker's Aura or Equipment steps out with it toward the middle, and in "A loan from Bo" the stolen Dreadmaw's Control Magic covered Bo's pill, so the Bolt couldn't be aimed at him. `check-puzzles-ui.mjs` lets an attacker's attachments step out of the frame, as it already let the attacker.
+- `test-puzzles.mjs` certifies the 49 in about 4 minutes (10 took 2.5), and the page check takes about 5 (from 75 s), so `npm run test:puzzles` takes about 10 minutes.
 
 ## 2026-12-21: best blocks with first strike, and no empty certificate (log entry 605)
 - Best blocks with first strike: `playOut` in `reactions.mjs` set the damage split once, and the engine clears it after each damage step, so with first or double strike a block that needed a split (two blockers on one attacker, or a blocked trampler) was scored after first-strike damage only. `splitAsUsual` now sets the usual split before each damage step, counting only blockers still on the battlefield. Against a Fencing Ace, a Vigilant Baloth and a Hill Giant at 15 life, Wall of Stone and Darksteel Myr used to block the Ace together (7 life); now they block the other two (13). A test in `test-puzzles-reactions.mjs`; the old code fails it.
