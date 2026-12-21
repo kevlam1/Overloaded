@@ -3,15 +3,16 @@
 The plan, the research notes and the overnight build of 2026-12-19 are in `docs/puzzles-plan.md`. This file says what is built and how to change it. Newest note first.
 
 ## What it is
-- "Win this turn" puzzles (Kevin, 2026-12-19), and "survive their attack" puzzles that start in the opponent's turn (2026-12-21): a set board, your hand, and one line of play that wins; no timer, no try count. 1 to 5 stars (filled and hollow), 1v1 or a pod of 4. From 3 stars, some cards are bait: they look right and lose. Opponents have scripted answers, shown before you start, and block to lose the least.
+- "Win this turn" puzzles (Kevin, 2026-12-19), and "survive their attack" puzzles that start in the opponent's turn (2026-12-21): a set board, your hand, and one line of play that wins; no timer, no try count. 1 to 5 stars (filled and hollow), and Master: six, the sixth red (Kevin, 2026-12-21); 1v1 or a pod of 4. From 3 stars, some cards are bait: they look right and lose. Opponents have scripted answers, shown before you start, and block to lose the least.
 - A wrong line plays on until the turn ends, then says only "Not this time" (Kevin, 2026-12-19, entry 590): a fail never says why, and a puzzle doesn't fail as soon as it can't be won. Each bait's `why` is for the tests and the puzzle's author, not the page.
-- `/puzzles` lists them: one group per star count (Warm-up, Easy, Tricky, Hard, Expert), with a check mark on each one solved in this browser (`overloaded.puzzlesSolved`).
+- `/puzzles` lists them: one group per star count (Warm-up, Easy, Tricky, Hard, Expert, Master), with a check mark on each one solved in this browser (`overloaded.puzzlesSolved`).
 - `/puzzles/ID` plays one on the lessons' own table: the tutorial page in its puzzle mode (`PUZZLE_MODE` and `BOOK` in `frontend/pages/tutorial/tutorial.js`). The coach shows the goal, their answers, their hand face up, Hint, Restart and Solution. A shown solution is never marked solved.
 
 ## Where things are
 | File | What it holds |
 |---|---|
 | `shared/puzzles/duels.mjs`, `pods.mjs` | The puzzles: 1v1, and pods of 4. |
+| `shared/puzzles/master.mjs` | The Master puzzles (6 stars). |
 | `shared/puzzles/survive.mjs` | The survive puzzles: their attack is declared; reach your own turn alive. In the list they mix in by stars (Kevin, 2026-12-21). |
 | `shared/puzzles/index.mjs` | `PUZZLES` (sorted by stars) with the lessons' cards and each puzzle's `react`; `puzzleById`. |
 | `shared/puzzles/format.mjs` | The fields, `STAR_RULES` (what each star count allows), `measure`, `puzzleProblems`. |
@@ -51,6 +52,13 @@ The plan, the research notes and the overnight build of 2026-12-19 are in `docs/
   - `check-puzzles-ui.mjs`: the page in Chrome, about 5 minutes;
   - `test-tutorial-tap-key.mjs --puzzles`: every move of a solution that taps a card can be done with the tap key E.
 - A change to `shared/tutorial/runner.mjs` can break a puzzle without any lesson test noticing. Run `test:puzzles` after one.
+
+## 2026-12-21: Master, a sixth star (log entry 607)
+- Kevin said yes to a tier past Expert, "six stars, the sixth star is red", and when asked, six only on Master: the 1 to 5 star rows keep their five.
+- `STAR_RULES[6]` in `format.mjs`: 4 or more ideas and bait cards, 3 or more answers, but no more moves than 5 stars (10 or more). The solver's `BUDGET` (1,000,000 positions) is the real ceiling: the other session's first Master drafts, with 11 to 14 moves and four answers, ran past it. `puzzleProblems` takes stars 1 to 6.
+- `shared/puzzles/master.mjs`: "Four answers" (1v1; about 38,000 positions) and "The whole table" (a pod; about 215,000).
+- Page: `starsNode` in `tutorial.js` draws six stars for Master, the sixth with the class `master` (red, `#ff4a3d`, not `--danger`, a pale salmon in the dark theme), and says "Master: 6 stars" to a screen reader; `STAR_WORDS[6]` is "Master", and the list has a Master group after Expert.
+- Checks: `test-puzzles-format` (stars 0 and 7 refused, 6 taken; Master asks for more than 5 stars of all but moves), and three in `check-puzzles-ui`: the six groups in order, five stars with none red from Warm-up to Expert, and six with the sixth red in Master.
 
 ## 2026-12-21: 39 more puzzles and the survive kind (log entry 606)
 - 39 puzzles written by another Claude session on Kevin's other account, as drafts outside the repo (`docs/puzzle-drafts/` until they came in, now in git history): 27 in `duels.mjs`, 6 pods in `pods.mjs`, and 6 survive puzzles in `survive.mjs`. 49 puzzles in all: 10 at 1 star, 12 at 2, 13 at 3, 10 at 4, 4 at 5. Its 2 six-star drafts wait for step 11 of the plan. Before they came in, its checker certified all 41 drafts against the code with the step 9 fixes. Its own strict search showed which moves can change (only natural ones: a pump on another unblocked attacker, another attacker sent at the same player, blockers swapping places).
