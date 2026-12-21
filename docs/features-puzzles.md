@@ -44,6 +44,11 @@ The plan, the research notes and the overnight build of 2026-12-19 are in `docs/
   - `test-tutorial-tap-key.mjs --puzzles`: every move of a solution that taps a card can be done with the tap key E.
 - A change to `shared/tutorial/runner.mjs` can break a puzzle without any lesson test noticing. Run `test:puzzles` after one.
 
+## 2026-12-21: best blocks with first strike, and no empty certificate (log entry 605)
+- Best blocks with first strike: `playOut` in `reactions.mjs` set the damage split once, and the engine clears it after each damage step, so with first or double strike a block that needed a split (two blockers on one attacker, or a blocked trampler) was scored after first-strike damage only. `splitAsUsual` now sets the usual split before each damage step, counting only blockers still on the battlefield. Against a Fencing Ace, a Vigilant Baloth and a Hill Giant at 15 life, Wall of Stone and Darksteel Myr used to block the Ace together (7 life); now they block the other two (13). A test in `test-puzzles-reactions.mjs`; the old code fails it.
+- `certify` reports a puzzle whose search finds no win at all ("the search finds no win"): with no win found, nothing could find a shortcut or a bait win, so it used to pass. That happens when the solution needs a move the solver never tries. A test in `test-puzzles-solver.mjs` (a "win" by Shocking yourself to 18); the old code passes it.
+- Not changed (optional in the plan): a bait line may still not end in the opponent's attack step, and a block is still accepted after a spell in Blockers.
+
 ## 2026-12-19: no daily puzzle (log entry 596)
 - Kevin: remove the "today's Puzzle". The box at the top right of `/puzzles` (its eyebrow, the puzzle and a Play button) is gone, with `shared/puzzles/daily.mjs` (the pick by date), its 7 checks in `test-puzzles-pages.mjs` and its styles (`.puz-daily`). The list by stars is unchanged.
 - `check-puzzles-ui.mjs` now checks that there is no such box, and opens the first puzzle in the list where it used to press Play.
