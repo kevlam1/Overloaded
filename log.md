@@ -13014,6 +13014,25 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 **Decisions**
 - Survive puzzles are mixed in by stars. The list's heading still says "Win this turn" and "one winning line"; Claude didn't change it, and it's mine to decide.
 
+## 607. Master: a sixth star for the hardest puzzles (2026-12-21)
+
+**What I asked for**
+- Step 11 of the puzzle plan, a 6-star tier, only once I'd said yes and how it looks. I said "Yes: six stars, the sixth star is red", and when Claude asked which way I meant it, "Six only on Master": the 1 to 5 star puzzles keep their five stars.
+
+**What changed**
+- Puzzles can have 6 stars now, called Master. A Master puzzle needs at least 4 ideas, 4 bait cards and 3 answers, but no more moves than an Expert one, because the solver can't search a much longer turn.
+- The two Master puzzles from the drafts are in, "Four answers" (1 vs 1) and "The whole table" (a pod), so there are 51 puzzles.
+- In the list, a Master group comes after Expert, and its puzzles show six stars: five gold and the sixth red. Every other row still has five. The puzzle's top bar shows the same six.
+
+**What I checked**
+- The star rules check (16, with stars 0 and 7 refused and 6 taken).
+- `npm run test:puzzles`: all 7 suites, the 51 puzzles certified (about 6 minutes), and the page check (4,361), with three new checks: the groups in order ending in Master, five stars and none red in every row from Warm-up to Expert, and six with the sixth red in Master. Claude ran the page check alone too, to see those three pass, and both Master puzzles were won by clicking. It didn't run a broken copy of the red star.
+- `npm run test:quick` (145), the lesson page check (136), the build and the source check.
+- Screenshots at 1366x768, looked at and deleted: the end of the list with the Hard, Expert and Master groups, and "The whole table" at its start.
+
+**Decisions**
+- Master is a sixth star shown only on Master puzzles, in red.
+
 ## Where AI misread me, or I had to correct course
 - (2026-12-21, entry 606) Claude ran the lesson page check by hand while `npm test` was running the same check, so `npm test`'s copy couldn't start its server and failed, and its screenshot runs overlapped `npm test` too; it reran each failure alone. Its first helper for those screenshots stopped on a page with no Bo, from a debug line it had left in.
 - (2026-12-19, entry 603) When Claude reminded me of the rules paste, it said one more batch was waiting: the rad, ticket and speed counters, the list of commanders, a table-code check and a limit on presence notes. It took that from an old to-do item without checking. Three of the four were already done or decided against, which it found when it read the rules before planning. It also first wrote the wrong log entry number for the commanders note, and fixed it.
@@ -13215,3 +13234,4 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - (2026-12-20, entry 604) The 41 puzzle drafts come into the repo as `docs/puzzle-drafts/`; the plan to add them is steps 9 to 11 of `docs/puzzles-plan.md`, with the engine fixes first and the 6-star tier only after my yes.
 - (2026-12-21, entry 605) The puzzles' best blocks count the whole combat with first strike, and the solver reports a puzzle it can't find a win in. Survive puzzles mix in by stars; a sixth star, Master, comes in step 11.
 - (2026-12-21, entry 606) 39 drafts are in the game (49 puzzles), with survive puzzles as a new kind, and the drafts folder is deleted (git history at `b0ecea4`).
+- (2026-12-21, entry 607) Master, a sixth star shown only on Master puzzles, in red, with the drafts' two Master puzzles: 51 puzzles in all.
