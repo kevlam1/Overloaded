@@ -23,7 +23,7 @@ const FIRST = PUZZLES[0]; // (the easiest: failed, hinted, restarted and solved 
 // The cards of each player that are not inside that player's frame on the table (the frames are .plane-home, after the shared strip, in seat order).
 const OUTSIDE = `(() => { const state = window.__tutorial.state; const homes = document.querySelector('.plane-homes'); const seats = ['you', 'opp', 'opp2', 'opp3']; const out = [];
   for (const who of seats) { if (!state[who] || (state.left ?? []).includes(who)) continue; const frame = homes.children[1 + seats.indexOf(who)].getBoundingClientRect();
-    for (const card of state[who].battlefield) { if (state.combat?.attacks?.[card.uid]) continue; /* (an attacker steps out toward the middle, on purpose) */ const element = document.querySelector('#lesson .card[data-uid="' + card.uid + '"]:not(.tut-stack-card)'); if (!element) { out.push(card.uid + ' not drawn'); continue; }
+    for (const card of state[who].battlefield) { if (state.combat?.attacks?.[card.uid] || (card.att && state.combat?.attacks?.[card.att])) continue; /* (an attacker steps out toward the middle, on purpose, with its Auras and Equipment) */ const element = document.querySelector('#lesson .card[data-uid="' + card.uid + '"]:not(.tut-stack-card)'); if (!element) { out.push(card.uid + ' not drawn'); continue; }
       const r = element.getBoundingClientRect(); if (r.left < frame.left - 1 || r.right > frame.right + 1 || r.top < frame.top - 1 || r.bottom > frame.bottom + 1) out.push(who + ' ' + card.uid); } }
   return out; })()`;
 // What covers something on the table (the QA round of 2026-12-19): the floating stack over a battlefield card, the guide bubble over a card or a life pill, and

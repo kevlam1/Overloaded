@@ -107,7 +107,7 @@ body.playing.seats.tut-in-lesson .plane-piles :is(.piles-section, .opp-zones) { 
 body.playing.seats.tut-in-lesson .plane-piles .command-slots { gap: 16px; } /* (two commanders, partners: as far apart as the piles above them, so they fit the column; 2026-12-17) */
 /* a pile the lesson never uses is left out (tutorial.js applyPlane sets each side's grid from the piles in use) */
 body.tut-in-lesson .plane-piles .tut-unused { display: none !important; }
-body.tut-in-lesson .plane-pill.tut-pill { translate: -50% -50%; rotate: none; white-space: nowrap; }
+body.tut-in-lesson .plane-pill.tut-pill { translate: -50% -50%; rotate: none; white-space: nowrap; z-index: 5; } /* (above the cards: an attacker's Aura or Equipment steps out with it and once covered a pill, so a spell couldn't be aimed at that player, 2026-12-21) */
 body.tut-in-lesson .plane-pill.tut-pill.tut-out { opacity: 0.45; filter: grayscale(1); } /* a player who left the game (800.4a) */
 .tut-pill-name { color: var(--muted); font-size: 18px; font-weight: 700; }
 /* a player an arrow points at (Kevin, 2026-12-13: "the pill being highlighted to show its being targeted"), in the arrow's colour */
