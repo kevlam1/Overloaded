@@ -1,7 +1,7 @@
 // Puzzles (docs/puzzles-plan.md; Kevin, 2026-12-19): a fixed board where a win exists this turn, played on the lesson engine
 // (shared/tutorial/runner.mjs). A puzzle is a drill lesson with the fields below added. Plain JavaScript with no browser code, so Node tests load it.
 //
-// A puzzle: { id, kind: 'drill', title, stars (1 to 6; 6 is Master), pod (2: you and one opponent; 4: you and three), aim (a few words: "Win this turn."),
+// A puzzle: { id, kind: 'drill', title, stars (1 to 6; 6 is Master), pod (2: you and one opponent; 4: you and three), aim (what goalOf says: "Take them from 4 to 0."),
 //   ideas: [the key ideas of the solution, a few words each, never shown before it is solved], answers: [what an opponent will do, shown before
 //   you start, a few words each: "Counters your first spell."], setup (as a lesson's), goal(state), fail(state), react?(state, action) (built from
 //   `reactions`, step 2 of the plan), hints, explain, solution: [actions], bait: [{ ref, why, line: [actions] }] (each bait card, why it looks
@@ -47,6 +47,26 @@ export function measure(puzzle) {
   return { ideas: (puzzle.ideas ?? []).length, actions: realActions(puzzle).length, bait: (puzzle.bait ?? []).length, answers: (puzzle.answers ?? []).length };
 }
 
+// What a puzzle asks (Kevin, 2026-12-21: "the goal of each puzzle should be clear. whether its to win that round or survive the round"), from its setup:
+//   win: every opponent out this turn (life or 10 poison); out: only the players in `lethal` (a table of four); survive: live to your own turn
+//   (the board is set in their turn, their attack declared).
+// { kind, words (the label the list and the coach show), aim (what the puzzle's aim must say, word for word, so the numbers match the board) }.
+export function goalOf(puzzle) {
+  const setup = puzzle?.setup ?? {};
+  const life = (who) => setup[who]?.life ?? 20;
+  const mine = life('you') === 20 ? '' : ` You have ${life('you')} life.`;
+  if (setup.active === 'opp') return { kind: 'survive', words: 'Survive their attack', aim: `They attack. You have ${life('you')} life.` };
+  const foes = SEAT_KEYS.filter((who) => who === 'opp' || (who !== 'you' && setup[who]));
+  const lethal = puzzle?.lethal ?? foes;
+  if (lethal.length < foes.length) {
+    const names = lethal.map((who) => setup[who]?.name ?? who).join(' and ');
+    return { kind: 'out', words: `Take out ${names} this turn`, aim: lethal.length === 1 ? `Take ${names} from ${life(lethal[0])} to 0.${mine}` : `Take ${names} to 0.${mine}` };
+  }
+  const poison = setup.opp?.poison;
+  const aim = foes.length > 1 ? `Take all ${foes.length === 3 ? 'three' : 'two'} to 0.` : poison ? `Take them from ${poison} to 10 poison.` : `Take them from ${life('opp')} to 0.`;
+  return { kind: 'win', words: 'Win this turn', aim: aim + mine };
+}
+
 // What is wrong with a puzzle, as short lines; [] when nothing is.
 export function puzzleProblems(puzzle) {
   const problems = [];
@@ -55,6 +75,7 @@ export function puzzleProblems(puzzle) {
   if (puzzle?.kind !== 'drill') problems.push('kind: a puzzle is a drill');
   if (!words(puzzle?.title, 40)) problems.push('title: 1 to 40 characters');
   if (!words(puzzle?.aim, 40)) problems.push('aim: 1 to 40 characters');
+  else if (puzzle.aim !== goalOf(puzzle).aim) problems.push(`aim: "${goalOf(puzzle).aim}" (it says the numbers on the board)`);
   if (!Number.isInteger(puzzle?.stars) || puzzle.stars < 1 || puzzle.stars > 6) problems.push('stars: 1 to 6');
   if (![2, 4].includes(puzzle?.pod)) problems.push('pod: 2 or 4 players');
   else {

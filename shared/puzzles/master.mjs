@@ -10,7 +10,7 @@ const OWNED = { cr: '800.4a', quote: 'When a player leaves the game, all objects
 export const PUZZLES = [
   {
     id: 'four-answers', stars: 6, pod: 2, lethal: ['opp'],
-    title: 'Four answers', aim: 'Take them from 12 to 0 this turn.',
+    title: 'Four answers', aim: 'Take them from 12 to 0. You have 1 life.',
     ideas: ['Feed the counter the Goblin', 'Their Growth can’t stop Pacifism', 'Make them spend the Bolt on the Drake', 'One mana short: no Ashcoat Bear'],
     answers: ['Counterspell on your first spell.', 'Lightning Bolt on a creature you pump.', 'Giant Growth if you target the Whiptail.', 'Ashcoat Bear when you attack, to block.'],
     bait: [
@@ -64,7 +64,7 @@ export const PUZZLES = [
   },
   {
     id: 'the-whole-table', stars: 6, pod: 4, lethal: ['opp', 'opp2', 'opp3'],
-    title: 'The whole table', aim: 'Take all three to 0 this turn.',
+    title: 'The whole table', aim: 'Take all three to 0.',
     ideas: ['Feed Ana’s counter the Goblin', 'Bolt Bo first: his Pacifism holds your Dreadmaw', 'Pump the Drake in answer to Bo’s Shock', 'Cy’s Pacifism holds Ana’s Wall: Cy goes last'],
     answers: ['Ana: Counterspell on your first spell.', 'Ana: Ashcoat Bear as you attack, to block.', 'Bo: Shock your Drake if you target him.'],
     bait: [

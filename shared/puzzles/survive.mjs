@@ -10,7 +10,7 @@ const DEAD = (state) => state.lost === 'you';
 export const PUZZLES = [
   {
     id: 'just-in-time', stars: 1, pod: 2, blocks: 'none',
-    title: 'Just in time', aim: 'Survive their attack.',
+    title: 'Just in time', aim: 'They attack. You have 2 life.',
     ideas: ['Flash: cast a blocker in their turn'],
     answers: [],
     bait: [],
@@ -35,7 +35,7 @@ export const PUZZLES = [
   },
   {
     id: 'wall-the-trampler', stars: 1, pod: 2, blocks: 'none',
-    title: 'Wall the trampler', aim: 'Survive their attack. You have 2 life.',
+    title: 'Wall the trampler', aim: 'They attack. You have 2 life.',
     ideas: ['Trample: block it with your toughest creature'],
     answers: [],
     bait: [],
@@ -59,7 +59,7 @@ export const PUZZLES = [
   },
   {
     id: 'drink-as-you-bleed', stars: 1, pod: 2, blocks: 'none',
-    title: 'Drink as you bleed', aim: 'Survive their attack. You have 1 life.',
+    title: 'Drink as you bleed', aim: 'They attack. You have 1 life.',
     ideas: ['Lifelink: you gain as the damage hits you'],
     answers: [],
     bait: [],
@@ -77,14 +77,14 @@ export const PUZZLES = [
     goal: SURVIVED,
     fail: DEAD,
     hints: ['Four attackers, three blockers: one gets through.', 'Your life is checked after all the damage.'],
-    explain: 'One attacker gets through, and at 1 life any damage looks fatal. But all combat damage happens at once, and the Child of Night’s lifelink gains you 2 at that same moment. Block the Hill Giant, block with the Child, and let a 1- or 2-power attacker through: you end at 1 or more.',
+    explain: 'One attacker gets through, and at 1 life any damage looks fatal. But all combat damage happens at once, and the Child of Night’s lifelink gains you 2 at that same moment. So block the Hill Giant, make sure the Child is one of your blockers, and let only a 1- or 2-power attacker through: you end at 1 or more.',
     solution: [
       NEXT, { kind: 'block', ref: 'child', on: 'ogre' }, { kind: 'block', ref: 'elves', on: 'goblin' }, { kind: 'block', ref: 'bears', on: 'giant' }, NEXT, NEXT, NEXT, NEXT, NEXT, NEXT,
     ],
   },
   {
     id: 'block-then-tap', stars: 2, pod: 2, blocks: 'none',
-    title: 'Block, then tap', aim: 'Survive their attack. You have 1 life.',
+    title: 'Block, then tap', aim: 'They attack. You have 1 life.',
     ideas: ['A blocker stays untapped: tap the Elves for mana', 'Make your blocker too big to trample over'],
     answers: [],
     bait: [],
@@ -111,7 +111,7 @@ export const PUZZLES = [
   },
   {
     id: 'let-them-pump', stars: 3, pod: 2, blocks: 'none',
-    title: 'Let them pump', aim: 'Survive their attack. You have 2 life.',
+    title: 'Let them pump', aim: 'They attack. You have 2 life.',
     ideas: ['Their Growth goes on your first target: block it', 'Menace needs two blockers: Shock the Brute'],
     answers: ['Giant Growth on the first one you target.'],
     bait: [
@@ -150,7 +150,7 @@ export const PUZZLES = [
   },
   {
     id: 'pump-it-twice', stars: 4, pod: 2, blocks: 'none',
-    title: 'Pump it twice', aim: 'Survive their attack. You have 4 life.',
+    title: 'Pump it twice', aim: 'They attack. You have 4 life.',
     ideas: ['Flash in the Bear: menace needs two blockers', 'Their Shock answers your pump: pump again', 'A blocking Elf still taps for mana'],
     answers: ['Shock at a creature you pump.'],
     bait: [

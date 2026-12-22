@@ -10,7 +10,7 @@ const OWNED = { cr: '800.4a', quote: 'When a player leaves the game, all objects
 export const PUZZLES = [
   {
     id: 'first-things-first', stars: 3, pod: 4, lethal: ['opp', 'opp2', 'opp3'],
-    title: 'First things first', aim: 'Take all three to 0 this turn.',
+    title: 'First things first', aim: 'Take all three to 0.',
     ideas: ['Bo’s counter leaves the game with Bo', 'Take Bo out before your spells resolve'],
     answers: ['Bo: Counterspell on your first spell.'],
     bait: [
@@ -46,7 +46,7 @@ export const PUZZLES = [
   },
   {
     id: 'answer-the-answer', stars: 4, pod: 4, lethal: ['opp', 'opp2', 'opp3'],
-    title: 'Answer the answer', aim: 'Take all three to 0 this turn.',
+    title: 'Answer the answer', aim: 'Take all three to 0.',
     ideas: ['Take Ana out in response: her counter goes too', 'Bo and his pinger leave before you attack', 'Giant Growth the double striker after blocks'],
     answers: ['Ana: Counterspell on your first spell.', 'Bo: pings your Fencing Ace when you attack.'],
     bait: [
@@ -85,7 +85,7 @@ export const PUZZLES = [
   },
   {
     id: 'stop-the-leader', stars: 3, pod: 4, lethal: ['opp3'],
-    title: 'Stop the leader', aim: 'Take Cy to 0 before Cy wins.',
+    title: 'Stop the leader', aim: 'Take Cy from 8 to 0.',
     ideas: ['Ana counters only spells aimed at Cy', 'Clear Cy’s one blocker, then swing'],
     answers: ['Ana: Counterspell on a spell aimed at Cy.'],
     bait: [
@@ -121,7 +121,7 @@ export const PUZZLES = [
   },
   {
     id: 'gone-with-cy', stars: 3, pod: 4, lethal: ['opp', 'opp2', 'opp3'],
-    title: 'Gone with Cy', aim: 'Take all three to 0 this turn.',
+    title: 'Gone with Cy', aim: 'Take all three to 0.',
     ideas: ['Cy’s Wall leaves the game with Cy', 'First strike takes Cy out mid-combat'],
     answers: ['Ana: Counterspell on a spell aimed at Cy.'],
     bait: [
@@ -162,7 +162,7 @@ export const PUZZLES = [
   },
   {
     id: 'loan-from-bo', stars: 3, pod: 4, lethal: ['opp', 'opp2', 'opp3'],
-    title: 'A loan from Bo', aim: 'Take all three to 0 this turn.',
+    title: 'A loan from Bo', aim: 'Take all three to 0.',
     ideas: ['Bo’s Dreadmaw leaves the game with Bo', 'Ana’s Counterspell leaves with Ana'],
     answers: ['Ana: Counterspell on your first spell.'],
     bait: [
@@ -199,7 +199,7 @@ export const PUZZLES = [
   },
   {
     id: 'send-them-right', stars: 3, pod: 4, lethal: ['opp', 'opp2', 'opp3'],
-    title: 'Send them right', aim: 'Take all three to 0 this turn.',
+    title: 'Send them right', aim: 'Take all three to 0.',
     ideas: ['Ana’s Wall can’t block a flyer or menace', 'Two blockers at Bo: burn him instead'],
     answers: ['Cy: Giant Growth if you target her Rats.'],
     bait: [
@@ -233,7 +233,7 @@ export const PUZZLES = [
   },
   {
     id: 'free-the-dreadmaw', stars: 3, pod: 4, lethal: ['opp', 'opp2', 'opp3'],
-    title: 'Free the Dreadmaw', aim: 'Take all three to 0 this turn.',
+    title: 'Free the Dreadmaw', aim: 'Take all three to 0.',
     ideas: ['Bo’s Pacifism leaves the game with Bo', 'The Giant goes at Cy, not at Ana’s Wall'],
     answers: ['Cy: Giant Growth if you target her Bears.'],
     bait: [
@@ -265,7 +265,7 @@ export const PUZZLES = [
   },
   {
     id: 'bolt-bo-last', stars: 3, pod: 4, lethal: ['opp', 'opp2', 'opp3'],
-    title: 'Bolt Bo last', aim: 'Take all three to 0 this turn.',
+    title: 'Bolt Bo last', aim: 'Take all three to 0.',
     ideas: ['Bo’s Pacifism holds Cy’s Whiptail: Bolt Bo last', 'Ana’s flash Bear can’t block your Drake'],
     answers: ['Ana: Ashcoat Bear as you attack, to block.'],
     bait: [
@@ -297,7 +297,7 @@ export const PUZZLES = [
   },
   {
     id: 'two-pacifisms', stars: 4, pod: 4, lethal: ['opp', 'opp2', 'opp3'],
-    title: 'Two Pacifisms', aim: 'Take all three to 0 this turn.',
+    title: 'Two Pacifisms', aim: 'Take all three to 0.',
     ideas: ['Bolt Bo first: his Pacifism holds your Dreadmaw', 'Cy’s Pacifism holds Ana’s Wall: Shock Cy last', 'Ana’s Bear blocks one: pump what gets through'],
     answers: ['Ana: Ashcoat Bear as you attack, to block.'],
     bait: [

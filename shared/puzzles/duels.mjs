@@ -7,7 +7,7 @@ const NEXT = { kind: 'next' };
 export const PUZZLES = [
   {
     id: 'pump-the-open-one', stars: 1, pod: 2, lethal: ['opp'],
-    title: 'The open lane', aim: 'Take them from 4 to 0 this turn.',
+    title: 'The open lane', aim: 'Take them from 4 to 0.',
     ideas: ['Pump the one they don’t block'],
     answers: [],
     bait: [],
@@ -34,7 +34,7 @@ export const PUZZLES = [
   },
   {
     id: 'clear-the-way', stars: 1, pod: 2, lethal: ['opp'],
-    title: 'Clear the way', aim: 'Take them from 5 to 0 this turn.',
+    title: 'Clear the way', aim: 'Take them from 5 to 0.',
     ideas: ['Remove the blocker before combat'],
     answers: [],
     bait: [],
@@ -58,7 +58,7 @@ export const PUZZLES = [
   },
   {
     id: 'a-deadly-ping', stars: 2, pod: 2, lethal: ['opp'],
-    title: 'A deadly ping', aim: 'Take them from 5 to 0 this turn.',
+    title: 'A deadly ping', aim: 'Take them from 5 to 0.',
     ideas: ['Equip the Collar on the pinger', 'A deathtouch ping kills their best blocker'],
     answers: [],
     bait: [],
@@ -87,7 +87,7 @@ export const PUZZLES = [
   },
   {
     id: 'twice-as-hard', stars: 2, pod: 2, lethal: ['opp'],
-    title: 'Twice as hard', aim: 'Take them from 12 to 0 this turn.',
+    title: 'Twice as hard', aim: 'Take them from 12 to 0.',
     ideas: ['Double strike counts a pump twice', 'Wait for blocks'],
     answers: [],
     bait: [],
@@ -115,7 +115,7 @@ export const PUZZLES = [
   },
   {
     id: 'draw-out-the-counter', stars: 3, pod: 2, lethal: ['opp'],
-    title: 'Draw out the counter', aim: 'Take them from 6 to 0 this turn.',
+    title: 'Draw out the counter', aim: 'Take them from 6 to 0.',
     ideas: ['Let the counter take a cheap spell', 'Pump the one they don’t block'],
     answers: ['Counterspell on your first spell.'],
     bait: [{ ref: 'growth', why: 'Cast first, Giant Growth is countered.', line: [{ kind: 'tap', ref: 'forest' }, { kind: 'cast', ref: 'growth', target: 'bears' }] }],
@@ -145,7 +145,7 @@ export const PUZZLES = [
   },
   {
     id: 'over-the-top', stars: 4, pod: 2, lethal: ['opp'],
-    title: 'Over the top', aim: 'Take them from 8 to 0 this turn.',
+    title: 'Over the top', aim: 'Take them from 8 to 0.',
     ideas: ['A deathtouch ping kills their reach blocker', 'Feed the counter your smallest spell', 'The Elves are mana this turn'],
     answers: ['Counterspell on your first spell.'],
     bait: [
@@ -186,7 +186,7 @@ export const PUZZLES = [
   },
   {
     id: 'every-mana-counts', stars: 5, pod: 2, lethal: ['opp'],
-    title: 'Every mana counts', aim: 'Take them from 13 to 0 this turn.',
+    title: 'Every mana counts', aim: 'Take them from 13 to 0.',
     ideas: ['Feed the counter the Goblin', 'Kill the Whiptail with a ping, not a spell', 'The Elves are your only green'],
     answers: ['Counterspell on your first spell.', 'Giant Growth if a spell targets the Whiptail.'],
     bait: [
@@ -237,7 +237,7 @@ export const PUZZLES = [
   // ---- 1 star ----
   {
     id: 'ten-is-enough', stars: 1, pod: 2,
-    title: 'Ten is enough', aim: 'Win this turn. They have 4 poison.',
+    title: 'Ten is enough', aim: 'Take them from 4 to 10 poison.',
     ideas: ['Infect gives poison counters, not life loss'],
     answers: [],
     bait: [],
@@ -262,7 +262,7 @@ export const PUZZLES = [
   },
   {
     id: 'trample-the-rest', stars: 1, pod: 2, lethal: ['opp'],
-    title: 'Trample the rest', aim: 'Take them from 8 to 0 this turn.',
+    title: 'Trample the rest', aim: 'Take them from 8 to 0.',
     ideas: ['With deathtouch, 1 damage is lethal: trample on'],
     answers: [],
     bait: [],
@@ -290,7 +290,7 @@ export const PUZZLES = [
   },
   {
     id: 'one-sweep', stars: 1, pod: 2, lethal: ['opp'],
-    title: 'One sweep', aim: 'Take them from 6 to 0 this turn.',
+    title: 'One sweep', aim: 'Take them from 6 to 0.',
     ideas: ['Pyroclasm kills their 1/1s, not your 3/3s'],
     answers: [],
     bait: [],
@@ -317,7 +317,7 @@ export const PUZZLES = [
   },
   {
     id: 'two-to-block-it', stars: 1, pod: 2, lethal: ['opp'],
-    title: 'Two to block it', aim: 'Take them from 5 to 0 this turn.',
+    title: 'Two to block it', aim: 'Take them from 5 to 0.',
     ideas: ['Menace: one blocker can’t stop it'],
     answers: [],
     bait: [],
@@ -342,7 +342,7 @@ export const PUZZLES = [
   // ---- 2 stars ----
   {
     id: 'any-color', stars: 1, pod: 2, lethal: ['opp'],
-    title: 'Any color', aim: 'Take them from 8 to 0 this turn.',
+    title: 'Any color', aim: 'Take them from 8 to 0.',
     ideas: ['A Treasure makes one mana of any color'],
     answers: [],
     bait: [],
@@ -366,7 +366,7 @@ export const PUZZLES = [
   },
   {
     id: 'leave-them-one', stars: 2, pod: 2, lethal: ['opp'],
-    title: 'Leave them one', aim: 'Take them from 4 to 0 this turn.',
+    title: 'Leave them one', aim: 'Take them from 4 to 0.',
     ideas: ['An Edict lets them choose: leave only Blor', 'Hexproof stops targets, not a sacrifice'],
     answers: [],
     bait: [],
@@ -395,7 +395,7 @@ export const PUZZLES = [
   },
   {
     id: 'shrink-to-trample', stars: 2, pod: 2, lethal: ['opp'],
-    title: 'Shrink to trample', aim: 'Take them from 7 to 0 this turn.',
+    title: 'Shrink to trample', aim: 'Take them from 7 to 0.',
     ideas: ['Trample needs only lethal damage on the blocker', 'Shrink the blocker: less damage is lethal'],
     answers: [],
     bait: [],
@@ -421,7 +421,7 @@ export const PUZZLES = [
   },
   {
     id: 'ring-and-magic', stars: 2, pod: 2, lethal: ['opp'],
-    title: 'Ring and Magic', aim: 'Take them from 5 to 0 this turn.',
+    title: 'Ring and Magic', aim: 'Take them from 5 to 0.',
     ideas: ['Sol Ring pays itself back at once', 'Take their only blocker'],
     answers: [],
     bait: [],
@@ -449,7 +449,7 @@ export const PUZZLES = [
   },
   {
     id: 'borrowed-haste', stars: 2, pod: 2, lethal: ['opp'],
-    title: 'Borrowed haste', aim: 'Take them from 7 to 0 this turn.',
+    title: 'Borrowed haste', aim: 'Take them from 7 to 0.',
     ideas: ['Steal one with haste: it attacks at once', 'One spell: a blocker gone, an attacker more'],
     answers: [],
     bait: [],
@@ -478,7 +478,7 @@ export const PUZZLES = [
   },
   {
     id: 'still-blocked', stars: 2, pod: 2, lethal: ['opp'],
-    title: 'Still blocked', aim: 'Take them from 11 to 0 this turn.',
+    title: 'Still blocked', aim: 'Take them from 11 to 0.',
     ideas: ['Wait for blocks, then bounce the Wall', 'Trample with no blocker left: all to them'],
     answers: [],
     bait: [],
@@ -507,7 +507,7 @@ export const PUZZLES = [
   },
   {
     id: 'toughness-zero', stars: 2, pod: 2, lethal: ['opp'],
-    title: 'Toughness zero', aim: 'Take them from 9 to 0 this turn.',
+    title: 'Toughness zero', aim: 'Take them from 9 to 0.',
     ideas: ['Indestructible: damage won’t kill it', '−2/−2 on toughness 1 kills it anyway'],
     answers: [],
     bait: [],
@@ -537,7 +537,7 @@ export const PUZZLES = [
   },
   {
     id: 'no-target-no-ward', stars: 2, pod: 2, lethal: ['opp'],
-    title: 'No target, no ward', aim: 'Take them from 6 to 0 this turn.',
+    title: 'No target, no ward', aim: 'Take them from 6 to 0.',
     ideas: ['Pyroclasm doesn’t target: no ward to pay', 'Cast the Goblin after the sweep'],
     answers: [],
     bait: [],
@@ -566,7 +566,7 @@ export const PUZZLES = [
   },
   {
     id: 'survive-your-sweep', stars: 2, pod: 2,
-    title: 'Survive your own sweep', aim: 'Give them 10 poison counters this turn.',
+    title: 'Grow, then sweep', aim: 'Take them from 4 to 10 poison.',
     ideas: ['Pump the Elf so your Pyroclasm can’t kill it', 'Infect: count poison, not life'],
     answers: [],
     bait: [],
@@ -596,7 +596,7 @@ export const PUZZLES = [
   // ---- 3 stars ----
   {
     id: 'aura-before-blocks', stars: 2, pod: 2, lethal: ['opp'],
-    title: 'Aura before blocks', aim: 'Take them from 6 to 0 this turn.',
+    title: 'Aura before blocks', aim: 'Take them from 6 to 0.',
     ideas: ['An Aura goes on before blocks: they see it', 'Pump the attacker they don’t block'],
     answers: [],
     bait: [],
@@ -624,7 +624,7 @@ export const PUZZLES = [
   },
   {
     id: 'out-of-reach', stars: 3, pod: 2, lethal: ['opp'],
-    title: 'Out of reach', aim: 'Take them from 9 to 0 this turn.',
+    title: 'Out of reach', aim: 'Take them from 9 to 0.',
     ideas: ['Hexproof: their Swords can’t touch the Scout', 'Mutagenic Growth can cost 2 life'],
     answers: ['Swords on the creature your spell targets.'],
     bait: [
@@ -659,7 +659,7 @@ export const PUZZLES = [
   },
   {
     id: 'zero-power', stars: 3, pod: 2, lethal: ['opp'],
-    title: 'Zero power', aim: 'Take them from 7 to 0 this turn.',
+    title: 'Zero power', aim: 'Take them from 7 to 0.',
     ideas: ['Swords gives them its power: aim at the Wall', 'Pump the attacker they don’t block'],
     answers: ['Giant Growth on the Whiptail if you target it.'],
     bait: [
@@ -696,7 +696,7 @@ export const PUZZLES = [
   },
   {
     id: 'dress-the-decoy', stars: 3, pod: 2, lethal: ['opp'],
-    title: 'Dress the decoy', aim: 'Take them from 8 to 0 this turn.',
+    title: 'Dress the decoy', aim: 'Take them from 8 to 0.',
     ideas: ['Make the Goblin the one worth blocking', 'Answer their Disfigure with Mutagenic Growth'],
     answers: ['Disfigure on the Ace when a spell targets it.'],
     bait: [
@@ -730,7 +730,7 @@ export const PUZZLES = [
   },
   {
     id: 'sweep-and-swing', stars: 3, pod: 2, lethal: ['opp'],
-    title: 'Sweep and swing', aim: 'Take them from 6 to 0 this turn.',
+    title: 'Sweep and swing', aim: 'Take them from 6 to 0.',
     ideas: ['Protection from red: Pyroclasm can’t hurt it', 'Their Bolt can’t target it either'],
     answers: ['Lightning Bolt on a creature you target.'],
     bait: [
@@ -771,7 +771,7 @@ export const PUZZLES = [
   // ---- 4 stars ----
   {
     id: 'one-forest-short', stars: 4, pod: 2, lethal: ['opp'],
-    title: 'One Forest short', aim: 'Take them from 10 to 0 this turn.',
+    title: 'One Forest short', aim: 'Take them from 10 to 0.',
     ideas: ['Target the Whiptail: their Growth taps a Forest', 'One Forest can’t pay for Ashcoat Bear', 'Pump the attackers they don’t block'],
     answers: ['Giant Growth on the Whiptail if you target it.', 'Ashcoat Bear, flashed in as you attack.'],
     bait: [
@@ -814,7 +814,7 @@ export const PUZZLES = [
   },
   {
     id: 'counter-war', stars: 4, pod: 2, lethal: ['opp'],
-    title: 'Counter war', aim: 'Take them from 10 to 0 this turn.',
+    title: 'Counter war', aim: 'Take them from 10 to 0.',
     ideas: ['Feed their counter the Shock', 'Save your Counterspell for their Unsummon', 'Deathtouch: 1 to the Wall, 5 trample over'],
     answers: ['Counterspell on your first spell.', 'Unsummon on your Dreadmaw when you attack.'],
     bait: [
@@ -858,7 +858,7 @@ export const PUZZLES = [
   },
   {
     id: 'the-collar-moves', stars: 4, pod: 2, lethal: ['opp'],
-    title: 'The Collar moves', aim: 'Take them from 10 to 0 this turn.',
+    title: 'The Collar moves', aim: 'Take them from 10 to 0.',
     ideas: ['Feed the counter: it taps the Islands they need', 'A deathtouch ping kills the reach blocker', 'Move the Collar: deathtouch tramples over'],
     answers: ['Counterspell on your first spell.', 'Unsummon on your Dreadmaw when you attack.'],
     bait: [
@@ -903,7 +903,7 @@ export const PUZZLES = [
   },
   {
     id: 'the-wall-is-red', stars: 4, pod: 2, lethal: ['opp'],
-    title: 'The Wall is red', aim: 'Take them from 12 to 0 this turn.',
+    title: 'The Wall is red', aim: 'Take them from 12 to 0. You have 1 life.',
     ideas: ['The red Wall and black Rats can’t block it', 'Pacifism the one blocker that can', 'Their Bolt and Disfigure can’t target it'],
     answers: ['Bolt and Disfigure on a creature you pump.'],
     bait: [
@@ -947,7 +947,7 @@ export const PUZZLES = [
   // ---- 5 stars ----
   {
     id: 'lifelink-first', stars: 4, pod: 2, lethal: ['opp'],
-    title: 'Lifelink first', aim: 'Take them from 9 to 0 this turn.',
+    title: 'Lifelink first', aim: 'Take them from 9 to 0. You have 2 life.',
     ideas: ['Their Shock comes as you attack: gain life first', 'The Collar gives the ping lifelink', 'Ping the Rats: their only blocker'],
     answers: ['Shock at you as you attack.'],
     bait: [
@@ -985,7 +985,7 @@ export const PUZZLES = [
   },
   {
     id: 'sacrifice-not-destroy', stars: 4, pod: 2, lethal: ['opp'],
-    title: 'Sacrifice, not destroy', aim: 'Take them from 8 to 0 this turn.',
+    title: 'Sacrifice, not destroy', aim: 'Take them from 8 to 0.',
     ideas: ['Indestructible stops damage, not a sacrifice', 'Shock the Rats first: the Edict takes the rest', 'Their flash Bear blocks a Giant: pump the rest'],
     answers: ['Ashcoat Bear when you attack, to block.'],
     bait: [
@@ -1025,7 +1025,7 @@ export const PUZZLES = [
   },
   {
     id: 'only-the-gargoyle', stars: 5, pod: 2, lethal: ['opp'],
-    title: 'Only the Gargoyle', aim: 'Take them from 11 to 0 this turn.',
+    title: 'Only the Gargoyle', aim: 'Take them from 11 to 0.',
     ideas: ['Indestructible stops damage, not a sacrifice', 'Shock the Rats first: the Edict takes the rest', 'Their Bolt answers your pump: pump again', 'No green left: Mutagenic Growth costs 2 life'],
     answers: ['Ashcoat Bear when you attack, to block.', 'Lightning Bolt at a creature you pump.'],
     bait: [
@@ -1125,7 +1125,7 @@ export const PUZZLES = [
   },
   {
     id: 'the-second-blue', stars: 5, pod: 2, lethal: ['opp'],
-    title: 'The second blue', aim: 'Take them from 7 to 0 this turn.',
+    title: 'The second blue', aim: 'Take them from 7 to 0.',
     ideas: ['Feed the counter the Goblin', 'Sol Ring pays itself back at once', 'The Treasure is your second blue'],
     answers: ['Counterspell on your first spell.', 'Ashcoat Bear when you attack, to block.'],
     bait: [
