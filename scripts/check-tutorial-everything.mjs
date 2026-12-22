@@ -58,11 +58,12 @@ const PAGE_PROBLEMS = `(() => {
 })()`;
 const CAMERA = "document.getElementById('battlefield').style.transform + '|' + (document.querySelector('.plane-layer')?.style.transform ?? '')";
 // The cards that can be seen, each with a point where a click lands on it (null when something covers all of it).
+// (the last two points: an Equipment or Aura under its creature shows only a strip about 9 px tall at one end, log entry 593)
 const PROBES = `(() => [...document.querySelectorAll('#hand > .card, #battlefield > .card, .plane-layer > .card')].map((card) => {
   const r = card.getBoundingClientRect();
   const top = Math.max(r.top, 0), bottom = Math.min(r.bottom, innerHeight), leftX = Math.max(r.left, 0), rightX = Math.min(r.right, innerWidth);
   if (bottom - top < 4 || rightX - leftX < 4) return { uid: card.dataset.uid, where: card.parentElement.id || 'theirs', point: null };
-  const tries = [[0.5, 0.3], [0.5, 0.15], [0.3, 0.3], [0.7, 0.3], [0.5, 0.6]].map(([fx, fy]) => ({ x: leftX + (rightX - leftX) * fx, y: top + (bottom - top) * fy }));
+  const tries = [[0.5, 0.3], [0.5, 0.15], [0.3, 0.3], [0.7, 0.3], [0.5, 0.6], [0.5, 0.04], [0.5, 0.96]].map(([fx, fy]) => ({ x: leftX + (rightX - leftX) * fx, y: top + (bottom - top) * fy }));
   const point = tries.find((p) => document.elementFromPoint(p.x, p.y)?.closest('.card') === card) ?? null;
   return { uid: card.dataset.uid, where: card.parentElement.id || 'theirs', point };
 }))()`;
@@ -132,9 +133,9 @@ try {
             // where it was; a pending aim used to read as cards moved for nothing in a hand of two spells, 2026-12-12)
             if (await ev('window.__tutorial.aiming')) {
               // (an ability is aimed from its source, which stays on the battlefield; only a spell floats, 2026-12-15)
-              if (['activate', 'attack'].includes(await ev('window.__tutorial.aimKind'))) { // (an ability's source, or an attacker at a table of four picking its player, stays on the battlefield)
+              if (['activate', 'attack', 'equip'].includes(await ev('window.__tutorial.aimKind'))) { // (an ability's source, an attacker at a table of four picking its player, or an Equipment, stays on the battlefield)
                 const sourceStays = await ev("Boolean([...document.querySelectorAll('#battlefield > .card')].find((card) => card.dataset.uid === window.__tutorial.aimFrom))");
-                if (!sourceStays) fail(`${where}: ${label}: aiming an ability or attack, but its card left the battlefield`);
+                if (!sourceStays) fail(`${where}: ${label}: aiming an ability, attack or Equip, but its card left the battlefield`);
               }
               else if (!(await ev("Boolean(document.querySelector('.tut-float-card:not(.leaving)'))"))) fail(`${where}: ${label}: aiming, but no spell floats`);
               await key('Escape'); await sleep(SETTLE);
