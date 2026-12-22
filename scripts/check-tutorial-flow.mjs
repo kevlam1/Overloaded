@@ -26,6 +26,12 @@ const failures = [];
 const fail = (label) => { failures.push(label); console.log(`FAIL  ${label}`); };
 const check = (label, pass, detail = '') => { checks++; if (!pass) fail(`${label}${detail ? `  (${detail})` : ''}`); return pass; };
 const art = () => ({ type: 'image/svg+xml', text: '<svg xmlns="http://www.w3.org/2000/svg" width="146" height="204"><rect width="146" height="204" fill="#3a6"/></svg>' });
+// What the guide's bubble covers on the table: cards and life pills, but not its target or a card on it (2026-12-21: the bubble above a Forest hid the Bears a
+// lesson's step was about, and once your pill moved to the top of your pile column, the bubble above your Library hid it).
+const GUIDE_COVERS = `(() => { const box = (e) => e.getBoundingClientRect(); const meets = (a, c) => a.left < c.right - 1 && a.right > c.left + 1 && a.top < c.bottom - 1 && a.bottom > c.top + 1;
+  const bubble = document.querySelector('.guide-layer:not([hidden]) .guide-bubble'); if (!bubble || !box(bubble).width) return [];
+  const ring = document.querySelector('.guide-ring:not([hidden])'); const near = ring && box(ring).width ? box(ring) : null;
+  return [...document.querySelectorAll('#lesson .plane-pill, #battlefield > .card, #lesson .plane-layer > .card, #lesson .tut-float-card:not(.leaving)')].filter((e) => box(e).width && meets(box(bubble), box(e)) && !(near && meets(near, box(e)))).map((e) => e.dataset.uid ?? e.dataset.name + '’s life pill'); })()`;
 
 let server = null;
 try {
@@ -46,6 +52,8 @@ try {
       const camera = await ev("document.getElementById('battlefield').style.transform");
       await screenOk(`${name} at the start`);
       check(`${name}: the coach says what to do`, (await ev("document.getElementById('coach-say').textContent.trim().length")) > 0);
+      const covered = await ev(GUIDE_COVERS);
+      check(`${name}: the guide covers no card and no life pill`, covered.length === 0, covered.join(', '));
 
       for (const [index, action] of lesson.solution.entries()) {
         const step = `${name} step ${index + 1} (${action.kind}${action.ref ? ` ${action.ref}` : ''})`;

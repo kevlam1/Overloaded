@@ -30,8 +30,8 @@ function outlineOf(element, box) {
 
 // area() gives the box the bubble must stay in ({ left, top, right, bottom }; the whole window when it gives nothing): the tutorial keeps it off the side panel, so its
 // close button can never sit on the panel's buttons.
-// avoid() gives boxes the bubble must not cover when it sits beside its target (the life pills, 2026-12-19: "Solved!" beside the side panel hid your life): it
-// moves up or down, out of the way, still beside the target.
+// avoid() gives boxes the bubble must not cover (the life pills, 2026-12-19: "Solved!" beside the side panel hid your life; the cards on the table, 2026-12-21): it
+// moves to the nearest place on the same side of its target that covers none of them, or stays where it was when there is none.
 export function mountGuide({ root = document.body, onClose = () => {}, area = () => null, avoid = () => [] } = {}) {
   const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   const layer = document.createElement('div');
@@ -92,11 +92,18 @@ export function mountGuide({ root = document.body, onClose = () => {}, area = ()
     }
     x = Math.round(Math.max(room0.left + MARGIN, Math.min(room0.right - b.width - MARGIN, x)));
     y = Math.round(Math.max(room0.top + MARGIN, Math.min(room0.bottom - b.height - MARGIN, y)));
-    if (seen && (side === 'left' || side === 'right')) for (const r of avoid()) {
-      if (!r.width || x >= r.right || x + b.width <= r.left || y >= r.bottom || y + b.height <= r.top) continue;
-      const up = r.top - 8 - b.height; const down = r.bottom + 8;
-      const upFits = up >= room0.top + MARGIN; const downFits = down + b.height <= room0.bottom - MARGIN;
-      if (upFits || downFits) y = Math.round(upFits && (!downFits || y - up <= down - y) ? up : down);
+    if (seen) {
+      // (a box that overlaps the target is the target itself, or a card on it: the line and ring are there anyway)
+      const boxes = avoid().filter((r) => r.width && (r.right <= box.left || r.left >= box.right || r.bottom <= box.top || r.top >= box.bottom));
+      const covers = (px, py) => boxes.some((r) => px < r.right && px + b.width > r.left && py < r.bottom && py + b.height > r.top);
+      if (covers(x, y)) {
+        // beside its target it moves up or down; above or below it, it slides sideways, so it stays on its side of the target (2026-12-21: the bubble above a Forest
+        // hid the Bears that a lesson's step is about, and the one above your Library hid your life pill once the pill moved there). The nearest place that covers nothing wins.
+        const places = boxes.flatMap((r) => (side === 'left' || side === 'right' ? [[x, r.top - 8 - b.height], [x, r.bottom + 8]] : [[r.left - 8 - b.width, y], [r.right + 8, y]]));
+        const inside = ([px, py]) => px >= room0.left + MARGIN && px + b.width <= room0.right - MARGIN && py >= room0.top + MARGIN && py + b.height <= room0.bottom - MARGIN;
+        const best = places.filter((place) => inside(place) && !covers(...place)).sort((p, q) => Math.hypot(p[0] - x, p[1] - y) - Math.hypot(q[0] - x, q[1] - y))[0];
+        if (best) { x = Math.round(best[0]); y = Math.round(best[1]); }
+      }
     }
     const key = `${x},${y},${side},${seen ? [box.left, box.top, box.width, box.height].map(Math.round).join() : ''}`;
     if (key !== last) {

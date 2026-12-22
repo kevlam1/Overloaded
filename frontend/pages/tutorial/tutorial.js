@@ -15,6 +15,7 @@ import { cardNotes } from '../../../shared/card-notes.mjs';
 import { DONE_KEY, readDone, writeDone, markDone } from '../../../shared/tutorial/progress.mjs';
 import { lessonFromPath, lessonPath } from '../../../shared/tutorial/route.mjs';
 import { PUZZLES, puzzleById } from '../../../shared/puzzles/index.mjs';
+import { goalOf } from '../../../shared/puzzles/format.mjs';
 import { isPuzzlePath, puzzleFromPath, puzzlePath } from '../../../shared/puzzles/route.mjs';
 import { imageUrl, cardBackUrl } from '../../../shared/card-image.mjs';
 import { CARD_COLS, CARD_ROWS } from '../../../shared/board-grid.mjs';
@@ -506,6 +507,14 @@ const minPlaces = () => { const board = $('my-board'); return board && board.cli
 const GAP = 2; // cells between places; each place is CARD_ROWS wide, so a card turned sideways when tapped still fits in it
 const LINE_H = CARD_ROWS + GAP; // one line of a home
 const COMMONS = 5; // rows between the homes, for the life pills and an attacker stepping out
+// At a table of four the opponents' life pills hang under their homes, in the commons, over the lane where your attackers step out: there the commons is taller, so
+// an attacker that steps out stops short of the pills (2026-12-21: the Baloth covered Bo's pill in Stop the leader, and a Control Magic covered it in A loan from Bo).
+const POD_COMMONS = 9;
+// Kevin, 2026-12-21, on the table of four: "make the four pod scenarios opponent's boards less square and more centered to the whole table ... i dont like how shifted to the
+// left of my pov they are." So the plane is wider, your home sits in its middle, and the opponents' homes share its whole width above it (they stopped short of the column over
+// your piles, kept free for the floating stack, which goes left of your home instead: placeOpponents). They start lower, clear of the Game history bar at the top right.
+const POD_COLS = 114;
+const POD_TOP = 3;
 const STEP_OUT = 4; // rows an attacker moves toward the middle
 const PILE_AREA = { exile: 'exile', command: 'cmd', library: 'library', graveyard: 'graveyard' }; // (the grid areas of game-shell.css)
 function planeFor(use) {
@@ -513,13 +522,15 @@ function planeFor(use) {
   const homeW = places * (CARD_ROWS + GAP) + 4;
   const lines = (who) => Math.max(use[who].lands && use[who].others ? 2 : 1, Math.ceil(use[who].piles.length / 2));
   const homeH = (who) => 2 + lines(who) * LINE_H - GAP;
-  const homeX = 1 + PILE_W + 1;
-  const oppY = 1; const youY = oppY + homeH('opp') + COMMONS;
+  const pod = use.pod > 2;
+  const homeX = pod ? Math.floor((POD_COLS - homeW) / 2) : 1 + PILE_W + 1;
+  const commonsH = pod ? POD_COMMONS : COMMONS;
+  const oppY = pod ? POD_TOP : 1; const youY = oppY + homeH('opp') + commonsH;
   return {
     minPlaces: minPlaces(),
-    cols: homeX + homeW + 1 + PILE_W + 1,
+    cols: pod ? POD_COLS : homeX + homeW + 1 + PILE_W + 1,
     rows: youY + homeH('you') + 1,
-    commons: { y: oppY + homeH('opp'), h: COMMONS },
+    commons: { y: oppY + homeH('opp'), h: commonsH },
     opp: { lines: lines('opp'), piles: use.opp.piles, home: { x: homeX, y: oppY, w: homeW, h: homeH('opp') }, pileBox: { x: 1, y: oppY, w: PILE_W, h: homeH('opp') } },
     you: { lines: lines('you'), piles: use.you.piles, home: { x: homeX, y: youY, w: homeW, h: homeH('you') }, pileBox: { x: homeX + homeW + 1, y: youY, w: PILE_W, h: homeH('you') } },
   };
@@ -529,7 +540,12 @@ let PLANE = null;
 // both homes LINE_PLACES wide with two lines, so the table and its cards are the same size in every lesson; Library and Graveyard always, in the same places; Exile and
 // Command only in a lesson that uses them, in the pile column's second row, where they move nothing else. (It replaces a table sized for each lesson, log entry 538.)
 const ALWAYS_PILES = ['library', 'graveyard'];
-const fixedTable = (used) => Object.fromEntries(['you', 'opp'].map((who) => [who, { lands: LINE_PLACES, others: LINE_PLACES, piles: PILES.filter((zone) => ALWAYS_PILES.includes(zone) || used[who].piles.includes(zone)) }]));
+// A table of three or four has one more place in a line, so your home is not much narrower than the row of opponents above it. Its plane is wider and taller too (POD_COLS, POD_COMMONS).
+function fixedTable(used) {
+  const pod = SEATS.filter((who) => who === 'you' || who === 'opp' || lesson.setup?.[who]).length;
+  const places = pod > 2 ? LINE_PLACES + 1 : LINE_PLACES;
+  return { pod, ...Object.fromEntries(['you', 'opp'].map((who) => [who, { lands: places, others: places, piles: PILES.filter((zone) => ALWAYS_PILES.includes(zone) || used[who].piles.includes(zone)) }])) };
+}
 const FACING = { you: 0, opp: 2 }; // the opponent sits across the table: their cards face them, as in the Shared view
 
 // Each player's other permanents in a line toward the middle of the table and lands in a line behind, centered in the home. A line too long for the home
@@ -653,8 +669,12 @@ function applyPlane(use) {
     const { home, pileBox, piles } = PLANE[who];
     area(built.frames[who], home);
     area(built.wraps[who], pileBox);
-    built.pillBoxes[who].style.left = `${((pileBox.x + pileBox.w / 2) / PLANE.cols) * 100}%`;
-    built.pillBoxes[who].style.top = `${((PLANE.commons.y + PLANE.commons.h / 2) / PLANE.rows) * 100}%`;
+    // each life pill in its own player's row, beside their home, at the end of the pile column nearest the middle: the opponent's at the bottom of theirs (left), yours
+    // at the top of yours (right), with the piles at the far end (Kevin, 2026-12-21, "the layout of the player healths": both pills sat in the strip between the
+    // homes, one at each end, so neither read as part of its player's side). Placed by the home's edge, since a pill keeps its size as the camera zooms.
+    // (a column with two rows of piles, Exile or Command in use, has no room for the pill: it goes just past the column's end, in the commons, still against its home)
+    const full = piles.length > 2;
+    placePill(who, { x: pileBox.x + pileBox.w / 2, y: who === 'you' ? home.y : home.y + home.h, edge: (who === 'you') === !full ? 'top' : 'bottom' });
     if (who === 'you') { // (the float: beside the opponent's home, above your pile column, a place no lesson puts anything)
       built.float.style.left = `${((pileBox.x + pileBox.w / 2) / PLANE.cols) * 100}%`;
       built.float.style.top = `${((PLANE.opp.home.y + PLANE.opp.home.h / 2) / PLANE.rows) * 100}%`;
@@ -673,6 +693,13 @@ function applyPlane(use) {
   }
   placeOpponents();
 }
+// A life pill at a point of the plane (cells): edge 'top' hangs it below the point, 'bottom' stands it on the point (tutorial.css).
+function placePill(who, { x, y, edge }) {
+  const pill = built.pillBoxes[who];
+  pill.style.left = `${(x / PLANE.cols) * 100}%`;
+  pill.style.top = `${(y / PLANE.rows) * 100}%`;
+  pill.dataset.edge = edge;
+}
 // A table of three or four (cmd-attack-everyone): the opponents' homes side by side across the top of the plane, each with its life pill under it,
 // and the first opponent's pile column left out (their piles are empty there; test-tutorial-lessons.mjs checks that the others hold no cards).
 function placeOpponents() {
@@ -687,19 +714,19 @@ function placeOpponents() {
     built.pillBoxes[who].querySelector('.tut-pill-name').textContent = playerName(who);
   }
   if (foes.length === 1) return;
-  // your pill: in the empty column left of your home (under the commons it would sit against the last opponent's)
-  built.pillBoxes.you.style.left = `${((1 + PILE_W / 2) / PLANE.cols) * 100}%`;
-  built.pillBoxes.you.style.top = `${((PLANE.you.home.y + PLANE.you.home.h / 2) / PLANE.rows) * 100}%`;
+  // (your pill stays where it is at a table of two: at the top of your pile column, beside your home. Until 2026-12-21 it sat alone in the empty column left of your home)
   const gap = 2;
-  // (the column above your piles stays free: the floating stack's place, as at a table of two. 2026-12-19: across the whole width, the stack sat on Cy's cards)
-  const w = Math.floor((PLANE.cols - 2 - (PILE_W + 1) - gap * (foes.length - 1)) / foes.length);
+  const w = Math.floor((PLANE.cols - 2 - gap * (foes.length - 1)) / foes.length);
   foes.forEach((who, index) => {
     const home = { x: 1 + index * (w + gap), y: PLANE.opp.home.y, w, h: PLANE.opp.home.h };
     PLANE[who] = { ...PLANE.opp, piles: [], home };
     area(built.frames[who], home);
-    built.pillBoxes[who].style.left = `${((home.x + home.w / 2) / PLANE.cols) * 100}%`;
-    built.pillBoxes[who].style.top = `${((PLANE.commons.y + PLANE.commons.h / 2) / PLANE.rows) * 100}%`;
+    placePill(who, { x: home.x + home.w / 2, y: home.y + home.h, edge: 'top' }); // (under its home, as the name plate of that home)
   });
+  // the floating stack: left of your home, where no lesson puts anything at this table (above your piles, its place at a table of two, is Cy's home here)
+  const { home } = PLANE.you;
+  built.float.style.left = `${((home.x - 2 - FLOAT_COLS / 2) / PLANE.cols) * 100}%`;
+  built.float.style.top = `${((home.y + home.h / 2) / PLANE.rows) * 100}%`;
 }
 // A pile the plan left out that now holds a card (a drill played another way) comes back, so a card never goes somewhere unseen.
 function showNewPiles() {
@@ -1055,7 +1082,8 @@ const aimNote = (kind) => (kind === 'attack' ? attackNote() : kind === 'equip' ?
 // direction"). It says what the coach panel says, where you are looking: a guided lesson's step beside the thing to click (the target while you aim), a drill's goal until
 // your first move, a quiz's "pick an answer" at the answers, and at the end "Lesson done!" at the next lesson (with confetti) or "Not this time" at Reset. Its close
 // button hides it until the next lesson opens.
-const guide = mountGuide({ onClose: () => { guideOff = true; }, avoid: () => [...document.querySelectorAll('#lesson .plane-pill')].map((pill) => pill.getBoundingClientRect()), area: () => { const rail = document.querySelector('.tool-dock[data-dock="rail"]')?.getBoundingClientRect(); return rail && rail.width > 0 && rail.left > innerWidth / 2 ? { left: 0, top: 0, right: rail.left, bottom: innerHeight } : null; } }); // (left of the side panel)
+// (the guide keeps off the life pills, the cards on the table and the spells on the stack, 2026-12-21: src/tutorial-guide.js avoid)
+const guide = mountGuide({ onClose: () => { guideOff = true; }, avoid: () => [...document.querySelectorAll('#lesson .plane-pill, #battlefield > .card, #lesson .plane-layer > .card, #lesson .tut-float-card:not(.leaving)')].map((thing) => thing.getBoundingClientRect()), area: () => { const rail = document.querySelector('.tool-dock[data-dock="rail"]')?.getBoundingClientRect(); return rail && rail.width > 0 && rail.left > innerWidth / 2 ? { left: 0, top: 0, right: rail.left, bottom: innerHeight } : null; } }); // (left of the side panel)
 let guideOff = false;
 let cheered = false;
 // Settings: the guide bubble on or off for every lesson, kept in this browser (its x hides it for one lesson only); the big card picture and the sound use the table's controls
@@ -1328,7 +1356,8 @@ function renderLesson() {
   fitCamera();
   // the coach
   const step = progress(state, lesson);
-  $('coach-progress').textContent = locked ? `Step ${step.step} of ${step.of}` : KIND_TIPS[lesson.kind];
+  $('coach-progress').textContent = locked ? `Step ${step.step} of ${step.of}` : PUZZLE_MODE ? `Goal: ${goalOf(lesson).words}` : KIND_TIPS[lesson.kind];
+  $('coach-progress').className = PUZZLE_MODE ? `tut-progress puz-goal puz-goal-${goalOf(lesson).kind}` : 'tut-progress'; // (win this turn, take out one player, or survive their attack: Kevin, 2026-12-21)
   const dots = $('coach-dots');
   dots.replaceChildren(...(locked ? lesson.steps.map((_, index) => make('span', index < state.at || state.done ? 'on' : index === state.at ? 'now' : '')) : []));
   dots.hidden = !locked;
@@ -1349,12 +1378,15 @@ function renderLesson() {
   if (resultWasHidden && !result.hidden) requestAnimationFrame(() => result.scrollIntoView({ block: 'nearest' })); // (the same in a short window)
   result.classList.toggle('failed', Boolean(state.failed));
   $('result-title').textContent = PUZZLE_MODE ? (state.done ? (watching ? 'Solution shown' : 'Solved') : 'Not this time') : state.done ? 'Lesson done' : 'Try again: press Reset';
-  setRich($('result-explain'), state.done ? lesson.explain : PUZZLE_MODE ? 'Restart, or see the solution.' : (lesson.hints?.[0] ?? ''));
+  setRich($('result-explain'), state.done ? lesson.explain : PUZZLE_MODE ? (solutionOpen() ? 'Restart, or see the solution.' : 'Restart, or take a hint.') : (lesson.hints?.[0] ?? ''));
   const next = state.done ? nextLessonId() : null;
   $('next-lesson').hidden = !next;
   if (next) { $('next-lesson').href = BOOK.pathOf(next); $('next-lesson').dataset.lesson = next; $('next-lesson').textContent = `Next: ${BOOK.byId(next).title}`; }
   $('hint').hidden = !(lesson.hints?.length) || state.done;
   $('solution').hidden = !PUZZLE_MODE || Boolean(watching);
+  $('solution').disabled = !solutionOpen(); // (locked until this puzzle is solved once in this browser: Kevin, 2026-12-21)
+  $('solution').title = solutionOpen() ? 'Watch the solution' : 'Solve it once to unlock';
+  $('solution').classList.toggle('puz-locked', !solutionOpen());
   $('hint').disabled = hintsShown >= (lesson.hints?.length ?? 0);
   $('hint-text').hidden = hintsShown === 0 || state.done;
   setRich($('hint-text'), (lesson.hints ?? []).slice(0, hintsShown).join(' '));
@@ -1425,9 +1457,12 @@ function renderPuzzleInfo() {
 // The solution, played from the start one move at a time (a shown solution doesn't count as solved).
 const SOLUTION_MS = 750;
 let watching = null;
+// A puzzle's solution opens once that puzzle is solved in this browser (Kevin, 2026-12-21: "make it so solution button is disabled and is only enabled if that
+// particular puzzle is completed at least once"). A shown solution never counts as solved (tryAct), so it can't open itself.
+const solutionOpen = () => PUZZLE_MODE && Boolean(lesson) && done.includes(lesson.id);
 function stopSolution() { if (watching?.timer) clearTimeout(watching.timer); watching = null; }
 function showSolution() {
-  if (!lesson) return;
+  if (!lesson || !solutionOpen()) return;
   openLesson(lesson.id);
   watching = { at: 0, timer: null };
   const step = () => {
@@ -1451,7 +1486,10 @@ function puzzleLink(puzzle, className) {
   if (card?.i) { const image = make('img'); image.src = imageUrl(card.i, 'art_crop'); image.alt = ''; image.width = 64; image.height = 47; image.loading = 'lazy'; thumb.append(image); }
   if (solved) thumb.append(make('span', 'tut-done-mark', '✓'));
   const words = make('span', 'tut-lesson-words');
-  words.append(make('span', 'tut-lesson-title', puzzle.title), make('span', 'tut-lesson-teaches', puzzle.aim));
+  const goal = goalOf(puzzle);
+  const aim = make('span', 'tut-lesson-teaches puz-aim');
+  aim.append(make('span', `puz-goal-chip puz-goal-${goal.kind}`, goal.words), make('span', '', puzzle.aim));
+  words.append(make('span', 'tut-lesson-title', puzzle.title), aim);
   const meta = make('span', 'tut-lesson-meta');
   meta.append(starsNode(puzzle.stars), make('span', 'puz-pod', podWords(puzzle)));
   link.append(thumb, words, meta);

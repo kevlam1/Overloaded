@@ -10,6 +10,7 @@ import { openBrowser, closeAllBrowsers, waitFor, sleep } from './lib/browser.mjs
 import { lessonClicks } from './lib/lesson-clicks.mjs';
 import { PUZZLES } from '../shared/puzzles/index.mjs';
 import { act, start } from '../shared/tutorial/runner.mjs';
+import { goalOf } from '../shared/puzzles/format.mjs';
 
 const PORT = 5232;
 const BASE = `http://127.0.0.1:${PORT}`;
@@ -35,6 +36,19 @@ const COVERS = `(() => { const out = []; const box = (e) => e.getBoundingClientR
   if (bubble && box(bubble).width) for (const thing of [...cards, ...document.querySelectorAll('#lesson .plane-pill')]) if (meets(box(bubble), box(thing))) out.push('the guide covers ' + (thing.dataset.uid ?? 'a life pill'));
   for (const label of document.querySelectorAll('#battlefield .card .tut-att')) { const r = box(label); const card = box(label.closest('.card')); if (r.left < card.left - 1 || r.right > card.right + 1) out.push(label.textContent + ' sticks out of its card'); }
   return out; })()`;
+// Each life pill nearer its own player's frame than any other (Kevin, 2026-12-21: "the layout of the player healths"; the pills sat in the strip between
+// the homes, and at a table of four yours sat alone left of your home): [] when every pill is.
+const PILLS = `(() => { const seats = ['you', 'opp', 'opp2', 'opp3']; const state = window.__tutorial.state; const homes = document.querySelector('.plane-homes');
+  const pills = [...document.querySelectorAll('#lesson .plane-centre > .plane-pill')]; const out = []; const present = seats.filter((who) => state[who]);
+  const gap = (a, b) => Math.hypot(Math.max(0, a.left - b.right, b.left - a.right), Math.max(0, a.top - b.bottom, b.top - a.bottom));
+  for (const who of present) { const pill = pills[seats.indexOf(who)].getBoundingClientRect(); const own = gap(pill, homes.children[1 + seats.indexOf(who)].getBoundingClientRect());
+    for (const other of present) if (other !== who) { const near = gap(pill, homes.children[1 + seats.indexOf(other)].getBoundingClientRect()); if (near <= own) out.push(who + ' is as near ' + other + ' (' + Math.round(near) + ' px, its own ' + Math.round(own) + ')'); } }
+  return out; })()`;
+// At a table of four, the opponents' homes: how far the middle of their row is from the middle of the table and of your home, and how wide one is for its height (Kevin,
+// 2026-12-21: "less square and more centered to the whole table").
+const POD_ROW = `(() => { const homes = [...document.querySelector('.plane-homes').children]; const box = (e) => e.getBoundingClientRect(); const mid = (l, r) => (l + r) / 2;
+  const row = homes.slice(2, 5).map(box); const middle = mid(row[0].left, row[2].right); const table = box(homes[0]); const mine = box(homes[1]);
+  return { table: Math.abs(middle - mid(table.left, table.right)), mine: Math.abs(middle - mid(mine.left, mine.right)), shape: row[0].width / row[0].height }; })()`;
 
 let server = null;
 try {
@@ -79,6 +93,10 @@ try {
   check('every star row from Warm-up to Expert has five stars, none red', groupStars.slice(0, 5).every((group, index) => group.rows.every((row) => row === Array.from({ length: 5 }, (_, n) => (n <= index ? 'on' : 'off')).join(' '))), JSON.stringify(groupStars.slice(0, 5).map((group) => group.rows[0])));
   const master = groupStars.find((group) => group.title === 'Master');
   check('every Master star row has six stars, the sixth red', Boolean(master?.rows.length) && master.rows.every((row) => row === 'on on on on on red') && master.red.every((color) => color === 'rgb(255, 74, 61)'), JSON.stringify(master));
+  // what each puzzle asks (Kevin, 2026-12-21: "the goal of each puzzle should be clear. whether its to win that round or survive the round")
+  const chips = JSON.parse(await ev("JSON.stringify(Object.fromEntries([...document.querySelectorAll('#puzzle-list .puz-link')].map((link) => [link.dataset.lesson, link.querySelector('.puz-goal-chip')?.textContent ?? ''])))"));
+  check('every puzzle in the list says its goal: Win this turn, Survive their attack, or Take out a player', PUZZLES.every((puzzle) => chips[puzzle.id] === goalOf(puzzle).words), PUZZLES.filter((puzzle) => chips[puzzle.id] !== goalOf(puzzle).words).map((puzzle) => `${puzzle.id}: ${chips[puzzle.id]}`).join(', '));
+  check('the list has both kinds: to win and to survive', PUZZLES.some((puzzle) => chips[puzzle.id] === 'Win this turn') && PUZZLES.some((puzzle) => chips[puzzle.id] === 'Survive their attack'));
   check('there is no Today’s puzzle box', !(await ev("Boolean(document.querySelector('#daily, .puz-today, .puz-daily'))")));
   await shot('list');
   if (await press('the first puzzle in the list', "document.querySelector('#puzzle-list .puz-link')")) {
@@ -89,6 +107,12 @@ try {
   // a wrong line: passing the turn without the win
   await browser.goto(`${BASE}/puzzles/${FIRST.id}`);
   await opened(FIRST.id);
+  check('the coach says the goal first: Goal: Win this turn', (await ev("document.getElementById('coach-progress').textContent")) === `Goal: ${goalOf(FIRST).words}`, await ev("document.getElementById('coach-progress').textContent"));
+  // the solution: locked until this puzzle is solved once (Kevin, 2026-12-21: "make it so solution button is disabled and is only enabled if that particular puzzle is completed at least once")
+  check('before it is solved, Solution is shown but greyed out, with a lock', await ev("(() => { const b = document.getElementById('solution'); return !b.hidden && b.disabled && b.classList.contains('puz-locked') && getComputedStyle(b, '::before').content !== 'none'; })()"));
+  await ev("document.getElementById('solution').click()");
+  await sleep(1000);
+  check('a click on the locked Solution plays nothing', JSON.stringify(await pageState()) === JSON.stringify(start(FIRST)));
   for (let n = 0; n < 20 && !(await pageState()).failed; n++) { if (!(await press(`${FIRST.id}: Next step`, "document.getElementById('do-next')"))) break; await sleep(100); }
   check('passing the turn without the win fails: Not this time', (await pageState()).failed && (await resultTitle()) === 'Not this time');
   await sleep(150);
@@ -118,6 +142,11 @@ try {
   await sleep(150);
   check(`${FIRST.id}: its solution, clicked, says Solved`, (await playSolution(FIRST)) && (await pageState()).done && (await resultTitle()) === 'Solved');
   await shot('solved');
+  check('once solved, Solution is no longer greyed out or locked', await ev("(() => { const b = document.getElementById('solution'); return !b.hidden && !b.disabled && !b.classList.contains('puz-locked'); })()"));
+  if (await press('Solution, now open', "document.getElementById('solution')")) {
+    await waitFor(async () => (await resultTitle()) === 'Solution shown' || null, 60000, 200).catch(() => null);
+    check('Solution plays the solution through: Solution shown', (await pageState()).done && (await resultTitle()) === 'Solution shown');
+  }
   await browser.goto(`${BASE}/puzzles`);
   await listed();
   check('after a reload the list keeps it solved', (await ev(`document.querySelector('#puzzle-list .puz-link[data-lesson="${FIRST.id}"]').classList.contains('done')`)) && (await ev("document.getElementById('puzzle-count').textContent")) === `1 of ${PUZZLES.length} solved`);
@@ -132,6 +161,11 @@ try {
     // (the goal is at the top of the side panel, not in a bubble over the opponent's lands; the rules stay folded, since they name the trick: 2026-12-19)
     check(`${puzzle.id}: no bubble over the table at the start, and the rules folded`, (await ev("!document.querySelector('.guide-layer:not([hidden]) .guide-bubble')?.getBoundingClientRect().width")) && !(await ev("document.querySelector('.tut-rules').open")));
     await screenOk(`${puzzle.id} at the start`);
+    const pills = await ev(PILLS);
+    check(`${puzzle.id}: each life pill sits by its own player’s frame`, pills.length === 0, pills.join(', '));
+    if (puzzle.pod === 4) { const row = await ev(POD_ROW); check(`${puzzle.id}: the opponents’ boards are centered over the table and yours, and wider than tall`, row.table < 6 && row.mine < 6 && row.shape > 1.3, JSON.stringify(row)); }
+    check(`${puzzle.id}: the coach says its goal`, (await ev("document.getElementById('coach-progress').textContent")) === `Goal: ${goalOf(puzzle).words}`);
+    check(`${puzzle.id}: Solution is locked until it is solved`, (await ev("document.getElementById('solution').disabled")) === (puzzle.id !== FIRST.id)); // (the first was solved above)
     check(`${puzzle.id}: its solution, clicked, wins`, (await playSolution(puzzle)) && (await pageState()).done && (await resultTitle()) === 'Solved');
   }
   await browser.goto(`${BASE}/puzzles`);
