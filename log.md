@@ -13033,7 +13033,38 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 **Decisions**
 - Master is a sixth star shown only on Master puzzles, in red.
 
+## 608. Clear goals, a locked solution, and tidier tables for the puzzles and lessons (2026-12-21)
+
+**What I asked for**
+- "the goal of each puzzle should be clear. whether its to win that round or survive the round etc."
+- A thorough check of the quality of the puzzles and lessons, "especially the layout of the player healths and sections like the four pods since the organization is kind of poor."
+- "make it so solution button is disabled and is only enabled if that particular puzzle is completed at least once."
+- Then, on seeing it: "make the four pod scenarios opponent's boards less square and more centered to the whole table?. i dont like how shifted to the left of my pov they are."
+
+**What changed**
+- Every puzzle says its goal, in the list and first in the side panel: Win this turn, Survive their attack, or Take out Cy this turn. The line under it gives the numbers the same way everywhere ("Take them from 4 to 0.", "They attack. You have 2 life."), and a puzzle whose line doesn't match its board is refused by the tests. 50 of the 51 lines changed.
+- The list's heading is "Solve the turn" instead of "Win this turn". "Survive your own sweep" is a puzzle to win, so it is "Grow, then sweep" now, at the same address.
+- Solution is greyed out with a lock until I've solved that puzzle once in this browser. After a fail it says "Restart, or take a hint."
+- Each life total sits in its own player's row, beside their area, in every lesson and puzzle. Both used to sit in the strip between the two sides, and at a table of four mine was alone in an empty space on the left. Poison is a badge on the corner.
+- At a table of four, the three opponents' boards go across the whole table, centered over mine, and are half again as wide as they are tall. They were nearly square and shifted to the left. The stack floats left of my board there. There is also more room between them and me, so my attackers don't cover a life total.
+- The guide's bubble in the lessons keeps off the cards, the life totals and the stack. It had been covering the very card a step was about, such as the Bears in "Respond to a spell".
+- A targeting arrow that crosses a card no longer blocks clicks on that card.
+- The explanation of "Drink as you bleed" is clearer.
+
+**What I checked**
+- Claude read the text of all 51 puzzles and 103 lessons, and looked at half-size screenshots, at 1366x768, of every lesson at its start and every puzzle at its start and in combat, then several at full size. It didn't look at every step of a lesson, or at any other window size.
+- `npm run test:puzzles`, its parts run side by side: the format check (24, 8 of them new), the opponents' answers (17), the solver (20), all 51 puzzles certified, and the page check (4,532), which plays every solution by clicking and now checks the goals, the lock and the life totals.
+- The lesson page check (136) and every lesson played by clicking (2,654), with a new check that the bubble covers no card at a lesson's start.
+- Each new page check failed on a broken copy of the page, and so did entry 607's check of the red star, which hadn't been tried then.
+- `check-tutorial-everything`, which tries every move a player could make in every lesson, for the first time since entry 602: all 103 lessons, about 10,000 tries, mostly on a copy of the project from just before the change to the table of four (that table's lesson was tried again after it). It failed 13 tries in three lessons, because the check didn't know two changes from entry 593. With the check corrected, those lessons pass.
+- The rest of `npm test`, three suites at a time, and the unit suites (145): three failed. `check-scroll-close-ui` and `check-chat-wheel-ui` fail the same way as before this work (on the to-do list), and `check-end-of-turn-ui` ran out of time on the busy machine and passes alone (8).
+
+**Decisions**
+- A puzzle's solution opens only after I've solved it.
+- The life totals moved in the lessons too, not only in the puzzles, because they share one table.
+
 ## Where AI misread me, or I had to correct course
+- (2026-12-21, entry 608) Claude put a comment in the middle of a line of code, which switched off the rest of that line and broke the page; its next screenshot run showed it. A new page check had one bracket too many, so a ten-minute run stopped at its start. It ran the build beside the page check, which slowed the check to a crawl. Its first new place for the life totals ran into the poison counter and the Exile pile, and its half-size screenshots hid three flaws that full size showed: labels that didn't line up in the list, a poison badge too small to read, and an opponent's second land against the edge. Its first fix for that land left tapped lands sticking out the other side, which the page check and a screenshot both caught. It had also moved on after about half of the puzzles' screenshots, noticed while writing this entry, and went back for the rest. When it moved the stack to the left of my board, its arrows ran over my creatures and blocked a click on one, which the page check caught.
 - (2026-12-21, entry 606) Claude ran the lesson page check by hand while `npm test` was running the same check, so `npm test`'s copy couldn't start its server and failed, and its screenshot runs overlapped `npm test` too; it reran each failure alone. Its first helper for those screenshots stopped on a page with no Bo, from a debug line it had left in.
 - (2026-12-19, entry 603) When Claude reminded me of the rules paste, it said one more batch was waiting: the rad, ticket and speed counters, the list of commanders, a table-code check and a limit on presence notes. It took that from an old to-do item without checking. Three of the four were already done or decided against, which it found when it read the rules before planning. It also first wrote the wrong log entry number for the commanders note, and fixed it.
 - (2026-12-19, entry 602) Claude's notes had two files with the wrong line endings; its edit script refused them before anything was written. Its first rule for the right column let Game history fill it even when closed, as an empty box. Its fix for that kept my buttons at the bottom on the solo table but not on the live table, because a docked tool's margin is forced to 0, and the layout check caught it. With Keys under the coach, a lesson check's click meant for the Sound switch landed on the Keys title; Claude made the check scroll first, as a player would. Its first to-do note said the plain Shared view run had passed, when it passed 81 of 83, and it corrected that. It also found that its own comment in the floating stack still gave the wheel's direction from before entry 599, and fixed it.
@@ -13235,3 +13266,4 @@ I did not try a group dropped at the right edge in the browser (the logic is tes
 - (2026-12-21, entry 605) The puzzles' best blocks count the whole combat with first strike, and the solver reports a puzzle it can't find a win in. Survive puzzles mix in by stars; a sixth star, Master, comes in step 11.
 - (2026-12-21, entry 606) 39 drafts are in the game (49 puzzles), with survive puzzles as a new kind, and the drafts folder is deleted (git history at `b0ecea4`).
 - (2026-12-21, entry 607) Master, a sixth star shown only on Master puzzles, in red, with the drafts' two Master puzzles: 51 puzzles in all.
+- (2026-12-21, entry 608) Every puzzle names its goal, its solution opens only once it has been solved, and life totals sit beside their own player in the lessons and puzzles.
