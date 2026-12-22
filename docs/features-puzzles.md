@@ -6,7 +6,8 @@ The plan, the research notes and the overnight build of 2026-12-19 are in `docs/
 - "Win this turn" puzzles (Kevin, 2026-12-19), and "survive their attack" puzzles that start in the opponent's turn (2026-12-21): a set board, your hand, and one line of play that wins; no timer, no try count. 1 to 5 stars (filled and hollow), and Master: six, the sixth red (Kevin, 2026-12-21); 1v1 or a pod of 4. From 3 stars, some cards are bait: they look right and lose. Opponents have scripted answers, shown before you start, and block to lose the least.
 - A wrong line plays on until the turn ends, then says only "Not this time" (Kevin, 2026-12-19, entry 590): a fail never says why, and a puzzle doesn't fail as soon as it can't be won. Each bait's `why` is for the tests and the puzzle's author, not the page.
 - `/puzzles` lists them: one group per star count (Warm-up, Easy, Tricky, Hard, Expert, Master), with a check mark on each one solved in this browser (`overloaded.puzzlesSolved`).
-- `/puzzles/ID` plays one on the lessons' own table: the tutorial page in its puzzle mode (`PUZZLE_MODE` and `BOOK` in `frontend/pages/tutorial/tutorial.js`). The coach shows the goal, their answers, their hand face up, Hint, Restart and Solution. A shown solution is never marked solved.
+- `/puzzles/ID` plays one on the lessons' own table: the tutorial page in its puzzle mode (`PUZZLE_MODE` and `BOOK` in `frontend/pages/tutorial/tutorial.js`). The coach shows the goal, their answers, their hand face up, Hint, Restart and Solution. Solution is locked until that puzzle is solved once in this browser (Kevin, 2026-12-21). A shown solution is never marked solved.
+- Every puzzle says what it asks, in the list and in the coach: Win this turn, Survive their attack, or Take out a player this turn (`goalOf` in `format.mjs`). Its `aim` is the numbers, word for word what `goalOf` says ("Take them from 4 to 0.", "They attack. You have 2 life."), and `puzzleProblems` refuses any other.
 
 ## Where things are
 | File | What it holds |
@@ -15,7 +16,7 @@ The plan, the research notes and the overnight build of 2026-12-19 are in `docs/
 | `shared/puzzles/master.mjs` | The Master puzzles (6 stars). |
 | `shared/puzzles/survive.mjs` | The survive puzzles: their attack is declared; reach your own turn alive. In the list they mix in by stars (Kevin, 2026-12-21). |
 | `shared/puzzles/index.mjs` | `PUZZLES` (sorted by stars) with the lessons' cards and each puzzle's `react`; `puzzleById`. |
-| `shared/puzzles/format.mjs` | The fields, `STAR_RULES` (what each star count allows), `measure`, `puzzleProblems`. |
+| `shared/puzzles/format.mjs` | The fields, `STAR_RULES` (what each star count allows), `measure`, `puzzleProblems`, `goalOf` (the goal's kind, its label and the aim it must have). |
 | `shared/puzzles/reactions.mjs` | The opponents: scripted answers (`reactions`) and best blocks. |
 | `shared/puzzles/solver.mjs` | `certify(puzzle)`: proves a puzzle by searching every line a player could click. |
 | `shared/puzzles/route.mjs` | The addresses. |
@@ -23,7 +24,7 @@ The plan, the research notes and the overnight build of 2026-12-19 are in `docs/
 
 ## Adding a puzzle
 1. Add it to `duels.mjs` or `pods.mjs`. Cards come from the lessons' card table (`shared/tutorial/lessons/index.mjs`, `CARDS`). A card not in it is added through `scripts/make-tutorial-cards.mjs`. Never type a card's id or stats.
-2. Fill every field `puzzleProblems` asks for, within its row of `STAR_RULES`: ideas, actions, bait and answers are counted. No bait at 1 or 2 stars. Ideas and answers are at most 48 characters.
+2. Write the `aim` that `goalOf` gives (`puzzleProblems` names it when it differs). Fill every field `puzzleProblems` asks for, within its row of `STAR_RULES`: ideas, actions, bait and answers are counted. No bait at 1 or 2 stars. Ideas and answers are at most 48 characters.
 3. Write `answers` (shown before the puzzle) to match `reactions` exactly. A reaction fires at most `times` (default 1), and is skipped when they can't pay for it or have left the game.
 4. Write the `solution` as the moves a player can click. Once only one opponent is left (the others left the game), an attack has no aim, because the page offers a plain Attack.
 5. Set `lethal` to the players the goal takes to 0, so the solver can cut lines that can't deal that much.
@@ -52,6 +53,13 @@ The plan, the research notes and the overnight build of 2026-12-19 are in `docs/
   - `check-puzzles-ui.mjs`: the page in Chrome, about 5 minutes;
   - `test-tutorial-tap-key.mjs --puzzles`: every move of a solution that taps a card can be done with the tap key E.
 - A change to `shared/tutorial/runner.mjs` can break a puzzle without any lesson test noticing. Run `test:puzzles` after one.
+
+## 2026-12-21: clear goals, a locked solution, and the life pills by their players (log entry 608)
+- Kevin: "the goal of each puzzle should be clear. whether its to win that round or survive the round etc." `goalOf(puzzle)` in `format.mjs` reads the setup: a board set in their turn is `survive` ("Survive their attack"), a `lethal` that leaves some opponents out is `out` ("Take out Cy this turn"), and the rest is `win` ("Win this turn"). The list shows it as a chip before each aim (gold to attack, blue to survive), and the coach's first line says "Goal: Win this turn". The list's heading is "Solve the turn".
+- Every aim now says the numbers the same way, and `puzzleProblems` checks it against the board: 50 of the 51 changed, 43 of them dropping "this turn" (the label says it), the survive ones say "They attack. You have 2 life.", the poison ones "Take them from 4 to 10 poison.", and Stop the leader "Take Cy from 8 to 0." (it said "before Cy wins"). Your life is added when it isn't 20. "Survive your own sweep" is a win puzzle, so it is "Grow, then sweep" now (its address is unchanged, so a solve is kept).
+- Kevin: "make it so solution button is disabled and is only enabled if that particular puzzle is completed at least once." `solutionOpen()` in `tutorial.js`: Solution is shown but disabled, with a lock, until the puzzle's id is in `overloaded.puzzlesSolved`. A failed puzzle says "Restart, or take a hint." until then.
+- The life pills (Kevin: "the layout of the player healths and sections like the four pods since the organization is kind of poor"): see `docs/features-tutorial.md`, same date. At a table of four, the commons between the opponents and you is 9 rows (`POD_COMMONS`), so an attacker that steps out no longer covers an opponent's pill (the Baloth covered Bo's in Stop the leader). Kevin, the same day: "make the four pod scenarios opponent's boards less square and more centered to the whole table?. i dont like how shifted to the left of my pov they are." The plane of a table of four is its own size (`POD_COLS`, `POD_TOP`): your home in its middle, and the three opponents' homes across its whole width above it, 36 by 24 cells each (they were 21 by 24, stopping short of the column over your piles). The floating stack, whose place that column was, goes left of your home. Two cards fit side by side in each, tapped or not; before, a second land was squeezed against the edge.
+- Checks: `test-puzzles-format` (8 new: `goalOf`'s three kinds, poison, your life, a wrong aim refused, every puzzle's aim); `check-puzzles-ui`: every list row's goal chip, the coach's goal line, Solution locked before a solve (and a click on it plays nothing), open after, and played through to "Solution shown"; for every puzzle, each life pill nearer its own player's frame than any other; at a table of four, the opponents' homes centered over the table and yours, and wider than tall. Each new page check, and entry 607's red star, was run against a broken `tutorial.js` served from memory, and failed as it should.
 
 ## 2026-12-21: Master, a sixth star (log entry 607)
 - Kevin said yes to a tier past Expert, "six stars, the sixth star is red", and when asked, six only on Master: the 1 to 5 star rows keep their five.
